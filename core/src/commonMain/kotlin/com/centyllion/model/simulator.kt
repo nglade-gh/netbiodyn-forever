@@ -530,6 +530,40 @@ class Simulator(
 
     /** Behaviour indexes per agent type: slot 0 = empty cells (mainReactiveId == -1),
      *  slot `grainId + 1` = behaviours reacting on that grain. */
+    /**
+     * Diffusion : les trois tables ci-dessous remplacent des calculs refaits à chaque case, à
+     * chaque champ et à chaque pas — `moveIndex` (deux divisions et deux modulos par voisin),
+     * `crossesBorder` et deux accès `Map` pour la perméabilité.
+     */
+    /** Rang d'une [Direction] dans [CellContext.DIRECTIONS], pour indexer la table de voisins. */
+    private val directionSlot: IntArray = IntArray(Direction.entries.size) { index ->
+        CellContext.DIRECTIONS.indexOf(Direction.entries[index])
+    }
+
+    /** Vrai dès qu'un champ ne boucle pas : seules ces simulations paient le test des bords. */
+    private val hasNonToricField: Boolean = model.fields.any { !it.toric }
+
+    /** Identifiants de grains sur une ligne de [permeability]. */
+    private val grainStride: Int = (model.grains.maxOfOrNull { it.id } ?: -1) + 1
+
+    /** Perméabilité grain × champ, 1 par défaut : plus d'accès `Map` par voisin et par champ. */
+    private val permeability: FloatArray =
+        FloatArray(model.fields.size * grainStride) { 1f }.also { table ->
+            for (slot in model.fields.indices) {
+                val fieldId = model.fields[slot].id
+                for (grain in model.grains) {
+                    val value = grain.fieldPermeable[fieldId] ?: continue
+                    table[slot * grainStride + grain.id] = value
+                }
+            }
+        }
+
+    /** Perméabilité du voisin [index] pour le champ du slot [slot] : 1 quand la case est vide. */
+    private fun permeabilityAt(slot: Int, index: Int): Float {
+        val id = currentAgents[index]
+        return if (id < 0) 1f else permeability[slot * grainStride + id]
+    }
+
     /** Neighbour table: index of the eight neighbours of each cell, computed once.
      *  Directions follow [CellContext.DIRECTIONS]; wrapping is applied here, the
      *  non-toric walls are still checked with `crossesBorder` where they matter. */
@@ -963,6 +997,18 @@ class Simulator(
             context.evaluator.agentCounts = cell.counts
             context.evaluator.emptyCount = cell.emptyCount
         }
+        // Voisins de la case : la table construite à l'init donne les mêmes indices pour tous
+        // les champs, et le masque des bords n'est calculé qu'une fois par case.
+        val neighbourBase = i * CellContext.DIRECTIONS.size
+        var borderMask = 0
+        if (hasNonToricField) {
+            for (k in CellContext.DIRECTIONS.indices) {
+                if (crossesBorder(position, CellContext.DIRECTIONS[k], simulation.width, simulation.height)) {
+                    borderMask = borderMask or (1 shl k)
+                }
+            }
+        }
+
         for (slot in model.fields.indices) {
             val field = model.fields[slot]
             val current = fields[slot]
@@ -980,18 +1026,18 @@ class Simulator(
 
             var permeableSum = 0f
             for (allowed in field.allowedDirection) {
-                if (!field.toric && crossesBorder(position, allowed, simulation.width, simulation.height)) continue
-                val index = simulation.moveIndex(i, allowed)
-                permeableSum += (grainAtIndex(index)?.fieldPermeable?.get(field.id) ?: 1f)
+                val k = directionSlot[allowed.ordinal]
+                if (!field.toric && borderMask and (1 shl k) != 0) continue
+                permeableSum += permeabilityAt(slot, neighbourIndex[neighbourBase + k])
             }
 
             if (next != null && current != null) {
                 var diffusionSum = 0f
                 for (opposite in field.oppositeDirections) {
-                    if (!field.toric && crossesBorder(position, opposite, simulation.width, simulation.height)) continue
-                    val index = simulation.moveIndex(i, opposite)
-                    val permeable = (grainAtIndex(index)?.fieldPermeable?.get(field.id) ?: 1f)
-                    diffusionSum += current[index] * field.speed * permeable
+                    val k = directionSlot[opposite.ordinal]
+                    if (!field.toric && borderMask and (1 shl k) != 0) continue
+                    val index = neighbourIndex[neighbourBase + k]
+                    diffusionSum += current[index] * field.speed * permeabilityAt(slot, index)
                 }
 
                 val level =

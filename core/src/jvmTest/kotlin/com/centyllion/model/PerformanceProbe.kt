@@ -55,6 +55,16 @@ class PerformanceProbe {
                     measured.model.behaviours.size
                 )
             )
+            // empreinte de l'état atteint : deux exécutions doivent la donner identique
+            val fieldPrints = (0 until measured.model.fields.size).joinToString(",") { slot ->
+                val values = simulator.fields[slot] ?: FloatArray(0)
+                "%.6f".format(values.sum())
+            }
+            println(
+                "PERF-FP %-20s agents=%d fields=[%s]".format(
+                    name, simulator.agents.contentHashCode(), fieldPrints
+                )
+            )
         }
     }
 }
