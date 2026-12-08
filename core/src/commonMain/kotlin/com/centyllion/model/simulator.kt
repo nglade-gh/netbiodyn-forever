@@ -166,6 +166,14 @@ class Simulator(
     ) {
         /** Cell description reused by every cell of this thread. */
         val cell: CellContext = CellContext(this@Simulator)
+
+        /**
+         * Évaluateur de champ par slot : évite un accès `Map` par case et par champ. La table
+         * est **par contexte**, car chaque thread a ses propres évaluateurs : un
+         * `FormulaFieldEvaluator` porte l'état (x, y, comptes de voisins) et ne se partage pas.
+         */
+        val fieldEvaluators: Array<FieldEvaluator?> =
+            Array(model.fields.size) { evaluators[model.fields[it].id] }
     }
 
     private val mainContext = ThreadContext(expressionEvaluator, evaluators)
@@ -558,6 +566,18 @@ class Simulator(
             }
         }
 
+    /** Production d'un grain pour un champ, en table dense — 0 par défaut. */
+    private val grainFieldProduction: FloatArray =
+        FloatArray(model.fields.size * grainStride).also { table ->
+            for (slot in model.fields.indices) {
+                val fieldId = model.fields[slot].id
+                for (grain in model.grains) {
+                    val value = grain.fieldProductions[fieldId] ?: continue
+                    table[slot * grainStride + grain.id] = value
+                }
+            }
+        }
+
     /** Perméabilité du voisin [index] pour le champ du slot [slot] : 1 quand la case est vide. */
     private fun permeabilityAt(slot: Int, index: Int): Float {
         val id = currentAgents[index]
@@ -826,7 +846,7 @@ class Simulator(
         random: SimulationRandom,
         ageOfMainAgent: Int
     ) {
-        val position = cell.position
+        val position = cell.cellPosition()
         // a behaviour with a closed wall only sees the neighbours that are not hidden by it
         val visibleOnly = behaviour.hasClosedBoundary && cell.hideNeighboursBehind(behaviour.boundaryConditions) > 0
         val neighbours = neighboursFor(cell, visibleOnly)
@@ -908,19 +928,25 @@ class Simulator(
         nextFields: Array<FloatArray?>
     ) {
         val cell = context.cell
-        val position = simulation.toPosition(i)
+        // Coordonnées sans allocation : une seule division sur une grille plate (depth == 1), là
+        // où `toPosition` en faisait deux et créait un objet par cellule et par pas. La Position
+        // elle-même n'est construite que si un mur fermé la demande (cellPosition).
+        val z = if (simulation.depth > 1) i / simulation.levelSize else 0
+        val rest = i - z * simulation.levelSize
+        val y = rest / simulation.width
+        val x = rest - y * simulation.width
         cell.step = step
-        cell.x = position.x
-        cell.y = position.y
-        cell.z = position.z
-        cell.position = position
+        cell.x = x
+        cell.y = y
+        cell.z = z
+        cell.position = null
         cell.evaluator = context.evaluator
         cell.fieldSlot = fieldSlot
         // the field formulas read the evaluator directly (position and step)
         context.evaluator.step = step.v
-        context.evaluator.x = position.x.v
-        context.evaluator.y = position.y.v
-        context.evaluator.z = position.z.v
+        context.evaluator.x = x.v
+        context.evaluator.y = y.v
+        context.evaluator.z = z.v
         if (cell.fieldValues.size != fields.size) cell.fieldValues = FloatArray(fields.size)
         for (slot in fields.indices) {
             cell.fieldValues[slot] = fields[slot]?.get(i) ?: 0f
@@ -1003,7 +1029,7 @@ class Simulator(
         var borderMask = 0
         if (hasNonToricField) {
             for (k in CellContext.DIRECTIONS.indices) {
-                if (crossesBorder(position, CellContext.DIRECTIONS[k], simulation.width, simulation.height)) {
+                if (crossesBorder(cell.cellPosition(), CellContext.DIRECTIONS[k], simulation.width, simulation.height)) {
                     borderMask = borderMask or (1 shl k)
                 }
             }
@@ -1044,14 +1070,12 @@ class Simulator(
                     // current value cut down
                     current[i] * (1.0f - field.speed * permeableSum / count) +
                             // adding or removing from current agent if any
-                            (grain?.fieldProductions?.get(field.id) ?: 0f) +
+                            (if (grain == null) 0f else grainFieldProduction[slot * grainStride + grain.id]) +
                             // diffusion from agent around using opposite directions
                             diffusionSum / count
 
                 val diffused = level * (1f - field.deathProbability)
-                val evaluated = context.evaluators[field.id]
-                    ?.evaluateField(diffused)
-                    ?: diffused
+                val evaluated = context.fieldEvaluators[slot]?.evaluateField(diffused) ?: diffused
 
                 next[i] = evaluated.coerceIn(minField, 1f)
 

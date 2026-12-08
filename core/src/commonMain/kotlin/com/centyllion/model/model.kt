@@ -601,7 +601,7 @@ data class Behaviour(
                     val k = CellContext.DIRECTIONS.indexOf(d)
                     k >= 0 && r.acceptsNeighbour(c.neighbourIds[k]) &&
                             (hidden == 0 || !c.hiddenDirections[k]) &&
-                            (bc == null || !bc.crossed(c.position, d, c.simulator.simulation.width, c.simulator.simulation.height))
+                            (bc == null || !bc.crossed(c.cellPosition(), d, c.simulator.simulation.width, c.simulator.simulation.height))
                 }) return false
         }
         return true
@@ -1000,7 +1000,15 @@ class CellContext(val simulator: Simulator) {
     var x: Int = 0
     var y: Int = 0
     var z: Int = 0
-    var position: Position = Position(0, 0, 0)
+    /**
+     * Position de la case, calculée à la demande : seuls les murs fermés (et un produit à
+     * conditions de bord) la lisent. `null` signifie « pas encore calculée pour cette case ».
+     */
+    var position: Position? = null
+        internal set
+
+    /** Position de la case ; l'objet n'est alloué que si un mur fermé la demande. */
+    fun cellPosition(): Position = position ?: Position(x, y, z).also { position = it }
 
     /** Field values at this cell, indexed by field slot. */
     var fieldValues: FloatArray = FloatArray(0)
@@ -1053,7 +1061,7 @@ class CellContext(val simulator: Simulator) {
         val simulation = simulator.simulation
         var hidden = 0
         for (k in DIRECTIONS.indices) {
-            val crosses = bc.crossed(position, DIRECTIONS[k], simulation.width, simulation.height)
+            val crosses = bc.crossed(cellPosition(), DIRECTIONS[k], simulation.width, simulation.height)
             hiddenDirections[k] = crosses
             if (crosses) hidden += 1
         }
