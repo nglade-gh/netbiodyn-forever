@@ -43,6 +43,9 @@ class ActionTest {
         assertNull(validateModifierActions("EraseDisc(10, 10, 3)"))
         assertNull(validateModifierActions("EraseDisc(0, 10, 10, 3)"))
         assertNull(validateModifierActions("Erase(0)"))
+        // EraseAll is not an action: the refusal names the two forms that exist
+        assertTrue(validateModifierActions("EraseAll()")!!.contains("Erase(id)"))
+        assertTrue(validateModifierActions("EraseAll(0)")!!.contains("EraseRect(x1, y1, x2, y2)"))
         assertNull(validateModifierActions("Activate(1), Inactivate(2)"))
         assertTrue(validateActionFormula("pause()")!!.contains("meta-action"))
         assertTrue(validateActionFormula("AddRect(0, 10, 1, 2)")!!.contains("expects 6 arguments"))

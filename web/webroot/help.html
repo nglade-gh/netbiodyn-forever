@@ -840,6 +840,7 @@ Actions   : Hide(0), AllowOverwriting(true)</code></pre>
     <tr><td><code>AddCircle(id, N, x, y, radius[, fill])</code></td><td>Ajoute jusqu'à N agents de type <code>id</code> sur les cellules vides du disque centré sur (x, y).</td></tr>
     <tr><td><code>EraseRect(x1, y1, x2, y2[, fill])</code><br><code>EraseRect(id, x1, y1, x2, y2[, fill])</code></td><td>Efface tous les agents du rectangle, ou seulement ceux de type <code>id</code>.</td></tr>
     <tr><td><code>EraseCircle(x, y, radius[, fill])</code><br><code>EraseCircle(id, x, y, radius[, fill])</code></td><td>Efface tous les agents du disque, ou seulement ceux de type <code>id</code>.</td></tr>
+    <tr><td><code>Erase(id)</code></td><td>Efface tous les agents de type <code>id</code>, dans tout l'environnement. C'est la seule forme d'effacement <b>typée</b> hors d'une zone, et il n'existe pas d'<code>EraseAll()</code> : pour vider une zone, écrire <code>EraseRect(x1, y1, x2, y2)</code>.</td></tr>
   </table>
   <p><code>fill</code> vaut <code>true</code> par défaut, c'est-à-dire la <b>forme pleine</b> : une formule écrite avant l'existence du drapeau garde donc exactement le même sens. Écrit à <code>false</code>, il ne garde que le <b>contour</b> :</p>
   <pre><code>AddRect(1, 40, 10, 10, 30, 30, false)

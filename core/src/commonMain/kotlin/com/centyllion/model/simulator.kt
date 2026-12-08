@@ -412,7 +412,7 @@ class Simulator(
         Action.Capture,
         is Action.AddMany, is Action.AddRect, is Action.AddCircle,
         is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
-        is Action.EraseAll, is Action.SetActivation -> true
+        is Action.EraseGrain, is Action.SetActivation -> true
         else -> false
     }
 
@@ -1190,7 +1190,7 @@ class Simulator(
                 "EraseCircle",
                 listOf(int(action.grain), int(action.x), int(action.y), int(action.radius)), action.fill
             )
-            is Action.EraseAll -> metaActionCall("Erase", listOf(int(action.grain)))
+            is Action.EraseGrain -> metaActionCall("Erase", listOf(int(action.grain)))
             is Action.DrawLine -> metaActionCall(
                 "DrawLine",
                 listOf(int(action.grain), int(action.x1), int(action.y1), int(action.x2), int(action.y2))
@@ -1211,7 +1211,7 @@ class Simulator(
         if (actions.any {
                 it is Action.AddMany || it is Action.AddRect || it is Action.AddCircle ||
                     it is Action.EraseRectAll || it is Action.EraseCircleAll ||
-                    it is Action.EraseRect || it is Action.EraseCircle || it is Action.EraseAll ||
+                    it is Action.EraseRect || it is Action.EraseCircle || it is Action.EraseGrain ||
                     it is Action.DrawLine ||
                     // a grid command changes the view (selection, clipboard, visibility): the
                     // run loop must then call the view, which drains the queue
@@ -1347,7 +1347,7 @@ class Simulator(
                         )
                     }
 
-                    is Action.EraseAll -> {
+                    is Action.EraseGrain -> {
                         val id = action.grain.evalInt(evaluator)
                         for (slot in agents.indices) if (agents[slot] == id) { agents[slot] = -1; ages[slot] = -1 }
                     }
@@ -1647,7 +1647,7 @@ class Simulator(
                         }
                     }
 
-                    is Action.EraseAll -> {
+                    is Action.EraseGrain -> {
                         val id = action.grain.evalInt(evaluator)
                         for (slot in targetAgents.indices) {
                             if (targetAgents[slot] == id) {

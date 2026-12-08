@@ -169,8 +169,12 @@ sealed class Action {
         val fill: Boolean = true
     ) : Action()
 
-    /** Erases every agent of type `grain` in the whole environment. */
-    data class EraseAll(val grain: Expression) : Action()
+    /**
+     * Erases every agent of type `grain` in the whole environment — the action written
+     * `Erase(id)`. It is not a grid wipe: `EraseAll()` does not exist, and an untyped erase is
+     * written `EraseRect(x1, y1, x2, y2)` for a zone.
+     */
+    data class EraseGrain(val grain: Expression) : Action()
 
     /**
      * Turns a behaviour, a simulation modifier or a field on or off: `Set(B, 2, ON)`,
@@ -206,7 +210,7 @@ fun isMetaAction(action: Action): Boolean = when (action) {
     Action.Capture,
     is Action.AddMany, is Action.AddRect, is Action.AddCircle,
     is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
-    is Action.EraseAll, is Action.SetActivation,
+    is Action.EraseGrain, is Action.SetActivation,
     is Action.DrawLine, is Action.Grid -> true
     else -> false
 }
@@ -320,6 +324,14 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
             }
             return@map Action.Grid(gridCall)
         }
+        // The name is close to the class that carries Erase(id), and to EraseRect/EraseRectAll:
+        // both intents exist, so the refusal names both forms instead of "Unknown action".
+        if (name == "EraseAll") {
+            throw IllegalArgumentException(
+                "EraseAll does not exist: Erase(id) erases every agent of type id in the whole " +
+                    "environment, EraseRect(x1, y1, x2, y2) erases every agent of a zone"
+            )
+        }
         val arities = actionArities[name]
             ?: throw IllegalArgumentException(
                 "Unknown action '$name' (available: $availableActions; grid commands: $availableGridCommands)"
@@ -430,7 +442,7 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
             else Action.EraseRect(args[0], args[1], args[2], args[3], args[4], fill)
             "EraseCircle" -> if (args.size == 3) Action.EraseCircleAll(args[0], args[1], args[2], fill)
             else Action.EraseCircle(args[0], args[1], args[2], args[3], fill)
-            "Erase" -> Action.EraseAll(args[0])
+            "Erase" -> Action.EraseGrain(args[0])
             "Activate" -> Action.SetActivation(ActivationTarget.Behaviour, args[0], true)
             "Inactivate" -> Action.SetActivation(ActivationTarget.Behaviour, args[0], false)
             "DrawLine" -> Action.DrawLine(args[0], args[1], args[2], args[3], args[4])
