@@ -429,10 +429,12 @@ count(1) > 2 && (count(2) == 1 || count(3) == 0)
 
 ### 6.5 Actions de comportement (`actions`)
 
-Un `Behaviour` possède un champ `actions` : une liste d'actions séparées par des virgules, exécutées **après** les réactions lorsque le comportement s'applique :
+Un `Behaviour` possède un champ `actions` : une liste de commandes, exécutées **après** les réactions lorsque le comportement s'applique. Une commande par ligne, sans rien à la fin ; deux commandes sur la même ligne se séparent par `;`. La virgule entre deux commandes reste lue (modèles enregistrés, sortie du compilateur), et les segments vides — virgule finale, ligne vide, `;;` — sont ignorés :
 
 ```
-Add(0, 1, 0), Remove(1, 0, 0), Move(0, 0, 0, 1, 0), SetField(2, 0, 0, 0.5)
+Add(0, 1, 0)
+Remove(1, 0, 0)
+Move(0, 0, 0, 1, 0); SetField(2, 0, 0, 0.5)
 ```
 
 | Action | Effet |

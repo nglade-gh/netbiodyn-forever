@@ -314,9 +314,15 @@ Voisin (Any) : Any → D</code></pre>
   <h3>Les actions</h3>
   <p>
     La ligne <strong>Actions</strong> définit des effets supplémentaires, exécutés
-    <em>après</em> les réactions lorsque le comportement s'applique. C'est une liste
-    d'actions séparées par des virgules :
+    <em>après</em> les réactions lorsque le comportement s'applique. C'est une liste de
+    commandes, <b>une par ligne</b> — rien à écrire à la fin de la ligne. Deux commandes sur la
+    même ligne se séparent par <code>;</code>. La virgule entre deux commandes reste lue, pour
+    les modèles déjà enregistrés et pour ce qu'écrit le compilateur, mais elle est l'ancienne
+    forme ; une virgule en trop ou une ligne vide ne rendent pas la formule invalide :
   </p>
+  <pre><code>Add(0, 1, 0)
+Remove(1, 0, 0)
+AddCircle(1, 5, 10, 10, 3)</code></pre>
   <table>
     <tr><th>Action</th><th>Effet</th></tr>
     <tr>

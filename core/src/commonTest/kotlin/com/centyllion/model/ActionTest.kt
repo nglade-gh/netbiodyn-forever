@@ -63,6 +63,33 @@ class ActionTest {
     }
 
     @Test
+    fun testOneCommandPerLineNeedsNoSeparator() {
+        // a command ends at the end of a line: nothing is needed after it
+        val lines = "Add(0, 1, 0)\nMove(1, 0, 0, 0, 1)\nClearField(2, 0, 0)".parseActionFormula()
+        assertEquals(3, lines.size)
+
+        // a semicolon separates two commands written on the same line
+        assertEquals(2, "Add(0, 1, 0); Move(1, 0, 0, 0, 1)".parseActionFormula().size)
+
+        // empty segments are ignored: trailing comma, blank lines, doubled semicolon
+        assertEquals(2, "Add(0, 1, 0),\n\nMove(1, 0, 0, 0, 1);;\n".parseActionFormula().size)
+
+        // the comma between two commands stays accepted (recorded models, compiler output)
+        assertEquals(2, "Add(0, 1, 0), Move(1, 0, 0, 0, 1)".parseActionFormula().size)
+
+        // the meta-actions of a modifier follow the same rule
+        assertNull(validateModifierActions("Set(B, 0, OFF)\nSet(B, 1, OFF)\nShow(0)"))
+        assertNull(validateModifierActions("Set(B, 0, OFF); Set(B, 1, OFF)"))
+    }
+
+    @Test
+    fun testTwoCommandsOnOneLineWithoutSeparatorAreRefused() {
+        val message = validateActionFormula("Add(0, 1, 0) Move(1, 0, 0, 0, 1)")!!
+        assertTrue(message.contains("one command per line"), message)
+        assertTrue(message.contains(";"), message)
+    }
+
+    @Test
     fun testActionDiagnose() {
         // invalid actions formula produces a model problem on the "Actions" property
         val model = GrainModel(grains = listOf(Grain(id = 0, name = "A")))

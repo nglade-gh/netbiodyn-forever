@@ -122,6 +122,7 @@ class ModifierEditController(
     private val modifierActionsHelp = Section(
         p(page.i18n("The actions are executed at the beginning of each step, before the behaviours, when the condition is true.")),
         p(page.i18n("Only meta-actions are allowed here: they act on the simulation as a whole, not on one cell.")),
+        p(page.i18n("One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma between two commands is still read (recorded models), and a trailing one is simply ignored.")),
         p(page.i18n("Meta-functions and meta-tests start with a capital letter (Pause, RunNStep, IsVisible); the functions used in the conditions and in the arguments stay in lower case (abs, min, max, sin, cos, count, field, age, agent).")),
         p(page.i18n("pause() in lower case is still accepted for the models already recorded, but it is obsolete: write Pause().")),
         SubTitle(page.i18n("The simulation loop")),

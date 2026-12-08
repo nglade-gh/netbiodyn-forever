@@ -152,6 +152,36 @@ class GridCommandCall(
 }
 
 /** Splits [text] on top-level commas (commas inside parentheses are kept). */
+/**
+ * Splits a list of actions — the actions of a behaviour or the meta-actions of a modifier —
+ * into its commands.
+ *
+ * A command ends at the end of a line, at a semicolon, or at a comma. The comma is the form of
+ * the models already recorded and of the compiler's output, so it stays accepted; the new
+ * forms are one command per line (no separator needed at the end) and `;` between two commands
+ * written on the same line.
+ *
+ * Empty segments — trailing separator, blank line, doubled semicolon — are ignored, so a
+ * trailing comma or a blank line never makes a formula invalid.
+ */
+internal fun splitTopLevelActions(text: String): List<String> {
+    val parts = mutableListOf<String>()
+    var depth = 0
+    var start = 0
+    for (i in text.indices) {
+        when (text[i]) {
+            '(' -> depth += 1
+            ')' -> depth -= 1
+            ',', ';', '\n', '\r' -> if (depth == 0) {
+                parts.add(text.substring(start, i))
+                start = i + 1
+            }
+        }
+    }
+    parts.add(text.substring(start))
+    return parts.map { it.trim() }.filter { it.isNotEmpty() }
+}
+
 internal fun splitTopLevelArguments(text: String): List<String> {
     val parts = mutableListOf<String>()
     var depth = 0

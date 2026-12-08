@@ -281,6 +281,27 @@ private const val availableGridCommands =
 private val actionCallPattern = Regex("""^(\w+)\s*\((.*)\)$""")
 
 /**
+ * `Add(0, 1, 0) Remove(1, 0, 0)`: a call closed at depth 0, then a name with no separator.
+ * The scan is depth-aware, so a `)` followed by a letter inside the arguments of a single call
+ * (`Add(0, 1, max(2, 3))`) is not mistaken for a second command.
+ */
+private fun hasGluedCalls(text: String): Boolean {
+    var depth = 0
+    for (i in text.indices) when (text[i]) {
+        '(' -> depth += 1
+        ')' -> {
+            depth -= 1
+            if (depth == 0) {
+                var j = i + 1
+                while (j < text.length && text[j].isWhitespace()) j += 1
+                if (j < text.length && (text[j].isLetter() || text[j] == '_')) return true
+            }
+        }
+    }
+    return false
+}
+
+/**
  * Parses an actions formula: a comma separated list of action calls, e.g.
  * `Add(0, 1, 0), Remove(1, 0, 0), Move(0, 0, 0, 1, 0)`.
  *
@@ -301,7 +322,13 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
     val trimmed = trim()
     if (trimmed.isEmpty()) return emptyList()
 
-    return splitTopLevelArguments(trimmed).map { part ->
+    return splitTopLevelActions(trimmed).map { part ->
+        // two calls glued on one line: the call pattern is greedy, so it would swallow both and
+        // report an arity error. The rule is named first, because that is the mistake.
+        if (hasGluedCalls(part)) throw IllegalArgumentException(
+            "Two commands without a separator in '$part': write one command per line, " +
+                "or « ; » between two commands on the same line"
+        )
         val match = actionCallPattern.find(part)
             ?: throw IllegalArgumentException(
                 "Expected a list of actions like Add(0, 1, 0), Remove(1, 0, 0) — got '$part'"

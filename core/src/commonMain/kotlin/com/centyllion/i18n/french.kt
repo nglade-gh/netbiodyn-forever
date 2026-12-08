@@ -217,6 +217,8 @@ object French: Locale {
         "Window" -> "Fenêtre"
         "Predicate (e.g. count(1) > 2 && count(2) == 1)" -> "Prédicat (ex. count(1) > 2 && count(2) == 1)"
         "Actions (e.g. Add(0, 1, 0), Remove(1, 0, 0))" -> "Actions (ex. Add(0, 1, 0), Remove(1, 0, 0))"
+        "One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma between two commands is still read, and a trailing one is ignored." ->
+            "Une commande par ligne, rien à écrire à la fin ; deux commandes sur la même ligne se séparent par un point-virgule. La virgule entre deux commandes reste lue, et une virgule finale est ignorée."
         "Actions are executed when the behaviour is applied, after the reactions." -> "Les actions sont exécutées quand le comportement est appliqué, après les réactions."
         "Adds an agent of type id at offset (dx, dy) from the behaviour cell (only if the target cell is empty)" -> "Ajoute un agent de type id à l'offset (dx, dy) depuis la case du comportement (uniquement si la case cible est vide)"
         "Removes the agent of type id at offset (dx, dy) from the behaviour cell" -> "Supprime l'agent de type id à l'offset (dx, dy) depuis la case du comportement"
@@ -626,6 +628,8 @@ object French: Locale {
         // help of the meta-actions of a simulation modifier
         "The actions are executed at the beginning of each step, before the behaviours, when the condition is true." ->
             "Les actions sont exécutées au début de chaque étape, avant les comportements, quand la condition est vraie."
+        "One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma between two commands is still read (recorded models), and a trailing one is simply ignored." ->
+            "Une commande par ligne, rien à écrire à la fin ; deux commandes sur la même ligne se séparent par un point-virgule. La virgule entre deux commandes reste lue (modèles enregistrés) et une virgule finale est simplement ignorée."
         "Only meta-actions are allowed here: they act on the simulation as a whole, not on one cell." ->
             "Seules les méta-actions sont autorisées ici : elles agissent sur la simulation dans son ensemble, pas sur une cellule."
         "State tests" -> "Tests d'état"
@@ -691,6 +695,8 @@ object French: Locale {
             "Désactive le modificateur de simulation id, par exemple %0."
         "Freezes the field id (OFF): it keeps its values and stops producing, diffusing and decaying; ON resumes it where it stopped, for instance %0." ->
             "Gèle le champ id (OFF) : il garde ses valeurs et cesse de produire, de diffuser et de décroître ; ON le reprend là où il s'était arrêté, par exemple %0."
+        "In the Actions field of the same modifier, write the two meta-actions, one per line:" ->
+            "Dans le champ Actions du même modificateur, écrivez les deux méta-actions, une par ligne :"
         "Set(M, 0, OFF) switches off the modifier 0 — this one — for the rest of the run. The type says what the switch acts on: M a modifier, B a behaviour, F a field. The old Use(id) and Unuse(id) still write the same thing for a modifier." ->
             "Set(M, 0, OFF) éteint le modificateur 0 — celui-ci — pour le reste de l'exécution. Le type dit sur quoi porte l'interrupteur : M un modificateur, B un comportement, F un champ. Les anciennes formes Use(id) et Unuse(id) écrivent encore la même chose pour un modificateur."
         "1 when the behaviour id is active, 0 when it is inactive: usable in the condition and in the arguments, for instance %0." ->
