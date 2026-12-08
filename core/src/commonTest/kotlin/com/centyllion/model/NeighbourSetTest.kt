@@ -186,7 +186,7 @@ class NeighbourSetTest {
             model("hasAnyOf({1}) && step > 3"),
             simulation(Triple(1, 1, 0), Triple(2, 1, 1))
         )
-        repeat(4) { simulator.oneStep() }
+        repeat(3) { simulator.oneStep() }
         assertEquals(1, simulator.grainsCounts()[0] ?: 0, "up to step 3 the rule must not fire")
         simulator.oneStep()
         assertEquals(2, simulator.grainsCounts()[1] ?: 0, "from step 4 on the rule fires")

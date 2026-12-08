@@ -28,7 +28,7 @@ enum class ExprType {
 /** Functions of the model language that return a truth value instead of a number. */
 private val booleanFunctions = setOf(
     // state tests (condition of a simulation modifier only, see model.stateTestFunctions)
-    "IsBehaviourActive", "IsModifierActive",
+    "IsActive", "IsBehaviourActive", "IsModifierActive",
     "IsToricSelectionOn", "IsOverwritingOn", "IsVisible",
     // neighbourhood tests of a behaviour or of a field, over the eight neighbours
     // (onAgent(id)) or over a single offset cell (onAgent(id, dx, dy))

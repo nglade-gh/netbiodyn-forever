@@ -817,16 +817,20 @@ Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) 
 
   <h3>7.2 Les tests d'état, réservés à la condition</h3>
   <p>Cinq fonctions, toutes écrites avec une majuscule, permettent d'interroger l'état de la simulation et de la vue depuis une formule. Ce sont des <b>tests</b> : ils renvoient 1 (vrai) ou 0 (faux) et s'écrivent uniquement dans la <b>condition</b> d'un modificateur.</p>
+  <p>L'interrupteur qui change cet état s'écrit <code>Set(B|M|F, id, ON|OFF)</code> dans la formule d'<b>actions</b> d'un modificateur : le type d'abord, l'identifiant ensuite, l'interrupteur en dernier. <code>Set(B, 2, OFF)</code> éteint le comportement 2, <code>Set(M, 0, ON)</code> rallume le modificateur 0, <code>Set(F, 1, OFF)</code> gèle le champ 1 (il garde ses valeurs et cesse de produire, de diffuser et de décroître). Les anciennes formes <code>Activate</code>, <code>Inactivate</code>, <code>Use</code>, <code>Unuse</code> restent lisibles et désignent la même cible.</p>
   <ul>
-    <li><code>IsBehaviourActive(id)</code> — 1 quand le comportement <code>id</code> est actif, 0 quand il est inactif.</li>
-    <li><code>IsModifierActive(id)</code> — 1 quand le modificateur <code>id</code> est actif, 0 quand il est inactif.</li>
+    <li><code>IsActive(B, id)</code> — 1 quand le comportement <code>id</code> est actif, 0 quand il est inactif.</li>
+    <li><code>IsActive(M, id)</code> — 1 quand le modificateur <code>id</code> est actif, 0 quand il est inactif.</li>
+    <li><code>IsActive(F, id)</code> — 1 quand le champ <code>id</code> est actif, 0 quand il est gelé.</li>
+    <li><code>IsBehaviourActive(id)</code>, <code>IsModifierActive(id)</code> — formes anciennes, encore acceptées : elles valent <code>IsActive(B, id)</code> et <code>IsActive(M, id)</code>.</li>
     <li><code>IsToricSelectionOn()</code> — 1 quand « Torique ? » est actif, 0 sinon.</li>
     <li><code>IsOverwritingOn()</code> — 1 quand « Écraser ? » est actif, 0 sinon.</li>
     <li><code>IsVisible(id)</code> — 1 quand les agents de type <code>id</code> sont visibles dans la vue, 0 quand ils sont masqués (par <code>Hide(id)</code> ou par l'interrupteur de l'explorateur).</li>
   </ul>
   <pre><code>Condition : IsVisible(0) &amp;&amp; IsToricSelectionOn()
 Actions   : Hide(0), AllowOverwriting(true)</code></pre>
-  <p>La négation s'écrit avec l'opérateur <code>!</code> : <code>!IsBehaviourActive(0)</code>. Il n'existe pas de test « inactif » séparé. Une formule d'actions qui contient un test (<code>IsBehaviourActive(0)</code>, <code>IsVisible(0)</code>…) est refusée, et la condition d'un comportement aussi : ces tests décrivent la simulation entière et la vue, pas la cellule d'un comportement.</p>
+  <p>Le type s'écrit <b>en premier</b> : <code>B</code> pour un comportement, <code>M</code> pour un modificateur, <code>F</code> pour un champ — <code>IsActive(B, 2)</code> se lit « le comportement 2 est-il actif ? ».</p>
+  <p>La négation s'écrit avec l'opérateur <code>!</code> : <code>!IsActive(B, 0)</code>. Il n'existe pas de test « inactif » séparé. Une formule d'actions qui contient un test (<code>IsActive(B, 0)</code>, <code>IsVisible(0)</code>…) est refusée, et la condition d'un comportement aussi : ces tests décrivent la simulation entière et la vue, pas la cellule d'un comportement.</p>
 
   <h3>7.3 Les formes : rectangle et cercle, le drapeau <code>fill</code></h3>
   <p>Quatre méta-actions tracent ou effacent une <b>forme</b> dans la zone du modificateur. Elles acceptent toutes un drapeau <code>fill</code> <b>facultatif</b>, écrit en dernier, sous la forme littérale <code>true</code> ou <code>false</code> — jamais une expression, jamais <code>0</code>/<code>1</code> :</p>
@@ -996,7 +1000,7 @@ Actions   : Capture()
 # au pas 20, l'image de la vue de simulation est enregistrée</code></pre>
 
   <h3>9.1 Quand l'image est prise</h3>
-  <p>Comme toute méta-action, <code>Capture()</code> s'exécute une fois par pas, après les comportements, à la fin du pas dont la condition est vraie. L'image est prise <b>juste après le rendu complet</b> de ce pas, avant que le pas suivant ne repeigne le canevas : elle montre exactement l'état obtenu par le pas déclencheur, avec la grille, les champs et la sélection tels qu'ils sont affichés.</p>
+  <p>Comme toute méta-action, <code>Capture()</code> s'exécute une fois par pas, au début du pas et avant les comportements, quand la condition est vraie. L'image est prise <b>juste après le rendu complet</b> de ce pas, avant que le pas suivant ne repeigne le canevas : elle montre exactement l'état obtenu par le pas déclencheur, avec la grille, les champs et la sélection tels qu'ils sont affichés.</p>
   <p>Le cœur de la simulation <b>ne dessine rien</b> : il ne fait qu'incrémenter un compteur (<code>Simulator.captureRequestCount</code>, construit sur le modèle de <code>modifierPauseCount</code>). La vue lit ce compteur après le pas (<code>consumeCaptureRequest()</code>), encode le canevas puis remet le compteur à zéro : tout le rendu reste dans la vue.</p>
 
   <h3>9.2 Nom du fichier</h3>

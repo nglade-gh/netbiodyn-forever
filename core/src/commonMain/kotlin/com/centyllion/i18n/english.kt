@@ -527,8 +527,8 @@ object English: Locale {
         "Show ?" -> "Show ?"
 
         // help of the meta-actions of a simulation modifier (the keys are the English text)
-        "The actions are executed once per step, after the behaviours, when the condition is true." ->
-            "The actions are executed once per step, after the behaviours, when the condition is true."
+        "The actions are executed at the beginning of each step, before the behaviours, when the condition is true." ->
+            "The actions are executed at the beginning of each step, before the behaviours, when the condition is true."
         "Only meta-actions are allowed here: they act on the simulation as a whole, not on one cell." ->
             "Only meta-actions are allowed here: they act on the simulation as a whole, not on one cell."
         "State tests" -> "State tests"
@@ -589,6 +589,8 @@ object English: Locale {
             "Activates the simulation modifier id, for instance %0."
         "Inactivates the simulation modifier id, for instance %0." ->
             "Inactivates the simulation modifier id, for instance %0."
+        "Freezes the field id (OFF): it keeps its values and stops producing, diffusing and decaying; ON resumes it where it stopped, for instance %0." ->
+            "Freezes the field id (OFF): it keeps its values and stops producing, diffusing and decaying; ON resumes it where it stopped, for instance %0."
         "1 when the behaviour id is active, 0 when it is inactive: usable in the condition and in the arguments, for instance %0." ->
             "1 when the behaviour id is active, 0 when it is inactive: usable in the condition and in the arguments, for instance %0."
         "1 when the simulation modifier id is active, 0 when it is inactive: usable in the condition and in the arguments, for instance %0." ->

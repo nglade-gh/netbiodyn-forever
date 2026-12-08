@@ -456,7 +456,7 @@ Add(0, 1, 0), Remove(1, 0, 0), Move(0, 0, 0, 1, 0), SetField(2, 0, 0, 0.5)
 Un `SimulationModifier` (`name`, `description`, `formula`, `actions`, `probability`, `id`,
 `enabled`) est le **seul** endroit où les méta-actions sont admises : `validateActionFormula()`
 les refuse dans un comportement, `validateModifierActions()` n'accepte qu'elles. Elles tournent
-une fois par pas, hors de toute case, après les comportements.
+une fois par pas, hors de toute case, **au début du pas, avant les comportements**.
 
 **Règle de casse** : méta-fonctions et méta-tests en **majuscule** (`Pause`, `AddRect`,
 `IsVisible`), fonctions de formule et prédicats en **minuscules** (`abs`, `min`, `max`, `sin`,
@@ -468,7 +468,7 @@ une fois par pas, hors de toute case, après les comportements.
 | Captures | `Capture()` |
 | Population / activation | `Add(id, N)`, `AddRect(id, N, x1, y1, x2, y2[, fill])`, `AddCircle(id, N, x, y, radius[, fill])`, `DrawLine(id, x1, y1, x2, y2)`, `EraseRect(x1, y1, x2, y2[, fill])`, `EraseRect(id, x1, y1, x2, y2[, fill])`, `EraseCircle(x, y, radius[, fill])`, `EraseCircle(id, x, y, radius[, fill])`, `Erase(id)`, `Activate(id)`, `Inactivate(id)`, `Use(id)`, `Unuse(id)` |
 | Commandes de grille | `Show(id)`, `Hide(id)`, `Select(x1, y1, x2, y2)`, `Cut()`, `Copy()`, `EraseSelection()`, `Paste(x, y, overwrite)`, `FlushSelection()`, `Unselect()`, `PasteAndFlush(x, y, overwrite)`, `Rotate(N)`, `FlipX()`, `FlipY()`, `AllowToricSelection(enabled)`, `AllowOverwriting(enabled)` |
-| Tests d'état (condition seulement) | `IsBehaviourActive(id)`, `IsModifierActive(id)`, `IsToricSelectionOn()`, `IsOverwritingOn()`, `IsVisible(id)` |
+| Tests d'état (condition seulement) | `IsActive(B|M|F, id)` (type d'abord), `IsToricSelectionOn()`, `IsOverwritingOn()`, `IsVisible(id)` ; `IsBehaviourActive(id)` et `IsModifierActive(id)` restent acceptés.
 
 **Fin d'opération et rectangle de sélection** : `GridCommand.dropsSelection` (vrai pour
 `EraseSelection`, `FlushSelection`, `PasteAndFlush` et `Unselect`) dit quelles commandes *terminent*

@@ -310,6 +310,17 @@ class Simulator(
     /** True when the agents of type [grainId] are visible in the simulation view. */
     fun isGrainVisible(grainId: Int): Boolean = grainId !in hiddenGrains
 
+    /**
+     * Ids of the fields turned off at run time by `Set(F, id, OFF)`, empty by default: every
+     * field is active. An inactive field is frozen — no production, no diffusion, no decay —
+     * and keeps the values it had when it was turned off.
+     */
+    var inactiveFields: Set<Int> = emptySet()
+        private set
+
+    /** True when the field [fieldId] is updated at each step (an unknown id counts as active). */
+    fun isFieldActive(fieldId: Int): Boolean = fieldId !in inactiveFields
+
     /** Shows or hides the agents of type [grainId] (the view repaints and updates its switches). */
     fun setGrainHidden(grainId: Int, hidden: Boolean) {
         // unknown id: ignored, like the view does (the model may have changed since the formula).
@@ -367,13 +378,41 @@ class Simulator(
 
     private fun behaviourIndexForId(id: Int): Int = allBehaviours.indexOfFirst { it.id == id }
 
+    /** Activates or inactivates the element [id] of [target]; no effect when already in that state. */
+    private fun setActivation(id: Int, target: ActivationTarget, active: Boolean) {
+        when (target) {
+            ActivationTarget.Behaviour -> {
+                val index = behaviourIndexForId(id)
+                if (index >= 0 && runtimeEnabled[index] != active) {
+                    runtimeEnabled[index] = active
+                    activationChanged = true
+                }
+            }
+            ActivationTarget.Modifier -> {
+                val index = model.modifiers.indexOfFirst { it.id == id }
+                if (index >= 0 && index < runtimeModifierEnabled.size && runtimeModifierEnabled[index] != active) {
+                    runtimeModifierEnabled[index] = active
+                    activationChanged = true
+                }
+            }
+            ActivationTarget.Field -> {
+                // unknown field: ignored, like the view does with an unknown identifier
+                val known = model.fields.any { it.id == id }
+                if (known && (id in inactiveFields) == active) {
+                    inactiveFields = if (active) inactiveFields - id else inactiveFields + id
+                    activationChanged = true
+                }
+            }
+        }
+    }
+
     /** True for the actions that act on the simulation as a whole rather than on one cell. */
     private fun isMetaAction(action: Action): Boolean = when (action) {
         Action.Pause, is Action.TimedPause, Action.RunOneStep, is Action.RunNStep, Action.Rewind, Action.Restart,
         Action.Capture,
         is Action.AddMany, is Action.AddRect, is Action.AddCircle,
         is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
-        is Action.EraseAll, is Action.Activate, is Action.Inactivate -> true
+        is Action.EraseAll, is Action.SetActivation -> true
         else -> false
     }
 
@@ -537,6 +576,23 @@ class Simulator(
         // the rewind state must be captured before any Activate/Inactivate/Use runs
         activationSnapshot()
         modifierSnapshot()
+        // The step is counted before anything is computed: the state this call leaves behind is
+        // the state of step [step]. A formula reading `step` — a behaviour condition, a field
+        // formula, a modifier — describes the step being computed, not the one before it.
+        step += 1
+
+        // The modifiers of the step act before its behaviours: their actions (agents, fields,
+        // activation) belong to the state the step reads, instead of landing after the pass and
+        // being seen only by the next one. Their condition is evaluated on the state left by the
+        // previous step, which is the state at the beginning of this one.
+        modifiersChanged = false
+        // a command belongs to one step: a view that did not drain the previous queue (a UI
+        // without grid edition, for instance) must not accumulate it forever
+        gridCommands.clear()
+        // likewise, a control request belongs to the step that emitted it
+        clearControlRequests()
+        applyModifiers()
+
         // In parallel mode, prepare the next-state buffers and pre-increment ages
         // so that all behaviours are computed from the state at the start of the step.
         if (parallelUpdate) {
@@ -620,20 +676,6 @@ class Simulator(
             ages = nextAges
             nextAges = tmpAges
         }
-
-        // the modifiers act once per step, after the behaviours, on the state of the step
-        // that has just been computed (same step number as the behaviours saw)
-        modifiersChanged = false
-        // a command belongs to one step: a view that did not drain the previous queue (a UI
-        // without grid edition, for instance) must not accumulate it forever
-        gridCommands.clear()
-        // likewise, a control request belongs to the step that emitted it: a loop that did not
-        // consume the previous one must not accumulate it
-        clearControlRequests()
-        applyModifiers()
-
-        // count a step
-        step += 1
 
         return toExecute to dead
     }
@@ -925,6 +967,15 @@ class Simulator(
             val field = model.fields[slot]
             val current = fields[slot]
             val next = nextFields[slot]
+
+            // an inactive field is frozen: its values pass through unchanged, and neither the
+            // production nor the diffusion nor the decay of the step is applied to it
+            if (next != null && current != null && !isFieldActive(field.id)) {
+                next[i] = current[i]
+                currentFieldAmounts[slot] += next[i]
+                continue
+            }
+
             val count = field.allowedDirection.size
 
             var permeableSum = 0f
@@ -968,6 +1019,8 @@ class Simulator(
         // rewind: the activation state comes back to what it was at the start of the run
         activationSnapshot().copyInto(runtimeEnabled)
         modifierSnapshot().copyInto(runtimeModifierEnabled)
+        // every field is live again after a rewind
+        inactiveFields = emptySet()
         activationChanged = true
         clearControlRequests()
         // a rewind or a restart discards the pauses that were not shown yet
@@ -1142,10 +1195,10 @@ class Simulator(
                 "DrawLine",
                 listOf(int(action.grain), int(action.x1), int(action.y1), int(action.x2), int(action.y2))
             )
-            is Action.Activate -> metaActionCall("Activate", listOf(int(action.behaviourId)))
-            is Action.Inactivate -> metaActionCall("Inactivate", listOf(int(action.behaviourId)))
-            is Action.Use -> metaActionCall("Use", listOf(int(action.modifierId)))
-            is Action.Unuse -> metaActionCall("Unuse", listOf(int(action.modifierId)))
+            is Action.SetActivation -> metaActionCall(
+                "Set", listOf(action.target.code, int(action.targetId), if (action.on) "ON" else "OFF")
+            )
+
             // the call keeps its arguments as written (they are literals and numbers)
             is Action.Grid -> action.call.toString()
             else -> ""
@@ -1299,37 +1352,9 @@ class Simulator(
                         for (slot in agents.indices) if (agents[slot] == id) { agents[slot] = -1; ages[slot] = -1 }
                     }
 
-                    is Action.Activate -> {
-                        val index = behaviourIndexForId(action.behaviourId.evalInt(evaluator))
-                        if (index >= 0 && !runtimeEnabled[index]) {
-                            runtimeEnabled[index] = true
-                            activationChanged = true
-                        }
-                    }
-
-                    is Action.Inactivate -> {
-                        val index = behaviourIndexForId(action.behaviourId.evalInt(evaluator))
-                        if (index >= 0 && runtimeEnabled[index]) {
-                            runtimeEnabled[index] = false
-                            activationChanged = true
-                        }
-                    }
-
-                    is Action.Use -> {
-                        val index = model.modifiers.indexOfFirst { it.id == action.modifierId.evalInt(evaluator) }
-                        if (index >= 0 && !runtimeModifierEnabled[index]) {
-                            runtimeModifierEnabled[index] = true
-                            activationChanged = true
-                        }
-                    }
-
-                    is Action.Unuse -> {
-                        val index = model.modifiers.indexOfFirst { it.id == action.modifierId.evalInt(evaluator) }
-                        if (index >= 0 && runtimeModifierEnabled[index]) {
-                            runtimeModifierEnabled[index] = false
-                            activationChanged = true
-                        }
-                    }
+                    is Action.SetActivation -> setActivation(
+                        action.targetId.evalInt(evaluator), action.target, action.on
+                    )
 
                     is Action.Grid -> {
                         val command = action.call.resolve(evaluator)
@@ -1356,7 +1381,8 @@ class Simulator(
             if (executed != null) {
                 // the step counter is incremented after the modifiers, so the entry carries the
                 // number the interface displays once the step is over (same rule as a capture name)
-                journal.add(step + 1, JournalLevel.META, journalMetaAction(locale, executed))
+                // the step is counted before the modifiers run: the entry carries it as is
+                journal.add(step, JournalLevel.META, journalMetaAction(locale, executed))
             }
         }
     }
@@ -1631,23 +1657,11 @@ class Simulator(
                         }
                     }
 
-                    is Action.Activate -> {
-                        val behaviourIndex = behaviourIndexForId(action.behaviourId.evalInt(evaluator))
-                        if (behaviourIndex >= 0 && !runtimeEnabled[behaviourIndex]) {
-                            runtimeEnabled[behaviourIndex] = true
-                            activationChanged = true
-                        }
-                    }
+                    is Action.SetActivation -> if (action.target == ActivationTarget.Behaviour) setActivation(
+                        action.targetId.evalInt(evaluator), ActivationTarget.Behaviour, action.on
+                    )
 
-                    is Action.Inactivate -> {
-                        val behaviourIndex = behaviourIndexForId(action.behaviourId.evalInt(evaluator))
-                        if (behaviourIndex >= 0 && runtimeEnabled[behaviourIndex]) {
-                            runtimeEnabled[behaviourIndex] = false
-                            activationChanged = true
-                        }
-                    }
-
-                    is Action.Use, is Action.Unuse, is Action.DrawLine, is Action.Grid, Action.Capture -> {
+                    is Action.DrawLine, is Action.Grid, Action.Capture -> {
                         /* meta-actions: they belong to the simulation modifiers */
                     }
 

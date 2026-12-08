@@ -624,8 +624,8 @@ object French: Locale {
         "Show ?" -> "Show ?"
 
         // help of the meta-actions of a simulation modifier
-        "The actions are executed once per step, after the behaviours, when the condition is true." ->
-            "Les actions sont exécutées une fois par étape, après les comportements, quand la condition est vraie."
+        "The actions are executed at the beginning of each step, before the behaviours, when the condition is true." ->
+            "Les actions sont exécutées au début de chaque étape, avant les comportements, quand la condition est vraie."
         "Only meta-actions are allowed here: they act on the simulation as a whole, not on one cell." ->
             "Seules les méta-actions sont autorisées ici : elles agissent sur la simulation dans son ensemble, pas sur une cellule."
         "State tests" -> "Tests d'état"
@@ -689,6 +689,10 @@ object French: Locale {
             "Active le modificateur de simulation id, par exemple %0."
         "Inactivates the simulation modifier id, for instance %0." ->
             "Désactive le modificateur de simulation id, par exemple %0."
+        "Freezes the field id (OFF): it keeps its values and stops producing, diffusing and decaying; ON resumes it where it stopped, for instance %0." ->
+            "Gèle le champ id (OFF) : il garde ses valeurs et cesse de produire, de diffuser et de décroître ; ON le reprend là où il s'était arrêté, par exemple %0."
+        "Set(M, 0, OFF) switches off the modifier 0 — this one — for the rest of the run. The type says what the switch acts on: M a modifier, B a behaviour, F a field. The old Use(id) and Unuse(id) still write the same thing for a modifier." ->
+            "Set(M, 0, OFF) éteint le modificateur 0 — celui-ci — pour le reste de l'exécution. Le type dit sur quoi porte l'interrupteur : M un modificateur, B un comportement, F un champ. Les anciennes formes Use(id) et Unuse(id) écrivent encore la même chose pour un modificateur."
         "1 when the behaviour id is active, 0 when it is inactive: usable in the condition and in the arguments, for instance %0." ->
             "Vaut 1 quand le comportement id est actif, 0 quand il est inactif : utilisable dans la condition et dans les arguments, par exemple %0."
         "1 when the simulation modifier id is active, 0 when it is inactive: usable in the condition and in the arguments, for instance %0." ->

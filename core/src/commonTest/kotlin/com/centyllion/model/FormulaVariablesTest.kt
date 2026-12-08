@@ -33,11 +33,10 @@ class FormulaVariablesTest {
         )
         val simulation = createSimulation(size = 10) { if (it == 0) 0 else -1 }
         val simulator = Simulator(model, simulation)
-        // during calls 1 and 2, step is 0 and 1: no conversion
-        simulator.oneStep()
+        // during call 1, step is 1: no conversion
         simulator.oneStep()
         assertEquals(0, simulator.agents[0])
-        // during call 3, step is 2: A -> B
+        // during call 2, step is 2: A -> B
         simulator.oneStep()
         assertEquals(1, simulator.agents[0])
     }
@@ -93,12 +92,12 @@ class FormulaVariablesTest {
         // neighbour's age. B is generated at (1,0) during call 2 (step == 1)
         // with age 0; A ages with sourceReactive = 0. The B -> B reaction has
         // sourceReactive = 0, so B inherits the main agent's age each step.
-        //  - call 1 (step 0): no B neighbour -> behaviour not applicable
-        //  - call 2 (step 1): B generated; not present at step start
-        //  - call 3 (step 2): B read age 1, A read age 3 -> C at (1, 6)
-        //    (if age(2) were mistakenly the main agent's age, C would be
-        //    placed at (1, 8); if it were 0, at (1, 5))
-        //  - call 4 (step 3): B read age 4 (A's age 3 + 1) -> C at (1, 9)
+        //  - call 1 (step 1): B is generated at (1,0), C is not there yet
+        //  - call 2 (step 2): B read age 1 -> C at (1, 6)
+        //    (if age(2) were the main agent's age, C would be at (1, 8);
+        //    if it were 0, at (1, 5))
+        //  - call 3 (step 3): B read age 3 -> C at (1, 8)
+        //  - call 4 (step 4): B read age 4 -> C at (1, 9)
         val model = GrainModel(
             grains = listOf(
                 Grain(id = 0, name = "A", halfLife = 0),
@@ -117,15 +116,16 @@ class FormulaVariablesTest {
         // A at (0,0)
         val simulation = createSimulation(size = 10) { if (it == 0) 0 else -1 }
         val simulator = Simulator(model, simulation)
-        simulator.oneStep() // step 0: nothing
         simulator.oneStep() // step 1: B generated at (1,0)
         assertEquals(1, simulator.agents[1])
         assertEquals(-1, simulator.agents[51]) // no C yet
         simulator.oneStep() // step 2: B read age 1 -> C at (1,6)
         assertEquals(2, simulator.agents[61])
         assertEquals(-1, simulator.agents[51]) // not (1,5) (would mean age 0)
-        assertEquals(-1, simulator.agents[81]) // not (1,8) (would mean the main agent's age 3)
-        simulator.oneStep() // step 3: B read age 4 -> C at (1,9)
+        assertEquals(-1, simulator.agents[81]) // not (1,8) (would mean the main agent's age)
+        simulator.oneStep() // step 3: B read age 3 -> C at (1,8)
+        assertEquals(2, simulator.agents[81])
+        simulator.oneStep() // step 4: B read age 4 -> C at (1,9)
         assertEquals(2, simulator.agents[91])
     }
 }

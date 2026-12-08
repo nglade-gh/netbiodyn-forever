@@ -120,7 +120,7 @@ class ModifierEditController(
     )
 
     private val modifierActionsHelp = Section(
-        p(page.i18n("The actions are executed once per step, after the behaviours, when the condition is true.")),
+        p(page.i18n("The actions are executed at the beginning of each step, before the behaviours, when the condition is true.")),
         p(page.i18n("Only meta-actions are allowed here: they act on the simulation as a whole, not on one cell.")),
         p(page.i18n("Meta-functions and meta-tests start with a capital letter (Pause, RunNStep, IsVisible); the functions used in the conditions and in the arguments stay in lower case (abs, min, max, sin, cos, count, field, age, agent).")),
         p(page.i18n("pause() in lower case is still accepted for the models already recorded, but it is obsolete: write Pause().")),
@@ -160,10 +160,11 @@ class ModifierEditController(
                 helpLine("EraseRect(x1, y1, x2, y2[, fill])\nEraseRect(id, x1, y1, x2, y2[, fill])", "Erases every agent of the rectangle, or only the agents of type id; fill false erases the border only, for instance %0.", "EraseRect(0, 0, 9, 9) / EraseRect(1, 0, 0, 9, 9, false)"),
                 helpLine("EraseCircle(x, y, radius[, fill])\nEraseCircle(id, x, y, radius[, fill])", "Erases every agent of the disc, or only the agents of type id; fill false erases the ring only, for instance %0.", "EraseCircle(50, 50, 5) / EraseCircle(1, 50, 50, 5, false)"),
                 helpLine("Erase(id)", "Erases every agent of type id in the whole environment, for instance %0.", "Erase(1)"),
-                helpLine("Activate(id)", "Activates the behaviour id, for instance %0.", "Activate(2)"),
-                helpLine("Inactivate(id)", "Inactivates the behaviour id, for instance %0.", "Inactivate(2)"),
-                helpLine("Use(id)", "Activates the simulation modifier id, for instance %0.", "Use(0)"),
-                helpLine("Unuse(id)", "Inactivates the simulation modifier id, for instance %0.", "Unuse(0)"),
+                helpLine("Set(B, id, ON)", "Activates the behaviour id, for instance %0.", "Set(B, 2, ON)"),
+                helpLine("Set(B, id, OFF)", "Inactivates the behaviour id, for instance %0.", "Set(B, 2, OFF)"),
+                helpLine("Set(M, id, ON)", "Activates the simulation modifier id, for instance %0.", "Set(M, 0, ON)"),
+                helpLine("Set(M, id, OFF)", "Inactivates the simulation modifier id, for instance %0.", "Set(M, 0, OFF)"),
+                helpLine("Set(F, id, ON|OFF)", "Freezes the field id (OFF): it keeps its values and stops producing, diffusing and decaying; ON resumes it where it stopped, for instance %0.", "Set(F, 1, OFF) / Set(F, 1, ON)"),
             ),
             fullWidth = true, striped = true
         ),

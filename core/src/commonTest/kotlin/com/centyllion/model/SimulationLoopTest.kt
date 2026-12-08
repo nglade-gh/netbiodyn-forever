@@ -34,7 +34,7 @@ class SimulationLoopTest {
 
     @Test
     fun testRunOneStepRunsOneMoreStepThenPauses() {
-        val simulator = Simulator(model("step == 0", "RunOneStep()"), simulation())
+        val simulator = Simulator(model("step == 1", "RunOneStep()"), simulation())
         val loop = SimulationLoop(simulator)
         loop.start()
 
@@ -57,7 +57,7 @@ class SimulationLoopTest {
 
     @Test
     fun testRunNStepRunsThreeStepsThenStops() {
-        val simulator = Simulator(model("step == 0", "RunNStep(3)"), simulation())
+        val simulator = Simulator(model("step == 1", "RunNStep(3)"), simulation())
         val loop = SimulationLoop(simulator)
         loop.start()
 
@@ -80,7 +80,7 @@ class SimulationLoopTest {
     @Test
     fun testANonPositiveCountIsIgnored() {
         for (count in listOf(0, -2)) {
-            val simulator = Simulator(model("step == 0", "RunNStep($count)"), simulation())
+            val simulator = Simulator(model("step == 1", "RunNStep($count)"), simulation())
             val loop = SimulationLoop(simulator, running = true)
             simulator.oneStep()
             val update = loop.afterStep()
@@ -102,7 +102,7 @@ class SimulationLoopTest {
             loop.afterStep()
             steps += 1
         }
-        assertEquals(2, simulator.step)
+        assertEquals(1, simulator.step)
         assertFalse(loop.running, "Pause() stops the run")
         // the loop stopped because a modifier asked it: the view must be able to say so
         assertEquals(1, simulator.modifierPauseCount, "one pause asked by a modifier")
@@ -122,7 +122,7 @@ class SimulationLoopTest {
     @Test
     fun testARunStoppedByItselfIsNotReportedAsAModifierPause() {
         // RunNStep stops the loop without Pause(): no warning must be shown
-        val simulator = Simulator(model("step == 0", "RunNStep(2)"), simulation())
+        val simulator = Simulator(model("step == 1", "RunNStep(2)"), simulation())
         val loop = SimulationLoop(simulator, running = true)
         var steps = 0
         while (loop.canStep && steps < 10) {
@@ -141,7 +141,8 @@ class SimulationLoopTest {
         loop.start()
 
         var update = LoopUpdate(running = true, remainingSteps = 0)
-        repeat(3) {
+        // the rewind is asked by the modifier of step 2, i.e. during the second call
+        repeat(2) {
             simulator.oneStep()
             update = loop.afterStep()
         }
@@ -158,7 +159,7 @@ class SimulationLoopTest {
         loop.start()
 
         var update = LoopUpdate(running = true, remainingSteps = 0)
-        repeat(3) {
+        repeat(2) {
             simulator.oneStep()
             update = loop.afterStep()
         }
@@ -196,7 +197,7 @@ class SimulationLoopTest {
             loop.afterStep()
             steps += 1
         }
-        assertEquals(3, simulator.step, "the pause is applied at the end of the step that asked it")
+        assertEquals(2, simulator.step, "the pause is applied at the step that asked it")
         assertTrue(loop.isTimedPaused, "the loop is in a timed pause")
         assertEquals(2000L, loop.pausedUntilMillis, "the deadline is two seconds of the clock away")
         assertEquals(2.0, loop.pauseSeconds)
@@ -229,7 +230,7 @@ class SimulationLoopTest {
     @Test
     fun testTheTimedPauseIsReportedWithItsDuration() {
         val clock = SimulatedClock()
-        val simulator = Simulator(model("step == 0", "Pause(2.5)"), simulation())
+        val simulator = Simulator(model("step == 1", "Pause(2.5)"), simulation())
         val loop = SimulationLoop(simulator, clock = clock)
         loop.start()
         simulator.oneStep()
@@ -243,7 +244,7 @@ class SimulationLoopTest {
     @Test
     fun testTheReaderCanInterruptATimedPause() {
         val clock = SimulatedClock()
-        val simulator = Simulator(model("step == 0", "Pause(60)"), simulation())
+        val simulator = Simulator(model("step == 1", "Pause(60)"), simulation())
         val loop = SimulationLoop(simulator, clock = clock)
         loop.start()
         simulator.oneStep()
@@ -274,7 +275,7 @@ class SimulationLoopTest {
             loop.afterStep()
             steps += 1
         }
-        assertEquals(2, simulator.step)
+        assertEquals(1, simulator.step)
         assertFalse(loop.isTimedPaused, "Pause() is not a timed pause")
         assertNull(loop.pausedUntilMillis)
         assertFalse(loop.running)
@@ -291,7 +292,7 @@ class SimulationLoopTest {
         // the duration depends on the state, so the parser cannot refuse it: at run time a
         // duration <= 0 is ignored, like RunNStep(N <= 0), and the run is not interrupted
         val clock = SimulatedClock()
-        val simulator = Simulator(model("step == 0", "Pause(step - 5)"), simulation())
+        val simulator = Simulator(model("step == 1", "Pause(step - 5)"), simulation())
         val loop = SimulationLoop(simulator, clock = clock)
         loop.start()
         simulator.oneStep()

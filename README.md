@@ -343,8 +343,8 @@ Add(0, 1, 0), Remove(1, 0, 0), Move(0, 0, 0, 1, 0), SetField(2, 0, 0, 0.5)
 
 Les méta-actions ne s'écrivent **plus** dans un comportement : `validateActionFormula()` les
 refuse. Elles vivent dans la formule d'actions d'un **modificateur de simulation**
-(`model.modifiers[]`), exécutée une fois par pas, après les comportements, quand sa condition
-est vraie.
+(`model.modifiers[]`), exécutée une fois par pas, **au début du pas et avant les
+comportements**, quand sa condition est vraie.
 
 **Règle de casse** : les méta-fonctions et les méta-tests commencent par une **majuscule** ; les
 fonctions de formule et les prédicats restent en **minuscules** (`abs`, `min`, `max`, `sin`,
@@ -423,7 +423,12 @@ la reprise automatique.
 `AddCircle(id, N, x, y, radius[, fill])`, `DrawLine(id, x1, y1, x2, y2)`,
 `EraseRect(x1, y1, x2, y2[, fill])` / `EraseRect(id, x1, y1, x2, y2[, fill])`,
 `EraseCircle(x, y, radius[, fill])` / `EraseCircle(id, x, y, radius[, fill])`, `Erase(id)`,
-`Activate(id)`, `Inactivate(id)`, `Use(id)`, `Unuse(id)`.
+`Set(B|M|F, id, ON|OFF)` — le type d'abord, l'identifiant ensuite, l'interrupteur en dernier :
+`Set(B, 2, OFF)` éteint le comportement 2, `Set(M, 0, ON)` rallume le modificateur 0,
+`Set(F, 1, OFF)` gèle le champ 1 (il garde ses valeurs, ne produit plus, ne diffuse plus, ne
+décroît plus ; `Set(F, 1, ON)` le reprend). Les anciennes formes `Activate(id)`,
+`Inactivate(id)`, `Use(id)`, `Unuse(id)` restent lisibles et désignent la même cible ; le journal
+les réécrit en `Set(...)`.
 
 Le drapeau **`fill`** des quatre formes est un **littéral** `true` / `false`, écrit en dernier
 (`AddRect(1, 10, 0, 0, 9, 9, false)`) : `true` (le défaut quand il est omis) trace la forme pleine,
@@ -448,8 +453,9 @@ presse-papiers) avant de vider la mémoire. `Unselect()` ne fait que cela : ni l
 mémoire ne changent — l'action « Déselectionner » existe donc déjà, dans la barre d'édition
 (bouton, Ctrl+Maj+S, clic droit dans la sélection) comme dans les formules.
 
-**Tests d'état**, réservés à la condition d'un modificateur : `IsBehaviourActive(id)`,
-`IsModifierActive(id)`, `IsToricSelectionOn()`, `IsOverwritingOn()`, `IsVisible(id)`.
+**Tests d'état**, réservés à la condition d'un modificateur : `IsActive(B|M|F, id)` — le type
+d'abord — `IsToricSelectionOn()`, `IsOverwritingOn()`, `IsVisible(id)`. `IsBehaviourActive(id)` et
+`IsModifierActive(id)` restent acceptés et valent `IsActive(B, id)` et `IsActive(M, id)`.
 
 `pause()` en minuscules reste accepté comme **alias de compatibilité** de `Pause()` pour les
 modèles déjà enregistrés (il a été la seule méta-fonction à ne pas respecter la règle de casse) ;

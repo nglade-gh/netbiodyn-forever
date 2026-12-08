@@ -172,10 +172,7 @@ class CaptureTest {
         simulator.oneStep()
         assertEquals(0, simulator.captureRequestCount, "the condition is false at the first step")
         simulator.oneStep()
-        assertEquals(0, simulator.captureRequestCount)
-
-        simulator.oneStep()
-        assertEquals(3, simulator.step)
+        assertEquals(2, simulator.step)
         assertEquals(1, simulator.captureRequestCount, "one Capture() asked by the step where step == 2")
 
         // the view reads the counter once, then the request is served
@@ -189,7 +186,7 @@ class CaptureTest {
 
     @Test
     fun testTwoCapturesInTheSameStepAreCountedTwice() {
-        val simulator = Simulator(model("step == 0", "Capture(), Capture()"), simulation())
+        val simulator = Simulator(model("step == 1", "Capture(), Capture()"), simulation())
         simulator.oneStep()
         assertEquals(2, simulator.captureRequestCount)
         assertEquals(2, simulator.consumeCaptureRequest())
@@ -198,7 +195,7 @@ class CaptureTest {
 
     @Test
     fun testCaptureIsNotAControlRequestAndDoesNotTouchTheGrid() {
-        val simulator = Simulator(model("step == 0", "Capture()"), simulation())
+        val simulator = Simulator(model("step == 1", "Capture()"), simulation())
         simulator.oneStep()
         // the loop must not see it: a capture changes neither the run nor the grid
         val requests = simulator.consumeControlRequests()
@@ -210,7 +207,7 @@ class CaptureTest {
 
     @Test
     fun testARewindDropsTheCapturesThatWereNotTaken() {
-        val simulator = Simulator(model("step == 0", "Capture(), Rewind()"), simulation())
+        val simulator = Simulator(model("step == 1", "Capture(), Rewind()"), simulation())
         val loop = SimulationLoop(simulator, running = true)
         simulator.oneStep()
         assertEquals(1, simulator.captureRequestCount, "the step asked for a capture before the rewind")
@@ -222,7 +219,7 @@ class CaptureTest {
         assertEquals(0, simulator.captureRequestCount, "a rewind clears the pending captures")
 
         // the same goes for a reset asked by the interface
-        val other = Simulator(model("step == 0", "Capture()"), simulation())
+        val other = Simulator(model("step == 1", "Capture()"), simulation())
         other.oneStep()
         assertEquals(1, other.captureRequestCount)
         other.reset()

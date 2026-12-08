@@ -82,9 +82,9 @@ class MetaActionsTutorial(
             title = i18n("3. Its actions: fill a zone, then switch itself off"),
             content = listOf(
                 p(i18n("In the Actions field of the same modifier, write the two meta-actions, separated by a comma:")),
-                code2("AddRect(1, 50, 10, 10, 20, 20), Unuse(0)"),
+                code2("AddRect(1, 50, 10, 10, 20, 20), Set(M, 0, OFF)"),
                 p(i18n("AddRect(1, 50, 10, 10, 20, 20) adds up to fifty viruses — grain 1 — inside the rectangle (10, 10)-(20, 20). The positions are drawn among the empty cells of the zone.")),
-                p(i18n("Unuse(0) switches off the modifier 0 — this one — for the rest of the run. Unuse targets a modifier, where Inactivate targets a behaviour: Use(id) and Unuse(id) are the On/Off radio of a modifier, written in a formula.")),
+                p(i18n("Set(M, 0, OFF) switches off the modifier 0 — this one — for the rest of the run. The type says what the switch acts on: M a modifier, B a behaviour, F a field. The old Use(id) and Unuse(id) still write the same thing for a modifier.")),
                 p(i18n("Chained after the condition step == 10, the whole thing therefore fires exactly once: at step 10 fifty viruses appear in the rectangle, and the modifier switches itself off so that it can never fire again, whatever the condition becomes."))
             ),
             selector = modifiers,
