@@ -17,7 +17,7 @@ class ActivationTargetsTest {
 
     @Test
     fun testSetNamesTheTargetFirst() {
-        val actions = "Set(B, 2, ON), Set(M, 0, OFF), Set(F, 3, OFF)".parseActionFormula()
+        val actions = "Set(B, 2, ON); Set(M, 0, OFF); Set(F, 3, OFF)".parseActionFormula()
         assertEquals(3, actions.size)
 
         val behaviour = actions[0] as Action.SetActivation

@@ -56,7 +56,7 @@ class PersistenceTest {
                 Predicate(Operator.NotEquals, 12)
             ),
             formula = "step > 3 && count(1) >= 2 && age(1) > 1",
-            actions = "Add(1, 1, 0), SetField(0, 0, 0, 0.5)",
+            actions = "Add(1, 1, 0); SetField(0, 0, 0, 0.5)",
             fieldPredicates = listOf(
                 0 to Predicate(Operator.GreaterThan, 0.3f),
                 1 to Predicate(Operator.GreaterThanOrEquals, 0f) // all-default predicate: must stay explicit
@@ -137,7 +137,7 @@ class PersistenceTest {
             "every simulation age line must be kept"
         )
         assertEquals("step > 3 && count(1) >= 2 && age(1) > 1", b.formula)
-        assertEquals("Add(1, 1, 0), SetField(0, 0, 0, 0.5)", b.actions)
+        assertEquals("Add(1, 1, 0); SetField(0, 0, 0, 0.5)", b.actions)
         assertEquals(0.75, b.probability)
         assertEquals("complete behaviour", b.description)
         assertEquals(

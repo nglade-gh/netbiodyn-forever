@@ -24,7 +24,7 @@ class StateTestFunctionsTest {
         assertNull(validateModifierActions("AllowToricSelection(false)"))
         assertNull(validateModifierActions("AllowOverwriting(true)"))
         assertNull(validateModifierActions("AllowOverwriting(false)"))
-        assertNull(validateModifierActions("Hide(0), AllowOverwriting(true), AllowToricSelection(false)"))
+        assertNull(validateModifierActions("Hide(0); AllowOverwriting(true); AllowToricSelection(false)"))
     }
 
     @Test
@@ -82,7 +82,7 @@ class StateTestFunctionsTest {
 
     @Test
     fun testTheSwitchesStartOffAndFollowTheCommands() {
-        val simulator = Simulator(model("", "AllowToricSelection(true), AllowOverwriting(false)"), simulation())
+        val simulator = Simulator(model("", "AllowToricSelection(true); AllowOverwriting(false)"), simulation())
         // safe defaults: nothing changes unless the formula asks for it
         assertFalse(simulator.toricSelectionOn)
         assertFalse(simulator.overwritingOn)
@@ -127,7 +127,7 @@ class StateTestFunctionsTest {
 
     @Test
     fun testShowMakesTheGrainVisibleAgain() {
-        val simulator = Simulator(model("", "Hide(0), Show(0)"), simulation())
+        val simulator = Simulator(model("", "Hide(0); Show(0)"), simulation())
         simulator.oneStep()
         assertTrue(simulator.isGrainVisible(0), "the last command wins")
         assertTrue(simulator.pendingGridCommands.contains(GridCommand.Hide(0)))
@@ -209,7 +209,7 @@ class StateTestFunctionsTest {
         assertTrue(message.contains("state test"), "clear message expected, got: $message")
         assertTrue(message.contains("condition of a simulation modifier"))
         assertTrue(validateModifierActions("IsVisible(0)")!!.contains("state test"))
-        assertTrue(validateModifierActions("Add(0, 2), IsToricSelectionOn()")!!.contains("state test"))
+        assertTrue(validateModifierActions("Add(0, 2); IsToricSelectionOn()")!!.contains("state test"))
         // an action argument may not contain one either
         assertTrue(validateModifierActions("Add(0, IsBehaviourActive(0), 1)")!!.contains("state test"))
         // a behaviour action list refuses them the same way

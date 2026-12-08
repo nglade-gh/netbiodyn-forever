@@ -25,7 +25,7 @@ class ActionsTutorial(
 
     override val introduction: List<BulmaElement> = listOf(
         p(i18n("With this tutorial you will use actions to make an agent leave a trail of crumbs behind it, and an age predicate to make the trail fade.")),
-        p(i18n("Actions are a comma separated list of calls executed when the behaviour is applied: Add(agent, dx, dy), Remove(agent, dx, dy), Move(agent, dx1, dy1, dx2, dy2), SetField(field, dx, dy, value), AddField(field, dx, dy, delta) and ClearField(field, dx, dy).")),
+        p(i18n("Actions are a list of calls, one per line or separated by a semicolon, executed when the behaviour is applied: Add(agent, dx, dy); Remove(agent, dx, dy); Move(agent, dx1, dy1, dx2, dy2); SetField(field, dx, dy, value); AddField(field, dx, dy, delta) and ClearField(field, dx, dy).")),
         p(i18n("dx and dy are offsets in cells around the behaviour cell, and can be formulas (x, y, step, count(id), age(n)…)."))
     )
 

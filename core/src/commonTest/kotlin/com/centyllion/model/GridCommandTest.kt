@@ -35,12 +35,12 @@ class GridCommandTest {
 
     @Test
     fun testGridCommandsMixWithTheOtherMetaActions() {
-        assertNull(validateModifierActions("Select(0, 0, 4, 3), Copy(), Add(0, 2), Rotate(1), Paste(6, 0, false)"))
+        assertNull(validateModifierActions("Select(0, 0, 4, 3); Copy(); Add(0, 2); Rotate(1); Paste(6, 0, false)"))
     }
 
     @Test
     fun testTheOrderOfTheFormulaIsKept() {
-        val actions = "Add(0, 2), Select(0, 0, 2, 2), Copy()".parseModifierActions()
+        val actions = "Add(0, 2); Select(0, 0, 2, 2); Copy()".parseModifierActions()
         assertEquals(3, actions.size)
         assertTrue(actions[0] is Action.AddMany)
         assertEquals("Select", (actions[1] as Action.Grid).call.name)
@@ -206,7 +206,7 @@ class GridCommandTest {
     @Test
     fun testTheCommandsAreQueuedInOrder() {
         val simulator = Simulator(
-            model("Select(0, 0, 2, 2), Copy(), Rotate(1), Paste(4, 4, true), FlushSelection(), Hide(0)"),
+            model("Select(0, 0, 2, 2); Copy(); Rotate(1); Paste(4, 4, true); FlushSelection(); Hide(0)"),
             simulation()
         )
         assertTrue(simulator.pendingGridCommands.isEmpty(), "nothing is queued before the first step")
@@ -225,7 +225,7 @@ class GridCommandTest {
 
     @Test
     fun testEraseSelectionIsQueuedAfterItsSelection() {
-        val simulator = Simulator(model("Select(0, 0, 2, 2), EraseSelection()"), simulation())
+        val simulator = Simulator(model("Select(0, 0, 2, 2); EraseSelection()"), simulation())
         simulator.oneStep()
         assertEquals(
             listOf<GridCommand>(GridCommand.Select(0, 0, 2, 2), GridCommand.EraseSelection),
@@ -263,7 +263,7 @@ class GridCommandTest {
     @Test
     fun testACommandWithoutSelectionIsHarmless() {
         // no selection, no clipboard: the commands are queued anyway and simply ignored by the view
-        val simulator = Simulator(model("Copy(), Cut(), Paste(0, 0, true), Rotate(-1), FlipX()"), simulation())
+        val simulator = Simulator(model("Copy(); Cut(); Paste(0, 0, true); Rotate(-1); FlipX()"), simulation())
         simulator.oneStep()
         assertEquals(5, simulator.pendingGridCommands.size)
         // and the grid itself is untouched

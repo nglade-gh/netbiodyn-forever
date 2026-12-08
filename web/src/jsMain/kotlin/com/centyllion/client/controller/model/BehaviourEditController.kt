@@ -312,7 +312,7 @@ class BehaviourEditController(
 
     val actionsHelp = Section(
         p(page.i18n("Actions are executed when the behaviour is applied, after the reactions.")),
-        p(page.i18n("One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma between two commands is still read, and a trailing one is ignored.")),
+        p(page.i18n("One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma no longer separates two commands: it is refused, with the expected form in the message — use « ; ». Only a last comma with nothing after it is ignored.")),
         p(page.i18n("Offsets are relative to the behaviour cell and wrap around the grid (toroidal).")),
         SubTitle(page.i18n("Actions")),
         Table(

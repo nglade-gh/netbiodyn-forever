@@ -141,7 +141,7 @@ class CaptureTest {
         assertTrue(thrown is IllegalArgumentException, "a behaviour formula must refuse Capture()")
 
         // and it is not mixed with the cell actions: one meta-action is enough to refuse the list
-        assertTrue(validateActionFormula("Add(0, 1, 0), Capture()")!!.contains("meta-action"))
+        assertTrue(validateActionFormula("Add(0, 1, 0); Capture()")!!.contains("meta-action"))
     }
 
     @Test
@@ -186,7 +186,7 @@ class CaptureTest {
 
     @Test
     fun testTwoCapturesInTheSameStepAreCountedTwice() {
-        val simulator = Simulator(model("step == 1", "Capture(), Capture()"), simulation())
+        val simulator = Simulator(model("step == 1", "Capture(); Capture()"), simulation())
         simulator.oneStep()
         assertEquals(2, simulator.captureRequestCount)
         assertEquals(2, simulator.consumeCaptureRequest())
@@ -207,7 +207,7 @@ class CaptureTest {
 
     @Test
     fun testARewindDropsTheCapturesThatWereNotTaken() {
-        val simulator = Simulator(model("step == 1", "Capture(), Rewind()"), simulation())
+        val simulator = Simulator(model("step == 1", "Capture(); Rewind()"), simulation())
         val loop = SimulationLoop(simulator, running = true)
         simulator.oneStep()
         assertEquals(1, simulator.captureRequestCount, "the step asked for a capture before the rewind")

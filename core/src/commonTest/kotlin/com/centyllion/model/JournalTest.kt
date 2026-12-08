@@ -124,7 +124,7 @@ class JournalTest {
 
     @Test
     fun testTheCoreFeedsTheJournalWhenAMetaActionRuns() {
-        val simulator = Simulator(modifierModel("Pause(2), Capture()"), simulation())
+        val simulator = Simulator(modifierModel("Pause(2); Capture()"), simulation())
         simulator.oneStep()
 
         assertEquals(2, simulator.journal.size, "one line per executed meta-action")

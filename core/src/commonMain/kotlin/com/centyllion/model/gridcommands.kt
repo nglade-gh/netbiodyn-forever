@@ -156,13 +156,15 @@ class GridCommandCall(
  * Splits a list of actions — the actions of a behaviour or the meta-actions of a modifier —
  * into its commands.
  *
- * A command ends at the end of a line, at a semicolon, or at a comma. The comma is the form of
- * the models already recorded and of the compiler's output, so it stays accepted; the new
- * forms are one command per line (no separator needed at the end) and `;` between two commands
- * written on the same line.
+ * A command ends at the end of a line or at a semicolon: one command per line needs nothing at
+ * the end, and two commands on the same line are separated by `;`.
  *
- * Empty segments — trailing separator, blank line, doubled semicolon — are ignored, so a
- * trailing comma or a blank line never makes a formula invalid.
+ * A comma no longer separates two commands. It is refused — with the expected form in the
+ * message — as soon as another command follows it; a last comma with nothing after it is only
+ * a leftover of the old style and is dropped. Commas inside the parentheses of a call are
+ * untouched: they separate the arguments.
+ *
+ * Empty segments — blank line, doubled semicolon, trailing separator — are ignored.
  */
 internal fun splitTopLevelActions(text: String): List<String> {
     val parts = mutableListOf<String>()
@@ -172,14 +174,38 @@ internal fun splitTopLevelActions(text: String): List<String> {
         when (text[i]) {
             '(' -> depth += 1
             ')' -> depth -= 1
-            ',', ';', '\n', '\r' -> if (depth == 0) {
+            ';', '\n', '\r' -> if (depth == 0) {
                 parts.add(text.substring(start, i))
                 start = i + 1
             }
         }
     }
     parts.add(text.substring(start))
-    return parts.map { it.trim() }.filter { it.isNotEmpty() }
+
+    // A comma no longer separates two commands: it is refused as soon as another command
+    // follows it. A last comma with nothing after it is only a leftover of the old style, and
+    // is dropped. Commas inside the parentheses of a call are untouched.
+    return parts.mapNotNull { part ->
+        val comma = topLevelComma(part)
+        if (comma < 0) return@mapNotNull part.trim().ifEmpty { null }
+        val after = part.substring(comma + 1).trim()
+        if (after.isNotEmpty()) throw IllegalArgumentException(
+            "A comma no longer separates two commands in '$part': write « ; » between two " +
+                "commands on the same line, or one command per line"
+        )
+        part.substring(0, comma).trim().ifEmpty { null }
+    }
+}
+
+/** Index of the first comma outside the parentheses of [text], or -1. */
+private fun topLevelComma(text: String): Int {
+    var depth = 0
+    for (i in text.indices) when (text[i]) {
+        '(' -> depth += 1
+        ')' -> depth -= 1
+        ',' -> if (depth == 0) return i
+    }
+    return -1
 }
 
 internal fun splitTopLevelArguments(text: String): List<String> {

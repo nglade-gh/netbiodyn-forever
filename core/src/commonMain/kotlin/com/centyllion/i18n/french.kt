@@ -218,7 +218,7 @@ object French: Locale {
         "Predicate (e.g. count(1) > 2 && count(2) == 1)" -> "Prédicat (ex. count(1) > 2 && count(2) == 1)"
         "Actions (e.g. Add(0, 1, 0), Remove(1, 0, 0))" -> "Actions (ex. Add(0, 1, 0), Remove(1, 0, 0))"
         "One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma between two commands is still read, and a trailing one is ignored." ->
-            "Une commande par ligne, rien à écrire à la fin ; deux commandes sur la même ligne se séparent par un point-virgule. La virgule entre deux commandes reste lue, et une virgule finale est ignorée."
+            "Une commande par ligne, rien à écrire à la fin ; deux commandes sur la même ligne se séparent par un point-virgule. La virgule ne sépare plus deux commandes : elle est refusée, avec la forme attendue dans le message — écrivez « ; ». Seule une virgule finale, sans rien derrière, est ignorée."
         "Actions are executed when the behaviour is applied, after the reactions." -> "Les actions sont exécutées quand le comportement est appliqué, après les réactions."
         "Adds an agent of type id at offset (dx, dy) from the behaviour cell (only if the target cell is empty)" -> "Ajoute un agent de type id à l'offset (dx, dy) depuis la case du comportement (uniquement si la case cible est vide)"
         "Removes the agent of type id at offset (dx, dy) from the behaviour cell" -> "Supprime l'agent de type id à l'offset (dx, dy) depuis la case du comportement"
@@ -417,7 +417,7 @@ object French: Locale {
         "Documentation on formulas: " -> "Documentation sur les formules : "
         "Actions: a trail that fades (expert mode)" -> "Actions : une piste qui s'efface (mode expert)"
         "With this tutorial you will use actions to make an agent leave a trail of crumbs behind it, and an age predicate to make the trail fade." -> "Avec ce tutoriel, vous allez utiliser les actions pour qu'un agent laisse derrière lui une piste de miettes, et un prédicat d'âge pour que la piste s'efface."
-        "Actions are a comma separated list of calls executed when the behaviour is applied: Add(agent, dx, dy), Remove(agent, dx, dy), Move(agent, dx1, dy1, dx2, dy2), SetField(field, dx, dy, value), AddField(field, dx, dy, delta) and ClearField(field, dx, dy)." -> "Les actions sont une liste d'appels séparés par des virgules, exécutés quand le comportement s'applique : Add(agent, dx, dy), Remove(agent, dx, dy), Move(agent, dx1, dy1, dx2, dy2), SetField(champ, dx, dy, valeur), AddField(champ, dx, dy, delta) et ClearField(champ, dx, dy)."
+        "Actions are a list of calls, one per line or separated by a semicolon, executed when the behaviour is applied: Add(agent, dx, dy); Remove(agent, dx, dy); Move(agent, dx1, dy1, dx2, dy2); SetField(field, dx, dy, value); AddField(field, dx, dy, delta) and ClearField(field, dx, dy)." -> "Les actions sont une liste d'appels, une par ligne ou séparés par un point-virgule, exécutés quand le comportement s'applique : Add(agent, dx, dy) ; Remove(agent, dx, dy) ; Move(agent, dx1, dy1, dx2, dy2) ; SetField(champ, dx, dy, valeur) ; AddField(champ, dx, dy, delta) et ClearField(champ, dx, dy)."
         "dx and dy are offsets in cells around the behaviour cell, and can be formulas (x, y, step, count(id), age(n)…)." -> "dx et dy sont des décalages en cases autour de la case du comportement, et peuvent être des formules (x, y, step, count(id), age(n)…)."
         "The model is created: go to the model page to write the action and the age predicate." -> "Le modèle est créé : allez sur la page modèle pour écrire l'action et le prédicat d'âge."
         "Actions are only editable in expert mode: switch on 'Expert Mode'." -> "Les actions ne sont modifiables qu'en mode expert : activez « Expert Mode »."
@@ -628,8 +628,8 @@ object French: Locale {
         // help of the meta-actions of a simulation modifier
         "The actions are executed at the beginning of each step, before the behaviours, when the condition is true." ->
             "Les actions sont exécutées au début de chaque étape, avant les comportements, quand la condition est vraie."
-        "One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma between two commands is still read (recorded models), and a trailing one is simply ignored." ->
-            "Une commande par ligne, rien à écrire à la fin ; deux commandes sur la même ligne se séparent par un point-virgule. La virgule entre deux commandes reste lue (modèles enregistrés) et une virgule finale est simplement ignorée."
+        "One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma no longer separates two commands: it is refused with the expected form in the message, and only a last comma with nothing after it is ignored." ->
+            "Une commande par ligne, rien à écrire à la fin ; deux commandes sur la même ligne se séparent par un point-virgule. La virgule ne sépare plus deux commandes : elle est refusée, avec la forme attendue dans le message ; seule une virgule finale, sans rien derrière, est ignorée."
         "Only meta-actions are allowed here: they act on the simulation as a whole, not on one cell." ->
             "Seules les méta-actions sont autorisées ici : elles agissent sur la simulation dans son ensemble, pas sur une cellule."
         "State tests" -> "Tests d'état"

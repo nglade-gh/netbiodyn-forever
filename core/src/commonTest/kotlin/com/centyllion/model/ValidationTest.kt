@@ -44,7 +44,7 @@ class ValidationTest {
 
     @Test
     fun testTheActionItselfMustBeValid() {
-        val messages = messages(noneToNone(actions = "SetField(0, 0, 0, 1), Oops(1, 2)"))
+        val messages = messages(noneToNone(actions = "SetField(0, 0, 0, 1); Oops(1, 2)"))
         assertTrue(messages.any { it.startsWith("Actions") || it.contains("Oops") || it.contains("unknown") },
             "an unknown action must be reported: $messages")
     }

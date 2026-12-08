@@ -17,9 +17,9 @@ class ActionTest {
     fun testActionFormulaValidation() {
         // valid action lists
         assertNull(validateActionFormula("Add(0, 1, 0)"))
-        assertNull(validateActionFormula("Add(0, 1, 0), Remove(1, 0, 0)"))
+        assertNull(validateActionFormula("Add(0, 1, 0); Remove(1, 0, 0)"))
         assertNull(validateActionFormula("Move(0, 0, 0, 1, 0)"))
-        assertNull(validateActionFormula("SetField(1, 0, 0, 0.5), ClearField(1, 1, 0)"))
+        assertNull(validateActionFormula("SetField(1, 0, 0, 0.5); ClearField(1, 1, 0)"))
         assertNull(validateActionFormula("AddField(1, 0, 0, 0.1)"))
         assertNull(validateActionFormula(""))
         // arguments can be expressions (variables, nested calls)
@@ -46,7 +46,7 @@ class ActionTest {
         // EraseAll is not an action: the refusal names the two forms that exist
         assertTrue(validateModifierActions("EraseAll()")!!.contains("Erase(id)"))
         assertTrue(validateModifierActions("EraseAll(0)")!!.contains("EraseRect(x1, y1, x2, y2)"))
-        assertNull(validateModifierActions("Activate(1), Inactivate(2)"))
+        assertNull(validateModifierActions("Activate(1); Inactivate(2)"))
         assertTrue(validateActionFormula("pause()")!!.contains("meta-action"))
         assertTrue(validateActionFormula("AddRect(0, 10, 1, 2)")!!.contains("expects 6 arguments"))
         // not an action call
@@ -55,7 +55,7 @@ class ActionTest {
 
     @Test
     fun testActionParse() {
-        val actions = "Add(0, 1, 0), Move(1, 0, 0, 0, 1), ClearField(2, 0, 0)".parseActionFormula()
+        val actions = "Add(0, 1, 0); Move(1, 0, 0, 0, 1); ClearField(2, 0, 0)".parseActionFormula()
         assertEquals(3, actions.size)
         assertTrue(actions[0] is Action.Add)
         assertTrue(actions[1] is Action.Move)
@@ -71,15 +71,27 @@ class ActionTest {
         // a semicolon separates two commands written on the same line
         assertEquals(2, "Add(0, 1, 0); Move(1, 0, 0, 0, 1)".parseActionFormula().size)
 
-        // empty segments are ignored: trailing comma, blank lines, doubled semicolon
+        // empty segments are ignored: blank lines, doubled semicolon, and a last comma with
+        // nothing after it on its own line (it is not "between two commands")
         assertEquals(2, "Add(0, 1, 0),\n\nMove(1, 0, 0, 0, 1);;\n".parseActionFormula().size)
-
-        // the comma between two commands stays accepted (recorded models, compiler output)
-        assertEquals(2, "Add(0, 1, 0), Move(1, 0, 0, 0, 1)".parseActionFormula().size)
 
         // the meta-actions of a modifier follow the same rule
         assertNull(validateModifierActions("Set(B, 0, OFF)\nSet(B, 1, OFF)\nShow(0)"))
         assertNull(validateModifierActions("Set(B, 0, OFF); Set(B, 1, OFF)"))
+    }
+
+@Test
+    fun testTheCommaNoLongerSeparatesTwoCommands() {
+        // the comma was the old separator: it is refused, and the message gives the new form
+        val message = validateActionFormula("Add(0, 1, 0), Move(1, 0, 0, 0, 1)")!!
+        assertTrue(message.contains(";"), message)
+        assertTrue(message.contains("one command per line"), message)
+        // same rule for the meta-actions of a modifier
+        assertTrue(validateModifierActions("Set(B, 0, OFF), Set(B, 1, OFF)")!!.contains(";"))
+        // a comma at the very end, with nothing after it, is only a leftover: dropped
+        assertNull(validateModifierActions("Set(B, 0, OFF),"))
+        // the commas of the arguments are untouched
+        assertNull(validateModifierActions("AddRect(0, 5, 2, 2, 4, 4)"))
     }
 
     @Test
@@ -252,7 +264,7 @@ class ActionTest {
                     mainReactiveId = 0,
                     mainProductId = 0,
                     probability = 1.0,
-                    actions = "SetField(0, 1, 0, 0.5 + 0.25), AddField(0, 2, 0, 0.3)"
+                    actions = "SetField(0, 1, 0, 0.5 + 0.25); AddField(0, 2, 0, 0.3)"
                 )
             )
         )
@@ -350,7 +362,7 @@ class ActionTest {
             grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(name = "B1", mainReactiveId = 0, mainProductId = 1,
-                    actions = "Add(1, 1, 0), Move(0, 0, 0, 0, 1)"),
+                    actions = "Add(1, 1, 0); Move(0, 0, 0, 0, 1)"),
                 Behaviour(name = "B2", mainReactiveId = 0, mainProductId = 1)
             )
         )
@@ -358,13 +370,13 @@ class ActionTest {
         val encoded = Json.encodeToString(ModelAndSimulation.serializer(), saved)
 
         // non-empty actions are written
-        assertTrue(encoded.contains("Add(1, 1, 0), Move(0, 0, 0, 0, 1)"))
+        assertTrue(encoded.contains("Add(1, 1, 0); Move(0, 0, 0, 0, 1)"))
         // exactly one behaviour has actions (the empty one is omitted)
         assertEquals(1, encoded.split("\"actions\"").size - 1)
 
         // round trip
         val reloaded = Json.decodeFromString(ModelAndSimulation.serializer(), encoded)
-        assertEquals("Add(1, 1, 0), Move(0, 0, 0, 0, 1)", reloaded.model.behaviours[0].actions)
+        assertEquals("Add(1, 1, 0); Move(0, 0, 0, 0, 1)", reloaded.model.behaviours[0].actions)
         assertEquals("", reloaded.model.behaviours[1].actions)
 
         // a file without any "actions" key still loads (old .netbiodyn files)
@@ -555,7 +567,7 @@ class SimulationModifierTest {
 
     @Test
     fun testOnlyMetaActionsAreAllowedInAModifier() {
-        assertNull(validateModifierActions("AddRect(0, 5, 2, 2, 4, 4), pause()"))
+        assertNull(validateModifierActions("AddRect(0, 5, 2, 2, 4, 4); pause()"))
         assertTrue(validateModifierActions("Add(0, 1, 0)")!!.contains("meta-actions"))
     }
 
@@ -567,7 +579,7 @@ class SimulationModifierTest {
         assertNull(validateModifierActions("RunNStep(3)"))
         assertNull(validateModifierActions("Rewind()"))
         assertNull(validateModifierActions("Restart()"))
-        assertNull(validateModifierActions("Pause(), RunOneStep(), RunNStep(2 + 1), Rewind(), Restart()"))
+        assertNull(validateModifierActions("Pause(); RunOneStep(); RunNStep(2 + 1); Rewind(); Restart()"))
         // arity of N
         assertTrue(validateModifierActions("RunNStep()")!!.contains("expects 1 argument"))
         assertTrue(validateModifierActions("RunNStep(1, 2)")!!.contains("expects 1 argument"))
@@ -585,7 +597,7 @@ class SimulationModifierTest {
     fun testContinueIsAnUnknownAction() {
         // Continue() is not part of the language: it is reported like any other unknown name,
         // with the list of the available actions (it is no longer a special case).
-        for (formula in listOf("Continue()", "Pause(), Continue()")) {
+        for (formula in listOf("Continue()", "Pause(); Continue()")) {
             val message = validateModifierActions(formula)
             assertNotNull(message)
             assertTrue(message!!.contains("Unknown action 'Continue'"), "standard message: $message")
@@ -689,7 +701,7 @@ class ModifierUseTest {
     @Test
     fun testUseAndUnuseAreMetaActions() {
         assertTrue(validateActionFormula("Use(1)")!!.contains("meta-action"))
-        assertNull(validateModifierActions("Use(1), Unuse(0)"))
+        assertNull(validateModifierActions("Use(1); Unuse(0)"))
     }
 }
 
