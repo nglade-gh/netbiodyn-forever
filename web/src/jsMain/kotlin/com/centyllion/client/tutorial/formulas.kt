@@ -4,6 +4,8 @@ import com.centyllion.expression.Expression
 import com.centyllion.expression.parseExpression
 import com.centyllion.expression.v
 import com.centyllion.model.Action
+import com.centyllion.model.NeighbourCounts
+import com.centyllion.model.countsOf
 import com.centyllion.model.createEvaluator
 import com.centyllion.model.parseActionFormula
 import kotlin.math.roundToInt
@@ -20,7 +22,7 @@ import kotlin.math.roundToInt
 /** Value of a predicate formula, or null when it can't be parsed/evaluated. */
 fun predicateHolds(
     formula: String,
-    counts: Map<Int, Int> = emptyMap(),
+    counts: NeighbourCounts = NeighbourCounts(),
     ages: List<Int> = emptyList(),
     step: Int = 0
 ): Boolean? = runCatching {
@@ -54,8 +56,8 @@ fun fieldFormulaValue(
  */
 fun matchesCountRule(formula: String, trueFor: Set<Int>, falseFor: Set<Int>): Boolean {
     if (formula.isBlank()) return false
-    return trueFor.all { predicateHolds(formula, mapOf(0 to it)) == true } &&
-            falseFor.all { predicateHolds(formula, mapOf(0 to it)) == false }
+    return trueFor.all { predicateHolds(formula, countsOf(0 to it)) == true } &&
+            falseFor.all { predicateHolds(formula, countsOf(0 to it)) == false }
 }
 
 /** Checks a rule expressed with `age(1)`: true at [aliveAge], false at [deadAge]. */

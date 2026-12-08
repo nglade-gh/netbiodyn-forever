@@ -70,7 +70,7 @@ class NeighbourSetTest {
      */
     private fun evaluate(formula: String, neighbours: Map<Int, Int>): Boolean {
         val evaluator = NetbioDynEvaluator(null)
-        evaluator.agentCounts = neighbours
+        evaluator.agentCounts = countsOf(*neighbours.toList().toTypedArray())
         return evaluator.evaluate(formula.parseExpression()).boolean
     }
 
@@ -250,7 +250,7 @@ class NeighbourSetTest {
     @Test
     fun aMalformedCallFailsAtRunTimeToo() {
         // a formula that escaped the validation must not answer a wrong result
-        val evaluator = NetbioDynEvaluator(null).also { it.agentCounts = mapOf(1 to 1) }
+        val evaluator = NetbioDynEvaluator(null).also { it.agentCounts = countsOf(1 to 1) }
         for (formula in listOf("hasAnyOf(0)", "hasAnyOf({})", "hasAnyOf({31})", "hasAnyOf({step})")) {
             val result = runCatching { evaluator.evaluate(formula.parseExpression()) }
             assertTrue(result.isFailure, "$formula must fail at run time: ${result.getOrNull()}")
@@ -321,11 +321,11 @@ class NeighbourSetTest {
     @Test
     fun theNeighbourhoodMaskHasOneBitPerType() {
         val evaluator = NetbioDynEvaluator(null)
-        evaluator.agentCounts = mapOf(0 to 1, 2 to 3, 29 to 1, -1 to 5, -2 to 3)
+        evaluator.agentCounts = countsOf(0 to 1, 2 to 3, 29 to 1, -1 to 5, -2 to 3)
         assertEquals((1 shl 0) or (1 shl 2) or (1 shl 29), evaluator.neighbourTypesMask)
         assertTrue(evaluator.neighbourTypesMask > 0, "bit 29 must remain a positive number")
         // a type with a zero count is not present
-        evaluator.agentCounts = mapOf(3 to 0)
+        evaluator.agentCounts = countsOf(3 to 0)
         assertEquals(0, evaluator.neighbourTypesMask)
     }
 

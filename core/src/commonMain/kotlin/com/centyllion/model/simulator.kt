@@ -936,7 +936,7 @@ class Simulator(
             cell.neighbourIndices[k] = index
             cell.neighbourIds[k] = id
             cell.neighbourAges[k] = readAges[index]
-            if (id >= 0) cell.counts[id] = (cell.counts[id] ?: 0) + 1 else empty += 1
+            if (id >= 0) cell.counts.add(id) else empty += 1
         }
         cell.emptyCount = empty
         cell.occupiedCount = CellContext.DIRECTIONS.size - empty
@@ -1490,13 +1490,19 @@ class Simulator(
         evaluator.z = position.z.v
         // agent counts around the behaviour cell, from the start-of-step state
         // (same source as the predicate in applicable() and field formulas)
-        val counts = mutableMapOf<Int, Int>()
+        val counts = NeighbourCounts()
         var emptyNeighbours = 0
+        var occupiedNeighbours = 0
         for (d in Direction.entries) {
             val id = currentAgents[simulation.moveIndex(index, d)]
-            if (id >= 0) counts[id] = (counts[id] ?: 0) + 1 else emptyNeighbours += 1
+            if (id >= 0) {
+                counts.add(id)
+                occupiedNeighbours += 1
+            } else {
+                emptyNeighbours += 1
+            }
         }
-        counts[COUNT_ALL_AGENTS] = counts.values.sum()
+        counts[COUNT_ALL_AGENTS] = occupiedNeighbours
         counts[COUNT_EMPTY_CELLS] = emptyNeighbours
         evaluator.agentCounts = counts
         evaluator.emptyCount = emptyNeighbours

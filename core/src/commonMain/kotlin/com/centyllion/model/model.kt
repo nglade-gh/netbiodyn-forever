@@ -935,6 +935,64 @@ private fun emptyList(size: Int): List<Int> = ArrayList<Int>(size).apply { repea
  * (`List<Pair<Direction, Agent>>`, eight `Agent` objects, one `FloatArray` per neighbour,
  * one `NetbioDynEvaluator` and two counting maps per formula evaluation).
  */
+/**
+ * Comptes de voisins d'une case : un tableau dense indexé par identifiant de grain.
+ *
+ * Remplace le `HashMap<Int, Int>` qui était vidé, rempli puis relu pour chaque case et chaque
+ * pas — huit `get`/`put` avec clé et valeur encadrées (`Integer`) et un nœud alloué par type
+ * présent. Les deux sentinelles gardent leur place : `-1` (tous les agents) et `-2` (cases
+ * vides) sont décalées de [OFFSET], si bien que `count(-1)` et `count(-2)` répondent comme
+ * avant. Un identifiant inconnu rend 0, comme le faisait `map[id] ?: 0`, sans lever.
+ */
+class NeighbourCounts(initialSize: Int = DEFAULT_SIZE) {
+    /** Les sentinelles occupent les indices 0 et 1 ; [DEFAULT_SIZE] couvre six grains sans agrandir. */
+    private var values: IntArray = IntArray(maxOf(initialSize, OFFSET))
+
+    fun clear() {
+        values.fill(0)
+    }
+
+    operator fun get(id: Int): Int {
+        val index = id + OFFSET
+        return if (index in values.indices) values[index] else 0
+    }
+
+    operator fun set(id: Int, value: Int) {
+        val index = id + OFFSET
+        if (index < 0) return
+        if (index >= values.size) values = values.copyOf(maxOf(index + 1, values.size * 2))
+        values[index] = value
+    }
+
+    fun add(id: Int, amount: Int = 1) {
+        val index = id + OFFSET
+        if (index < 0) return
+        if (index >= values.size) values = values.copyOf(maxOf(index + 1, values.size * 2))
+        values[index] += amount
+    }
+
+    /** Parcourt les types 0 à [limit] - 1 dont le compte est strictement positif. */
+    fun forEachPresent(limit: Int, action: (id: Int, count: Int) -> Unit) {
+        val max = minOf(limit, values.size - OFFSET)
+        for (id in 0 until max) {
+            val count = values[id + OFFSET]
+            if (count > 0) action(id, count)
+        }
+    }
+
+    companion object {
+        /** Décalage des deux sentinelles : `-2` (cases vides) et `-1` (tous les agents). */
+        const val OFFSET = 2
+
+        /** Capacité initiale : agrandir coûte une copie, et la plupart des modèles tiennent ici. */
+        const val DEFAULT_SIZE = 8
+    }
+}
+
+/** Comptes de voisins écrits à la main : `countsOf(0 to 1, 2 to 3)` (tests, tutoriels). */
+fun countsOf(vararg pairs: Pair<Int, Int>): NeighbourCounts =
+    NeighbourCounts().apply { pairs.forEach { (id, count) -> this[id] = count } }
+
 class CellContext(val simulator: Simulator) {
     var grain: Grain? = null
     var age: Int = 0
@@ -951,7 +1009,7 @@ class CellContext(val simulator: Simulator) {
     var fieldSlot: IntArray = IntArray(0)
 
     /** Grain id -> number of neighbours of that grain (occupied and empty aggregates included). */
-    val counts: MutableMap<Int, Int> = HashMap()
+    val counts: NeighbourCounts = NeighbourCounts()
 
     var emptyCount: Int = 0
     var occupiedCount: Int = 0
@@ -976,7 +1034,7 @@ class CellContext(val simulator: Simulator) {
     var hiddenCount: Int = 0
 
     /** Grain counts over the neighbours that are not hidden (non-toric behaviours only). */
-    val visibleCounts: MutableMap<Int, Int> = HashMap()
+    val visibleCounts: NeighbourCounts = NeighbourCounts()
 
     var visibleEmptyCount: Int = 0
     var visibleOccupiedCount: Int = 0
@@ -1007,7 +1065,7 @@ class CellContext(val simulator: Simulator) {
         for (k in DIRECTIONS.indices) {
             if (hiddenDirections[k]) continue
             val id = neighbourIds[k]
-            if (id >= 0) visibleCounts[id] = (visibleCounts[id] ?: 0) + 1 else empty += 1
+            if (id >= 0) visibleCounts.add(id) else empty += 1
         }
         visibleEmptyCount = empty
         visibleOccupiedCount = DIRECTIONS.size - hidden - empty

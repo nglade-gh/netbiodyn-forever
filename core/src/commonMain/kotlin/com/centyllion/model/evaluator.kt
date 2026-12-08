@@ -20,7 +20,7 @@ class NetbioDynEvaluator(
     var current: Value = 0f.v
 
     /** Agent counts for the current position (grainId -> count) */
-    var agentCounts: Map<Int, Int> = emptyMap()
+    var agentCounts: NeighbourCounts = NeighbourCounts()
 
     /** Number of empty neighbour cells, for `countEmpty()`. */
     var emptyCount: Int = 0
@@ -59,9 +59,8 @@ class NetbioDynEvaluator(
     val neighbourTypesMask: Int
         get() {
             var mask = 0
-            for ((id, count) in agentCounts) {
-                if (count > 0 && id in 0 until NEIGHBOUR_SET_MAX_TYPES) mask = mask or (1 shl id)
-            }
+            // les sentinelles -1/-2 ne sont pas des types : forEachPresent part de 0
+            agentCounts.forEachPresent(NEIGHBOUR_SET_MAX_TYPES) { id, _ -> mask = mask or (1 shl id) }
             return mask
         }
 
@@ -140,7 +139,7 @@ class NetbioDynEvaluator(
                 }
                 total.v
             } else {
-                (agentCounts[grainId] ?: 0).v
+                agentCounts[grainId].v
             }
         }
         "countEmpty" -> emptyCount.v
@@ -269,7 +268,7 @@ class NetbioDynEvaluator(
             "onAgent expects 1 argument (onAgent(id), the eight neighbours) or 3 (onAgent(id, dx, dy), a single cell), got ${args.size}"
         )
         val grainId = args[0].int
-        if (args.size == 1) return ((agentCounts[grainId] ?: 0) > 0).v
+        if (args.size == 1) return (agentCounts[grainId] > 0).v
         val dx = onAgentOffset("dx", args[1])
         val dy = onAgentOffset("dy", args[2])
         val sim = simulator ?: return false.v
@@ -323,7 +322,7 @@ class NetbioDynEvaluator(
         var total = 0
         for (element in list.elements) {
             val id = element.constantNumberOrNull()?.toInt() ?: continue
-            if (seen.add(id)) total += agentCounts[id] ?: 0
+            if (seen.add(id)) total += agentCounts[id]
         }
         return total.v
     }
