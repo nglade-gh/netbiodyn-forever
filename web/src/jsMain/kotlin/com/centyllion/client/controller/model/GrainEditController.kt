@@ -234,7 +234,8 @@ class GrainEditController(
         sectionSeparator,
         blockTitle(page.i18n("Properties")),
         HorizontalField(
-            Label(page.i18n("Age")),
+            // identifiant 0 : la propriété intégrée age, pour la cohérence avec les autres lignes
+            Label("0  ${page.i18n("Age")}"),
             BField(
                 initialAgeController.container,
                 Control(Value(page.i18n("built in, unsigned integer"))),

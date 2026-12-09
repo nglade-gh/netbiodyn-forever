@@ -111,6 +111,15 @@ class AgentPropertiesTest {
         assertEquals(PropertyType.UINT, grain.ageProperty.type)
         assertEquals("poids", grain.property("poids")?.name)
         assertNull(grain.property("inconnue"))
+        // identifiants : 0 pour age, puis l'ordre de déclaration
+        assertEquals(0, grain.propertyId(AGE_PROPERTY))
+        assertEquals(1, grain.propertyId("poids"))
+        assertEquals(2, grain.propertyId("_flag"))
+        assertEquals(-1, grain.propertyId("inconnue"))
+        assertEquals(listOf(0, 1, 2), grain.indexedProperties.map { it.first })
+        assertEquals(AGE_PROPERTY, grain.propertyById(0)?.name)
+        assertEquals("_flag", grain.propertyById(2)?.name)
+        assertNull(grain.propertyById(3))
     }
 
     // --- la propriété age dans le moteur ---------------------------------------------------

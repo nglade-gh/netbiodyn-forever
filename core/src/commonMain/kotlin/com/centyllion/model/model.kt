@@ -165,6 +165,24 @@ data class Grain(
     fun property(name: String): AgentProperty? =
         if (name == AGE_PROPERTY) ageProperty else properties.firstOrNull { it.name == name }
 
+    /**
+     * Les propriétés de ce type, dans l'ordre de déclaration, avec leur identifiant : `0` pour la
+     * propriété intégrée `age`, `1` à `n` pour les propriétés déclarées. L'identifiant est stable
+     * tant que l'ordre de déclaration ne change pas, et c'est lui qu'utilisent les actions
+     * `copy(id, …)`.
+     */
+    val indexedProperties: List<Pair<Int, AgentProperty>>
+        get() = listOf(0 to ageProperty) + properties.mapIndexed { index, property -> (index + 1) to property }
+
+    /** Identifiant de la propriété [name] (-1 si ce type ne la déclare pas). */
+    fun propertyId(name: String): Int = when (name) {
+        AGE_PROPERTY -> 0
+        else -> properties.indexOfFirst { it.name == name }.let { if (it < 0) -1 else it + 1 }
+    }
+
+    /** La propriété d'identifiant [id], ou null hors bornes. */
+    fun propertyById(id: Int): AgentProperty? = indexedProperties.firstOrNull { it.first == id }?.second
+
     /** True if an agent of this Grain can move */
     @Transient
     val canMove = movementProbability > 0.0 && allowedDirection.isNotEmpty()
