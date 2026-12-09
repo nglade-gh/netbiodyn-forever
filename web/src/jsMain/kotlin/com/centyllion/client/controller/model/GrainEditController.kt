@@ -233,13 +233,19 @@ class GrainEditController(
         // 3. les propriétés : `age` est intégrée, les autres sont déclarées ici
         sectionSeparator,
         blockTitle(page.i18n("Properties")),
-        HorizontalField(
-            // identifiant 0 : la propriété intégrée age, pour la cohérence avec les autres lignes
-            Label("0  ${page.i18n("Age")}"),
-            BField(
-                initialAgeController.container,
-                Control(Value(page.i18n("built in, unsigned integer"))),
-                grouped = true
+        // ligne de la propriété intégrée : même disposition que les propriétés déclarées
+        Column(
+            Level(
+                left = listOf(Label("0")),
+                center = listOf(
+                    BField(
+                        Value(page.i18n("Age")),
+                        Control(Value(page.i18n("Age type"))),
+                        initialAgeController.container,
+                        addons = true
+                    )
+                ),
+                right = emptyList()
             )
         ),
         propertiesController.container,

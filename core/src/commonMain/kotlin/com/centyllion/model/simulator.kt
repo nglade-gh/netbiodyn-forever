@@ -94,6 +94,23 @@ class ApplicableBehavior(
         val sourceCell = cellOf(transfer.sourceReactive)
         val sourceAge = ageOf(transfer.sourceReactive)
         val base = if (fallback >= 0) ageForSource(fallback) else simulator.model.initialAgeOf(productId)
+        // sens inverse : le produit garde son âge, l'opération porte sur le réactif
+        if (transfer.source == TransferSide.PRODUCT && sourceCell >= 0) {
+            val destinationAge = simulator.ageAt(sourceCell)
+            when (transfer.operation) {
+                PropertyOperation.COPY -> simulator.setAgeAt(sourceCell, base.coerceAtLeast(0))
+                PropertyOperation.TRANSFER -> {
+                    simulator.setAgeAt(sourceCell, base.coerceAtLeast(0))
+                    simulator.setAgeAt(index, simulator.model.initialAgeOf(simulator.agents[index]))
+                }
+                PropertyOperation.EXCHANGE -> simulator.setAgeAt(sourceCell, base.coerceAtLeast(0))
+                PropertyOperation.ADD -> simulator.setAgeAt(sourceCell, destinationAge + base)
+                PropertyOperation.SUB -> simulator.setAgeAt(sourceCell, (destinationAge - base).coerceAtLeast(0))
+            }
+            return if (transfer.operation == PropertyOperation.TRANSFER) {
+                simulator.model.initialAgeOf(simulator.agents[index])
+            } else base
+        }
         return when (transfer.operation) {
             PropertyOperation.COPY -> sourceAge
             PropertyOperation.TRANSFER -> {
@@ -123,33 +140,37 @@ class ApplicableBehavior(
         transfers.forEach { transfer ->
             // age vit dans son propre tableau, traité par ageForTransfers
             if (transfer.property == AGE_PROPERTY) return@forEach
-            val sourceCell = cellOf(transfer.sourceReactive)
-            if (sourceCell < 0) return@forEach
+            val reactiveCell = cellOf(transfer.sourceReactive)
+            if (reactiveCell < 0) return@forEach
+            // le sens de la ligne décide qui, du produit ou du réactif, donne la valeur
+            val sourceCell = if (transfer.source == TransferSide.PRODUCT) productCell else reactiveCell
+            val destinationCell = if (transfer.source == TransferSide.PRODUCT) reactiveCell else productCell
+            if (sourceCell < 0 || destinationCell < 0) return@forEach
             val sourceGrain = simulator.model.grainForId(simulator.agents[sourceCell]) ?: return@forEach
             val sourceProperty = sourceGrain.property(transfer.property) ?: return@forEach
             val productProperty = productGrain.property(transfer.property) ?: return@forEach
             // deux types différents ne partagent pas la valeur : l'opération est ignorée
             if (sourceProperty.type != productProperty.type) return@forEach
             val from = simulator.propertyValue(sourceCell, transfer.property) ?: return@forEach
-            val to = simulator.propertyValue(productCell, transfer.property) ?: return@forEach
+            val to = simulator.propertyValue(destinationCell, transfer.property) ?: return@forEach
             when (transfer.operation) {
                 PropertyOperation.COPY ->
-                    simulator.setPropertyValue(productCell, transfer.property, from)
+                    simulator.setPropertyValue(destinationCell, transfer.property, from)
                 PropertyOperation.TRANSFER -> {
-                    simulator.setPropertyValue(productCell, transfer.property, from)
+                    simulator.setPropertyValue(destinationCell, transfer.property, from)
                     simulator.setPropertyValue(
                         sourceCell, transfer.property,
                         sourceProperty.defaultValue ?: return@forEach
                     )
                 }
                 PropertyOperation.EXCHANGE -> {
-                    simulator.setPropertyValue(productCell, transfer.property, from)
+                    simulator.setPropertyValue(destinationCell, transfer.property, from)
                     simulator.setPropertyValue(sourceCell, transfer.property, to)
                 }
                 PropertyOperation.ADD ->
-                    simulator.setPropertyValue(productCell, transfer.property, combinePropertyValues(from, to, true))
+                    simulator.setPropertyValue(destinationCell, transfer.property, combinePropertyValues(from, to, true))
                 PropertyOperation.SUB ->
-                    simulator.setPropertyValue(productCell, transfer.property, combinePropertyValues(from, to, false))
+                    simulator.setPropertyValue(destinationCell, transfer.property, combinePropertyValues(from, to, false))
             }
         }
     }

@@ -147,6 +147,7 @@ object French: Locale {
         "Age" -> "Âge"
         "Initial age" -> "Âge initial"
         "built in, unsigned integer" -> "intégrée, entier non signé"
+        "Age type" -> "entier non signé [intégrée]"
         "Boundary conditions" -> "Conditions aux limites"
         "Left" -> "Gauche"
         "Right" -> "Droite"

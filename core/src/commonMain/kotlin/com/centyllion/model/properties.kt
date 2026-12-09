@@ -117,6 +117,17 @@ enum class PropertyOperation {
         }
 }
 
+/** Sens d'une ligne « Propriétés » : de quel côté se trouve la source de la valeur. */
+@Serializable
+enum class TransferSide {
+    /** La valeur vient du réactif et va au produit (comportement historique). */
+    @SerialName("reactive") REACTIVE,
+    /** La valeur vient du produit et va au réactif. */
+    @SerialName("product") PRODUCT;
+
+    val other: TransferSide get() = if (this == REACTIVE) PRODUCT else REACTIVE
+}
+
 /**
  * Une ligne « Propriétés » d'un produit : quelle propriété, quelle opération, quel réactif source.
  *
@@ -128,7 +139,12 @@ enum class PropertyOperation {
 data class PropertyTransfer(
     val property: String = AGE_PROPERTY,
     val operation: PropertyOperation = PropertyOperation.COPY,
-    val sourceReactive: Int = 1
+    val sourceReactive: Int = 1,
+    /**
+     * Côté d'où vient la valeur : [TransferSide.REACTIVE] (défaut, la destination est le produit)
+     * ou [TransferSide.PRODUCT] (la destination est le réactif).
+     */
+    val source: TransferSide = TransferSide.REACTIVE
 )
 
 /** Identifiant du type d'agent du réactif [index] (1 = agent principal, 2 à N+1 = voisins). */

@@ -5,6 +5,7 @@ import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.AgentProperty
 import com.centyllion.model.PropertyOperation
 import com.centyllion.model.PropertyTransfer
+import com.centyllion.model.TransferSide
 
 /**
  * Ligne « Propriétés » d'un produit : quelle propriété, quelle opération, et le réactif source
@@ -32,23 +33,30 @@ class PropertyTransferController(
             field = value
             propertyDropdown.disabled = value
             operationDropdown.disabled = value
+            sideDropdown.disabled = value
         }
 
     private val propertyIcon = Icon("tag")
     private val operationIcon = Icon("exchange-alt")
+
+    private val sideIcon = Icon("arrows-alt-h")
 
     val propertyDropdown: Dropdown =
         Dropdown(text = propertyLabel(), icon = propertyIcon, rounded = true)
     val operationDropdown: Dropdown =
         Dropdown(text = operationLabel(), icon = operationIcon, rounded = true)
 
+    /** Qui donne la valeur : le réactif (défaut) ou le produit. */
+    val sideDropdown: Dropdown = Dropdown(text = sideLabel(), icon = sideIcon, rounded = true)
+
     val container: Field = Field(
-        Control(propertyDropdown), Control(operationDropdown), addons = true
+        Control(propertyDropdown), Control(operationDropdown), Control(sideDropdown), addons = true
     )
 
     init {
         propertyDropdown.items = propertyItems()
         operationDropdown.items = operationItems()
+        sideDropdown.items = sideItems()
     }
 
     /** Nouveau contexte : propriétés du produit et ligne courante. */
@@ -65,12 +73,14 @@ class PropertyTransferController(
     fun refresh() {
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
+        sideDropdown.text = sideLabel()
     }
 
     private fun choose(property: String?) {
         val operation = transfer?.operation ?: PropertyOperation.COPY
         val source = transfer?.sourceReactive ?: 1
-        val new = if (property == null) null else PropertyTransfer(property, operation, source)
+        val side = transfer?.source ?: TransferSide.REACTIVE
+        val new = if (property == null) null else PropertyTransfer(property, operation, source, side)
         transfer = new
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
@@ -80,7 +90,9 @@ class PropertyTransferController(
 
     private fun choose(operation: PropertyOperation) {
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
-        val new = PropertyTransfer(property, operation, transfer?.sourceReactive ?: 1)
+        val new = PropertyTransfer(
+            property, operation, transfer?.sourceReactive ?: 1, transfer?.source ?: TransferSide.REACTIVE
+        )
         transfer = new
         operationDropdown.text = operationLabel()
         onUpdate(new)
@@ -96,6 +108,26 @@ class PropertyTransferController(
 
     private fun operationItems(): List<DropdownItem> = PropertyOperation.entries.map { operation ->
         DropdownSimpleItem(operationLabel(operation), Icon("exchange-alt")) { choose(operation) }
+    }
+
+    private fun chooseSide(side: TransferSide) {
+        val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
+        val new = PropertyTransfer(
+            property, transfer?.operation ?: PropertyOperation.COPY, transfer?.sourceReactive ?: 1, side
+        )
+        transfer = new
+        sideDropdown.text = sideLabel()
+        onUpdate(new)
+        sideDropdown.toggleDropdown()
+    }
+
+    private fun sideItems(): List<DropdownItem> = TransferSide.entries.map { side ->
+        DropdownSimpleItem(sideLabel(side), Icon("arrows-alt-h")) { chooseSide(side) }
+    }
+
+    private fun sideLabel(side: TransferSide? = transfer?.source): String = when (side ?: TransferSide.REACTIVE) {
+        TransferSide.REACTIVE -> page.i18n("reactive → product")
+        TransferSide.PRODUCT -> page.i18n("product → reactive")
     }
 
     private fun propertyLabel(): String = transfer?.let { current ->
