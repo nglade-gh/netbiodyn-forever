@@ -1,0 +1,177 @@
+package com.centyllion.model
+
+import com.centyllion.i18n.Locales
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Propriétés d'un type d'agent : nom, type, valeur par défaut, et la propriété intégrée `age`
+ * dont la valeur de naissance est [Grain.initialAge].
+ */
+class AgentPropertiesTest {
+
+    // --- noms -------------------------------------------------------------------------------
+
+    @Test
+    fun testPropertyNames() {
+        assertTrue(isPropertyName("poids"))
+        assertTrue(isPropertyName("Poids"))
+        assertTrue(isPropertyName("_x1"))
+        assertTrue(isPropertyName("p2"))
+        assertFalse(isPropertyName("1poids"), "un nom commence par une lettre ou _")
+        assertFalse(isPropertyName("poids total"), "aucun espace")
+        assertFalse(isPropertyName("poids-total"), "aucun caractère autre que lettre, chiffre, _")
+        assertFalse(isPropertyName(""))
+    }
+
+    // --- valeurs par défaut -----------------------------------------------------------------
+
+    @Test
+    fun testDefaultLiterals() {
+        assertEquals(PropertyValue.Integer(12), readDefault("12", PropertyType.UINT))
+        assertNull(readDefault("-1", PropertyType.UINT), "un entier non signé ne peut pas être négatif")
+        assertNull(readDefault("1.5", PropertyType.UINT), "un entier non signé est entier")
+        assertEquals(PropertyValue.Integer(-3), readDefault("-3", PropertyType.INT))
+        assertEquals(PropertyValue.Real(1.5), readDefault("1.5", PropertyType.DOUBLE))
+        assertEquals(PropertyValue.Real(0.0), readDefault("0", PropertyType.POSITIVE_DOUBLE))
+        assertNull(readDefault("-0.5", PropertyType.POSITIVE_DOUBLE))
+        assertEquals(PropertyValue.Bool(true), readDefault("true", PropertyType.BOOL))
+        assertEquals(PropertyValue.Bool(false), readDefault("false", PropertyType.BOOL))
+        assertNull(readDefault("vrai", PropertyType.BOOL))
+        assertEquals(PropertyValue.Text("abc"), readDefault("abc", PropertyType.STRING))
+        assertEquals(PropertyValue.Text("abc"), readDefault("\"abc\"", PropertyType.STRING), "les guillemets sont retirés")
+        assertEquals(
+            PropertyValue.Vector(listOf(1.0, 2.0)),
+            readDefault("vec2(1, 2)", PropertyType.VECTOR2)
+        )
+        assertEquals(
+            PropertyValue.Vector(listOf(1.0, 2.0)),
+            readDefault("1, 2", PropertyType.VECTOR2),
+            "la forme courte est acceptée"
+        )
+        assertNull(readDefault("1, 2, 3", PropertyType.VECTOR2), "deux composantes exactement")
+        assertEquals(
+            PropertyValue.Vector(listOf(1.0, 2.0, 3.0)),
+            readDefault("vec3(1, 2, 3)", PropertyType.VECTOR3)
+        )
+    }
+
+    @Test
+    fun testDefaultErrorsNameTheProblem() {
+        assertTrue(defaultError("-1", PropertyType.UINT)!!.contains("negative"))
+        assertTrue(defaultError("1.5", PropertyType.UINT)!!.contains("not an unsigned integer"))
+        assertTrue(defaultError("x", PropertyType.DOUBLE)!!.contains("not a number"))
+        assertTrue(defaultError("1, 2, 3", PropertyType.VECTOR2)!!.contains("vec2(x, y)"))
+        assertNull(defaultError("true", PropertyType.BOOL))
+    }
+
+    // --- diagnostic du modèle ---------------------------------------------------------------
+
+    private fun problems(grain: Grain, model: GrainModel = GrainModel(grains = listOf(grain))): List<String> =
+        model.diagnose(Locales.default).map { it.message }
+
+    @Test
+    fun testDiagnoseProperties() {
+        val grain = Grain(
+            id = 0, name = "A", initialAge = -1,
+            properties = listOf(
+                AgentProperty("1poids", PropertyType.DOUBLE, "1"),
+                AgentProperty("age", PropertyType.UINT, "0"),
+                AgentProperty("masse", PropertyType.DOUBLE, "x"),
+                AgentProperty("masse", PropertyType.INT, "1"),
+                AgentProperty("", PropertyType.BOOL, "true"),
+            )
+        )
+        val messages = problems(grain)
+        assertTrue(messages.any { it.contains("initial age") }, messages.toString())
+        assertTrue(messages.any { it.contains("'1poids' is invalid") }, messages.toString())
+        assertTrue(messages.any { it.contains("'age' is built in") }, messages.toString())
+        assertTrue(messages.any { it.contains("Property 'masse': ") }, messages.toString())
+        assertTrue(messages.any { it.contains("'masse' is declared twice") }, messages.toString())
+        assertTrue(messages.any { it.contains("has no name") }, messages.toString())
+    }
+
+    @Test
+    fun testAValidGrainHasNoProblem() {
+        val grain = Grain(
+            id = 0, name = "A", initialAge = 20,
+            properties = listOf(
+                AgentProperty("poids", PropertyType.DOUBLE, "1.5"),
+                AgentProperty("_flag", PropertyType.BOOL, "false"),
+            )
+        )
+        assertEquals(emptyList(), problems(grain))
+        assertEquals(AGE_PROPERTY, grain.ageProperty.name)
+        assertEquals(20, (grain.ageProperty.defaultValue as PropertyValue.Integer).value)
+        assertEquals(PropertyType.UINT, grain.ageProperty.type)
+        assertEquals("poids", grain.property("poids")?.name)
+        assertNull(grain.property("inconnue"))
+    }
+
+    // --- la propriété age dans le moteur ---------------------------------------------------
+
+    @Test
+    fun testTheInitialAgeIsAppliedAtBirth() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A", initialAge = 20), Grain(id = 1, name = "B", initialAge = 5)),
+            behaviours = listOf(
+                Behaviour(name = "seed B", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
+                    formula = "step == 1", actions = "Add(1, 1, 0)", probability = 1.0)
+            )
+        )
+        val simulation = createSimulation(size = 10) { if (it == 0) 0 else -1 }
+        val simulator = Simulator(model, simulation)
+        assertEquals(20, simulator.ages[0], "l'agent posé dans la grille naît à l'âge initial de son type")
+        simulator.oneStep()
+        assertEquals(21, simulator.ages[0], "l'âge avance d'un pas")
+        assertEquals(5, simulator.ages[1], "l'agent ajouté par Add naît à l'âge initial de son type")
+    }
+
+    @Test
+    fun testTheInitialAgeComesBackOnReset() {
+        val model = GrainModel(grains = listOf(Grain(id = 0, name = "A", initialAge = 7)))
+        val simulator = Simulator(model, createSimulation(size = 10) { if (it == 0) 0 else -1 })
+        repeat(3) { simulator.oneStep() }
+        assertEquals(10, simulator.ages[0])
+        simulator.reset()
+        assertEquals(7, simulator.ages[0], "un retour au départ restaure l'âge initial")
+    }
+
+    // --- format ---------------------------------------------------------------------------
+
+    @Test
+    fun testThePropertiesSurviveSerialization() {
+        val grain = Grain(
+            id = 0, name = "A", initialAge = 20,
+            properties = listOf(
+                AgentProperty("poids", PropertyType.DOUBLE, "1.5"),
+                AgentProperty("_flag", PropertyType.BOOL, "false"),
+                AgentProperty("pos", PropertyType.VECTOR2, "vec2(1, 2)"),
+                AgentProperty("nom", PropertyType.STRING, "abc"),
+                AgentProperty("compte", PropertyType.UINT, "3"),
+            )
+        )
+        val json = Json { encodeDefaults = true }
+        val text = json.encodeToString(Grain.serializer(), grain)
+        assertTrue(text.contains("\"uint\""), text)
+        assertTrue(text.contains("\"vector2\""), text)
+        val back = json.decodeFromString(Grain.serializer(), text)
+        assertEquals(grain.properties, back.properties)
+        assertEquals(20, back.initialAge)
+    }
+
+    @Test
+    fun testAnOldGrainWithoutPropertiesIsReadable() {
+        val text = """{"id":0,"name":"A","color":"red","icon":"square-full","invisible":false,""" +
+            """"size":1.0,"description":"","halfLife":0,"movementProbability":0.0,"allowedDirection":["Left"],""" +
+            """"fieldProductions":{},"fieldInfluences":{},"fieldPermeable":{}}"""
+        val grain = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+            .decodeFromString(Grain.serializer(), text)
+        assertEquals(0, grain.initialAge)
+        assertEquals(emptyList(), grain.properties)
+    }
+}

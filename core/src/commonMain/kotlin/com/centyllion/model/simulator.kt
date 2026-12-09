@@ -116,7 +116,9 @@ class Simulator(
     val initialAgents: IntArray = IntArray(simulation.agents.size) { simulation.agents[it] }
     var agents: IntArray = initialAgents.copyOf()
         private set
-    var ages: IntArray = IntArray(initialAgents.size) { if (initialAgents[it] >= 0) 0 else -1 }
+    var ages: IntArray = IntArray(initialAgents.size) {
+        if (initialAgents[it] >= 0) model.initialAgeOf(initialAgents[it]) else -1
+    }
         private set
 
     /** Double-buffering for parallel updates: behaviours are computed from the
@@ -1117,7 +1119,7 @@ class Simulator(
         gridCommands.clear()
         initialAgents.copyInto(agents)
         for (i in ages.indices) {
-            ages[i] = if (agents[i] != -1) 0 else -1
+            ages[i] = if (agents[i] != -1) model.initialAgeOf(agents[i]) else -1
             fields.forEach { it.value[i] = minField }
         }
         // Also reset the parallel buffers so they don't hold stale state
@@ -1187,7 +1189,7 @@ class Simulator(
         targetAges[sourceIndex] = -1
         targetAgents[targetIndex] = newId ?: -1
         targetAges[targetIndex] = when {
-            newId != null -> newAge
+            newId != null -> if (newAge >= 0) newAge else model.initialAgeOf(newId)
             else -> -1
         }
     }
@@ -1576,7 +1578,7 @@ class Simulator(
                         val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
                         if (targetAgents[target] < 0) {
                             targetAgents[target] = id
-                            targetAges[target] = 0
+                            targetAges[target] = model.initialAgeOf(id)
                         }
                     }
 
@@ -1653,7 +1655,7 @@ class Simulator(
                             val slot = random.nextInt(index, targetAgents.size)
                             if (targetAgents[slot] < 0) {
                                 targetAgents[slot] = id
-                                targetAges[slot] = 0
+                                targetAges[slot] = model.initialAgeOf(id)
                                 remaining -= 1
                             }
                             guard += 1
@@ -1784,7 +1786,8 @@ class Simulator(
 
     fun setIdAtIndex(index: Int, id: Int) {
         currentAgents[index] = id
-        ages[index] = 0
+        // un agent déposé naît avec l'âge initial de son type
+        ages[index] = model.initialAgeOf(id)
     }
 
     fun resetIdAtIndex(index: Int) {

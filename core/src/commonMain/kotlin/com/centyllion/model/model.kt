@@ -132,6 +132,10 @@ data class Grain(
     val size: Double = 1.0,
     override val description: String = "",
     val halfLife: Int = 0,
+    /** Âge des agents de ce type au moment où ils apparaissent (propriété intégrée `age`). */
+    val initialAge: Int = 0,
+    /** Propriétés déclarées sur ce type, en plus de la propriété intégrée `age`. */
+    val properties: List<AgentProperty> = emptyList(),
     val movementProbability: Double = 0.0,
     val allowedDirection: Set<Direction> = Direction.default,
     val fieldProductions: Map<Int, Float> = emptyMap(),
@@ -152,6 +156,14 @@ data class Grain(
         name.isNotEmpty() -> name
         else -> "$id"
     }
+
+    /** La propriété intégrée `age`, telle que l'éditeur l'affiche avec les autres. */
+    val ageProperty: AgentProperty
+        get() = AgentProperty(name = AGE_PROPERTY, type = PropertyType.UINT, default = initialAge.toString())
+
+    /** La propriété [name] (propriété intégrée `age` comprise), ou null si ce type ne l'a pas. */
+    fun property(name: String): AgentProperty? =
+        if (name == AGE_PROPERTY) ageProperty else properties.firstOrNull { it.name == name }
 
     /** True if an agent of this Grain can move */
     @Transient

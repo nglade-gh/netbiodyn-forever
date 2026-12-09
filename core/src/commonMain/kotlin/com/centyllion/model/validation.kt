@@ -54,6 +54,37 @@ fun Grain.diagnose(model: GrainModel, locale: Locale, result: MutableList<Proble
         result.add(Problem(this, "Speed", locale.i18n("Speed must be between 0 and 1")))
     }
 
+    // propriétés : la propriété intégrée age, puis les propriétés déclarées
+    if (initialAge < 0) {
+        result.add(Problem(this, "Age", locale.i18n("The initial age must be positive or zero, not %0", initialAge)))
+    }
+    val names = mutableSetOf<String>()
+    properties.forEach { property ->
+        when {
+            property.name.isBlank() -> result.add(
+                Problem(this, "Properties", locale.i18n("A property has no name"))
+            )
+            !isPropertyName(property.name) -> result.add(
+                Problem(
+                    this, "Properties",
+                    locale.i18n(
+                        "The property name '%0' is invalid: a letter or _ first, then letters, " +
+                            "digits or _, no space and no other character", property.name
+                    )
+                )
+            )
+            property.name == AGE_PROPERTY -> result.add(
+                Problem(this, "Properties", locale.i18n("'age' is built in: it cannot be declared again"))
+            )
+            !names.add(property.name) -> result.add(
+                Problem(this, "Properties", locale.i18n("The property '%0' is declared twice", property.name))
+            )
+        }
+        property.defaultProblem?.let { message ->
+            result.add(Problem(this, "Properties", locale.i18n("Property '%0': %1", property.name, message)))
+        }
+    }
+
     fieldProductions.forEach { entry ->
         if (entry.value < -1 || entry.value > 1) {
             val field = model.fieldForId(entry.key)

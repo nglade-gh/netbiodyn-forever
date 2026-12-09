@@ -27,6 +27,7 @@ class GrainEditController(
             directionController.data = new.allowedDirection
             directionController.context = null to new.color
             halfLifeController.data = "${new.halfLife}"
+            initialAgeController.data = "${new.initialAge}"
             fieldProductionsController.data = context.fields.map { it.id to (data.fieldProductions[it.id] ?: 0f) }
             fieldInfluencesController.data = context.fields.map { it.id to (data.fieldInfluences[it.id] ?: 0f) }
             fieldPermeableController.data = context.fields.map { it.id to (data.fieldPermeable[it.id] ?: 1f) }
@@ -64,6 +65,7 @@ class GrainEditController(
             speedController.readOnly = new
             directionController.readOnly = new
             halfLifeController.readOnly = new
+            initialAgeController.readOnly = new
             fieldProductionsController.readOnly = new
             fieldInfluencesController.readOnly = new
             fieldPermeableController.readOnly = new
@@ -100,6 +102,11 @@ class GrainEditController(
     val halfLifeController = editableIntController(
         page.appContext.locale, data.halfLife, page.i18n("Half-life"), 0
     ) { _, new, _ -> data = data.copy(halfLife = new) }
+
+    /** Valeur par défaut de la propriété intégrée `age` : l'âge de naissance des agents du type. */
+    val initialAgeController = editableIntController(
+        page.appContext.locale, data.initialAge, page.i18n("Initial age"), 0
+    ) { _, new, _ -> data = data.copy(initialAge = new) }
 
     val speedController = editableDoubleController(
         page.appContext.locale, data.movementProbability, page.i18n("Speed"), 0.0, 1.0
@@ -178,7 +185,12 @@ class GrainEditController(
         multiline = true
     ).apply { hidden = context.fields.isEmpty() }
 
+    /** Trait de séparation entre les sections de l'éditeur, comme dans un comportement. */
+    private val sectionSeparator = HtmlWrapper(createHr())
+
     override val container = editorBox(page.i18n("Grain"), grainIcon,
+        // 1. Informations : tout ce qui décrit le type, jusqu'à la description incluse
+        blockTitle(page.i18n("Informations")),
         HorizontalField(
             Label(page.i18n("Name")),
             nameController.container,
@@ -200,6 +212,9 @@ class GrainEditController(
             BField(invisibleCheckbox)
         ),
         HorizontalField(Label(page.i18n("Description")), descriptionController.container),
+        // 2. ce que fait un agent de ce type, pas à pas, et ses parois
+        sectionSeparator,
+        blockTitle(page.i18n("Behaviours of the agent")),
         HorizontalField(Label(page.i18n("Half-life")), halfLifeController.container),
         HorizontalField(Label(page.i18n("Movement")),
             BField(Control(Value(page.i18n("Speed"))), speedController.container, grouped = true),
@@ -207,7 +222,18 @@ class GrainEditController(
         ),
         boundaryConditionsGroup,
         fieldSeparator,
-        fieldControls
+        fieldControls,
+        // 3. les propriétés : `age` est intégrée, les autres sont déclarées ici
+        sectionSeparator,
+        blockTitle(page.i18n("Properties")),
+        HorizontalField(
+            Label(page.i18n("Age")),
+            BField(
+                initialAgeController.container,
+                Control(Value(page.i18n("built in, unsigned integer"))),
+                grouped = true
+            )
+        )
     )
 
     override fun refresh() {
@@ -215,6 +241,7 @@ class GrainEditController(
         nameController.refresh()
         descriptionController.refresh()
         halfLifeController.refresh()
+        initialAgeController.refresh()
         speedController.refresh()
         directionController.refresh()
         fieldProductionsController.refresh()
