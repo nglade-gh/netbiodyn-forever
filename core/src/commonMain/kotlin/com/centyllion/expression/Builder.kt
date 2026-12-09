@@ -70,6 +70,17 @@ class NumberLiteralBuilder: Builder<NumberLiteral>, MutableList<Node> by mutable
     )
 }
 
+class StringLiteralBuilder: Builder<StringLiteral>, MutableList<Node> by mutableListOf() {
+
+    var literal by property<LiteralNode>()
+
+    override fun build(): StringLiteral = StringLiteral(
+        children = ArrayList(this),
+        literal = literal,
+        value = StringValue(literal.content)
+    )
+}
+
 class VariableCallBuilder: Builder<VariableCall>, MutableList<Node> by mutableListOf() {
 
     var name by property<IdentifierNode>()

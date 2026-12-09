@@ -274,7 +274,22 @@ data class NumberLiteral(
 }
 
 
+/**
+ * Littéral de chaîne, écrit `"texte"`. Sert au nom d'une propriété (`get("poids", 1)`) et à la
+ * valeur d'une propriété de type `string`.
+ */
+data class StringLiteral(
+    override val children: List<Node>,
+    val literal: LiteralNode,
+    val value: StringValue
+): Expression {
+    override fun accept(visitor: Visitor) {
+        visitor.visitStringLiteral(this)
+    }
+}
+
 interface Visitor {
+    fun visitStringLiteral(node: StringLiteral)
     fun visitTernary(node: TernaryExpression)
     fun visitBinary(node: BinaryExpression)
     fun visitUnary(node: UnaryExpression)

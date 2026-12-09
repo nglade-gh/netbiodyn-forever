@@ -49,30 +49,35 @@ value class IntegerValue(val value: Int): Value {
         is FloatValue -> FloatValue(value + other.value)
         is IntegerValue -> IntegerValue(value + other.value)
         is BooleanValue -> throw EvaluationException("Can't add boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun minus(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value - other.value)
         is IntegerValue -> IntegerValue(value - other.value)
         is BooleanValue -> throw EvaluationException("Can't minus boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun times(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value * other.value)
         is IntegerValue -> IntegerValue(value * other.value)
         is BooleanValue -> throw EvaluationException("Can't times boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun div(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value / other.value)
         is IntegerValue -> IntegerValue(value / other.value)
         is BooleanValue -> throw EvaluationException("Can't div boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun rem(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value % other.value)
         is IntegerValue -> IntegerValue(value % other.value)
         is BooleanValue -> throw EvaluationException("Can't rem boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun or(other: Value): Value =
@@ -85,6 +90,7 @@ value class IntegerValue(val value: Int): Value {
         is FloatValue -> value.toDouble().compareTo(other.value)
         is IntegerValue -> value.compareTo(other.value)
         is BooleanValue -> throw EvaluationException("Can't compare boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun not(): Value =
@@ -94,6 +100,7 @@ value class IntegerValue(val value: Int): Value {
         is FloatValue -> float.pow(other.value).v
         is IntegerValue -> value.toDouble().pow(other.value).roundToInt().v
         is BooleanValue -> throw EvaluationException("Can't power boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun abs(): Value = value.absoluteValue.v
@@ -117,30 +124,35 @@ value class FloatValue(val value: Float): Value {
         is FloatValue -> FloatValue(value + other.value)
         is IntegerValue -> FloatValue(value + other.value)
         is BooleanValue -> throw EvaluationException("Can't add boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun minus(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value - other.value)
         is IntegerValue -> FloatValue(value - other.value)
         is BooleanValue -> throw EvaluationException("Can't minus boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun times(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value * other.value)
         is IntegerValue -> FloatValue(value * other.value)
         is BooleanValue -> throw EvaluationException("Can't times boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun div(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value / other.value)
         is IntegerValue -> FloatValue(value / other.value)
         is BooleanValue -> throw EvaluationException("Can't div boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun rem(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value % other.value)
         is IntegerValue -> FloatValue(value % other.value)
         is BooleanValue -> throw EvaluationException("Can't rem boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun or(other: Value): Value =
@@ -153,6 +165,7 @@ value class FloatValue(val value: Float): Value {
         is FloatValue -> value.compareTo(other.value)
         is IntegerValue -> value.compareTo(other.value.toDouble())
         is BooleanValue -> throw EvaluationException("Can't compare boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun not(): Value =
@@ -162,6 +175,7 @@ value class FloatValue(val value: Float): Value {
         is FloatValue ->  FloatValue(value.pow(other.value))
         is IntegerValue -> FloatValue(value.pow(other.value))
         is BooleanValue -> throw EvaluationException("Can't power boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
 
     override fun abs(): Value = value.absoluteValue.v
@@ -198,16 +212,19 @@ value class BooleanValue(val value: Boolean): Value {
 
     override fun or(other: Value): Value = when(other) {
         is BooleanValue -> BooleanValue(value || other.value)
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
         else -> throw EvaluationException("Can't or of a number")
     }
 
     override fun and(other: Value): Value = when(other) {
         is BooleanValue -> BooleanValue(value && other.value)
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
         else -> throw EvaluationException("Can't and of a number")
     }
 
     override fun compareTo(other: Value): Int = when (other) {
         is BooleanValue -> value.compareTo(other.value)
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
         else -> throw EvaluationException("Can't compare boolean to number")
     }
 
@@ -266,6 +283,7 @@ open class Evaluator(
      */
     open fun evaluate(node: Expression): Value {
         return when (node) {
+            is StringLiteral -> node.value
             is TernaryExpression -> {
                 val condition = evaluate(node.condition)
                 if (condition == Value.True) evaluate(node.ifThen)
@@ -323,3 +341,46 @@ open class Evaluator(
         }
     }
 }
+
+/**
+ * Chaîne de caractères : un nom de propriété, ou la valeur d'une propriété de type `string`.
+ *
+ * Aucune arithmétique n'est définie : les opérations lèvent une exception explicite plutôt que de
+ * convertir silencieusement. Deux chaînes se comparent (ordre alphabétique) et se testent avec
+ * `==` / `!=` ; `int`, `float` et `boolean` refusent la conversion.
+ */
+@JvmInline
+value class StringValue(val value: String) : Value {
+
+    private fun no(operator: String): Nothing =
+        throw EvaluationException("Can't $operator a string and a number: write a string where a number is expected, or remove the quotes")
+
+    override fun plus(other: Value): Value = when (other) {
+        is StringValue -> StringValue(value + other.value)
+        else -> no("add")
+    }
+
+    override fun minus(other: Value): Value = no("subtract")
+    override fun times(other: Value): Value = no("multiply")
+    override fun div(other: Value): Value = no("divide")
+    override fun rem(other: Value): Value = no("take the remainder of")
+    override fun and(other: Value): Value = no("combine")
+    override fun or(other: Value): Value = no("combine")
+    override fun pow(other: Value): Value = no("raise")
+    override fun abs(): Value = no("take the absolute value of")
+
+    override fun compareTo(other: Value): Int = when (other) {
+        is StringValue -> value.compareTo(other.value)
+        else -> no("compare")
+    }
+
+    override fun not(): Value = no("negate")
+
+    override val int: Int get() = no("convert").let { 0 }
+    override val float: Float get() = no("convert").let { 0f }
+    override val boolean: Boolean get() = no("convert").let { false }
+
+    override fun toString(): String = value
+}
+
+inline val String.v get() = StringValue(this)

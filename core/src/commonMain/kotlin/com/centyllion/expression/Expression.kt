@@ -161,6 +161,10 @@ fun Parser.readTerminal(): Expression = when {
         add(readToken(")"))
     }
 
+    lexer.peekToken("\"") -> buildNode(StringLiteralBuilder()) {
+        literal = literal { readQuotedText() }
+    }
+
     lexer.peekToken("{") -> buildNode(ListLiteralBuilder()) {
         add(readToken("{"))
         if (!lexer.peekToken("}")) {

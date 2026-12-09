@@ -5,6 +5,8 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import com.centyllion.expression.parseExpression
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -463,6 +465,30 @@ class AgentPropertiesTest {
     fun testAddAndSubCombineTheValues() {
         assertEquals(PropertyValue.Real(6.5), propertyTransfer(PropertyOperation.ADD).propertyValue(0, "poids"))
         assertEquals(PropertyValue.Real(-3.5), propertyTransfer(PropertyOperation.SUB).propertyValue(0, "poids"))
+    }
+
+    // --- littéraux de chaîne ---------------------------------------------------------------
+
+    @Test
+    fun testStringLiteralsAreParsed() {
+        // parseExpression rend une parenthèse autour de l'expression : on lit son enfant
+        fun literalOf(text: String) =
+            ((text.parseExpression() as com.centyllion.expression.ParenthesisExpression).child
+                as com.centyllion.expression.StringLiteral).value.value
+        assertEquals("abc", literalOf("\"abc\""))
+        // les guillemets et les échappements
+        assertEquals("a\"b", literalOf("\"a\\\"b\""))
+        // une chaîne n'est pas un prédicat
+        assertTrue(validatePredicateFormula("\"abc\"")!!.contains("logical predicate"))
+    }
+
+    @Test
+    fun testStringValuesRefuseArithmetic() {
+        val evaluator = NetbioDynEvaluator(null)
+        assertEquals(com.centyllion.expression.StringValue("ab"), evaluator.evaluate("\"a\" + \"b\"".parseExpression()))
+        assertFailsWith<com.centyllion.expression.EvaluationException> {
+            evaluator.evaluate("\"a\" + 1".parseExpression())
+        }
     }
 
     // --- format ---------------------------------------------------------------------------

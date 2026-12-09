@@ -56,6 +56,39 @@ class Parser(
         return LiteralNode(position, lexer.clearPreviousEmptySpace(), read)
     }
 
+    /**
+     * Lit un littéral de chaîne, guillemets compris, et rend son contenu. Les séquences `\"`,
+     * `\\`, `\n` et `\t` sont reconnues ; tout autre caractère suit le guillemet littéralement.
+     */
+    fun readQuotedText(): String {
+        lexer.input.skip() // guillemet ouvrant
+        val content = StringBuilder()
+        var current = lexer.input.peekAt()
+        while (current != null && current != '"') {
+            if (current == '\\') {
+                lexer.input.skip()
+                val escaped = lexer.input.peekAt()
+                content.append(
+                    when (escaped) {
+                        'n' -> '\n'
+                        't' -> '\t'
+                        null -> ' '
+                        else -> escaped
+                    }
+                )
+                lexer.input.skip()
+            } else {
+                content.append(current)
+                lexer.input.skip()
+            }
+            current = lexer.input.peekAt()
+        }
+        if (current == null) parsingFailure("closing quote")
+        lexer.input.skip() // guillemet fermant
+        lexer.skipWhitespacesAndComments()
+        return content.toString()
+    }
+
     /** A final node is empty but stores the non-coding end of the input (spaces and comments). */
     fun finalNode(): SpaceAndCommentNode = SpaceAndCommentNode(lexer.position, lexer.clearPreviousEmptySpace())
 }

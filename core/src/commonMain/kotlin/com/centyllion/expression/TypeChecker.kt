@@ -7,7 +7,9 @@ enum class ExprType {
     /** The expression evaluates to a number (integer or float). */
     Number,
     /** The expression evaluates to a boolean. */
-    Boolean
+    Boolean,
+    /** The expression evaluates to a text (a string literal, or a string property). */
+    String
 }
 
 /**
@@ -39,6 +41,7 @@ private val booleanFunctions = setOf(
 )
 
 fun Expression.inferType(): ExprType = when (this) {
+    is StringLiteral -> ExprType.String
     is BooleanLiteral -> ExprType.Boolean
     is NumberLiteral -> ExprType.Number
     // a grain list is an argument, not a value: no context makes it a number or a boolean
@@ -82,6 +85,8 @@ fun Expression.inferType(): ExprType = when (this) {
  * checked when the action runs.
  */
 fun Expression.constantNumberOrNull(): Double? = when (this) {
+    // une chaîne n'est pas un nombre : les arguments qui exigent une constante numérique la refusent
+    is StringLiteral -> null
     is NumberLiteral -> value.float.toDouble()
     is ParenthesisExpression -> child.constantNumberOrNull()
     is UnaryExpression -> when (operator) {
@@ -123,6 +128,7 @@ fun Expression.constantNumberOrNull(): Double? = when (this) {
 
 /** True when the expression tree contains a call to the function [name]. */
 fun Expression.containsFunctionCall(name: String): Boolean = when (this) {
+    is StringLiteral -> false
     is FunctionCall -> this.name.content == name || arguments.any { it.containsFunctionCall(name) }
     is ParenthesisExpression -> child.containsFunctionCall(name)
     is UnaryExpression -> child.containsFunctionCall(name)

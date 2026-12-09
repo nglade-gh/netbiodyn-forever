@@ -66,6 +66,10 @@ class CheckVisitor(val evaluator: Evaluator): Visitor {
         visitChildren(node)
     }
 
+    override fun visitStringLiteral(node: StringLiteral) {
+        visitChildren(node)
+    }
+
     override fun visitBooleanLiteral(node: BooleanLiteral) {
         visitChildren(node)
     }
