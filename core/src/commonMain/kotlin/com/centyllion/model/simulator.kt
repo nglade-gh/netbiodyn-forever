@@ -268,6 +268,13 @@ class Simulator(
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
     }
 
+    /**
+     * Réglages d'affichage de la vue (grille visible, couleur de fond, saturation minimale) :
+     * ils n'influencent pas le moteur, et les modifier ne doit pas reconstruire le simulateur —
+     * ce qui remettrait le pas à zéro.
+     */
+    var displaySettings: SimulationSettings = simulation.settings
+
     /** True while [oneStep] is running, so reads use the incremented ages. */
     private var inStep = false
 

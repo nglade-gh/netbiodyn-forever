@@ -221,7 +221,7 @@ class SimulatorViewController(
         grainVisible = BooleanArray(colors.size) { index ->
             model.grains.any { it.id == index && !it.invisible && index !in hidden }
         }
-        background = packed(data.simulation.settings.backgroundColor ?: "Grey", Triple(128, 128, 128))
+        background = packed(data.displaySettings.backgroundColor ?: "Grey", Triple(128, 128, 128))
         colorsValid = true
     }
 
@@ -401,7 +401,7 @@ class SimulatorViewController(
         val slot = grainId * bins + bin
         var color = saturationPalette[slot]
         if (color == 0) {
-            val low = data.simulation.settings.saturationMin.coerceIn(0.0, 1.0)
+            val low = data.displaySettings.saturationMin.coerceIn(0.0, 1.0)
             val saturation = low + (1.0 - low) * (bin.toDouble() / (bins - 1))
             color = saturateColor(grainColors[grainId], saturation)
             saturationPalette[slot] = color
@@ -543,7 +543,7 @@ class SimulatorViewController(
         viewWidth: Double, viewHeight: Double
     ) {
         val simulation = data.simulation
-        if (!simulation.settings.showGrid) return
+        if (!data.displaySettings.showGrid) return
         if (cellPx < 4.0) return
 
         // only the cells currently visible are stroked: a zoomed grid can be far larger

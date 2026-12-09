@@ -1261,6 +1261,15 @@ data class Simulation(
             else -> ""
         }
 
+    /**
+     * Vrai quand passer de cette simulation à [other] change l'état du moteur — la grille, sa
+     * taille, la profondeur, la graine, les agents — et impose donc un nouveau [Simulator].
+     * Un simple réglage d'affichage (grille visible, couleur de fond, saturation) ne le fait pas.
+     */
+    fun changesTheRunTo(other: Simulation): Boolean =
+        agents != other.agents || width != other.width || height != other.height ||
+            depth != other.depth || seed != other.seed
+
     val levelSize = width * height
 
     val dataSize = levelSize * depth

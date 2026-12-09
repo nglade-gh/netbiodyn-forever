@@ -313,17 +313,19 @@ class SimulationSettingsController (
             Div(presetRadio, customRadio).apply { root.classList.add("field") },
             Div(Label(page.i18n("Width")), widthStepper.container).apply { root.classList.add("field") },
             Div(Label(page.i18n("Height")), heightStepper.container).apply { root.classList.add("field") },
+
+
             Field(
-                Label(page.i18n("Background Color")),
-                Control(colorController.container)
+                Label(page.i18n("Saturation min")),
+                Control(saturationController)
             ),
             Field(
                 Label(page.i18n("Grid")),
                 showGridSwitch
             ),
             Field(
-                Label(page.i18n("Saturation min")),
-                Control(saturationController)
+                Label(page.i18n("Background Color")),
+                Control(colorController.container)
             ),
             Field(Control(valueInfoSwitch)),
             Field(

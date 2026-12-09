@@ -27,6 +27,9 @@ fun index() {
     val root = document.querySelector(contentSelector) as HTMLElement
     while (root.hasChildNodes()) root.removeChild(root.childNodes[0]!!)
     root.appendChild(page.root)
+
+    // toutes les infobulles (boutons, curseurs, interrupteurs) n'apparaissent qu'après deux secondes
+    installDelayedTooltips()
 }
 
 class BrowserContext(

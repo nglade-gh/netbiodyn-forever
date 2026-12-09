@@ -37,6 +37,14 @@ class SimulationRunController(
 
     override var data: Simulation by observable(simulation) { _, old, new ->
         if (old != new) {
+            if (!old.changesTheRunTo(new)) {
+                // un réglage d'affichage (grille, fond, saturation) ne relance pas la simulation :
+                // reconstruire le simulateur remettrait le pas à zéro
+                currentSimulator.displaySettings = new.settings
+                simulationViewController.render()
+                refresh()
+                return@observable
+            }
             currentSimulator = Simulator(context, new, page.appContext.locale)
             loop = SimulationLoop(currentSimulator)
             simulationViewController.data = currentSimulator
@@ -139,7 +147,8 @@ class SimulationRunController(
         root.style.width = "100px"
     }
 
-    val stepLabel = Label()
+    /** Itération courante, dans une pastille verte comme celle des fps. */
+    val stepLabel = Button("0", rounded = true, color = ElementColor.Success)
 
     val fpsLabel = Button("$fps fps", rounded = true, color = ElementColor.Info)
 
@@ -187,6 +196,7 @@ class SimulationRunController(
      * The run bar above the grid: Rewind, Run, Step, Stop, the speed and the step counter. A
      * property so that the tour of the first connection can frame the bar itself.
      */
+    /** Ligne du haut : les commandes de temps. */
     val runBar: Level = Level(
         center = listOf(
             BField(
@@ -196,9 +206,6 @@ class SimulationRunController(
             ),
             Control(stepLabel),
             BField(Control(fpsSlider), Control(fpsLabel), grouped = true)
-        ),
-        right = listOf(
-            BField(Control(resetOrbitButton), Control(fullscreenButton), grouped = true)
         )
     )
 
@@ -230,11 +237,14 @@ class SimulationRunController(
 
     val displayOthersField = BField(displayOthersSwitch).apply { hidden = true }
 
-    /** Seconde ligne de la barre : l'encodage d'affichage, sous les commandes de temps. */
+    /** Seconde ligne de la barre : l'affichage (encodage, grille, fond) et les boutons de vue. */
     val displayBar: Level = Level(
         center = listOf(
             BField(Control(Value(page.i18n("Saturation"))), Control(displayPropertyDropdown), grouped = true),
             displayOthersField
+        ),
+        right = listOf(
+            BField(Control(resetOrbitButton), Control(fullscreenButton), grouped = true)
         )
     )
 
