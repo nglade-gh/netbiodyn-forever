@@ -1413,10 +1413,9 @@ data class ModelAndSimulation(
 
     /** Returns a copy whose model carries its execution blocks. Call after loading a file. */
     fun migrated(): ModelAndSimulation = copy(
-        // la migration de « Avec l'âge de » vers les lignes « Propriétés » sera branchée ici
-        // quand le moteur appliquera les transferts : la brancher avant retirerait l'héritage
-        // d'âge aux modèles existants, que le moteur lit encore dans sourceReactive
-        model = model.migrated(),
+        // à l'ouverture : « Avec l'âge de » devient une ligne « Propriétés » (copie de age),
+        // que le moteur applique au moment du produit (ageForTransfers)
+        model = model.migrated().migrateAgeInheritance(),
         // the grid of the file wins over the settings it carries
         simulation = simulation.withSettingsFromGrid()
     )

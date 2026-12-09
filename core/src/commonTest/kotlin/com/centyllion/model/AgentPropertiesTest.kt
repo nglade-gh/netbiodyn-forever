@@ -253,6 +253,95 @@ class AgentPropertiesTest {
         assertTrue(messages.any { it.contains("Reactive 9 doesn't exist") }, messages.toString())
     }
 
+    // --- transfert de age par le moteur ----------------------------------------------------
+
+    /**
+     * Un agent A (âge initial 10) en (0,0), un agent C (âge initial 3) en (1,0) ; au pas 2,
+     * A devient B et la ligne « Propriétés » du produit copie l'âge du réactif 2 (C).
+     * À ce moment A a 12 et C a 5 : le produit doit prendre 5.
+     */
+    private fun transferModel(operation: PropertyOperation): GrainModel = GrainModel(
+        grains = listOf(
+            Grain(id = 0, name = "A", initialAge = 10),
+            Grain(id = 1, name = "B", initialAge = 0),
+            Grain(id = 2, name = "C", initialAge = 3)
+        ),
+        behaviours = listOf(
+            Behaviour(
+                name = "A->B", mainReactiveId = 0, mainProductId = 1, formula = "step == 2",
+                probability = 1.0,
+                // le voisin C garde son propre âge (réactif 1 de sa ligne, pas l'agent principal)
+                reaction = listOf(Reaction(reactiveId = 2, productId = 2, sourceReactive = 1)),
+                transfers = listOf(PropertyTransfer(AGE_PROPERTY, operation, 2))
+            )
+        )
+    )
+
+    private fun transferSimulator(operation: PropertyOperation): Simulator {
+        val simulator = Simulator(
+            transferModel(operation),
+            createSimulation(size = 10) { if (it == 0 || it == 1) (if (it == 0) 0 else 2) else -1 }
+        )
+        simulator.oneStep()
+        simulator.oneStep()
+        return simulator
+    }
+
+    @Test
+    fun testCopyTransfersTheAgeOfTheSourceReactive() {
+        val simulator = transferSimulator(PropertyOperation.COPY)
+        assertEquals(1, simulator.agents[0], "A est devenu B")
+        assertEquals(5, simulator.ages[0], "B prend l'âge de C (3 + 2 pas), pas celui de A (12)")
+        assertEquals(5, simulator.ages[1], "la source, en copie, ne change pas")
+    }
+
+    /** Transfert de l'agent principal vers lui-même : la cellule produit reçoit le résultat. */
+    private fun selfTransfer(operation: PropertyOperation): Simulator {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A", initialAge = 10), Grain(id = 1, name = "B", initialAge = 0)),
+            behaviours = listOf(
+                Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1, formula = "step == 2",
+                    probability = 1.0,
+                    transfers = listOf(PropertyTransfer(AGE_PROPERTY, operation, 1)))
+            )
+        )
+        val simulator = Simulator(model, createSimulation(size = 10) { if (it == 0) 0 else -1 })
+        simulator.oneStep()
+        simulator.oneStep()
+        return simulator
+    }
+
+    @Test
+    fun testTransferAndExchangeOnAge() {
+        // transfert : le produit prend l'âge de la source (12) ; la remise à la valeur par défaut
+        // de la source porte sur la même cellule, que le produit occupe ensuite
+        assertEquals(12, selfTransfer(PropertyOperation.TRANSFER).ages[0])
+        assertEquals(12, selfTransfer(PropertyOperation.EXCHANGE).ages[0])
+    }
+
+    @Test
+    fun testAddAndSubOnAge() {
+        // base = âge initial du produit (0), source = âge de l'agent principal (12)
+        assertEquals(12, selfTransfer(PropertyOperation.ADD).ages[0])
+        assertEquals(0, selfTransfer(PropertyOperation.SUB).ages[0], "0 - 12 est borné à 0")
+    }
+
+    @Test
+    fun testTheMigratedFormBehavesLikeTheOldOne() {
+        // ancienne forme : sourceReactive = 0 sur le produit principal (l'agent garde son âge)
+        val old = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B")),
+            behaviours = listOf(Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
+                sourceReactive = 0, formula = "step == 3", probability = 1.0))
+        )
+        val before = Simulator(old, createSimulation(size = 10) { if (it == 0) 0 else -1 })
+        repeat(3) { before.oneStep() }
+        val migrated = Simulator(old.migrateAgeInheritance(), createSimulation(size = 10) { if (it == 0) 0 else -1 })
+        repeat(3) { migrated.oneStep() }
+        assertEquals(before.agents.toList(), migrated.agents.toList())
+        assertEquals(before.ages.toList(), migrated.ages.toList(), "la forme migrée donne les mêmes âges")
+    }
+
     // --- format ---------------------------------------------------------------------------
 
     @Test

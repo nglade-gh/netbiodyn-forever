@@ -56,9 +56,62 @@ class ApplicableBehavior(
         else -> 0
     }
 
+    /**
+     * Âge du réactif [reactive] (1 = agent principal, 2 à N+1 = voisins), tel qu'il a été lu au
+     * moment où le comportement a été sélectionné.
+     *
+     * C'est [ageForSource] décalé d'un rang ; lire l'âge de la grille à cet instant donnerait un
+     * autre résultat quand un comportement voisin a déjà transformé la case pendant le pas.
+     */
+    fun ageOf(reactive: Int): Int = when {
+        reactive == 1 -> age
+        reactive >= 2 -> usedNeighbours.getOrNull(reactive - 2)?.age ?: 0
+        else -> 0
+    }
+
+    /** Case du réactif [reactive] (1 = agent principal, 2 à N+1 = voisins), -1 hors bornes. */
+    fun cellOf(reactive: Int): Int = when {
+        reactive == 1 -> index
+        reactive >= 2 -> usedNeighbours.getOrNull(reactive - 2)?.index ?: -1
+        else -> -1
+    }
+
+    /**
+     * Âge du produit d'une ligne, selon ses lignes « Propriétés ».
+     *
+     * `age` est la propriété intégrée : elle s'applique directement au tableau des âges, sans
+     * stockage. Sans ligne, la comportement garde son ancienne règle ([fallback] = ancien
+     * `sourceReactive`, -1 pour l'âge initial du produit).
+     */
+    fun ageForTransfers(simulator: Simulator, transfers: List<PropertyTransfer>, fallback: Int, productId: Int): Int {
+        val transfer = transfers.firstOrNull { it.property == AGE_PROPERTY }
+            ?: return if (fallback >= 0) ageForSource(fallback) else simulator.model.initialAgeOf(productId)
+        // les lignes numérotent les réactifs à partir de 1 ; ageForSource à partir de 0
+        val sourceCell = cellOf(transfer.sourceReactive)
+        val sourceAge = ageOf(transfer.sourceReactive)
+        val base = if (fallback >= 0) ageForSource(fallback) else simulator.model.initialAgeOf(productId)
+        return when (transfer.operation) {
+            PropertyOperation.COPY -> sourceAge
+            PropertyOperation.TRANSFER -> {
+                // la source reprend la valeur par défaut de son type
+                if (sourceCell >= 0) simulator.setAgeAt(sourceCell, simulator.model.initialAgeOf(simulator.agents[sourceCell]))
+                sourceAge
+            }
+            PropertyOperation.EXCHANGE -> {
+                if (sourceCell >= 0) simulator.setAgeAt(sourceCell, base)
+                sourceAge
+            }
+            PropertyOperation.ADD -> base + sourceAge
+            PropertyOperation.SUB -> (base - sourceAge).coerceAtLeast(0)
+        }
+    }
+
     fun apply(simulator: Simulator) {
         // applies main reaction
-        simulator.transform(index, index, behaviour.mainProductId, ageForSource(behaviour.sourceReactive))
+        simulator.transform(
+            index, index, behaviour.mainProductId,
+            ageForTransfers(simulator, behaviour.transfers, behaviour.sourceReactive, behaviour.mainProductId)
+        )
 
         // applies other reaction: each reaction line is paired with the neighbour it selected.
         //
@@ -81,7 +134,7 @@ class ApplicableBehavior(
 
         // applies reactions
         pairs.forEach { (reaction, reactive) ->
-            val newAge = ageForSource(reaction.sourceReactive)
+            val newAge = ageForTransfers(simulator, reaction.transfers, reaction.sourceReactive, reaction.productId)
             simulator.transform(reactive.index, reactive.index, reaction.productId, newAge)
         }
 
@@ -1793,6 +1846,16 @@ class Simulator(
     fun resetIdAtIndex(index: Int) {
         currentAgents[index] = -1
         ages[index] = -1
+    }
+
+    /** Âge de l'agent de la case [index] (-1 si la case est vide). */
+    fun ageAt(index: Int): Int = readAges.getOrElse(index) { -1 }
+
+    /** Écrit l'âge de la case [index], dans le tampon que le pas courant utilise. */
+    fun setAgeAt(index: Int, value: Int) {
+        if (index < 0 || index >= ages.size) return
+        val buffer = if (parallelUpdate && inStep) nextAges else ages
+        buffer[index] = value
     }
 
     /** Returns all neighbours agents in all directions */
