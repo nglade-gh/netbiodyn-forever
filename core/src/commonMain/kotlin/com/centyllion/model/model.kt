@@ -223,7 +223,9 @@ data class Reaction(
     val reactiveId: Int = -1,
     val productId: Int = -1,
     val sourceReactive: Int = -1,
-    val allowedDirection: Set<Direction> = Direction.default
+    val allowedDirection: Set<Direction> = Direction.default,
+    /** Lignes « Propriétés » de ce produit (voir [PropertyTransfer]) ; remplace [sourceReactive]. */
+    val transfers: List<PropertyTransfer> = emptyList()
 )
 
 /**
@@ -345,6 +347,8 @@ data class Behaviour(
      */
     val agePredicates: List<Predicate<Int>> = emptyList(),
     val mainReactiveId: Int = -1, val mainProductId: Int = -1, val sourceReactive: Int = -1,
+    /** Lignes « Propriétés » du produit principal (voir [PropertyTransfer]) ; remplace [sourceReactive]. */
+    val transfers: List<PropertyTransfer> = emptyList(),
     val fieldInfluences: Map<Int, Float> = emptyMap(),
     val reaction: List<Reaction> = emptyList(),
     /** Identifier of the behaviour, like those of the grains and the fields. */
@@ -1391,6 +1395,9 @@ data class ModelAndSimulation(
 
     /** Returns a copy whose model carries its execution blocks. Call after loading a file. */
     fun migrated(): ModelAndSimulation = copy(
+        // la migration de « Avec l'âge de » vers les lignes « Propriétés » sera branchée ici
+        // quand le moteur appliquera les transferts : la brancher avant retirerait l'héritage
+        // d'âge aux modèles existants, que le moteur lit encore dans sourceReactive
         model = model.migrated(),
         // the grid of the file wins over the settings it carries
         simulation = simulation.withSettingsFromGrid()

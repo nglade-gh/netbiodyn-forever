@@ -6,6 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -139,6 +140,108 @@ class AgentPropertiesTest {
         assertEquals(10, simulator.ages[0])
         simulator.reset()
         assertEquals(7, simulator.ages[0], "un retour au départ restaure l'âge initial")
+    }
+
+    // --- migration de « Avec l'âge de » -----------------------------------------------------
+
+    @Test
+    fun testAgeInheritanceMigratesToACopyLine() {
+        val behaviour = Behaviour(
+            name = "A -> B", mainReactiveId = 0, mainProductId = 1, sourceReactive = 0,
+            reaction = listOf(
+                Reaction(reactiveId = 1, productId = 2, sourceReactive = 2),
+                Reaction(reactiveId = 2, productId = 3) // pas d'héritage
+            )
+        )
+        val migrated = behaviour.migrateAgeInheritance()
+        assertEquals(-1, migrated.sourceReactive)
+        assertEquals(listOf(PropertyTransfer(AGE_PROPERTY, PropertyOperation.COPY, 1)), migrated.transfers)
+        assertEquals(-1, migrated.reaction[0].sourceReactive)
+        assertEquals(
+            listOf(PropertyTransfer(AGE_PROPERTY, PropertyOperation.COPY, 3)),
+            migrated.reaction[0].transfers,
+            "le réactif 2 de l'ancienne numérotation (0 = principal) devient 3"
+        )
+        assertEquals(emptyList(), migrated.reaction[1].transfers, "un produit sans héritage reste sans ligne")
+        assertEquals(migrated, migrated.migrateAgeInheritance(), "la migration est idempotente")
+    }
+
+    @Test
+    fun testMigrationLeavesAnUnrelatedModelAlone() {
+        val model = GrainModel(grains = listOf(Grain(id = 0, name = "A")),
+            behaviours = listOf(Behaviour(name = "b", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0)))
+        // sourceReactive = 0 est un vrai héritage : migration
+        assertTrue(model.migrateAgeInheritance().behaviours[0].transfers.isNotEmpty())
+        // sans héritage, rien ne bouge
+        val plain = GrainModel(grains = listOf(Grain(id = 0, name = "A")),
+            behaviours = listOf(Behaviour(name = "b", mainReactiveId = 0, mainProductId = 0)))
+        assertSame(plain, plain.migrateAgeInheritance())
+    }
+
+    // --- diagnostic des lignes « Propriétés » ----------------------------------------------
+
+    private fun transferProblems(behaviour: Behaviour, grains: List<Grain>): List<String> =
+        GrainModel(grains = grains, behaviours = listOf(behaviour))
+            .diagnose(Locales.default).map { it.message }
+
+    @Test
+    fun testAPropertyMustExistOnBothAgents() {
+        val grains = listOf(
+            Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1"))),
+            Grain(id = 1, name = "B")
+        )
+        val messages = transferProblems(
+            Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
+                transfers = listOf(PropertyTransfer("poids", PropertyOperation.COPY, 1))),
+            grains
+        )
+        assertTrue(messages.any { it.contains("Agent B has no property 'poids'") }, messages.toString())
+    }
+
+    @Test
+    fun testTheTwoTypesMustMatch() {
+        val grains = listOf(
+            Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1"))),
+            Grain(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.INT, "1")))
+        )
+        val messages = transferProblems(
+            Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
+                transfers = listOf(PropertyTransfer("poids", PropertyOperation.COPY, 1))),
+            grains
+        )
+        assertTrue(messages.any { it.contains("needs the same type") }, messages.toString())
+    }
+
+    @Test
+    fun testArithmeticNeedsANumericProperty() {
+        val grains = listOf(
+            Grain(id = 0, name = "A", properties = listOf(AgentProperty("vu", PropertyType.BOOL, "false"))),
+            Grain(id = 1, name = "B", properties = listOf(AgentProperty("vu", PropertyType.BOOL, "false")))
+        )
+        val messages = transferProblems(
+            Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
+                transfers = listOf(PropertyTransfer("vu", PropertyOperation.ADD, 1))),
+            grains
+        )
+        assertTrue(messages.any { it.contains("needs a numeric property") }, messages.toString())
+    }
+
+    @Test
+    fun testACopyOfAgeIsValidAndAnUnknownReactiveIsRefused() {
+        val grains = listOf(Grain(id = 0, name = "A", initialAge = 3), Grain(id = 1, name = "B"))
+        assertTrue(
+            transferProblems(
+                Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
+                    transfers = listOf(PropertyTransfer(AGE_PROPERTY, PropertyOperation.COPY, 1))),
+                grains
+            ).isEmpty()
+        )
+        val messages = transferProblems(
+            Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
+                transfers = listOf(PropertyTransfer(AGE_PROPERTY, PropertyOperation.COPY, 9))),
+            grains
+        )
+        assertTrue(messages.any { it.contains("Reactive 9 doesn't exist") }, messages.toString())
     }
 
     // --- format ---------------------------------------------------------------------------

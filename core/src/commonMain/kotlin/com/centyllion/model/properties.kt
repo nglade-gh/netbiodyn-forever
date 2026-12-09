@@ -76,6 +76,71 @@ sealed class PropertyValue {
     }
 }
 
+/** Opération appliquée à une propriété entre deux agents. */
+@Serializable
+enum class PropertyOperation {
+    @SerialName("copy") COPY,
+    @SerialName("transfer") TRANSFER,
+    @SerialName("exchange") EXCHANGE,
+    @SerialName("add") ADD,
+    @SerialName("sub") SUB;
+
+    /** Vrai pour les deux opérations qui calculent une valeur (elles refusent bool et string). */
+    val arithmetic: Boolean get() = this == ADD || this == SUB
+}
+
+/**
+ * Une ligne « Propriétés » d'un produit : quelle propriété, quelle opération, quel réactif source.
+ *
+ * La destination est le produit de la ligne (le produit principal du comportement, ou celui de
+ * la réaction). [sourceReactive] suit la numérotation de `age(n)` : 1 = agent principal, 2 à N+1
+ * = voisins des réactions.
+ */
+@Serializable
+data class PropertyTransfer(
+    val property: String = AGE_PROPERTY,
+    val operation: PropertyOperation = PropertyOperation.COPY,
+    val sourceReactive: Int = 1
+)
+
+/** Identifiant du type d'agent du réactif [index] (1 = agent principal, 2 à N+1 = voisins). */
+fun Behaviour.reactiveGrainId(index: Int): Int = when {
+    index == 1 -> mainReactiveId
+    index >= 2 -> reaction.getOrNull(index - 2)?.reactiveId ?: -1
+    else -> -1
+}
+
+/** Nombre de réactifs du comportement : l'agent principal et les lignes de réaction. */
+val Behaviour.reactiveCount: Int get() = reaction.size + 1
+
+/**
+ * Migration de l'ancienne forme « Avec l'âge de ».
+ *
+ * `sourceReactive` portait l'héritage d'âge d'un produit (0 = agent principal, k = k-ème voisin).
+ * Il devient une ligne `copy("age", …)` dans [PropertyTransfer.transfers], avec la numérotation de
+ * `age(n)` (1 = agent principal), et l'ancien champ repasse à -1. Un produit déjà migré, ou sans
+ * héritage d'âge, n'est pas touché : la fonction est idempotente.
+ */
+fun Reaction.migrateAgeInheritance(): Reaction =
+    if (sourceReactive < 0 || transfers.isNotEmpty()) this
+    else copy(
+        sourceReactive = -1,
+        transfers = listOf(PropertyTransfer(AGE_PROPERTY, PropertyOperation.COPY, sourceReactive + 1))
+    )
+
+fun Behaviour.migrateAgeInheritance(): Behaviour = copy(
+    sourceReactive = -1,
+    transfers = if (sourceReactive < 0 || transfers.isNotEmpty()) transfers
+    else listOf(PropertyTransfer(AGE_PROPERTY, PropertyOperation.COPY, sourceReactive + 1)),
+    reaction = reaction.map { it.migrateAgeInheritance() }
+)
+
+/** Applique la migration à tout le modèle ; rend le modèle inchangé s'il n'y a rien à migrer. */
+fun GrainModel.migrateAgeInheritance(): GrainModel {
+    val migrated = behaviours.map { it.migrateAgeInheritance() }
+    return if (migrated == behaviours) this else copy(behaviours = migrated)
+}
+
 /**
  * Une propriété déclarée sur un type d'agent : un nom, un type, une valeur par défaut.
  *

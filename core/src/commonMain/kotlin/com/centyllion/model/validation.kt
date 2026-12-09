@@ -173,6 +173,17 @@ fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pr
         reaction.diagnose(model, this, index+1, locale, result)
     }
 
+    // lignes « Propriétés » du produit principal
+    transfers.forEach { transfer ->
+        if (transfer.sourceReactive > reactiveCount) {
+            result.add(Problem(this, "Properties", locale.i18n(
+                "Reactive %0 doesn't exist: this behaviour has %1", transfer.sourceReactive, reactiveCount
+            )))
+        } else {
+            transfer.diagnose(reactiveGrainId(transfer.sourceReactive), mainProductId, this, locale, model, result)
+        }
+    }
+
     // Check for meaningless behaviour: None -> None
     if (mainReactiveId == -1 && mainProductId == -1 && reaction.all { it.reactiveId == -1 && it.productId == -1 }) {
         // with actions the behaviour is not inert: it acts on the simulation (SetField…)
@@ -221,6 +232,54 @@ fun Reaction.diagnose(model: GrainModel, behaviour: Behaviour, index: Int, local
 
     if (allowedDirection.isEmpty()) {
         result.add(Problem(behaviour, "Direction", locale.i18n("No direction allowed for reactive %0", index)))
+    }
+
+    // lignes « Propriétés » de ce produit : la source est un réactif du comportement
+    transfers.forEach { transfer ->
+        transfer.diagnose(
+            behaviour.reactiveGrainId(transfer.sourceReactive), productId, behaviour, locale, model, result
+        )
+    }
+}
+
+/**
+ * Contrôle d'une ligne « Propriétés » : le réactif source existe, et les deux types d'agents
+ * déclarent la **même propriété, du même type** — c'est la condition pour que l'opération ait un
+ * sens. Un réactif « n'importe quel agent » ou vide n'a pas de type connu : le contrôle est alors
+ * laissé à l'exécution, qui ignore l'opération si les types ne se correspondent pas.
+ */
+fun PropertyTransfer.diagnose(
+    sourceGrainId: Int, destinationGrainId: Int, owner: ModelElement, locale: Locale,
+    model: GrainModel, result: MutableList<Problem>
+) {
+    val source = model.grainForId(sourceGrainId) ?: return
+    val destination = model.grainForId(destinationGrainId) ?: return
+    val from = source.property(property)
+    if (from == null) {
+        result.add(Problem(owner, "Properties", locale.i18n(
+            "Agent %0 has no property '%1'", source.label(), property
+        )))
+        return
+    }
+    val to = destination.property(property)
+    if (to == null) {
+        result.add(Problem(owner, "Properties", locale.i18n(
+            "Agent %0 has no property '%1'", destination.label(), property
+        )))
+        return
+    }
+    if (from.type != to.type) {
+        result.add(Problem(owner, "Properties", locale.i18n(
+            "Property '%0' is a %1 on agent %2 and a %3 on agent %4: an operation needs the same type",
+            property, from.type.name, source.label(), to.type.name, destination.label()
+        )))
+        return
+    }
+    if (operation.arithmetic && !from.type.numeric) {
+        result.add(Problem(owner, "Properties", locale.i18n(
+            "%0 needs a numeric property, and '%1' is a %2 on agent %3",
+            operation.name.lowercase(), property, from.type.name, source.label()
+        )))
     }
 }
 
