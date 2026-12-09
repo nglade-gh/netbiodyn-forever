@@ -1,6 +1,7 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import bulma.extension.Slider
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.EditableStringController
 import com.centyllion.client.controller.utils.editorBox
@@ -61,6 +62,7 @@ class SimulationSettingsController (
             heightStepper.show(new.effectiveHeight)
             colorController.data = new.backgroundColor ?: "Grey"
             showGridSwitch.checked = data.showGrid
+            saturationController.value = saturationLabel()
             gridTextureUrlController.data = data.gridTextureUrl ?: ""
             onUpdate(old, new, this@SimulationSettingsController)
         }
@@ -74,6 +76,7 @@ class SimulationSettingsController (
             heightStepper.enabled(!new && customSize)
             colorController.readOnly = new
             showGridSwitch.disabled = new
+            saturationController.disabled = new
             gridTextureUrlController.readOnly = new
             updatePlanSelect.disabled = new
             seedInput.disabled = new
@@ -266,6 +269,18 @@ class SimulationSettingsController (
         data = data.copy(backgroundColor = if (new.isBlank()) null else new.trim())
     }
 
+    /** Valeur affichée à deux décimales au plus (String.format n'existe pas en Kotlin/JS). */
+    private fun saturationLabel(): String =
+        ((data.saturationMin * 100).toInt() / 100.0).toString()
+
+    /** Saturation minimale de l'encodage d'une propriété dans l'affichage (0 à 0,9). */
+    val saturationController = Slider(
+        saturationLabel(), "0", "0.9", "0.05",
+        color = ElementColor.Info, circle = true
+    ) { _, value ->
+        value.toDoubleOrNull()?.let { data = data.copy(saturationMin = it) }
+    }.apply { root.style.width = "160px" }
+
     val showGridSwitch = Switch(
         page.i18n("Show"), checked = data.showGrid, rounded = true, outlined = true
     ) { _, c -> data = data.copy(showGrid = c) }
@@ -305,6 +320,10 @@ class SimulationSettingsController (
             Field(
                 Label(page.i18n("Grid")),
                 showGridSwitch
+            ),
+            Field(
+                Label(page.i18n("Saturation min")),
+                Control(saturationController)
             ),
             Field(Control(valueInfoSwitch)),
             Field(

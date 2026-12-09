@@ -62,6 +62,35 @@ fun <T: ModelElement> List<T>.filtered(filter: String) =
 
 fun createHr() = document.create.hr()
 
+/** Nombre de paliers de saturation précalculés par type d'agent. */
+const val SATURATION_BINS = 32
+
+/**
+ * Même couleur, avec une autre saturation : la teinte et la valeur (luminosité) sont conservées.
+ *
+ * [color] est encodé comme le tampon de l'image (octet rouge en poids faible, puis vert, puis
+ * bleu : 0xBBGGRR), et la valeur de retour suit le même encodage.
+ */
+fun saturateColor(color: Int, saturation: Double): Int {
+    val r = (color and 0xff) / 255.0
+    val g = ((color ushr 8) and 0xff) / 255.0
+    val b = ((color ushr 16) and 0xff) / 255.0
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val delta = max - min
+    val hue = when {
+        delta == 0.0 -> 0.0
+        max == r -> 60.0 * (((g - b) / delta) % 6.0)
+        max == g -> 60.0 * (((b - r) / delta) + 2.0)
+        else -> 60.0 * (((r - g) / delta) + 4.0)
+    }
+    val hex = hsvToHex(hue, saturation.coerceIn(0.0, 1.0), max)
+    val red = hex.substring(1, 3).toInt(16)
+    val green = hex.substring(3, 5).toInt(16)
+    val blue = hex.substring(5, 7).toInt(16)
+    return red or (green shl 8) or (blue shl 16)
+}
+
 /**
  * Couleur CSS `#rrggbb` d'une teinte (0 à 360°), d'une saturation et d'une valeur (0 à 1).
  * Utilisée par le bandeau HSV de l'éditeur de couleur.

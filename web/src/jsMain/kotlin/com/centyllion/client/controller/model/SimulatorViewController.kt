@@ -3,6 +3,8 @@ package com.centyllion.client.controller.model
 import bulma.*
 import bulma.Field
 import bulma.extension.Switch
+import com.centyllion.client.controller.utils.SATURATION_BINS
+import com.centyllion.client.controller.utils.saturateColor
 import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.*
@@ -154,6 +156,39 @@ class SimulatorViewController(
     /** grain id -> CSS colour of the grain, "" when the id is unknown: used by the preview. */
     private var grainColorCss: Array<String> = emptyArray()
     private var grainVisible: BooleanArray = BooleanArray(0)
+
+    /**
+     * Propriété encodée dans la saturation des agents (`null` : aucune, chaque agent garde sa
+     * couleur pleine). La valeur est normalisée sur l'ensemble des agents qui déclarent la
+     * propriété : saturation [SimulationSettings.saturationMin] pour la valeur minimale, 1 pour la
+     * maximale.
+     */
+    var displayProperty: String? = null
+        set(value) {
+            if (field != value) {
+                field = value
+                saturationCacheStep = -1
+                render()
+            }
+        }
+
+    /** Affiche à saturation pleine les agents qui ne déclarent pas la propriété encodée. */
+    var displayOthers: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                render()
+            }
+        }
+
+    /** Borne basse et haute de la propriété encodée, recalculées à chaque pas. */
+    private var saturationMinValue = 0.0
+    private var saturationMaxValue = 1.0
+    private var saturationCacheStep = -1
+    private var saturationCacheProperty: String? = null
+
+    /** Couleurs désaturées, indexées par type d'agent et par palier de 1/32 de la plage. */
+    private var saturationPalette: IntArray = IntArray(0)
     private var background: Int = 0xff808080.toInt()
 
     private var colorsValid = false
@@ -294,11 +329,15 @@ class SimulatorViewController(
         val agents = data.currentAgents
         val count = min(cellsW * cellsH, agents.size)
 
+        // encodage d'une propriété dans la saturation : la plage est recalculée à chaque pas
+        val encoded = displayProperty
+        if (encoded != null) updateSaturationRange(encoded, agents, count)
+
         // agents (empty cells take the background colour)
         for (i in 0 until count) {
             val id = agents[i]
             val visible = id >= 0 && id < grainColors.size && grainVisible[id]
-            val color = if (visible) grainColors[id] else background
+            val color = if (visible) (encodedColor(i, id, encoded) ?: background) else background
             val p = i * 4
             pixels[p] = (color and 0xff).toByte()
             pixels[p + 1] = ((color ushr 8) and 0xff).toByte()
@@ -307,6 +346,67 @@ class SimulatorViewController(
         }
 
         ctx.putImageData(img, 0.0, 0.0)
+    }
+
+    /**
+     * Recalcule la plage (minimum, maximum) de la propriété encodée, une fois par pas : elle
+     * porte sur les agents qui déclarent la propriété, pas sur les cellules vides.
+     */
+    private fun updateSaturationRange(property: String, agents: IntArray, count: Int) {
+        val step = data.step
+        if (saturationCacheStep == step && saturationCacheProperty == property) return
+        var min = Double.MAX_VALUE
+        var max = -Double.MAX_VALUE
+        for (i in 0 until count) {
+            val id = agents[i]
+            if (id < 0) continue
+            val value = numericProperty(i, id, property) ?: continue
+            if (value < min) min = value
+            if (value > max) max = value
+        }
+        saturationMinValue = if (min == Double.MAX_VALUE) 0.0 else min
+        saturationMaxValue = if (max == -Double.MAX_VALUE) 1.0 else max
+        saturationCacheStep = step
+        saturationCacheProperty = property
+        saturationPalette = IntArray(0)
+    }
+
+    /** Valeur numérique de [property] pour l'agent [grainId] de la case [index], null s'il ne l'a pas. */
+    private fun numericProperty(index: Int, grainId: Int, property: String): Double? {
+        if (data.model.grainForId(grainId)?.property(property) == null) return null
+        return when (val value = data.propertyValue(index, property)) {
+            is PropertyValue.Integer -> value.value.toDouble()
+            is PropertyValue.Real -> value.value
+            else -> null
+        }
+    }
+
+    /**
+     * Couleur d'un agent, saturée selon la propriété encodée. `null` quand l'agent n'a pas la
+     * propriété et que « Display others » est décoché : il n'est alors pas dessiné.
+     */
+    private fun encodedColor(index: Int, grainId: Int, property: String?): Int? {
+        if (property == null) return grainColors[grainId]
+        val value = numericProperty(index, grainId, property)
+        if (value == null) {
+            return if (displayOthers) saturateColor(grainColors[grainId], 1.0) else null
+        }
+        val range = saturationMaxValue - saturationMinValue
+        val ratio = if (range <= 0.0) 1.0 else ((value - saturationMinValue) / range).coerceIn(0.0, 1.0)
+        val bins = SATURATION_BINS
+        val bin = (ratio * (bins - 1)).toInt().coerceIn(0, bins - 1)
+        if (saturationPalette.size != grainColors.size * bins) {
+            saturationPalette = IntArray(grainColors.size * bins)
+        }
+        val slot = grainId * bins + bin
+        var color = saturationPalette[slot]
+        if (color == 0) {
+            val low = data.simulation.settings.saturationMin.coerceIn(0.0, 1.0)
+            val saturation = low + (1.0 - low) * (bin.toDouble() / (bins - 1))
+            color = saturateColor(grainColors[grainId], saturation)
+            saturationPalette[slot] = color
+        }
+        return color
     }
 
     /** One canvas per field, at half resolution: fields are smooth, so the upscale is free. */

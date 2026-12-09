@@ -4,6 +4,7 @@ import bulma.*
 import kotlinx.browser.document
 import org.w3c.dom.HTMLInputElement
 import bulma.extension.Slider
+import bulma.extension.Switch
 import com.centyllion.client.capture.CaptureDestination
 import com.centyllion.client.capture.CaptureFallback
 import com.centyllion.client.capture.CaptureResult
@@ -201,9 +202,45 @@ class SimulationRunController(
         )
     )
 
+    /** Propriétés déclarées par au moins un type d'agent, pour l'encodage d'affichage. */
+    private fun displayProperties(): List<String> =
+        context.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct().sorted()
+
+    private fun chooseDisplayProperty(property: String?) {
+        simulationViewController.displayProperty = property
+        displayPropertyDropdown.text = property ?: page.i18n("None")
+        // la case « Display others » n'a de sens qu'avec une propriété encodée
+        displayOthersField.hidden = property == null
+    }
+
+    val displayPropertyDropdown: Dropdown = Dropdown(
+        text = page.i18n("None"), icon = Icon("palette"), rounded = true
+    ) {
+        // la liste est reconstruite à chaque ouverture : le modèle a pu changer
+        this@SimulationRunController.displayPropertyDropdown.items = listOf(
+            DropdownSimpleItem(page.i18n("None"), Icon("times-circle")) { chooseDisplayProperty(null) }
+        ) + displayProperties().map { name ->
+            DropdownSimpleItem(name, Icon("tag")) { chooseDisplayProperty(name) }
+        }
+    }
+
+    val displayOthersSwitch = Switch(
+        page.i18n("Display others"), rounded = true, outlined = true
+    ) { _, checked -> simulationViewController.displayOthers = checked }
+
+    val displayOthersField = BField(displayOthersSwitch).apply { hidden = true }
+
+    /** Seconde ligne de la barre : l'encodage d'affichage, sous les commandes de temps. */
+    val displayBar: Level = Level(
+        center = listOf(
+            BField(Control(Value(page.i18n("Saturation"))), Control(displayPropertyDropdown), grouped = true),
+            displayOthersField
+        )
+    )
+
     val simulationColumns: Columns = Columns(
         Column(
-            runBar, size = ColumnSize.Full
+            runBar, displayBar, size = ColumnSize.Full
         ),
         simulationView,
         multiline = true
