@@ -28,6 +28,7 @@ class GrainEditController(
             directionController.context = null to new.color
             halfLifeController.data = "${new.halfLife}"
             initialAgeController.data = "${new.initialAge}"
+            propertiesController.update(new.properties)
             fieldProductionsController.data = context.fields.map { it.id to (data.fieldProductions[it.id] ?: 0f) }
             fieldInfluencesController.data = context.fields.map { it.id to (data.fieldInfluences[it.id] ?: 0f) }
             fieldPermeableController.data = context.fields.map { it.id to (data.fieldPermeable[it.id] ?: 1f) }
@@ -66,6 +67,7 @@ class GrainEditController(
             directionController.readOnly = new
             halfLifeController.readOnly = new
             initialAgeController.readOnly = new
+            propertiesController.readOnly = new
             fieldProductionsController.readOnly = new
             fieldInfluencesController.readOnly = new
             fieldPermeableController.readOnly = new
@@ -107,6 +109,11 @@ class GrainEditController(
     val initialAgeController = editableIntController(
         page.appContext.locale, data.initialAge, page.i18n("Initial age"), 0
     ) { _, new, _ -> data = data.copy(initialAge = new) }
+
+    /** Liste des propriétés déclarées sur ce type, `age` mise à part. */
+    val propertiesController = PropertyListController(data.properties, page) { properties ->
+        if (data.properties != properties) data = data.copy(properties = properties)
+    }
 
     val speedController = editableDoubleController(
         page.appContext.locale, data.movementProbability, page.i18n("Speed"), 0.0, 1.0
@@ -233,7 +240,8 @@ class GrainEditController(
                 Control(Value(page.i18n("built in, unsigned integer"))),
                 grouped = true
             )
-        )
+        ),
+        propertiesController.container
     )
 
     override fun refresh() {
@@ -242,6 +250,7 @@ class GrainEditController(
         descriptionController.refresh()
         halfLifeController.refresh()
         initialAgeController.refresh()
+        propertiesController.refresh()
         speedController.refresh()
         directionController.refresh()
         fieldProductionsController.refresh()
