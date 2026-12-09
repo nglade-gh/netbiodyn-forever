@@ -20,6 +20,10 @@ class ReactionEditController(
             directionController.data = data.allowedDirection
             productController.data = context.second.grainForId(data.productId)
             sourceReactiveController.data = data.sourceReactive
+            transferController.update(
+                context.second.grainForId(data.productId)?.indexedProperties ?: emptyList(),
+                data.transfers.firstOrNull()
+            )
             onUpdate(old, new, this@ReactionEditController)
         }
         refresh()
@@ -46,6 +50,7 @@ class ReactionEditController(
             reactiveController.readOnly = new
             productController.readOnly = new
             sourceReactiveController.readOnly = new
+            transferController.readOnly = new
             delete.hidden = new
         }
     }
@@ -87,10 +92,22 @@ class ReactionEditController(
         model = context.second,
         page = page,
         onUpdate = { _, new, _ ->
-            this.data = this.data.copy(sourceReactive = new)
+            // le réactif source de la ligne « Propriétés » suit le menu du même nom
+            this.data = this.data.copy(
+                sourceReactive = new,
+                transfers = data.transfers.map { it.copy(sourceReactive = new + 1) }
+            )
         }
     )
 
+
+    /** Ligne « Propriétés » de ce produit : propriété, opération, et le réactif source ci-dessus. */
+    val transferController = PropertyTransferController(
+        initial = data.transfers.firstOrNull(),
+        page = page
+    ) { transfer ->
+        this.data = this.data.copy(transfers = listOfNotNull(transfer))
+    }
 
     val delete = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small)
     {
@@ -102,8 +119,9 @@ class ReactionEditController(
             Column(separator, size = ColumnSize.Full).apply { root.style.padding = "0rem" },
             Column(reactiveController, size = ColumnSize.S4),
             Column(directionController, size = ColumnSize.S1).apply { root.classList.add("has-text-centered") },
-            Column(productController, size = ColumnSize.S4),
-            Column(sourceReactiveController, size = ColumnSize.S2),
+            Column(productController, size = ColumnSize.S3),
+            Column(transferController.container, size = ColumnSize.S3),
+            Column(sourceReactiveController, size = ColumnSize.S1),
             Column(delete, size = ColumnSize.S1).apply { root.classList.add("has-text-right") },
             multiline = true
         ),
@@ -114,6 +132,7 @@ class ReactionEditController(
         reactiveController.refresh()
         directionController.refresh()
         productController.refresh()
+        transferController.refresh()
     }
 
 }

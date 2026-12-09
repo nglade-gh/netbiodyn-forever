@@ -87,6 +87,16 @@ enum class PropertyOperation {
 
     /** Vrai pour les deux opérations qui calculent une valeur (elles refusent bool et string). */
     val arithmetic: Boolean get() = this == ADD || this == SUB
+
+    /** Nom de l'opération tel qu'il s'écrit dans une action et s'affiche dans l'éditeur. */
+    val label: String
+        get() = when (this) {
+            COPY -> "copy"
+            TRANSFER -> "transfer"
+            EXCHANGE -> "exchange"
+            ADD -> "add"
+            SUB -> "sub"
+        }
 }
 
 /**
