@@ -3,6 +3,7 @@ package com.centyllion.client.controller.model
 import bulma.*
 import bulma.Field
 import bulma.extension.Switch
+import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.*
 import kotlinx.browser.document
@@ -1571,8 +1572,13 @@ class SimulatorViewController(
     // ------------------------------------------------------------- edit toolbar
 
     /** Native tooltip of a button: the action and its keyboard shortcut, in the current language. */
+    /**
+     * Infobulle commune à toutes les barres : même mécanisme que la barre de lecture
+     * (`.centy-tooltip`, affichée après deux secondes de survol), et non l'infobulle native du
+     * navigateur, dont on ne maîtrise pas le délai.
+     */
     private fun withTooltip(button: Button, key: String): Button = button.also {
-        it.root.setAttribute("title", page.i18n(key))
+        it.withTooltip(page.i18n(key))
     }
 
     val copyButton = withTooltip(

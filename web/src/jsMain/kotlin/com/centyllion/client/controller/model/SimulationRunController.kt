@@ -9,6 +9,7 @@ import com.centyllion.client.capture.CaptureFallback
 import com.centyllion.client.capture.CaptureResult
 import com.centyllion.client.capture.WorkFolder
 import com.centyllion.client.journal.JournalPanel
+import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.client.toggleElementToFullScreen
 import com.centyllion.model.GrainModel
@@ -104,12 +105,27 @@ class SimulationRunController(
     val runButton = iconButton(Icon("play"), ElementColor.Primary, rounded = true) { run() }
     val stepButton = iconButton(Icon("step-forward"), ElementColor.Primary, rounded = true) { step() }
     val stopButton = iconButton(Icon("stop"), ElementColor.Warning, rounded = true) { stop() }
-    val parallelButton = iconButton(
-        Icon(if (context.isSequentialUpdate) "list" else "layer-group"),
-        ElementColor.Primary, rounded = true
-    ) {
+    /**
+     * Plan de mise à jour. L'icône reste la même dans les deux modes ; en séquentiel elle est
+     * barrée d'un trait rouge (`.centy-slash`), et l'infobulle dit le mode courant.
+     */
+    val parallelIcon = Icon("layer-group")
+
+    val parallelButton = iconButton(parallelIcon, ElementColor.Primary, rounded = true) {
         val newPlan = if (context.isSequentialUpdate) PARALLEL_UPDATE_PLAN else SEQUENTIAL_UPDATE_PLAN
         context = context.copy(updatePlan = newPlan)
+        updateParallelLook()
+    }
+
+    /** Met à jour l'icône et l'infobulle du plan de mise à jour. */
+    fun updateParallelLook() {
+        val sequential = context.isSequentialUpdate
+        parallelIcon.root.classList.toggle("centy-slash", sequential)
+        parallelIcon.root.style.color = if (sequential) "#d63031" else ""
+        parallelButton.withTooltip(
+            if (sequential) page.i18n("Update plan: sequential (cells one after the other) — click for parallel")
+            else page.i18n("Update plan: parallel (all cells read the state of the step) — click for sequential")
+        )
     }
 
     val fpsSlider = Slider(
@@ -207,6 +223,16 @@ class SimulationRunController(
             MutationObserverInit(childList = true, subtree = true, attributes = true)
         )
         window.setTimeout({ animationCallback(0.0) }, 250)
+        // infobulles de la barre de lecture (affichées après deux secondes de survol)
+        rewindButton.withTooltip(page.i18n("Rewind: back to the starting state"))
+        runButton.withTooltip(page.i18n("Run the simulation"))
+        stepButton.withTooltip(page.i18n("One step forward"))
+        stopButton.withTooltip(page.i18n("Pause the simulation"))
+        resetOrbitButton.withTooltip(page.i18n("Reset the view (camera and zoom)"))
+        fullscreenButton.withTooltip(page.i18n("Full screen: give the grid the whole window"))
+        fpsLabel.withTooltip(page.i18n("Number of simulation steps per second"))
+        stepLabel.withTooltip(page.i18n("Current iteration"))
+        updateParallelLook()
     }
 
     fun setFpsColor(slowed: Boolean) {

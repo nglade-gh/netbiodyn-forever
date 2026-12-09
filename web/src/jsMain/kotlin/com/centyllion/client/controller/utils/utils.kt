@@ -61,3 +61,13 @@ fun <T: ModelElement> List<T>.filtered(filter: String) =
     else this.filter { it.name.contains(filter, true) || it.description.contains(filter, true) }
 
 fun createHr() = document.create.hr()
+
+/**
+ * Infobulle d'un bouton : le texte s'affiche après deux secondes de survol (règle CSS
+ * `.centy-tooltip`), et disparaît dès que la souris quitte l'élément.
+ */
+fun <T : BulmaElement> T.withTooltip(text: String): T {
+    root.classList.add("centy-tooltip")
+    root.setAttribute("data-tooltip", text)
+    return this
+}

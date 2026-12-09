@@ -1,0 +1,12 @@
+Bouton de plan de mise à jour explicite, infobulles à 2 s sur les barres
+
+- le 5e bouton de la barre de lecture garde l'icône layer-group en parallèle ; en séquentiel
+  elle est barrée d'un trait rouge (.centy-slash) et le bouton passe en rouge, au lieu du
+  changement d'icône peu lisible ;
+- infobulle commune .centy-tooltip (CSS) : elle apparaît après deux secondes de survol et
+  disparaît dès que la souris quitte le bouton ; l'infobulle native (title), dont le délai
+  n'est pas maîtrisable, est remplacée aussi sur les boutons d'édition qui l'utilisaient ;
+- barre de lecture : retour au départ, lancer, avancer d'un pas, pause, plan de mise à jour,
+  fps, itération courante, recadrage de la vue, plein écran ; traduits en français.
+
+NF 474 tests, 0 échec ; bundle et feuille de style reconstruits.

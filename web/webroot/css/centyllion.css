@@ -11758,6 +11758,54 @@ hr.centy-block-separator {
 }
 
 /* Behaviour editor: block titles — centered, dark red, bold, underlined */
+/* Infobulle des boutons : apparaît après deux secondes de survol, disparaît aussitôt. */
+.centy-tooltip {
+    position: relative;
+}
+
+.centy-tooltip::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    margin-top: 0.4rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    background: rgba(20, 20, 24, 0.92);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 400;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 60;
+    transition: opacity 0.15s ease 0s;
+}
+
+.centy-tooltip:hover::after {
+    opacity: 1;
+    transition-delay: 2s;
+}
+
+/* Icône barrée d'une barre rouge (mise à jour séquentielle). */
+.centy-slash {
+    position: relative;
+}
+
+.centy-slash::after {
+    content: "";
+    position: absolute;
+    left: -6%;
+    top: 50%;
+    width: 112%;
+    height: 2px;
+    background: #d63031;
+    border-radius: 1px;
+    transform: rotate(-45deg);
+}
+
 .centy-block-title {
     text-align: center;
     color: #8b0000;
