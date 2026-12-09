@@ -408,6 +408,63 @@ class AgentPropertiesTest {
         assertEquals(PropertyValue.Integer(7), simulator.propertyValue(0, "compte"), "un réel est tronqué dans un entier")
     }
 
+    // --- les cinq opérations sur une propriété déclarée ------------------------------------
+
+    /**
+     * A (poids 1.5) en (0,0), C (poids par défaut 0.5, mis à 5.0) en (1,0). Au premier pas, A
+     * devient B et la ligne « Propriétés » du produit applique l'opération sur `poids`, dont la
+     * source est le réactif 2 (C).
+     */
+    private fun propertyTransfer(operation: PropertyOperation): Simulator {
+        val model = GrainModel(
+            grains = listOf(
+                Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
+                Grain(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "0"))),
+                Grain(id = 2, name = "C", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "0.5")))
+            ),
+            behaviours = listOf(
+                Behaviour(
+                    name = "A->B", mainReactiveId = 0, mainProductId = 1, formula = "step == 1",
+                    probability = 1.0,
+                    reaction = listOf(Reaction(reactiveId = 2, productId = 2, sourceReactive = 1)),
+                    transfers = listOf(PropertyTransfer("poids", operation, 2))
+                )
+            )
+        )
+        val simulator = Simulator(model, createSimulation(size = 10) { if (it == 0) 0 else if (it == 1) 2 else -1 })
+        simulator.setPropertyValue(1, "poids", PropertyValue.Real(5.0))
+        simulator.oneStep()
+        return simulator
+    }
+
+    @Test
+    fun testCopyMovesTheValueToTheProduct() {
+        val simulator = propertyTransfer(PropertyOperation.COPY)
+        assertEquals(1, simulator.agents[0], "A est devenu B")
+        assertEquals(PropertyValue.Real(5.0), simulator.propertyValue(0, "poids"))
+        assertEquals(PropertyValue.Real(5.0), simulator.propertyValue(1, "poids"), "la source est inchangée")
+    }
+
+    @Test
+    fun testTransferResetsTheSourceValue() {
+        val simulator = propertyTransfer(PropertyOperation.TRANSFER)
+        assertEquals(PropertyValue.Real(5.0), simulator.propertyValue(0, "poids"))
+        assertEquals(PropertyValue.Real(0.5), simulator.propertyValue(1, "poids"), "la source reprend sa valeur par défaut")
+    }
+
+    @Test
+    fun testExchangeSwapsTheValues() {
+        val simulator = propertyTransfer(PropertyOperation.EXCHANGE)
+        assertEquals(PropertyValue.Real(5.0), simulator.propertyValue(0, "poids"))
+        assertEquals(PropertyValue.Real(1.5), simulator.propertyValue(1, "poids"), "la source reçoit la valeur du produit")
+    }
+
+    @Test
+    fun testAddAndSubCombineTheValues() {
+        assertEquals(PropertyValue.Real(6.5), propertyTransfer(PropertyOperation.ADD).propertyValue(0, "poids"))
+        assertEquals(PropertyValue.Real(-3.5), propertyTransfer(PropertyOperation.SUB).propertyValue(0, "poids"))
+    }
+
     // --- format ---------------------------------------------------------------------------
 
     @Test
