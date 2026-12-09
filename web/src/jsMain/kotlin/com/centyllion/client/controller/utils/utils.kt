@@ -63,6 +63,32 @@ fun <T: ModelElement> List<T>.filtered(filter: String) =
 fun createHr() = document.create.hr()
 
 /**
+ * Couleur CSS `#rrggbb` d'une teinte (0 à 360°), d'une saturation et d'une valeur (0 à 1).
+ * Utilisée par le bandeau HSV de l'éditeur de couleur.
+ */
+fun hsvToHex(hue: Double, saturation: Double, value: Double): String {
+    val h = ((hue % 360.0) + 360.0) % 360.0
+    val s = saturation.coerceIn(0.0, 1.0)
+    val v = value.coerceIn(0.0, 1.0)
+    val sector = h / 60.0
+    val index = sector.toInt() % 6
+    val fraction = sector - sector.toInt()
+    val p = v * (1 - s)
+    val q = v * (1 - s * fraction)
+    val t = v * (1 - s * (1 - fraction))
+    val (r, g, b) = when (index) {
+        0 -> Triple(v, t, p)
+        1 -> Triple(q, v, p)
+        2 -> Triple(p, v, t)
+        3 -> Triple(p, q, v)
+        4 -> Triple(t, p, v)
+        else -> Triple(v, p, q)
+    }
+    fun channel(x: Double) = (x * 255).toInt().coerceIn(0, 255).toString(16).padStart(2, '0')
+    return "#" + channel(r) + channel(g) + channel(b)
+}
+
+/**
  * Infobulle d'un bouton : le texte s'affiche après deux secondes de survol (règle CSS
  * `.centy-tooltip`), et disparaît dès que la souris quitte l'élément.
  */

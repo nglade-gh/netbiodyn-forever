@@ -565,6 +565,7 @@ class ModelController(
     val editionTabs = Tabs(fullWidth = true, boxed = true)
     val editionTabPages = TabPages(simulationItem, editionItem, environmentItem, tabs = editionTabs) {
         if (it == simulationItem) simulationController.resize()
+        updateChartsVisibility(it == simulationItem)
         refresh()
     }
 
@@ -654,10 +655,24 @@ class ModelController(
         size = ColumnSize.S3
     )
 
+    /**
+     * Les courbes ne servent qu'à la simulation : hors de cet onglet elles disparaissent, et la
+     * zone du modèle prend la largeur libérée (75 % au lieu de 50 %).
+     */
+    private fun updateChartsVisibility(simulationVisible: Boolean) {
+        rightColumn.hidden = !simulationVisible
+        centerColumn.root.style.flex = if (simulationVisible) "0 0 50%" else "0 0 75%"
+        centerColumn.root.style.maxWidth = if (simulationVisible) "50%" else "75%"
+        if (simulationVisible) resizeCharts()
+    }
+
     override val container = Columns(
         leftColumn, centerColumn, rightColumn,
         multiline = true,
-    )
+    ).apply {
+        // l'onglet Simulation est celui qui s'ouvre par défaut
+        updateChartsVisibility(true)
+    }
 
     fun refreshCounts() {
         // refreshes grain counts
