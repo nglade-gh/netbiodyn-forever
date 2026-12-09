@@ -2,7 +2,11 @@ package com.centyllion.model
 
 import com.centyllion.expression.parseExpression
 
+import com.centyllion.expression.BooleanValue
 import com.centyllion.expression.Expression
+import com.centyllion.expression.FloatValue
+import com.centyllion.expression.IntegerValue
+import com.centyllion.expression.StringValue
 import com.centyllion.expression.v
 import com.centyllion.i18n.Locale
 import com.centyllion.i18n.Locales
@@ -143,31 +147,13 @@ class ApplicableBehavior(
                     simulator.setPropertyValue(sourceCell, transfer.property, to)
                 }
                 PropertyOperation.ADD ->
-                    simulator.setPropertyValue(productCell, transfer.property, combine(from, to, true))
+                    simulator.setPropertyValue(productCell, transfer.property, combinePropertyValues(from, to, true))
                 PropertyOperation.SUB ->
-                    simulator.setPropertyValue(productCell, transfer.property, combine(from, to, false))
+                    simulator.setPropertyValue(productCell, transfer.property, combinePropertyValues(from, to, false))
             }
         }
     }
 
-    /** `to + from` ou `to - from`, composante par composante ; les types bool et string sont refusés. */
-    private fun combine(from: PropertyValue, to: PropertyValue, add: Boolean): PropertyValue {
-        fun apply(a: Double, b: Double) = if (add) b + a else b - a
-        return when {
-            from is PropertyValue.Integer && to is PropertyValue.Integer ->
-                PropertyValue.Integer(apply(from.value.toDouble(), to.value.toDouble()).toInt())
-            from is PropertyValue.Real && to is PropertyValue.Real ->
-                PropertyValue.Real(apply(from.value, to.value))
-            from is PropertyValue.Integer && to is PropertyValue.Real ->
-                PropertyValue.Real(apply(from.value.toDouble(), to.value))
-            from is PropertyValue.Real && to is PropertyValue.Integer ->
-                PropertyValue.Real(apply(from.value, to.value.toDouble()))
-            from is PropertyValue.Vector && to is PropertyValue.Vector ->
-                PropertyValue.Vector(to.components.mapIndexed { i, v -> apply(from.components.getOrElse(i) { 0.0 }, v) })
-            // bool et string : le diagnostic refuse déjà l'opération, on ne touche à rien
-            else -> to
-        }
-    }
 
     fun apply(simulator: Simulator) {
         // applies main reaction
@@ -206,7 +192,10 @@ class ApplicableBehavior(
         // applies actions (agent production/destruction/movement and field modifications)
         // ages for age(n), 1-based "reactive" numbering (same as ageForSource):
         // index 0 = main agent, index k+1 = neighbour of reaction k
-        simulator.applyActions(behaviour, index, listOf(age) + usedNeighbours.map { it.age })
+        simulator.applyActions(
+            behaviour, index, listOf(age) + usedNeighbours.map { it.age },
+            intArrayOf(index) + usedNeighbours.map { it.index }.toIntArray()
+        )
     }
 }
 
@@ -1633,6 +1622,15 @@ class Simulator(
         return target
     }
 
+    /** Valeur d'une expression pour `set(...)` : nombre, booléen ou texte. */
+    private fun Expression.evalPropertyValue(evaluator: NetbioDynEvaluator): PropertyValue? =
+        when (val value = evaluator.evaluate(this)) {
+            is IntegerValue -> PropertyValue.Integer(value.value)
+            is FloatValue -> PropertyValue.Real(value.value.toDouble())
+            is BooleanValue -> PropertyValue.Bool(value.value)
+            is StringValue -> PropertyValue.Text(value.value)
+        }
+
     private fun Expression.evalInt(evaluator: NetbioDynEvaluator): Int =
         evaluator.evaluate(this).float.roundToInt()
 
@@ -1658,11 +1656,12 @@ class Simulator(
      * agent (0 for generation behaviours), index k (k >= 1) is the neighbour
      * of reaction k.
      */
-    fun applyActions(behaviour: Behaviour, index: Int, ages: List<Int>) {
+    fun applyActions(behaviour: Behaviour, index: Int, ages: List<Int>, reactiveCells: IntArray = IntArray(0)) {
         val actions = actionsFor(behaviour)
         if (actions.isEmpty()) return
 
         val evaluator = expressionEvaluator
+        evaluator.reactiveCells = reactiveCells
         val position = simulation.toPosition(index)
         evaluator.step = step.v
         evaluator.ages = ages
@@ -1728,6 +1727,43 @@ class Simulator(
                         if (targetAgents[target] == id) {
                             targetAgents[target] = -1
                             targetAges[target] = -1
+                        }
+                    }
+
+                    is Action.Property -> {
+                        val from = propertyCell(action.from, index, reactiveCells)
+                        val to = propertyCell(action.to, index, reactiveCells)
+                        val source = propertyValueOf(from, action.property)
+                        val destination = propertyValueOf(to, action.property)
+                        // même propriété, même type, sur les deux agents : sinon rien n'est écrit
+                        if (source != null && destination != null) {
+                            when (action.operation) {
+                                PropertyOperation.COPY -> setPropertyValueOf(to, action.property, source)
+                                PropertyOperation.TRANSFER -> {
+                                    setPropertyValueOf(to, action.property, source)
+                                    defaultPropertyOf(from, action.property)?.let {
+                                        setPropertyValueOf(from, action.property, it)
+                                    }
+                                }
+                                PropertyOperation.EXCHANGE -> {
+                                    setPropertyValueOf(to, action.property, source)
+                                    setPropertyValueOf(from, action.property, destination)
+                                }
+                                PropertyOperation.ADD -> setPropertyValueOf(
+                                    to, action.property, combinePropertyValues(source, destination, true)
+                                )
+                                PropertyOperation.SUB -> setPropertyValueOf(
+                                    to, action.property, combinePropertyValues(source, destination, false)
+                                )
+                            }
+                        }
+                    }
+
+                    is Action.PropertySet -> {
+                        val cell = propertyCell(action.address, index, reactiveCells)
+                        // la valeur est une expression : nombre, booléen ou texte
+                        action.value.evalPropertyValue(evaluator)?.let {
+                            setPropertyValueOf(cell, action.property, it)
                         }
                     }
 
@@ -1953,6 +1989,49 @@ class Simulator(
     /** Valeur par défaut de [name] pour un agent de type [grainId]. */
     fun defaultPropertyValue(grainId: Int, name: String): PropertyValue? =
         model.grainForId(grainId)?.property(name)?.defaultValue
+
+    /** Case désignée par une adresse de propriété, -1 quand elle n'existe pas. */
+    private fun propertyCell(address: PropertyAddress, index: Int, reactiveCells: IntArray): Int = when (address) {
+        is PropertyAddress.Reactive -> reactiveCells.getOrElse(address.index - 1) { -1 }
+        is PropertyAddress.Offset -> offsetIndex(index, address.dx, address.dy)
+    }
+
+    /** Propriété déclarée par l'agent de la case [cell], `age` comprise. */
+    private fun declaredProperty(cell: Int, property: PropertyRef): AgentProperty? {
+        if (cell < 0) return null
+        val grain = model.grainForId(currentAgents[cell]) ?: return null
+        return when (property) {
+            is PropertyRef.Named -> grain.property(property.name)
+            is PropertyRef.Identified -> grain.propertyById(property.id)
+        }
+    }
+
+    /** Valeur de [property] sur la case [cell] ; null si l'agent ne la déclare pas. */
+    private fun propertyValueOf(cell: Int, property: PropertyRef): PropertyValue? {
+        val declared = declaredProperty(cell, property) ?: return null
+        if (declared.name == AGE_PROPERTY) return PropertyValue.Integer(ageAt(cell))
+        return propertyValue(cell, declared.name)
+    }
+
+    /** Écrit [value] dans [property] sur la case [cell] ; false si l'agent ne la déclare pas. */
+    private fun setPropertyValueOf(cell: Int, property: PropertyRef, value: PropertyValue): Boolean {
+        val declared = declaredProperty(cell, property) ?: return false
+        if (declared.name == AGE_PROPERTY) {
+            val age = when (value) {
+                is PropertyValue.Integer -> value.value
+                is PropertyValue.Real -> value.value.toInt()
+                else -> return false
+            }
+            setAgeAt(cell, age.coerceAtLeast(0))
+            return true
+        }
+        setPropertyValue(cell, declared.name, value)
+        return true
+    }
+
+    /** Valeur par défaut de [property] pour l'agent de la case [cell]. */
+    private fun defaultPropertyOf(cell: Int, property: PropertyRef): PropertyValue? =
+        declaredProperty(cell, property)?.defaultValue
 
     /**
      * Un agent apparaît sur la case [index] : ses propriétés prennent la valeur par défaut de son

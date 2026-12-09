@@ -491,6 +491,85 @@ class AgentPropertiesTest {
         }
     }
 
+    // --- formes d'action sur les propriétés ------------------------------------------------
+
+    @Test
+    fun testPropertyActionsAreParsed() {
+        val copy = "copy(\"poids\", 2, 3)".parseActionFormula().single()
+        assertTrue(copy is Action.Property, "copy est une action de propriété")
+        copy as Action.Property
+        assertEquals(PropertyOperation.COPY, copy.operation)
+        assertEquals(PropertyRef.Named("poids"), copy.property)
+        assertEquals(PropertyAddress.Reactive(2), copy.from)
+        assertEquals(PropertyAddress.Reactive(3), copy.to)
+
+        val byId = "add(1, 1, 0, 0, 1)".parseActionFormula().single() as Action.Property
+        assertEquals(PropertyOperation.ADD, byId.operation)
+        assertEquals(PropertyRef.Identified(1), byId.property)
+        assertEquals(PropertyAddress.Offset(1, 0), byId.from)
+        assertEquals(PropertyAddress.Offset(0, 1), byId.to)
+
+        val set = "set(\"poids\", 1, 0, 7.5)".parseActionFormula().single()
+        assertTrue(set is Action.PropertySet, "set écrit une valeur")
+
+        // un réactif commence à 1, un décalage reste dans -1..1, deux arguments ne suffisent pas
+        assertTrue(runCatching { "copy(\"poids\", 2, 0)".parseActionFormula() }.exceptionOrNull()
+            ?.message!!.contains("numbered from 1"))
+        assertTrue(runCatching { "copy(\"poids\", 2, 0, 0, 1)".parseActionFormula() }.exceptionOrNull()
+            ?.message!!.contains("must be -1, 0 or 1"))
+        assertTrue(runCatching { "copy(\"poids\", 2)".parseActionFormula() }.exceptionOrNull()
+            ?.message!!.contains("two reactives"))
+        // get rend une valeur : le refus dit où l'écrire
+        assertTrue(runCatching { "get(\"poids\", 1)".parseActionFormula() }.exceptionOrNull()
+            ?.message!!.contains("returns a value"))
+    }
+
+    /** Un modèle avec A (poids 1.5) en (0,0) et C (poids 5.0) en (1,0). */
+    private fun actionModel(actions: String, formula: String = "step == 1"): Simulator {
+        val model = GrainModel(
+            grains = listOf(
+                Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
+                Grain(id = 2, name = "C", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "5")))
+            ),
+            behaviours = listOf(
+                Behaviour(name = "b", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
+                    formula = formula, actions = actions, probability = 1.0)
+            )
+        )
+        return Simulator(model, createSimulation(size = 10) { if (it == 0) 0 else if (it == 1) 2 else -1 })
+    }
+
+    @Test
+    fun testSetWritesAValueOnACell() {
+        val simulator = actionModel("set(\"poids\", 0, 0, 7.5)")
+        simulator.oneStep()
+        assertEquals(PropertyValue.Real(7.5), simulator.propertyValue(0, "poids"))
+        assertEquals(PropertyValue.Real(5.0), simulator.propertyValue(1, "poids"), "l'autre agent ne bouge pas")
+    }
+
+    @Test
+    fun testCopyBetweenTwoCells() {
+        val simulator = actionModel("copy(\"poids\", 0, 0, 1, 0)")
+        simulator.oneStep()
+        assertEquals(PropertyValue.Real(1.5), simulator.propertyValue(1, "poids"), "C reçoit la valeur de A")
+        assertEquals(PropertyValue.Real(1.5), simulator.propertyValue(0, "poids"))
+    }
+
+    @Test
+    fun testGetReadsANeighbouringValue() {
+        val simulator = actionModel("set(\"poids\", 0, 0, get(\"poids\", 1, 0) + 1)")
+        simulator.oneStep()
+        assertEquals(PropertyValue.Real(6.0), simulator.propertyValue(0, "poids"), "5 + 1")
+    }
+
+    @Test
+    fun testTheIdFormTargetsTheSameProperty() {
+        // 0 = age, 1 = poids ; set par identifiant sur la case du comportement
+        val simulator = actionModel("set(1, 0, 0, 3.25)")
+        simulator.oneStep()
+        assertEquals(PropertyValue.Real(3.25), simulator.propertyValue(0, "poids"))
+    }
+
     // --- format ---------------------------------------------------------------------------
 
     @Test

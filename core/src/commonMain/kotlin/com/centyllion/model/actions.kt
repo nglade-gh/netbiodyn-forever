@@ -36,7 +36,42 @@ enum class ActivationTarget(val code: String, val numericCode: Int) {
  * `step`, `x`, `y` (position of the behaviour cell) are available, as well as
  * the mathematical functions and the `field(id, dx, dy)` model function.
  */
+/** Référence à une propriété d'agent : par son nom (`"poids"`) ou par son identifiant (`1`). */
+sealed class PropertyRef {
+    data class Named(val name: String) : PropertyRef()
+    data class Identified(val id: Int) : PropertyRef()
+}
+
+/** Adresse d'un agent dans une opération de propriété. */
+sealed class PropertyAddress {
+    /** Réactif 1 = agent principal, 2 à N+1 = voisins des réactions (comme `age(n)`). */
+    data class Reactive(val index: Int) : PropertyAddress()
+    /** Case au décalage (dx, dy), -1, 0 ou 1, comme `age(dx, dy)` ; (0, 0) incluse. */
+    data class Offset(val dx: Int, val dy: Int) : PropertyAddress()
+}
+
 sealed class Action {
+
+    /**
+     * Opération sur une propriété d'agent : `copy`, `transfer`, `exchange`, `add`, `sub` (deux
+     * adresses) et `set` (une adresse et une valeur).
+     *
+     * Les adresses sont désignées soit par un réactif, soit par un décalage dans le voisinage ;
+     * la propriété par son nom (`"poids"`) ou par son identifiant (`0` = age, 1 à n).
+     */
+    data class Property(
+        val operation: PropertyOperation,
+        val property: PropertyRef,
+        val from: PropertyAddress,
+        val to: PropertyAddress
+    ) : Action()
+
+    /** `set(propriété, adresse, valeur)` : écrit une valeur sur une case. */
+    data class PropertySet(
+        val property: PropertyRef,
+        val address: PropertyAddress,
+        val value: Expression
+    ) : Action()
     /** Adds an agent of type `grain` at offset (dx, dy) from the behaviour cell (empty target only). */
     data class Add(val grain: Expression, val dx: Expression, val dy: Expression) : Action()
 
@@ -318,6 +353,100 @@ private fun hasGluedCalls(text: String): Boolean {
  *
  * Throws [IllegalArgumentException] with a descriptive message when the formula is invalid.
  */
+/** Opérations sur une propriété d'agent, écrites comme des actions. */
+val propertyActionNames: Set<String> = setOf("copy", "exchange", "transfer", "add", "sub", "set")
+
+private val propertyNameRegex = Regex("[A-Za-z_][A-Za-z0-9_]*")
+
+/**
+ * Référence de propriété : `"poids"` (guillemets) ou `1` (identifiant). Un nom sans guillemets
+ * est accepté — c'est la forme des documents — mais les guillemets sont la forme sûre, parce
+ * qu'un nom nu peut ressembler à une variable.
+ */
+private fun parsePropertyRef(text: String): PropertyRef {
+    val trimmed = text.trim()
+    if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+        return PropertyRef.Named(trimmed.substring(1, trimmed.length - 1))
+    }
+    trimmed.toIntOrNull()?.let { return PropertyRef.Identified(it) }
+    if (propertyNameRegex.matches(trimmed)) return PropertyRef.Named(trimmed)
+    throw IllegalArgumentException(
+        "Expected a property name (\"poids\" or poids) or its identifier (1), got '$trimmed'"
+    )
+}
+
+private fun wholeNumber(name: String, label: String, text: String): Int =
+    text.trim().toIntOrNull() ?: throw IllegalArgumentException(
+        "$name: $label must be a whole number, got '${text.trim()}'"
+    )
+
+private fun offsetArgument(name: String, label: String, text: String): Int {
+    val value = wholeNumber(name, label, text)
+    if (value !in -1..1) throw IllegalArgumentException(
+        "$name: the offset $label must be -1, 0 or 1, got $value"
+    )
+    return value
+}
+
+private fun reactiveArgument(name: String, label: String, text: String): Int {
+    val value = wholeNumber(name, label, text)
+    if (value < 1) throw IllegalArgumentException(
+        "$name: $label is a reactive, numbered from 1 (1 = main agent), got $value"
+    )
+    return value
+}
+
+/**
+ * `copy("poids", 2, 3)` / `copy("poids", 1, 0, 0, 1)` : la propriété, puis soit deux réactifs,
+ * soit quatre décalages (source puis destination). `set` prend une adresse et une valeur :
+ * `set("poids", 2, 5)` ou `set("poids", 1, 0, 5)`.
+ */
+fun parsePropertyAction(name: String, argsText: String): Action {
+    val parts = if (argsText.isBlank()) emptyList() else splitTopLevelArguments(argsText)
+    if (parts.isEmpty()) throw IllegalArgumentException(
+        "$name expects a property first: \"poids\" or its identifier"
+    )
+    val property = parsePropertyRef(parts.first())
+    val rest = parts.drop(1)
+
+    if (name == "set") {
+        // set(propriété, réactif, valeur) ou set(propriété, dx, dy, valeur)
+        if (rest.size != 2 && rest.size != 3) throw IllegalArgumentException(
+            "set expects a property, then a reactive and a value (set(\"poids\", 2, 5)) or two " +
+                "offsets and a value (set(\"poids\", 1, 0, 5)), got ${parts.size} arguments"
+        )
+        val address = if (rest.size == 2) PropertyAddress.Reactive(reactiveArgument(name, "the reactive", rest[0]))
+        else PropertyAddress.Offset(offsetArgument(name, "dx", rest[0]), offsetArgument(name, "dy", rest[1]))
+        val value = rest.last().parseExpression()
+        // une chaîne ou un nombre, jamais une liste : le contrôle de type refuse le reste
+        value.inferType()
+        return Action.PropertySet(property, address, value)
+    }
+
+    val operation = when (name) {
+        "copy" -> PropertyOperation.COPY
+        "transfer" -> PropertyOperation.TRANSFER
+        "exchange" -> PropertyOperation.EXCHANGE
+        "add" -> PropertyOperation.ADD
+        "sub" -> PropertyOperation.SUB
+        else -> throw IllegalArgumentException("$name is not a property operation")
+    }
+    if (rest.size != 2 && rest.size != 4) throw IllegalArgumentException(
+        "$name expects a property and two reactives ($name(\"poids\", 2, 3)) or a property and " +
+            "four offsets ($name(\"poids\", 1, 0, 0, 1)), got ${parts.size} arguments"
+    )
+    val from: PropertyAddress
+    val to: PropertyAddress
+    if (rest.size == 2) {
+        from = PropertyAddress.Reactive(reactiveArgument(name, "the source reactive", rest[0]))
+        to = PropertyAddress.Reactive(reactiveArgument(name, "the destination reactive", rest[1]))
+    } else {
+        from = PropertyAddress.Offset(offsetArgument(name, "dx1", rest[0]), offsetArgument(name, "dy1", rest[1]))
+        to = PropertyAddress.Offset(offsetArgument(name, "dx2", rest[2]), offsetArgument(name, "dy2", rest[3]))
+    }
+    return Action.Property(operation, property, from, to)
+}
+
 fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
     val trimmed = trim()
     if (trimmed.isEmpty()) return emptyList()
@@ -357,6 +486,17 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
             throw IllegalArgumentException(
                 "EraseAll does not exist: Erase(id) erases every agent of type id in the whole " +
                     "environment, EraseRect(x1, y1, x2, y2) erases every agent of a zone"
+            )
+        }
+        // opérations sur une propriété d'agent : copy, exchange, transfer, add, sub, set
+        if (name in propertyActionNames) {
+            return@map parsePropertyAction(name, argsText)
+        }
+        // get rend une valeur : il s'écrit dans une formule, pas comme une action
+        if (name == "get") {
+            throw IllegalArgumentException(
+                "get returns a value: write it inside a formula, for example " +
+                    "set(\"poids\", 1, get(\"poids\", 2) + 1)"
             )
         }
         val arities = actionArities[name]

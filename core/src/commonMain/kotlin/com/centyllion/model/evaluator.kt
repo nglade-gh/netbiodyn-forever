@@ -38,6 +38,13 @@ class NetbioDynEvaluator(
     var neighbourAges: IntArray = IntArray(9) { -1 }
 
     /**
+     * Cases des réactifs pendant l'exécution d'un comportement : [0] = agent principal, puis les
+     * voisins des réactions, dans l'ordre où ils ont été choisis. Vide dans une condition, où les
+     * voisins ne sont pas encore choisis : `get` n'y a de sens qu'avec des décalages.
+     */
+    var reactiveCells: IntArray = IntArray(0)
+
+    /**
      * Vrai pendant l'évaluation de la condition d'un comportement : seul endroit où le voisinage
      * de la case est connu, donc seul endroit où `age(dx, dy)` a un sens.
      */
@@ -45,7 +52,7 @@ class NetbioDynEvaluator(
 
     /** Names of functions provided by this evaluator (in addition to [functions]) */
     private val dynamicFunctions = setOf(
-        "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent"
+        "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent", "get"
     ) + neighbourSetFunctions
 
     /**
@@ -156,6 +163,7 @@ class NetbioDynEvaluator(
         }
         "countEmpty" -> emptyCount.v
         "onAgent" -> onAgent(args)
+        "get" -> getProperty(args)
         // state tests: 1 when the test holds, 0 otherwise. Only the condition of a simulation
         // modifier may use them, hence the flag checked by stateTest().
         "IsActive", "IsBehaviourActive", "IsModifierActive",
@@ -293,6 +301,67 @@ class NetbioDynEvaluator(
         val value = args[0]
         if (value is BooleanValue) throw EvaluationException("$name expects an integer id, not a boolean")
         return value.int
+    }
+
+    /**
+     * `get("poids", 2)` : valeur de la propriété pour le réactif 2 (1 = agent principal) ;
+     * `get("poids", dx, dy)` : valeur de la propriété sur la case au décalage (dx, dy).
+     *
+     * La propriété s'écrit par son nom (`"poids"`) ou par son identifiant (`0` = age, 1 à n).
+     * `age` est la propriété intégrée : elle se lit dans le tableau des âges. Une valeur absente
+     * (case vide, agent qui ne déclare pas la propriété, réactif inconnu) vaut 0.
+     */
+    private fun getProperty(args: List<Value>): Value {
+        if (args.size != 2 && args.size != 3) throw EvaluationException(
+            "get expects a property, then a reactive (get(\"poids\", 2)) or two offsets " +
+                "(get(\"poids\", 1, 0)), got ${args.size} arguments"
+        )
+        val sim = simulator ?: return Value.Zero
+        val property = args[0]
+        val cell = when (args.size) {
+            2 -> {
+                if (reactiveCells.isEmpty()) throw EvaluationException(
+                    "get(…, reactive): the reactives are only chosen while a behaviour runs; " +
+                        "in a condition, use two offsets, get(\"poids\", dx, dy)"
+                )
+                val index = when (property) {
+                    is IntegerValue -> property.value
+                    is StringValue -> throw EvaluationException(
+                        "get(\"${property.value}\", reactive): write the reactive as a number, " +
+                            "get(\"${property.value}\", 2)"
+                    )
+                    else -> throw EvaluationException(
+                        "get expects a property name in quotes or its identifier, got ${args[0]}"
+                    )
+                }
+                reactiveCells.getOrElse(index - 1) { -1 }
+            }
+            else -> {
+                val dx = neighbourOffset("get", "dx", args[1])
+                val dy = neighbourOffset("get", "dy", args[2])
+                val simulation = sim.simulation
+                simulation.toIndex(
+                    wrapCoordinate(x.int + dx, simulation.width),
+                    wrapCoordinate(y.int + dy, simulation.height)
+                )
+            }
+        }
+        if (cell < 0) return Value.Zero
+        val grain = sim.model.grainForId(sim.agents[cell]) ?: return Value.Zero
+        val declared = when (property) {
+            is StringValue -> grain.property(property.value)
+            is IntegerValue -> grain.propertyById(property.value)
+            else -> null
+        } ?: return Value.Zero
+        if (declared.name == AGE_PROPERTY) return sim.ageAt(cell).coerceAtLeast(0).v
+        return when (val value = sim.propertyValue(cell, declared.name)) {
+            is PropertyValue.Integer -> value.value.v
+            is PropertyValue.Real -> value.value.toFloat().v
+            is PropertyValue.Bool -> value.value.v
+            is PropertyValue.Text -> StringValue(value.value)
+            null -> Value.Zero
+            is PropertyValue.Vector -> Value.Zero
+        }
     }
 
     /**

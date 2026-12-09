@@ -49,6 +49,24 @@ val propertyNamePattern = Regex("[A-Za-z_][A-Za-z0-9_]*")
 
 fun isPropertyName(name: String): Boolean = propertyNamePattern.matches(name)
 
+/**
+ * `to + from` ou `to - from`, composante par composante. Les types `bool` et `string` ne se
+ * combinent pas : la valeur du produit est rendue inchangée (le diagnostic refuse l'opération).
+ */
+fun combinePropertyValues(from: PropertyValue, to: PropertyValue, add: Boolean): PropertyValue {
+    fun one(a: Double, b: Double) = if (add) b + a else b - a
+    return when {
+        from is PropertyValue.Integer && to is PropertyValue.Integer ->
+            PropertyValue.Integer(one(from.value.toDouble(), to.value.toDouble()).toInt())
+        from is PropertyValue.Real && to is PropertyValue.Real -> PropertyValue.Real(one(from.value, to.value))
+        from is PropertyValue.Integer && to is PropertyValue.Real -> PropertyValue.Real(one(from.value.toDouble(), to.value))
+        from is PropertyValue.Real && to is PropertyValue.Integer -> PropertyValue.Real(one(from.value, to.value.toDouble()))
+        from is PropertyValue.Vector && to is PropertyValue.Vector ->
+            PropertyValue.Vector(to.components.mapIndexed { i, v -> one(from.components.getOrElse(i) { 0.0 }, v) })
+        else -> to
+    }
+}
+
 /** Valeur typée d'une propriété : valeur par défaut, et plus tard valeur lue ou écrite. */
 sealed class PropertyValue {
 
