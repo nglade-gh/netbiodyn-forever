@@ -441,6 +441,7 @@ class BehaviourEditController(
     )
 
     val sourceHeader = Column(Help(page.i18n("Properties")), size = ColumnSize.S3)
+    val transferHelp = p(page.i18n("The Properties column chooses a property, an operation (copy, transfer, exchange, add, sub) and the source reactive; the destination is the product of the line. The operation applies only when both agents declare the same property with the same type."))
 
     val reactionHeader = listOf(
         // Header
@@ -603,7 +604,9 @@ class BehaviourEditController(
             left = listOf(Label(page.i18n("Reactions"))),
             right = listOf(helpButton("Reactions", listOf(reactionsHelp)))
         ),
+        transferHelp,
         reactionsController,
+        transferHelp,
         actionsLine
     )
 

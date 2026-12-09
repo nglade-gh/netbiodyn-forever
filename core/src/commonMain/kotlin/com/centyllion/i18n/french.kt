@@ -142,6 +142,8 @@ object French: Locale {
         "Informations" -> "Informations"
         "Behaviours of the agent" -> "Comportements propres à l'agent"
         "Properties" -> "Propriétés"
+        "Properties of an agent: age is built in (identifier 0) and gives the birth age of the agents of this type; the other properties take identifiers 1 to n in their declaration order. A name starts with a letter or _, then letters, digits or _; a name has one single type in the whole model." -> "Propriétés d'un agent : age est intégrée (identifiant 0) et donne l'âge de naissance des agents de ce type ; les autres propriétés prennent les identifiants 1 à n dans l'ordre de déclaration. Un nom commence par une lettre ou _, puis des lettres, des chiffres ou _ ; un nom n'a qu'un seul type dans tout le modèle."
+        "The Properties column chooses a property, an operation (copy, transfer, exchange, add, sub) and the source reactive; the destination is the product of the line. The operation applies only when both agents declare the same property with the same type." -> "La colonne Propriétés choisit une propriété, une opération (copy, transfer, exchange, add, sub) et le réactif source ; la destination est le produit de la ligne. L'opération ne s'applique que si les deux agents déclarent la même propriété du même type."
         "Age" -> "Âge"
         "Initial age" -> "Âge initial"
         "built in, unsigned integer" -> "intégrée, entier non signé"

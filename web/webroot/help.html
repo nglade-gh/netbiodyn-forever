@@ -223,6 +223,52 @@ tr:hover td { background: var(--panel-2); }
       par exemple <code>count(0)</code> compte les voisins de l'agent d'ID 0.
     </p>
   </div>
+
+  <h3>Les propriétés d'un agent</h3>
+  <p>
+    En plus de son identifiant, de sa couleur et de son âge, un type d'agent peut porter des
+    <strong>propriétés</strong> : des valeurs nommées, typées, propres à chaque agent. Elles se
+    déclarent dans la section <strong>Propriétés</strong> de l'éditeur du grain.
+  </p>
+  <ul>
+    <li><code>age</code> est la propriété intégrée, d'identifiant <strong>0</strong> : entier non
+      signé, non supprimable. Sa <strong>valeur par défaut</strong> est l'âge de naissance des
+      agents du type — <code>20</code> donne des agents qui commencent leur vie à 20.</li>
+    <li>Les autres propriétés reçoivent l'identifiant <strong>1</strong> à <strong>n</strong>, dans
+      l'ordre de déclaration. Leur nom commence par une lettre ou <code>_</code>, puis des
+      lettres, des chiffres ou <code>_</code> : ni espace, ni autre caractère.</li>
+    <li>Types proposés : <code>unsigned int</code>, <code>int</code>, <code>bool</code>,
+      <code>double</code>, <code>positive double</code>, <code>vector2&lt;double&gt;</code>,
+      <code>vector3&lt;double&gt;</code>, <code>string</code>.</li>
+    <li>La valeur par défaut s'écrit comme dans une formule : <code>12</code>, <code>-3</code>,
+      <code>true</code>, <code>1.5</code>, <code>texte</code>, <code>vec2(1, 2)</code>. Un
+      <code>unsigned int</code> négatif ou un <code>positive double</code> négatif est refusé.</li>
+    <li>Un nom de propriété n'a <strong>qu'un seul type dans tout le modèle</strong> : deux types
+      d'agents qui déclarent <code>poids</code> doivent lui donner le même type, sinon le
+      diagnostic le signale.</li>
+    <li>Les valeurs vivent avec l'agent : elles le suivent quand il se déplace, et reprennent la
+      valeur par défaut de son type quand il apparaît.</li>
+  </ul>
+
+  <h3>Transférer une propriété d'un agent à un autre</h3>
+  <p>
+    À droite de chaque produit, la colonne <strong>Propriétés</strong> choisit une propriété, une
+    opération et le réactif source. La destination est toujours le produit de la ligne :
+  </p>
+  <ul>
+    <li><code>copy</code> : le produit prend la valeur de la source, qui ne change pas ;</li>
+    <li><code>transfer</code> : idem, puis la source reprend la valeur par défaut de son type ;</li>
+    <li><code>exchange</code> : les deux agents échangent leurs valeurs ;</li>
+    <li><code>add</code> / <code>sub</code> : le produit reçoit sa valeur plus (ou moins) celle de
+      la source ; les types non signés restent à zéro au lieu de descendre.</li>
+  </ul>
+  <p>
+    Une opération n'est appliquée que si les deux agents déclarent la même propriété du même type.
+    Quand le réactif source est « n'importe quel agent » (ou une case vide), le type n'est pas
+    connu à l'avance : l'opération est simplement ignorée si les types ne se correspondent pas.
+    Les anciens modèles qui utilisaient « Avec l'âge de » sont convertis à l'ouverture en
+    <code>copy</code> de la propriété <code>age</code>.
+  </p>
 </section>
 
 <section id="behaviours">

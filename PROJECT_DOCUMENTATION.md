@@ -417,6 +417,32 @@ count(1) > 2 && (count(2) == 1 || count(3) == 0)
 - Évalué dans `Behaviour.applicable()` à chaque pas pour chaque case
 - `count(grainId)` compte les voisins du type donné (les 8 cases adjacentes)
 - Les variables `step` (étape courante de la simulation) et `x`, `y`, `z` (coordonnées de la case) sont disponibles
+### Propriétés d'agent
+
+Chaque `Grain` peut déclarer des propriétés (`properties: List<AgentProperty>`) : nom, type
+(`PropertyType` : uint, int, bool, double, positiveDouble, vector2, vector3, string) et valeur par
+défaut écrite comme une formule (`readDefault`/`defaultError` dans `properties.kt`). `age` n'est
+pas dupliquée : c'est la propriété intégrée, d'identifiant 0, dont la valeur par défaut est
+`Grain.initialAge`. Les identifiants sont ceux de `Grain.indexedProperties` (`0` = age, puis
+l'ordre de déclaration).
+
+Un nom de propriété n'a qu'un type dans tout le modèle (`GrainModel.diagnose`), parce que le
+stockage tient une réserve par nom : `PropertyStore` (une valeur par case, deux tampons pour la
+mise à jour parallèle, conversions à l'écriture, bornage des types non signés). Le simulateur
+expose `propertyValue(index, nom)`, `setPropertyValue(index, nom, valeur)` et
+`defaultPropertyValue(grainId, nom)`. Les valeurs suivent l'agent : défauts à l'apparition (grille
+de départ, Add, formes, dépôt, reset), transport sur Move (avec échange pour deux agents de même
+type), transport sur transform.
+
+Transferts : `PropertyTransfer(property, operation, sourceReactive)` sur `Behaviour.transfers` (produit
+principal) ou `Reaction.transfers` (produit de réaction) ; `sourceReactive` suit la numérotation de
+`age(n)` (1 = agent principal). `ApplicableBehavior.ageForTransfers` traite `age` (tableau des âges),
+`applyPropertyTransfers` les autres propriétés (`copy`, `transfer`, `exchange`, `add`, `sub`), après la
+transformation pour que `add` et `sub` partent de la valeur du produit. Le diagnostic vérifie que les
+deux types déclarent la même propriété du même type (`PropertyTransfer.diagnose`), et l'absence de
+contrôle statique (réactif « n'importe quel agent ») laisse l'opération sans effet à l'exécution.
+`ModelAndSimulation.migrated()` convertit l'ancien `sourceReactive` en ligne `copy` de `age`.
+
 - `age(n)` renvoie l'âge du réactif `n` : `1` = agent principal, `2` à `N+1` = voisins des réactions, même numérotation que la colonne "Sources" (héritage d'âge) ; `0` si le réactif n'existe pas
 - `age(dx, dy)` renvoie l'âge de l'agent de la case au décalage (dx, dy) : offsets -1, 0 ou 1, case centrale `(0, 0)` comprise, `0` si la case est vide, et la lecture porte sur la grille (une paroi fermée ne la masque pas, comme `onAgent(id, dx, dy)`). Les âges sont rassemblés une fois par case dans `processCell` (`CellContext.spatialAges`, index `(dy + 1) * 3 + (dx + 1)`), et seulement quand une formule du modèle contient `age(` (`Simulator.needsSpatialAges`, recalculé à chaque pas). Les contrôles statiques sont `Expression.ageError()` ; l'évaluateur refuse les offsets hors bornes (`neighbourOffset`) et la vue hors d'un comportement (`spatialAgesAllowed`)
 - `ageAt(x, y)` renvoie l'âge de l'agent de la case absolue (x, y), coordonnées enroulées : c'est l'ancienne forme à deux arguments de `age`, renommée ; elle ne dépend d'aucune case courante

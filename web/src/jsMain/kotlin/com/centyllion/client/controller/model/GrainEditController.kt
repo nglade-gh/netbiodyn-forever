@@ -242,7 +242,8 @@ class GrainEditController(
                 grouped = true
             )
         ),
-        propertiesController.container
+        propertiesController.container,
+        p(page.i18n("Properties of an agent: age is built in (identifier 0) and gives the birth age of the agents of this type; the other properties take identifiers 1 to n in their declaration order. A name starts with a letter or _, then letters, digits or _; a name has one single type in the whole model."))
     )
 
     override fun refresh() {
