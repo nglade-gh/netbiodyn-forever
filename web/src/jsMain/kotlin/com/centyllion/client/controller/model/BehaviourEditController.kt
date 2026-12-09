@@ -244,6 +244,8 @@ class BehaviourEditController(
             body = listOf(
                 helpLine("step", "Current simulation step"),
                 helpLine("age(n)", "Age of reactive n (1 = main agent, 2 to N+1 = neighbours of the reactions, same numbering as age inheritance)"),
+                helpLine("age(dx, dy)", "Age of the agent of the neighbour at the offset (dx, dy), -1 to 1, the central cell (0, 0) included; 0 for an empty cell"),
+                helpLine("ageAt(x, y)", "Age of the agent of the absolute cell (x, y), wrapped around the grid; 0 for an empty cell"),
                 helpLine("x, y, z", "Position of the cell"),
             ),
             fullWidth = true, striped = true
@@ -332,6 +334,8 @@ class BehaviourEditController(
             body = listOf(
                 helpLine("step", "Current simulation step"),
                 helpLine("age(n)", "Age of reactive n (1 = main agent, 2 to N+1 = neighbours of the reactions, same numbering as age inheritance)"),
+                helpLine("age(dx, dy)", "Age of the agent of the neighbour at the offset (dx, dy), -1 to 1, the central cell (0, 0) included; 0 for an empty cell"),
+                helpLine("ageAt(x, y)", "Age of the agent of the absolute cell (x, y), wrapped around the grid; 0 for an empty cell"),
                 helpLine("x, y, z", "Position of the behaviour cell"),
             ),
             fullWidth = true, striped = true

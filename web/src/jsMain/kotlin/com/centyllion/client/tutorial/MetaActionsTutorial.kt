@@ -73,7 +73,7 @@ class MetaActionsTutorial(
                 code2("step == 10"),
                 p(i18n("A modifier is evaluated once per step, after the behaviours. With this condition it does nothing at steps 0 to 9, acts at step 10, and does nothing afterwards.")),
                 p(i18n("That is the whole point of the condition: without it, the modifier would run at every step, and its actions would be repeated indefinitely.")),
-                p(i18n("The condition is evaluated outside any cell: step, agent(x, y), age(x, y), count(id, x, y), field(id, x, y), and the state tests IsBehaviourActive/IsModifierActive/IsToricSelectionOn/IsOverwritingOn/IsVisible, which are written here and nowhere else — an actions formula and the condition of a behaviour refuse them."))
+                p(i18n("The condition is evaluated outside any cell: step, agent(x, y), ageAt(x, y), count(id, x, y), field(id, x, y), and the state tests IsBehaviourActive/IsModifierActive/IsToricSelectionOn/IsOverwritingOn/IsVisible, which are written here and nowhere else — an actions formula and the condition of a behaviour refuse them."))
             ),
             selector = modifiers,
             validated = { modifierWithPredicate() != null }
@@ -105,7 +105,7 @@ class MetaActionsTutorial(
     override val conclusion: List<BulmaElement> = listOf(
         p(i18n("Run it: at step 10 the rectangle fills with viruses, then they spread cell by cell through the behaviour Kill. The modifier itself is off from that moment on.")),
         p(i18n("For a demonstration, add a timed pause to the same modifier: Pause(2.5) freezes the run for two and a half seconds when the condition fires, then the run starts again by itself; the warning above the view says so and disappears at the resume.")),
-        p(i18n("A modifier is evaluated once per step, after the behaviours. Its condition is evaluated outside any cell: use step, agent(x, y), age(x, y), count(id, x, y), field(id, x, y), and IsBehaviourActive/IsModifierActive/IsToricSelectionOn/IsOverwritingOn/IsVisible to test the state of the simulation; their negation is written with !."))
+        p(i18n("A modifier is evaluated once per step, after the behaviours. Its condition is evaluated outside any cell: use step, agent(x, y), ageAt(x, y), count(id, x, y), field(id, x, y), and IsBehaviourActive/IsModifierActive/IsToricSelectionOn/IsOverwritingOn/IsVisible to test the state of the simulation; their negation is written with !."))
     )
 
     override val next: Tutorial<ShowPage>? = null

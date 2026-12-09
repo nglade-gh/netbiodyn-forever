@@ -553,7 +553,8 @@ class SimulationModifierTest {
     fun testCountAndFieldTakeCoordinates() {
         assertNull(validateFormula("count(0, 5, 5) >= 3 && step > 2"))
         assertNull(validateFormula("agent(0, 0) >= 0"))
-        assertNull(validateFormula("age(3, 4) > 2"))
+        // l'ancienne forme absolue à deux arguments s'appelle maintenant ageAt
+        assertNull(validateFormula("ageAt(3, 4) > 2"))
     }
 
     @Test

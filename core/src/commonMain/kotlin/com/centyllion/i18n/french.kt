@@ -282,6 +282,8 @@ object French: Locale {
         "Evaluated for each agent that could apply the behaviour." -> "Évaluée pour chaque agent susceptible d'appliquer le comportement."
         "The formula must be a logical predicate returning true or false. Any other value (e.g. sin(step)) makes the behaviour never applicable." -> "La formule doit être un prédicat logique renvoyant true ou false. Toute autre valeur (par ex. sin(step)) rend le comportement inapplicable."
         "Age of reactive n (1 = main agent, 2 to N+1 = neighbours of the reactions, same numbering as age inheritance)" -> "Âge du réactif n (1 = agent principal, 2 à N+1 = voisins des réactions, même numérotation que l'héritage d'âge)"
+        "Age of the agent of the neighbour at the offset (dx, dy), -1 to 1, the central cell (0, 0) included; 0 for an empty cell" -> "Âge de l'agent de la case au décalage (dx, dy), de -1 à 1, case centrale (0, 0) comprise ; 0 pour une case vide"
+        "Age of the agent of the absolute cell (x, y), wrapped around the grid; 0 for an empty cell" -> "Âge de l'agent de la case absolue (x, y), coordonnées enroulées ; 0 pour une case vide"
         "Position of the cell" -> "Position de la case"
         "At least 3 neighbours of agent 0" -> "Au moins 3 voisins de l'agent 0"
         "Between 3 and 4 neighbours of agent 0" -> "Entre 3 et 4 voisins de l'agent 0"

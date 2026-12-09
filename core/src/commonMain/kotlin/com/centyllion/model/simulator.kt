@@ -125,7 +125,13 @@ class Simulator(
     private var nextAges: IntArray = ages.copyOf()
 
     /** True while [oneStep] is running, so reads use the incremented ages. */
-    private var inStep: Boolean = false
+    private var inStep = false
+
+    /**
+     * Une condition ou une action lit-elle `age(dx, dy)` ? Recalculé à chaque pas (le modèle peut
+     * être édité en cours de route) : la table des âges du voisinage n'est remplie que si besoin.
+     */
+    private var needsSpatialAges = false
 
     private val parallelUpdate: Boolean get() = !model.isSequentialUpdate
 
@@ -634,6 +640,9 @@ class Simulator(
         // the state of step [step]. A formula reading `step` — a behaviour condition, a field
         // formula, a modifier — describes the step being computed, not the one before it.
         step += 1
+        // a formula may be edited between two steps: the ages of the neighbourhood are only
+        // gathered when a behaviour condition or action reads `age(dx, dy)`
+        needsSpatialAges = model.behaviours.any { "age(" in it.formula || "age(" in it.actions }
 
         // The modifiers of the step act before its behaviours: their actions (agents, fields,
         // activation) belong to the state the step reads, instead of landing after the pass and
@@ -963,7 +972,14 @@ class Simulator(
             cell.neighbourIds[k] = id
             cell.neighbourAges[k] = readAges[index]
             if (id >= 0) cell.counts.add(id) else empty += 1
+            if (needsSpatialAges) {
+                cell.spatialAges[CellContext.SPATIAL_INDEX[k]] = if (id >= 0) cell.neighbourAges[k] else -1
+            }
         }
+        if (needsSpatialAges) {
+            cell.spatialAges[4] = if (currentAgents[i] >= 0) readAges[i] else -1
+        }
+        cell.spatialAgesFilled = needsSpatialAges
         cell.emptyCount = empty
         cell.occupiedCount = CellContext.DIRECTIONS.size - empty
         cell.counts[COUNT_ALL_AGENTS] = cell.occupiedCount
@@ -1514,17 +1530,28 @@ class Simulator(
         evaluator.z = position.z.v
         // agent counts around the behaviour cell, from the start-of-step state
         // (same source as the predicate in applicable() and field formulas)
+        // âges du voisinage pour age(dx, dy), seulement si une formule les lit
+        val spatial = if (needsSpatialAges) IntArray(9) { -1 } else null
         val counts = NeighbourCounts()
         var emptyNeighbours = 0
         var occupiedNeighbours = 0
         for (d in Direction.entries) {
-            val id = currentAgents[simulation.moveIndex(index, d)]
+            val at = simulation.moveIndex(index, d)
+            val id = currentAgents[at]
             if (id >= 0) {
                 counts.add(id)
                 occupiedNeighbours += 1
             } else {
                 emptyNeighbours += 1
             }
+            if (spatial != null) {
+                spatial[CellContext.SPATIAL_INDEX[d.ordinal]] = if (id >= 0) this.ages[at] else -1
+            }
+        }
+        if (spatial != null) {
+            spatial[4] = if (currentAgents[index] >= 0) (ages.firstOrNull() ?: 0) else -1
+            evaluator.neighbourAges = spatial
+            evaluator.spatialAgesAllowed = true
         }
         counts[COUNT_ALL_AGENTS] = occupiedNeighbours
         counts[COUNT_EMPTY_CELLS] = emptyNeighbours
@@ -1751,6 +1778,8 @@ class Simulator(
                 // invalid argument at runtime: ignore the action (diagnosed in the editor)
             }
         }
+        // the neighbourhood of this cell is not the current context any more
+        evaluator.spatialAgesAllowed = false
     }
 
     fun setIdAtIndex(index: Int, id: Int) {

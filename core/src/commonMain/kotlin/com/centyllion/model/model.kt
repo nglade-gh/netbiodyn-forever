@@ -575,13 +575,23 @@ data class Behaviour(
                     agesList.add(found)
                 }
                 evaluator.ages = agesList
+                // voisinage pour age(dx, dy) : rempli une fois par case dans processCell, et
+                // seulement si une formule du modèle lit cette vue
+                if (c.spatialAgesFilled) {
+                    evaluator.neighbourAges = c.spatialAges
+                    evaluator.spatialAgesAllowed = true
+                }
                 evaluator.x = c.x.v
                 evaluator.y = c.y.v
                 evaluator.z = c.z.v
                 val expr: com.centyllion.expression.Expression =
                     parsedCondition ?: formula.parseExpression()
                 parsedCondition = expr
-                val result = evaluator.evaluate(expr)
+                val result = try {
+                    evaluator.evaluate(expr)
+                } finally {
+                    evaluator.spatialAgesAllowed = false
+                }
                 if (!result.boolean) return false
             } catch (_: Exception) {
                 return false
@@ -685,7 +695,7 @@ data class Position(
 data class SimulationModifier(
     override val name: String = "",
     override val description: String = "",
-    /** Condition formula, without any current cell: step, agent(x, y), age(x, y), count(id, x, y), field(id, x, y). */
+    /** Condition formula, without any current cell: step, agent(x, y), ageAt(x, y), count(id, x, y), field(id, x, y). */
     val formula: String = "",
     /** Meta-actions executed once per step when the condition holds. */
     val actions: String = "",
@@ -1082,6 +1092,12 @@ class CellContext(val simulator: Simulator) {
         return hidden
     }
 
+    /** Âges du voisinage pour `age(dx, dy)` : index (dy + 1) * 3 + (dx + 1), -1 = case vide. */
+    val spatialAges: IntArray = IntArray(9) { -1 }
+
+    /** Vrai quand [spatialAges] vient d'être rempli pour cette case et pour ce pas. */
+    var spatialAgesFilled: Boolean = false
+
     /** Reused buffer for the `age(n)` values of a formula. */
     val agesBuffer: MutableList<Int> = ArrayList(4)
 
@@ -1097,6 +1113,11 @@ class CellContext(val simulator: Simulator) {
     companion object {
         /** Neighbour order of [neighbourIds] and [neighbourAges]. */
         val DIRECTIONS: List<Direction> = Direction.entries
+
+        /** Index dans [spatialAges] de chaque direction de [DIRECTIONS] : (dy + 1) * 3 + (dx + 1). */
+        val SPATIAL_INDEX: IntArray = IntArray(DIRECTIONS.size) { k ->
+            (DIRECTIONS[k].deltaY + 1) * 3 + (DIRECTIONS[k].deltaX + 1)
+        }
     }
 }
 

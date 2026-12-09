@@ -13,7 +13,7 @@ import bulma.Field as BField
 /**
  * Editor of a simulation modifier: name, identifier, probability, activation, condition and
  * meta-actions. The condition is evaluated once per step, outside any cell, so its functions
- * take explicit coordinates: agent(x, y), age(x, y), count(id, x, y), field(id, x, y).
+ * take explicit coordinates: agent(x, y), ageAt(x, y), count(id, x, y), field(id, x, y).
  */
 class ModifierEditController(
     initialData: SimulationModifier,
@@ -104,7 +104,7 @@ class ModifierEditController(
             body = listOf(
                 helpLine("step", "Number of the current step"),
                 helpLine("agent(x, y)", "Type of the agent at the cell (x, y), -1 when the cell is empty"),
-                helpLine("age(x, y)", "Age of the agent at the cell (x, y), 0 when the cell is empty"),
+                helpLine("ageAt(x, y)", "Age of the agent at the absolute cell (x, y), 0 when the cell is empty"),
                 helpLine("count(id, x, y)", "Number of neighbours of type id around the cell (x, y)"),
                 helpLine("field(id, x, y)", "Value of the field id at the cell (x, y)"),
                 helpLine("IsBehaviourActive(id) / ", "1 when the behaviour id is active (resp. inactive), 0 otherwise"),
@@ -229,7 +229,7 @@ class ModifierEditController(
             BField(Control(helpButton("Meta-actions", listOf(modifierActionsHelp)))),
             actionsController.container
         ),
-        p(page.i18n("The condition and the actions are evaluated once per step, outside any cell: use agent(x, y), age(x, y), count(id, x, y) and field(id, x, y).")),
+        p(page.i18n("The condition and the actions are evaluated once per step, outside any cell: use agent(x, y), ageAt(x, y), count(id, x, y) and field(id, x, y).")),
         problemsLabel
     )
 

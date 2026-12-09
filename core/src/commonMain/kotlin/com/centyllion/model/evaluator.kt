@@ -31,9 +31,21 @@ class NetbioDynEvaluator(
      *  age-inheritance column: age(1) = main agent, age(2) = first reaction. */
     var ages: List<Int> = emptyList()
 
+    /**
+     * Âges du voisinage pour `age(dx, dy)`, indexé par `(dy + 1) * 3 + (dx + 1)` : `(0, 0)` est
+     * la case centrale. `-1` marque une case vide, ou cachée par un mur fermé : son âge vaut 0.
+     */
+    var neighbourAges: IntArray = IntArray(9) { -1 }
+
+    /**
+     * Vrai pendant l'évaluation de la condition d'un comportement : seul endroit où le voisinage
+     * de la case est connu, donc seul endroit où `age(dx, dy)` a un sens.
+     */
+    var spatialAgesAllowed: Boolean = false
+
     /** Names of functions provided by this evaluator (in addition to [functions]) */
     private val dynamicFunctions = setOf(
-        "agent", "field", "count", "countEmpty", "age", "onAgent"
+        "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent"
     ) + neighbourSetFunctions
 
     /**
@@ -148,15 +160,48 @@ class NetbioDynEvaluator(
         // modifier may use them, hence the flag checked by stateTest().
         "IsActive", "IsBehaviourActive", "IsModifierActive",
         "IsToricSelectionOn", "IsOverwritingOn", "IsVisible" -> stateTest(name, args)
-        "age" -> {
-            val sim = simulator?.simulation
-            if (args.size >= 2 && sim != null && simulator != null) {
-                // age(x, y): age of the agent at that cell, 0 when the cell is empty
-                val index = sim.toIndex(wrapCoordinate(args[0].int, sim.width), wrapCoordinate(args[1].int, sim.height))
-                (if (simulator.agents[index] >= 0) simulator.ages[index] else 0).v
+        "age" -> when (args.size) {
+            // 1-based: age(1) = main agent, age(2..N+1) = neighbours of the reactions
+            1 -> (ages.getOrNull(args[0].int - 1) ?: 0).v
+            // age(dx, dy): age of the agent of the cell at that offset, the centre (0, 0) included.
+            // Like onAgent(id, dx, dy), the offset reads the grid itself: a closed wall does not
+            // hide the cell (count() and age(n), which follow the boundary conditions, do).
+            2 -> {
+                val dx = neighbourOffset("age", "dx", args[0])
+                val dy = neighbourOffset("age", "dy", args[1])
+                if (spatialAgesAllowed) {
+                    // -1 marks an empty cell: its age is 0
+                    neighbourAges[(dy + 1) * 3 + (dx + 1)].coerceAtLeast(0).v
+                } else {
+                    // validation: there is no current cell, the arguments are checked and the
+                    // value is ignored (same rule as onAgent, whose answer is false there)
+                    if (simulator != null) throw EvaluationException(
+                        "age(dx, dy) reads the neighbourhood of a cell: it is only available " +
+                            "while a behaviour runs (for an absolute cell, use ageAt(x, y))"
+                    )
+                    0.v
+                }
+            }
+            else -> throw EvaluationException(
+                "age expects 1 argument (age(n), a reactive) or 2 (age(dx, dy), an offset " +
+                    "within -1..1), got ${args.size}"
+            )
+        }
+        "ageAt" -> {
+            if (args.size != 2) throw EvaluationException(
+                "ageAt expects 2 arguments (x, y), the absolute cell, got ${args.size}"
+            )
+            // no simulator: the formula is being validated, the value is ignored
+            val sim = simulator
+            if (sim == null) {
+                0.v
             } else {
-                // 1-based: age(1) = main agent, age(2..N+1) = neighbours of the reactions
-                (ages.getOrNull(args[0].int - 1) ?: 0).v
+                // absolute coordinates, wrapped around the grid (toroidal), 0 when the cell is empty
+                val index = sim.simulation.toIndex(
+                    wrapCoordinate(args[0].int, sim.simulation.width),
+                    wrapCoordinate(args[1].int, sim.simulation.height)
+                )
+                (if (sim.agents[index] >= 0) sim.ages[index] else 0).v
             }
         }
         else -> super.function(name, args)
@@ -335,17 +380,20 @@ class NetbioDynEvaluator(
      * is refused here rather than reading an arbitrary cell: two cells away, the offset wraps
      * around a small grid and answers about the wrong neighbour without any sign of error.
      */
-    private fun onAgentOffset(label: String, value: Value): Int {
+    private fun onAgentOffset(label: String, value: Value): Int = neighbourOffset("onAgent", label, value)
+
+    /** Offsets of `onAgent(id, dx, dy)` and `age(dx, dy)`: -1, 0 or 1, the messages name the function. */
+    private fun neighbourOffset(function: String, label: String, value: Value): Int {
         if (value is BooleanValue) throw EvaluationException(
-            "onAgent: $label must be -1, 0 or 1, not a boolean"
+            "$function: $label must be -1, 0 or 1, not a boolean"
         )
         val amount = value.float
         if (amount != floor(amount)) throw EvaluationException(
-            "onAgent: $label must be a whole number (-1, 0 or 1), got $amount"
+            "$function: $label must be a whole number (-1, 0 or 1), got $amount"
         )
         val offset = amount.toInt()
         if (offset < -1 || offset > 1) throw EvaluationException(
-            "onAgent: $label must be -1, 0 or 1, got $offset"
+            "$function: $label must be -1, 0 or 1, got $offset"
         )
         return offset
     }
@@ -403,6 +451,57 @@ fun wrapCoordinate(v: Int, n: Int): Int = if (n <= 0) 0 else ((v % n) + n) % n
  * A constant offset is checked; a computed one (`onAgent(0, step, 0)`) is only checked when the
  * formula runs, where [NetbioDynEvaluator] throws the same kind of message.
  */
+/**
+ * Error message of the first malformed `age(...)` or `ageAt(...)` call of this expression,
+ * `null` when all of them are well formed.
+ *
+ * `age(n)` takes one argument. `age(dx, dy)` takes two offsets in [-1, 1] and reads the
+ * neighbourhood of the current cell: it is accepted only when [spatialAgeAllowed], that is in
+ * the condition of a behaviour (a field formula, a modifier condition or an action formula has
+ * no current cell, and the configuration has no cell either). `ageAt(x, y)` takes two absolute
+ * coordinates, and only its arity is checked here.
+ *
+ * A constant argument is checked here; a computed one (`age(dx, 0)`) is checked when the
+ * formula runs, where [NetbioDynEvaluator] throws the same kind of message.
+ */
+fun Expression.ageError(spatialAgeAllowed: Boolean = false): String? {
+    if (this is FunctionCall) when (name.content) {
+        "age" -> ageCallError(arguments, spatialAgeAllowed)?.let { return it }
+        "ageAt" -> if (arguments.size != 2) {
+            return "ageAt expects 2 arguments (ageAt(x, y), the absolute cell), got ${arguments.size}"
+        }
+    }
+    for (child in children) {
+        if (child is Expression) child.ageError(spatialAgeAllowed)?.let { return it }
+    }
+    return null
+}
+
+private fun ageCallError(arguments: List<Expression>, spatialAgeAllowed: Boolean): String? = when (arguments.size) {
+    1 -> null
+    2 -> {
+        if (!spatialAgeAllowed) {
+            "age(dx, dy) reads the neighbourhood of a cell: it is only available in the " +
+                "condition of a behaviour (for an absolute cell, use ageAt(x, y))"
+        } else {
+            var error: String? = null
+            for ((label, argument) in listOf("dx" to arguments[0], "dy" to arguments[1])) {
+                val value = argument.constantNumberOrNull() ?: continue
+                if (value != floor(value) || value < -1.0 || value > 1.0) {
+                    val shown = if (value == floor(value)) value.toInt().toString() else value.toString()
+                    error = "age: the offset $label must be -1, 0 or 1, got $shown"
+                    break
+                }
+            }
+            error
+        }
+    }
+    else -> "age expects 1 argument (age(n), a reactive) or 2 (age(dx, dy), an offset within -1..1), got ${arguments.size}"
+}
+
+/** Vrai si la formule appelle `age(dx, dy)` : la table des âges du voisinage doit être remplie. */
+fun String.readsNeighbourAge(): Boolean = contains("age(")
+
 fun Expression.onAgentError(): String? {
     if (this is FunctionCall && name.content == "onAgent") onAgentCallError(arguments)?.let { return it }
     for (child in children) {
@@ -564,7 +663,12 @@ fun Expression.neighbourSetGrainIds(): List<Int> {
  * model: without it (a formula edited before the model is known) the syntax is checked but an
  * id that no grain carries is only caught by the model diagnostic, which knows the grains.
  */
-fun validateFormula(formula: String, allowStateTests: Boolean = false, grainIds: Set<Int>? = null): String? {
+fun validateFormula(
+    formula: String,
+    allowStateTests: Boolean = false,
+    grainIds: Set<Int>? = null,
+    spatialAgeAllowed: Boolean = false
+): String? {
     // the state tests are evaluable during the check: the context rule is applied below, with a
     // message that names the function instead of a generic "function doesn't exist"
     val evaluator = createEvaluator().also { it.stateTestsAllowed = true }
@@ -573,6 +677,9 @@ fun validateFormula(formula: String, allowStateTests: Boolean = false, grainIds:
         // onAgent takes one argument or three, and its offsets are limited to [-1, 1]: the
         // dynamic functions have no arity check of their own, so the call is verified here
         parsed.onAgentError()?.let { return it }
+        // age takes one argument (the reactive) or two (an offset within -1..1, behaviour
+        // cells only); ageAt takes two absolute coordinates. Same reason as onAgent above.
+        parsed.ageError(spatialAgeAllowed)?.let { return it }
         // a grain list is an argument of the four set predicates and nothing else
         parsed.neighbourSetError()?.let { return it }
         if (grainIds != null) {
@@ -617,7 +724,7 @@ fun validateModifierCondition(formula: String): String? {
 fun validatePredicateFormula(formula: String, grainIds: Set<Int>? = null): String? {
     // explicit message: a state test here is a mistake, not an unknown function
     formula.stateTestUsedName()?.let { return misplacedStateTest(it, "the condition of a behaviour") }
-    val error = validateFormula(formula, grainIds = grainIds)
+    val error = validateFormula(formula, grainIds = grainIds, spatialAgeAllowed = true)
     if (error != null) return error
     return try {
         if (formula.parseExpression().inferType() != ExprType.Boolean) {

@@ -298,6 +298,11 @@ Voisin (Any) : Any → D</code></pre>
   simulation n'est pas affecté : les autres comportements gardent leurs propres
   parois, et la grille elle-même ne change pas.</p>
 
+  <p>En revanche, les accès <strong>par décalage</strong> — <code>onAgent(id, dx, dy)</code>,
+  <code>age(dx, dy)</code>, <code>field(id, dx, dy)</code> — lisent la grille elle-même : une
+  paroi fermée ne les masque pas. C'est le choix de la vue « case unique », qui désigne une
+  case précise plutôt qu'un voisinage.</p>
+
   <p>Cela permet par exemple de donner à un comportement un bord absorbant — une
   réaction qui ne se déclenche pas depuis l'autre côté de la grille — sans toucher
   au comportement des autres. Un comportement enregistré avec ses quatre parois
@@ -549,6 +554,9 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     <tr><td><code>hasOnly({ids})</code></td><td>Vrai si <strong>aucun type autre</strong> que ceux de la liste n'est présent parmi les huit voisins : les types listés peuvent être absents (une case isolée vérifie <code>hasOnly({0})</code>).</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasExactly({ids})</code></td><td>Vrai si les huit voisins portent <strong>exactement</strong> les types listés, ni plus ni moins.</td><td>Champs et comportements</td></tr>
     <tr><td><code>field(id)</code></td><td>Valeur du champ <code>id</code> sur la case courante.</td><td>Champs et comportements</td></tr>
+    <tr><td><code>age(n)</code></td><td>Âge du <strong>réactif</strong> <code>n</code> : <code>1</code> = agent principal, <code>2</code> à <code>N+1</code> = voisins des réactions, même numérotation que la colonne « Avec l'âge de » ; <code>0</code> si le réactif n'existe pas.</td><td>Comportements</td></tr>
+    <tr><td><code>age(dx, dy)</code></td><td>Âge de l'agent de la case au décalage (dx, dy), offsets -1, 0 ou 1, <strong>case centrale (0, 0) comprise</strong> ; <code>0</code> si la case est vide. Comme <code>onAgent(id, dx, dy)</code>, la lecture porte sur la grille : une paroi fermée ne la masque pas (à la différence de <code>count()</code> et de <code>age(n)</code>).</td><td>Comportements</td></tr>
+    <tr><td><code>ageAt(x, y)</code></td><td>Âge de l'agent de la case <strong>absolue</strong> (x, y), coordonnées enroulées (toriques) ; <code>0</code> si la case est vide. C'est l'ancienne forme à deux arguments de <code>age</code>, renommée.</td><td>Champs et comportements</td></tr>
     <tr><td><code>field(id, dx, dy)</code></td><td>Valeur du champ <code>id</code> à l'offset (dx, dy) depuis la case courante (ex. <code>1, 0</code> = case à l'est).</td><td>Champs et comportements</td></tr>
   </table>
   <h3>Prédicats d'ensemble sur le voisinage</h3>
@@ -615,7 +623,9 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
   <h3>Variables de comportement</h3>
   <table>
     <tr><th>Variable</th><th>Description</th></tr>
-    <tr><td><code>step</code></td><td>Âge de l'agent (pour une condition sur l'âge, utiliser <code>step</code>).</td></tr>
+    <tr><td><code>step</code></td><td>Numéro du pas de simulation (le premier pas vaut 1).</td></tr>
+    <tr><td><code>age(n)</code></td><td>Âge du réactif <code>n</code> : 1 = agent principal, 2 à N+1 = voisins des réactions.</td></tr>
+    <tr><td><code>age(dx, dy)</code></td><td>Âge de l'agent de la case au décalage (dx, dy), offsets -1, 0 ou 1, case centrale comprise ; 0 si la case est vide.</td></tr>
     <tr><td><code>x</code>, <code>y</code>, <code>z</code></td><td>Coordonnées de la case centrale.</td></tr>
   </table>
   <div class="card tip">
@@ -630,8 +640,16 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
   <div class="card tip">
     <h4>Âge d'un agent</h4>
     <p>
-      Dans une formule de comportement, l'âge de l'agent est disponible sous le nom <code>step</code>.
-      Pour conditionner un comportement à l'âge, écrire par exemple <code>step &gt;= 10</code>.
+      L'âge de l'agent principal s'écrit <code>age(1)</code> — ou <code>age(0, 0)</code>, la case
+      centrale de la vue voisinage. Pour conditionner un comportement à l'âge, écrire par exemple
+      <code>age(1) &gt;= 10</code>. <code>step</code> est le numéro du pas, pas l'âge.
+    </p>
+    <p>
+      La vue <strong>voisinage</strong> donne l'âge des huit cases autour de la case centrale :
+      <code>age(-1, 0)</code> à gauche, <code>age(1, 0)</code> à droite, <code>age(0, -1)</code>
+      en haut, <code>age(0, 1)</code> en bas, et les quatre diagonales. Une case vide vaut
+      <code>0</code>. Pour une case désignée par ses coordonnées absolues, utiliser
+      <code>ageAt(x, y)</code>.
     </p>
   </div>
 </section>
