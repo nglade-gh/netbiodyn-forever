@@ -37,6 +37,30 @@ private fun addNeighbourSetLimitProblem(
 
 fun GrainModel.diagnose(locale: Locale): List<Problem> = buildList {
     grains.forEach { it.diagnose(this@diagnose, locale, this) }
+    // un nom de propriété porte un seul type dans tout le modèle : c'est ce qui permet de le
+    // stocker une fois, et de transférer une valeur d'un type d'agent à un autre
+    val types = mutableMapOf<String, MutableList<Pair<Grain, PropertyType>>>()
+    grains.forEach { grain ->
+        grain.properties.forEach { property ->
+            types.getOrPut(property.name) { mutableListOf() }.add(grain to property.type)
+        }
+    }
+    types.forEach { (name, declared) ->
+        val distinct = declared.map { it.second }.distinct()
+        if (distinct.size > 1) {
+            val first = declared.first()
+            val other = declared.first { it.second != first.second }
+            add(
+                Problem(
+                    other.first, "Properties", locale.i18n(
+                        "Property '%0' is a %1 on agent %2 and a %3 on agent %4: a property name " +
+                            "has one type in the whole model",
+                        name, first.second.name, first.first.label(), other.second.name, other.first.label()
+                    )
+                )
+            )
+        }
+    }
     behaviours.forEach { it.diagnose(this@diagnose, locale, this) }
     fields.forEach { it.diagnose(this@diagnose, locale, this) }
     modifiers.forEach { it.diagnose(locale, this) }

@@ -342,6 +342,72 @@ class AgentPropertiesTest {
         assertEquals(before.ages.toList(), migrated.ages.toList(), "la forme migrée donne les mêmes âges")
     }
 
+    // --- stockage des valeurs par case -----------------------------------------------------
+
+    private fun storageModel(): GrainModel = GrainModel(
+        grains = listOf(
+            Grain(id = 0, name = "A", initialAge = 0,
+                properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
+            Grain(id = 1, name = "B", initialAge = 0,
+                properties = listOf(
+                    AgentProperty("poids", PropertyType.DOUBLE, "3"),
+                    AgentProperty("compte", PropertyType.UINT, "2")
+                ))
+        ),
+        behaviours = listOf(
+            Behaviour(name = "seed", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
+                formula = "step == 1", actions = "Add(1, 1, 0)", probability = 1.0)
+        )
+    )
+
+    @Test
+    fun testThePropertiesStartAtTheirDefaultValue() {
+        val simulator = Simulator(storageModel(), createSimulation(size = 10) { if (it == 0) 0 else -1 })
+        assertEquals(PropertyValue.Real(1.5), simulator.propertyValue(0, "poids"))
+        simulator.oneStep()
+        // B est apparu en (1, 0) avec les valeurs par défaut de son type
+        assertEquals(PropertyValue.Real(3.0), simulator.propertyValue(1, "poids"))
+        assertEquals(PropertyValue.Integer(2), simulator.propertyValue(1, "compte"))
+        assertNull(simulator.propertyValue(0, "inconnue"), "une propriété non déclarée n'a pas de réserve")
+    }
+
+    @Test
+    fun testAValueFollowsAnAgentThatMoves() {
+        val model = storageModel().copy(
+            behaviours = listOf(
+                Behaviour(name = "move", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
+                    formula = "step == 1", actions = "Move(0, 0, 0, 0, 1)", probability = 1.0)
+            )
+        )
+        val simulator = Simulator(model, createSimulation(size = 10) { if (it == 0) 0 else -1 })
+        simulator.setPropertyValue(0, "poids", PropertyValue.Real(4.0))
+        assertEquals(PropertyValue.Real(4.0), simulator.propertyValue(0, "poids"))
+        simulator.oneStep()
+        assertEquals(PropertyValue.Real(4.0), simulator.propertyValue(10, "poids"), "la valeur suit l'agent en (0, 1)")
+        assertEquals(PropertyValue.Real(1.5), simulator.propertyValue(0, "poids"), "la case quittée reprend la valeur par défaut")
+    }
+
+    @Test
+    fun testResetRestoresTheDefaultValues() {
+        val simulator = Simulator(storageModel(), createSimulation(size = 10) { if (it == 0) 0 else -1 })
+        simulator.setPropertyValue(0, "poids", PropertyValue.Real(9.0))
+        simulator.reset()
+        assertEquals(PropertyValue.Real(1.5), simulator.propertyValue(0, "poids"))
+    }
+
+    @Test
+    fun testTheStorageHonoursTheDeclaredTypes() {
+        val simulator = Simulator(storageModel(), createSimulation(size = 10) { if (it == 0) 0 else -1 })
+        // un entier non signé ne descend pas sous zéro
+        simulator.setPropertyValue(0, "compte", PropertyValue.Integer(-4))
+        assertEquals(PropertyValue.Integer(0), simulator.propertyValue(0, "compte"))
+        // une valeur d'un autre type ne s'écrit pas
+        simulator.setPropertyValue(0, "poids", PropertyValue.Integer(3))
+        assertEquals(PropertyValue.Real(3.0), simulator.propertyValue(0, "poids"), "un entier s'écrit dans un double")
+        simulator.setPropertyValue(0, "compte", PropertyValue.Real(7.8))
+        assertEquals(PropertyValue.Integer(7), simulator.propertyValue(0, "compte"), "un réel est tronqué dans un entier")
+    }
+
     // --- format ---------------------------------------------------------------------------
 
     @Test

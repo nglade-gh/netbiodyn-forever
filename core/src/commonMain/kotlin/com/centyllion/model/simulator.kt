@@ -179,6 +179,20 @@ class Simulator(
     private var nextAgents: IntArray = agents.copyOf()
     private var nextAges: IntArray = ages.copyOf()
 
+    /**
+     * Valeurs des propriétés déclarées, une réserve par nom : un nom de propriété n'a qu'un type
+     * dans tout le modèle (le diagnostic le vérifie), donc une seule réserve suffit.
+     */
+    private val propertyStores: Map<String, PropertyStore> = model.grains
+        .flatMap { it.properties }
+        .distinctBy { it.name }
+        .associate { it.name to PropertyStore(it.type, initialAgents.size) }
+
+    init {
+        // la grille de départ : chaque agent reçoit les valeurs par défaut des propriétés de son type
+        for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
+    }
+
     /** True while [oneStep] is running, so reads use the incremented ages. */
     private var inStep = false
 
@@ -716,6 +730,7 @@ class Simulator(
         if (parallelUpdate) {
             agents.copyInto(nextAgents)
             ages.copyInto(nextAges)
+            propertyStores.values.forEach { it.copyToNext() }
             for (i in nextAgents.indices) {
                 if (nextAgents[i] >= 0) nextAges[i] += 1
             }
@@ -793,6 +808,7 @@ class Simulator(
             val tmpAges = ages
             ages = nextAges
             nextAges = tmpAges
+            propertyStores.values.forEach { it.swapBuffers() }
         }
 
         return toExecute to dead
@@ -1175,9 +1191,12 @@ class Simulator(
             ages[i] = if (agents[i] != -1) model.initialAgeOf(agents[i]) else -1
             fields.forEach { it.value[i] = minField }
         }
+        // les propriétés reprennent les valeurs par défaut des agents de la grille de départ
+        for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
         // Also reset the parallel buffers so they don't hold stale state
         agents.copyInto(nextAgents)
         ages.copyInto(nextAges)
+        propertyStores.values.forEach { it.copyToNext() }
 
         step = 0
         // rewind the streams: running again after a reset repeats the same trajectory
@@ -1236,6 +1255,8 @@ class Simulator(
     fun fieldsAtIndex(index: Int) = fields.map { it.key to it.value[index] }
 
     fun transform(sourceIndex: Int, targetIndex: Int, newId: Int?, newAge: Int = -1) {
+        // le produit garde les valeurs de la case transformée, puis ses lignes « Propriétés » les modifient
+        copyPropertyValues(sourceIndex, targetIndex)
         val targetAgents = if (parallelUpdate) nextAgents else agents
         val targetAges = if (parallelUpdate) nextAges else ages
         targetAgents[sourceIndex] = -1
@@ -1632,6 +1653,7 @@ class Simulator(
                         if (targetAgents[target] < 0) {
                             targetAgents[target] = id
                             targetAges[target] = model.initialAgeOf(id)
+                            resetPropertyValues(target, id)
                         }
                     }
 
@@ -1654,14 +1676,18 @@ class Simulator(
                                 targetAgents[target] < 0 -> {
                                     targetAgents[target] = id
                                     targetAges[target] = movedAge
+                                    copyPropertyValues(source, target)
                                     targetAgents[source] = -1
                                     targetAges[source] = -1
+                                    // la case quittée reprend les valeurs par défaut de son type
+                                    resetPropertyValues(source, id)
                                 }
                                 targetAgents[target] == id -> {
                                     // same type on the target: swap the two agents (and their ages)
                                     val targetAge = targetAges[target]
                                     targetAges[target] = movedAge
                                     targetAges[source] = targetAge
+                                    swapPropertyValues(source, target)
                                 }
                             }
                         }
@@ -1709,6 +1735,7 @@ class Simulator(
                             if (targetAgents[slot] < 0) {
                                 targetAgents[slot] = id
                                 targetAges[slot] = model.initialAgeOf(id)
+                                resetPropertyValues(slot, id)
                                 remaining -= 1
                             }
                             guard += 1
@@ -1839,13 +1866,55 @@ class Simulator(
 
     fun setIdAtIndex(index: Int, id: Int) {
         currentAgents[index] = id
-        // un agent déposé naît avec l'âge initial de son type
+        // un agent déposé naît avec l'âge initial et les propriétés par défaut de son type
         ages[index] = model.initialAgeOf(id)
+        resetPropertyValues(index, id)
     }
 
     fun resetIdAtIndex(index: Int) {
         currentAgents[index] = -1
         ages[index] = -1
+    }
+
+    /** Valeur de la propriété [name] sur la case [index], null si la propriété n'existe pas. */
+    fun propertyValue(index: Int, name: String): PropertyValue? =
+        propertyStores[name]?.get(index, parallelUpdate && inStep)
+
+    /** Écrit la propriété [name] de la case [index] (type incompatible : ignoré). */
+    fun setPropertyValue(index: Int, name: String, value: PropertyValue) {
+        propertyStores[name]?.set(index, value, parallelUpdate && inStep)
+    }
+
+    /** Valeur par défaut de [name] pour un agent de type [grainId]. */
+    fun defaultPropertyValue(grainId: Int, name: String): PropertyValue? =
+        model.grainForId(grainId)?.property(name)?.defaultValue
+
+    /**
+     * Un agent apparaît sur la case [index] : ses propriétés prennent la valeur par défaut de son
+     * type. `age` n'est pas concernée (elle vit dans [ages]).
+     */
+    private fun resetPropertyValues(index: Int, grainId: Int) {
+        val grain = model.grainForId(grainId) ?: return
+        val next = parallelUpdate && inStep
+        grain.properties.forEach { property ->
+            val store = propertyStores[property.name] ?: return@forEach
+            val value = property.defaultValue ?: return@forEach
+            store.set(index, value, next)
+        }
+    }
+
+    /** Les valeurs suivent l'agent qui se déplace ou se transforme. */
+    private fun copyPropertyValues(from: Int, to: Int) {
+        if (from == to) return
+        val next = parallelUpdate && inStep
+        propertyStores.values.forEach { it.copyValues(from, to, next) }
+    }
+
+    /** Échange les valeurs de deux cases (échange de deux agents de même type). */
+    private fun swapPropertyValues(a: Int, b: Int) {
+        if (a == b) return
+        val next = parallelUpdate && inStep
+        propertyStores.values.forEach { it.swapValues(a, b, next) }
     }
 
     /** Âge de l'agent de la case [index] (-1 si la case est vide). */
