@@ -153,7 +153,12 @@ class ReactionEditController(
             ReactionRow.column(transferRowsController.container, 3),
             ReactionRow.column(sourceReactiveController, 4),
             ReactionRow.column(delete, 5).apply { root.classList.add("has-text-right") }
-        ),
+        ).apply {
+            // Bulma donne aux colonnes une marge verticale négative (−0,5 rem) : la ligne mordait
+            // sur le filet séparateur. On la remplace par un vrai espace.
+            root.style.marginTop = "0.5rem"
+            root.style.marginBottom = "0.35rem"
+        },
         size = ColumnSize.Full
     )
 
