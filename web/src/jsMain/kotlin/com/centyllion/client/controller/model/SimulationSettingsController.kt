@@ -281,6 +281,18 @@ class SimulationSettingsController (
         value.toDoubleOrNull()?.let { data = data.copy(saturationMin = it) }
     }.apply { root.style.width = "160px" }
 
+    /** Saturation saisissable au clavier, à côté du curseur : même valeur, bornée 0 à 0,9. */
+    val saturationInput: Input = Input(saturationLabel(), rounded = true, columns = 4).apply {
+        root.addEventListener("input", { event ->
+            val typed = (event.target as? HTMLInputElement)?.value?.replace(',', '.')?.toDoubleOrNull()
+            if (typed != null) {
+                val clamped = typed.coerceIn(0.0, 0.9)
+                data = data.copy(saturationMin = clamped)
+                saturationController.value = clamped.toString()
+            }
+        })
+    }
+
     val showGridSwitch = Switch(
         page.i18n("Show"), checked = data.showGrid, rounded = true, outlined = true
     ) { _, c -> data = data.copy(showGrid = c) }
@@ -317,7 +329,7 @@ class SimulationSettingsController (
 
             Field(
                 Label(page.i18n("Saturation min")),
-                Control(saturationController)
+                Control(saturationController), Control(saturationInput)
             ),
             Field(
                 Label(page.i18n("Grid")),

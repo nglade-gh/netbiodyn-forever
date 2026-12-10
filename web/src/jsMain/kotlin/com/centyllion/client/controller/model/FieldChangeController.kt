@@ -2,6 +2,7 @@ package com.centyllion.client.controller.model
 
 import com.centyllion.model.colorToCss
 import bulma.*
+import org.w3c.dom.HTMLInputElement
 import bulma.extension.Slider
 import com.centyllion.client.toFixed
 import com.centyllion.model.Field
@@ -74,10 +75,23 @@ class FieldChangeController(
 
     val valueLabel = Value(data.second.toFixed(2))
 
+    /** Même valeur, saisissable : bornes du curseur, virgule acceptée. */
+    val valueInput: Input = Input(data.second.toString(), rounded = true, columns = 4).apply {
+        root.addEventListener("input", { event ->
+            val typed = (event.target as? HTMLInputElement)?.value?.replace(',', '.')?.toDoubleOrNull()
+            if (typed != null) {
+                val clamped = typed.coerceIn(min.toDouble(), max.toDouble())
+                data = data.first to clamped.toFloat()
+                valueSlider.value = clamped.toString()
+                valueLabel.text = data.second.toFixed(2)
+            }
+        })
+    }
+
     override val container = Column(
         Columns(
             Column(fieldIcon, fieldLabel, size = ColumnSize.Full),
-            Column(valueSlider, valueLabel, size = ColumnSize.Full),
+            Column(valueSlider, valueInput, valueLabel, size = ColumnSize.Full),
             multiline = true
         ),
         size = ColumnSize.OneThird
