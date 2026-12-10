@@ -150,7 +150,7 @@ class ActionsTutorial(
                 li { +i18n("Eat a crumb above the runner with Remove(1, 0, -1).") }
                 li { +i18n("Make the crumbs fall with Move(1, 0, 0, 0, 1) in a behaviour applied to the crumb.") }
                 li { +i18n("Paint a field where the runner passes with AddField(0, 0, 0, 0.2) (a field must exist).") }
-                li { +i18n("Use a formula in an action: Add(1, 0, min(3, count(0))) spreads the crumbs further in crowded places.") }
+                li { +i18n("Use a formula in an action: Add(1, 0, max(1, count(0))) spreads the crumbs further in crowded places.") }
             }
         }
     )

@@ -431,7 +431,9 @@ class BehaviourEditController(
     }
 
     val addReactionButton = iconButton(Icon("plus", Size.Small), ElementColor.Primary, true, size = Size.Small) {
-        val newReaction = Reaction()
+        // la réaction par défaut part de l'agent déjà choisi pour le comportement : on n'a plus
+        // à le resélectionner à la main dans la colonne « Réactifs »
+        val newReaction = Reaction(reactiveId = data.mainReactiveId)
         this.data = data.copy(reaction = data.reaction + newReaction)
     }
 

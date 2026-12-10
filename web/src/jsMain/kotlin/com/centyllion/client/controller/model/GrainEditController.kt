@@ -62,7 +62,6 @@ class GrainEditController(
             invisibleCheckbox.disabled = new
             boundaryConditionsController.readOnly = new
             nameController.readOnly = new
-            sizeSlider.disabled = new
             descriptionController.readOnly = new
             speedController.readOnly = new
             directionController.readOnly = new
@@ -91,12 +90,6 @@ class GrainEditController(
     val nameController = EditableStringController(data.name, page.i18n("Name"), columns = 8) { _, new, _ ->
         data = data.copy(name = new)
     }
-
-    val sizeSlider = Slider("${data.size}", "0", "5", "0.1", size = Size.Small, circle = true) { _, value ->
-        data = data.copy(size = value.toDoubleOrNull() ?: 1.0)
-    }
-
-    val sizeValue = Value("${data.size}")
 
     val descriptionController = EditableStringController(data.description, page.i18n("Description"), columns = 60) { _, new, _ ->
         data = data.copy(description = new)
@@ -211,12 +204,6 @@ class GrainEditController(
                 Control(colorController.container),
                 addons = true
             ),
-            BField(
-                Control(Label(page.i18n("Size"))),
-                Control(sizeSlider),
-                Control(sizeValue),
-                grouped = true
-            ),
             BField(invisibleCheckbox)
         ),
         HorizontalField(Label(page.i18n("Description")), descriptionController.container),
@@ -252,9 +239,6 @@ class GrainEditController(
         fieldProductionsController.refresh()
         fieldInfluencesController.refresh()
         fieldPermeableController.refresh()
-
-        sizeSlider.value = "${data.size}"
-        sizeValue.text = "${data.size}"
 
         fieldSeparator.hidden = context.fields.isEmpty()
         fieldControls.hidden = context.fields.isEmpty()

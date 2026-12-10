@@ -1588,7 +1588,18 @@ class SimulatorViewController(
         iconButton(
             Icon(tool.icon), ElementColor.Primary,
             rounded = true, outlined = tool.ordinal == selectedTool.ordinal
-        ) { selectTool(tool) }
+        ) { selectTool(tool) }.apply {
+            // bulle d'aide : ces boutons de dessin n'avaient aucun texte explicatif
+            root.setAttribute("title", page.i18n(when (tool) {
+                EditTool.Move -> "Move agents"
+                EditTool.Pen -> "Draw with the pen"
+                EditTool.Square -> "Draw a rectangle"
+                EditTool.Circle -> "Draw a circle"
+                EditTool.Line -> "Draw a line"
+                EditTool.Spray -> "Spray agents at random"
+                EditTool.Eraser -> "Erase agents"
+            }))
+        }
     }
 
     val toolsField = Field(addons = true).apply { body = toolButtons.map { Control(it) } }

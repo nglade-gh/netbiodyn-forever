@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" width="800" height="360" role="img" aria-label="Une bactérie se divise en deux">
+  <rect width="800" height="360" fill="#f2f1f7"/>
+  <!-- bactérie mère, en cours de division -->
+  <g transform="translate(210 180)">
+    <rect x="-150" y="-46" width="300" height="92" rx="46" fill="#5cc98b" stroke="#2f7d55" stroke-width="3"/>
+    <path d="M0 -46 V46" stroke="#2f7d55" stroke-width="3" stroke-dasharray="8 6"/>
+    <circle cx="-78" cy="0" r="14" fill="#2f7d55" opacity="0.55"/>
+    <circle cx="78" cy="0" r="14" fill="#2f7d55" opacity="0.55"/>
+  </g>
+  <!-- flèche de division -->
+  <g transform="translate(452 180)" fill="none" stroke="#6d7180" stroke-width="4" stroke-linecap="round">
+    <path d="M-16 0 H44"/>
+    <path d="M28 -14 L46 0 L28 14"/>
+  </g>
+  <!-- deux bactéries filles -->
+  <g transform="translate(620 126)">
+    <rect x="-112" y="-34" width="224" height="68" rx="34" fill="#8ad9ac" stroke="#2f7d55" stroke-width="3"/>
+    <circle cx="0" cy="0" r="11" fill="#2f7d55" opacity="0.45"/>
+  </g>
+  <g transform="translate(620 234)">
+    <rect x="-112" y="-34" width="224" height="68" rx="34" fill="#8ad9ac" stroke="#2f7d55" stroke-width="3"/>
+    <circle cx="0" cy="0" r="11" fill="#2f7d55" opacity="0.45"/>
+  </g>
+  <text x="210" y="300" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" fill="#6d7180">1 agent &#8594; 2 agents</text>
+</svg>

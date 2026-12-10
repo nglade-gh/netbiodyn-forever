@@ -374,7 +374,7 @@ object French: Locale {
         "Create another bacteria to compete with." -> "Créez une autre bactérie compétitive."
         "You can find some documentation here " -> "La documentation est disponible ici "
         "Start tutorial" -> "Démarrer le tutoriel"
-        "Ok but later" -> "Ok mais plus tard"
+        "Ok but later" -> "Pas maintenant"
         "I don't need it" -> "Je n'ai pas besoin"
 
         "With this tutorial you will add to the simulation a field to feed the bacterias." -> "Avec ce tutoriel, vous allez ajouter un champ à la simulation pour nourrir les bacteries."
@@ -467,7 +467,7 @@ object French: Locale {
         "Eat a crumb above the runner with Remove(1, 0, -1)." -> "Mangez une miette au-dessus du coureur avec Remove(1, 0, -1)."
         "Make the crumbs fall with Move(1, 0, 0, 0, 1) in a behaviour applied to the crumb." -> "Faites tomber les miettes avec Move(1, 0, 0, 0, 1) dans un comportement appliqué à la miette."
         "Paint a field where the runner passes with AddField(0, 0, 0, 0.2) (a field must exist)." -> "Peignez un champ sur le passage du coureur avec AddField(0, 0, 0, 0.2) (un champ doit exister)."
-        "Use a formula in an action: Add(1, 0, min(3, count(0))) spreads the crumbs further in crowded places." -> "Utilisez une formule dans une action : Add(1, 0, min(3, count(0))) écarte les miettes là où il y a du monde."
+        "Use a formula in an action: Add(1, 0, max(1, count(0))) spreads the crumbs further in crowded places." -> "Utilisez une formule dans une action : Add(1, 0, max(1, count(0))) écarte les miettes là où il y a du monde."
         "Field formula: a moving gradient (expert mode)" -> "Formule de champ : un gradient animé (mode expert)"
         "With this tutorial you will drive a field with a formula: instead of diffusing and decaying, the field is computed at every step for every cell." -> "Avec ce tutoriel, vous allez piloter un champ par une formule : au lieu de diffuser et de décroître, le champ est calculé à chaque pas pour chaque case."
         "The formula can use x and y (the cell coordinates), step (the simulation step), current (the value after diffusion and production), count(id) (the number of agents of type id around the cell) and field(id)." -> "La formule peut utiliser x et y (les coordonnées de la case), step (le pas de simulation), current (la valeur après diffusion et production), count(id) (le nombre d'agents de type id autour de la case) et field(id)."
@@ -1061,6 +1061,13 @@ object French: Locale {
         "A stencil is a copy that comes from a text: Stencil, paste the pattern, Validate, click the grid to anchor it, Ctrl+V, then press play. Before pasting, check Écraser ? and Torique ? — the stencil obeys them like any other paste, and with Écraser ? on its empty cells erase the ones they cover." ->
             "Un stencil est une copie qui vient d'un texte : Stencil, coller le motif, Valider, cliquer la grille pour l'ancrer, Ctrl+V, puis play. Avant de coller, vérifiez Écraser ? et Torique ? — le stencil y obéit comme tout autre collage, et avec Écraser ? actif ses cellules vides effacent celles qu'elles recouvrent."
 
+        "Move agents" -> "Déplacer les agents"
+        "Draw with the pen" -> "Dessiner au crayon"
+        "Draw a rectangle" -> "Dessiner un rectangle"
+        "Draw a circle" -> "Dessiner un cercle"
+        "Draw a line" -> "Dessiner une ligne"
+        "Spray agents at random" -> "Vaporiser des agents au hasard"
+        "Erase agents" -> "Effacer les agents"
         else -> null
     }
 }

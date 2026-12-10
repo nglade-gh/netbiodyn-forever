@@ -23,7 +23,7 @@ class BacteriasTutorial(
     override val introduction: List<BulmaElement> = listOf(
         p(i18n("With this tutorial you will create a simulation bacterias division with only one grain and one behaviour.")),
         Columns(
-            Column(Image("https://centyllion.com/assets/images/bacterias-tutorial.jpg"), size = ColumnSize.Half),
+            Column(Image("images/bacterias-tutorial.svg"), size = ColumnSize.Half),
             centered = true
         )
     )
@@ -166,7 +166,7 @@ class BacteriasTutorial(
             }
             p {
                 +i18n("You can find some documentation here ")
-                a("https://centyllion.com/fr/documentation.html","_blank") {
+                a("help.html","_blank") {
                     span("icon is-primary") { i("fas fa-book") }
                 }
                 + "."

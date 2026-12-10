@@ -28,6 +28,17 @@ fun index() {
     while (root.hasChildNodes()) root.removeChild(root.childNodes[0]!!)
     root.appendChild(page.root)
 
+    // Les menus déroulants restaient ouverts quand on cliquait ailleurs dans la page : ils
+    // masquaient la suite de l'interface. Un clic hors d'un menu ouvert le referme.
+    document.addEventListener("click", { event ->
+        val target = event.target as? org.w3c.dom.Node ?: return@addEventListener
+        val open = document.querySelectorAll(".dropdown.is-active")
+        for (i in 0 until open.length) {
+            val dropdown = open.item(i) as? org.w3c.dom.Element ?: continue
+            if (!dropdown.contains(target)) dropdown.classList.remove("is-active")
+        }
+    }, true)
+
     // toutes les infobulles (boutons, curseurs, interrupteurs) n'apparaissent qu'après deux secondes
     installDelayedTooltips()
 }
