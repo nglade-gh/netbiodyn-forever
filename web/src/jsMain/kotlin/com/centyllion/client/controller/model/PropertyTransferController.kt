@@ -37,18 +37,14 @@ class PropertyTransferController(
             sideDropdown.disabled = value
         }
 
-    private val propertyIcon = Icon("tag")
-    private val operationIcon = Icon("exchange-alt")
-
-    private val sideIcon = Icon("arrows-alt-h")
-
-    val propertyDropdown: Dropdown =
-        Dropdown(text = propertyLabel(), icon = propertyIcon, rounded = true)
-    val operationDropdown: Dropdown =
-        Dropdown(text = operationLabel(), icon = operationIcon, rounded = true)
+    // Les menus de la colonne « Propriétés » n'ont plus d'icône : l'étiquette, les deux flèches
+    // et la double flèche mangeaient la largeur utile et se répétaient à chaque ligne. Le texte
+    // suffit à dire la propriété, l'opération et le sens.
+    val propertyDropdown: Dropdown = Dropdown(text = propertyLabel(), rounded = true)
+    val operationDropdown: Dropdown = Dropdown(text = operationLabel(), rounded = true)
 
     /** Qui donne la valeur : le réactif (défaut) ou le produit. */
-    val sideDropdown: Dropdown = Dropdown(text = sideLabel(), icon = sideIcon, rounded = true)
+    val sideDropdown: Dropdown = Dropdown(text = sideLabel(), rounded = true)
 
     val container: Field = Field(
         Control(propertyDropdown), Control(operationDropdown), Control(sideDropdown), addons = true
@@ -101,18 +97,18 @@ class PropertyTransferController(
     }
 
     private fun propertyItems(): List<DropdownItem> = buildList {
-        add(DropdownSimpleItem(page.i18n("none"), Icon("times-circle")) { choose(null) })
+        add(DropdownSimpleItem(page.i18n("none")) { choose(null) })
         // « toutes » : une seule ligne pour hériter de plusieurs propriétés d'un coup
         if (properties.size > 1) {
-            add(DropdownSimpleItem(page.i18n("all properties"), Icon("tags")) { choose(ALL_PROPERTIES) })
+            add(DropdownSimpleItem(page.i18n("all properties")) { choose(ALL_PROPERTIES) })
         }
         properties.forEach { (id, property) ->
-            add(DropdownSimpleItem("$id  ${property.name}", Icon("tag")) { choose(property.name) })
+            add(DropdownSimpleItem("$id  ${property.name}") { choose(property.name) })
         }
     }
 
     private fun operationItems(): List<DropdownItem> = PropertyOperation.entries.map { operation ->
-        DropdownSimpleItem(operationLabel(operation), Icon("exchange-alt")) { choose(operation) }
+        DropdownSimpleItem(operationLabel(operation)) { choose(operation) }
     }
 
     private fun chooseSide(side: TransferSide) {
@@ -127,7 +123,7 @@ class PropertyTransferController(
     }
 
     private fun sideItems(): List<DropdownItem> = TransferSide.entries.map { side ->
-        DropdownSimpleItem(sideLabel(side), Icon("arrows-alt-h")) { chooseSide(side) }
+        DropdownSimpleItem(sideLabel(side)) { chooseSide(side) }
     }
 
     private fun sideLabel(side: TransferSide? = transfer?.source): String = when (side ?: TransferSide.REACTIVE) {

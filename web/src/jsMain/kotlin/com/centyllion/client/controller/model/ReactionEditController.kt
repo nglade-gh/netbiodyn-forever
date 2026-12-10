@@ -8,6 +8,32 @@ import com.centyllion.model.GrainModel
 import com.centyllion.model.Reaction
 import kotlin.properties.Delegates.observable
 
+/**
+ * Gabarit des lignes de réaction, partagé par l'en-tête, la ligne du réactif principal et chaque
+ * ligne de réaction. Une seule définition : les six colonnes ne peuvent plus glisser les unes par
+ * rapport aux autres, et le total fait exactement douze (au-delà, Bulma renvoie la dernière
+ * colonne à la ligne suivante — c'était la cause des collisions).
+ *
+ * Les trois premières colonnes sont resserrées (S3, S1, S2) au profit des propriétés (S4), qui
+ * portent trois menus et une croix sur la même ligne.
+ */
+object ReactionRow {
+    val sizes = listOf(
+        ColumnSize.S2,  // réactifs
+        ColumnSize.S2,  // directions : le mot « Directions » ne tient pas dans une colonne sur douze
+        ColumnSize.S2,  // produits
+        ColumnSize.S4,  // propriétés (trois menus + croix)
+        ColumnSize.S1,  // réactif source
+        ColumnSize.S1   // suppression
+    )
+
+    /** Bulma réserve 0,75 rem de chaque côté : 0,4 rem rend la ligne plus dense sans coller. */
+    const val PADDING = "0 0.4rem"
+
+    fun column(element: BulmaElement, index: Int): Column =
+        Column(element, size = sizes[index]).apply { root.style.padding = PADDING }
+}
+
 class ReactionEditController(
     reaction: Reaction, behaviour: Behaviour, model: GrainModel, page: BulmaPage,
     var onUpdate: (old: Reaction, new: Reaction, controller: ReactionEditController) -> Unit = { _, _, _ -> },
@@ -120,14 +146,13 @@ class ReactionEditController(
         // colonne pleine largeur et les colonnes de la ligne glissent par rapport à l'en-tête
         Column(separator).apply { root.style.padding = "0rem" },
         Columns(
-            // mêmes tailles que l'en-tête et que la ligne principale (S3, S1, S3, S3, S1, S1) :
-            // c'est ce qui aligne réactifs, directions, produits, propriétés et boutons
-            Column(reactiveController, size = ColumnSize.S3),
-            Column(directionController, size = ColumnSize.S1).apply { root.classList.add("has-text-centered") },
-            Column(productController, size = ColumnSize.S3),
-            Column(transferRowsController.container, size = ColumnSize.S3),
-            Column(sourceReactiveController, size = ColumnSize.S1),
-            Column(delete, size = ColumnSize.S1).apply { root.classList.add("has-text-right") }
+            // mêmes tailles et même padding que l'en-tête et la ligne principale : ReactionRow
+            ReactionRow.column(reactiveController, 0),
+            ReactionRow.column(directionController, 1).apply { root.classList.add("has-text-centered") },
+            ReactionRow.column(productController, 2),
+            ReactionRow.column(transferRowsController.container, 3),
+            ReactionRow.column(sourceReactiveController, 4),
+            ReactionRow.column(delete, 5).apply { root.classList.add("has-text-right") }
         ),
         size = ColumnSize.Full
     )

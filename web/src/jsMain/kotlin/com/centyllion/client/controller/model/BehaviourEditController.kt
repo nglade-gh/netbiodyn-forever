@@ -441,30 +441,31 @@ class BehaviourEditController(
         readOnly = true
     )
 
-    val sourceHeader = Column(Help(page.i18n("Properties")), size = ColumnSize.S3)
+    val sourceHeader = Help(page.i18n("Properties"))
     val transferHelp = p(page.i18n("The Properties column chooses a property, an operation (copy, transfer, exchange, add, sub) and the source reactive; the destination is the product of the line. The operation applies only when both agents declare the same property with the same type."))
 
     val reactionHeader = listOf(
         // Header
         Column(
             Columns(
-                Column(p(page.i18n("Reactives")), size = ColumnSize.S3),
-                Column(p(page.i18n("Directions")), size = ColumnSize.S1).apply { root.classList.add("has-text-centered") },
-                Column(p(page.i18n("Products")), size = ColumnSize.S3),
-                sourceHeader,
-                Column(size = ColumnSize.S1)
+                ReactionRow.column(p(page.i18n("Reactives")), 0),
+                ReactionRow.column(p(page.i18n("Directions")), 1).apply { root.classList.add("has-text-centered") },
+                ReactionRow.column(p(page.i18n("Products")), 2),
+                ReactionRow.column(sourceHeader, 3),
+                ReactionRow.column(Div(), 4),
+                ReactionRow.column(Div(), 5)
             ),
             size = ColumnSize.Full
         ),
         // Main reactive
         Column(
             Columns(
-                Column(mainReactiveController, size = ColumnSize.S3),
-                Column(mainDirection, size = ColumnSize.S1).apply { root.classList.add("has-text-centered") },
-                Column(mainProductController, size = ColumnSize.S3),
-                Column(transferRowsController.container, size = ColumnSize.S3),
-                Column(sourceReactiveController, size = ColumnSize.S1),
-                Column(addReactionButton, size = ColumnSize.S1).apply { root.classList.add("has-text-right") }
+                ReactionRow.column(mainReactiveController, 0),
+                ReactionRow.column(mainDirection, 1).apply { root.classList.add("has-text-centered") },
+                ReactionRow.column(mainProductController, 2),
+                ReactionRow.column(transferRowsController.container, 3),
+                ReactionRow.column(sourceReactiveController, 4),
+                ReactionRow.column(addReactionButton, 5).apply { root.classList.add("has-text-right") }
             ),
             size = ColumnSize.Full
         )
