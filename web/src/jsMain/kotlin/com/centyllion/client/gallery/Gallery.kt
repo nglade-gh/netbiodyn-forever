@@ -3,6 +3,7 @@ package com.centyllion.client.gallery
 import com.centyllion.model.Grain
 import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.colorNames
+import com.centyllion.model.colorToRgb
 import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.serialization.builtins.ListSerializer
@@ -494,7 +495,9 @@ object GalleryThumbnails {
     fun cssColor(name: String): String {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return "#000000"
-        val rgb = colorNames[trimmed] ?: colorNames.entries.firstOrNull { it.key.equals(trimmed, true) }?.value
+        // colorToRgb lit les noms historiques, les #hex et les hsv(...) des simulations récentes
+        val rgb = colorToRgb(trimmed)
+            ?: colorNames.entries.firstOrNull { it.key.equals(trimmed, true) }?.value
         return rgb?.let { "rgb(${it.first}, ${it.second}, ${it.third})" } ?: trimmed
     }
 }
