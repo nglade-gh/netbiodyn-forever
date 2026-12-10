@@ -6,12 +6,19 @@ class Lexer(val input: Input) {
 
     val nextEmptySpace: StringBuilder = StringBuilder()
 
+    /**
+     * « // » est un opérateur de division entière, sauf en début de ligne où il ouvre un
+     * commentaire : `x // 100` divise, alors qu'une ligne `// note` reste un commentaire.
+     * Déclaré avant le bloc `init` : l'initialisation se fait dans l'ordre du fichier.
+     */
+    private var atLineStart: Boolean = true
+
     init {
         skipWhitespacesAndComments()
         clearPreviousEmptySpace()
     }
 
-    val possibleTokens: List<String> = listOf("==", "!=", ">=", "<=", "||", "&&")
+    val possibleTokens: List<String> = listOf("//", "==", "!=", ">=", "<=", "||", "&&")
 
     private fun isPossibleTokenPrefix(expected: String): Boolean = possibleTokens.any {
         it.length > expected.length && it.startsWith(expected) && it == input.peek(it.length)
@@ -27,8 +34,10 @@ class Lexer(val input: Input) {
     /** Skip white spaces and comments in input. */
     fun skipWhitespacesAndComments(): String {
         val result = buildString {
-            append(input.skipWhitespaces())
-            append(skipComments())
+            val spaces = input.skipWhitespaces()
+            append(spaces)
+            if (spaces.contains('\n')) atLineStart = true
+            if (atLineStart) append(skipComments())
             append(input.skipWhitespaces())
         }
         nextEmptySpace.append(result)
@@ -36,7 +45,7 @@ class Lexer(val input: Input) {
     }
 
     fun skipComments(): String = buildString {
-        while (peekToken("//") || peekToken("/*")) {
+        while ((atLineStart && peekToken("//")) || peekToken("/*")) {
             when {
                 peekToken("//") -> {
                     // read until the end of line
@@ -94,6 +103,7 @@ class Lexer(val input: Input) {
             isPossibleTokenPrefix(expected) -> null
             else -> {
                 input.skip(expected.length)
+                atLineStart = false
                 if (skip) skipWhitespacesAndComments()
                 token
             }
@@ -133,6 +143,7 @@ class Lexer(val input: Input) {
             current = input.peekAt()
         }
         return if (result.isEmpty()) null else {
+            atLineStart = false
             if (skip) skipWhitespacesAndComments()
             result.toString()
         }

@@ -59,7 +59,7 @@ fun Expression.inferType(): ExprType = when (this) {
         BinaryOperator.LesserOrEqualThan, BinaryOperator.LesserThan,
         BinaryOperator.Equal, BinaryOperator.NotEqual -> ExprType.Boolean
         BinaryOperator.Plus, BinaryOperator.Minus, BinaryOperator.Times,
-        BinaryOperator.Div, BinaryOperator.Rem -> ExprType.Number
+        BinaryOperator.Div, BinaryOperator.DivInt, BinaryOperator.Rem -> ExprType.Number
     }
     is ExponentExpression -> ExprType.Number
     // the activation tests return a truth value: they can be used directly as predicates
@@ -108,6 +108,7 @@ fun Expression.constantNumberOrNull(): Double? = when (this) {
             BinaryOperator.Times -> leftValue * rightValue
             // a division by zero is left to the run time, which reports it in its own way
             BinaryOperator.Div -> if (rightValue == 0.0) null else leftValue / rightValue
+            BinaryOperator.DivInt -> if (rightValue == 0.0) null else kotlin.math.floor(leftValue / rightValue)
             BinaryOperator.Rem -> if (rightValue == 0.0) null else leftValue % rightValue
             // comparisons and logical operators do not produce a number
             else -> null

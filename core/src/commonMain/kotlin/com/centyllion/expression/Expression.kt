@@ -102,7 +102,7 @@ private fun Parser.readSum(): Expression = readBinary(
  * ```
  */
 private fun Parser.readFactor(): Expression = readBinary(
-    tokens = listOf("/", "*", "%"), leftParser = Parser::readUnary
+    tokens = listOf("//", "/", "*", "%"), leftParser = Parser::readUnary
 )
 
 

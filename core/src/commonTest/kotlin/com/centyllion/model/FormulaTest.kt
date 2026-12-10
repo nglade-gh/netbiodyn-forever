@@ -25,6 +25,32 @@ class FormulaTest {
     )
 
     @Test
+    fun testFloatAndIntegerDivision() {
+        // « / » divise en flottant (comme Python 3) ; « // » garde la division entière
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(
+                Field(id = 0, name = "F", formula = "1 / 4"),
+                Field(id = 1, name = "G", formula = "1 // 4"),
+                Field(id = 2, name = "H", formula = "3 // 2"),
+            )
+        )
+        val simulator = Simulator(model, createSimulation(size = 4) { -1 })
+        simulator.oneStep()
+        // un champ est borné à [0, 1] : on teste donc des valeurs qui y restent
+        assertEquals(0.25f, simulator.fields[0]!![0], 1e-6f)
+        assertEquals(0f, simulator.fields[1]!![0], 1e-6f)
+        assertEquals(1f, simulator.fields[2]!![0], 1e-6f)
+    }
+
+    @Test
+    fun testIntegerDivisionParses() {
+        // « // » est un opérateur ; le commentaire de fin de ligne reste accepté après un jeton
+        assertNull(validateFormula("1 // 2"))
+        assertNull(validateFormula("count(0) // 8 + 1"))
+    }
+
+    @Test
     fun testFormulaCheck() {
         assertNull(validateFormula("field(0)"))
         assertNull(validateFormula("field(0, 1, 0)"))

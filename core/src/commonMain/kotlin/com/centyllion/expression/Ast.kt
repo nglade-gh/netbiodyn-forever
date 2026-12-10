@@ -158,6 +158,7 @@ enum class BinaryOperator(val text: String) {
     Minus("-"),
     Times("*"),
     Div("/"),
+    DivInt("//"),
     Rem("%"),
     Or("||"),
     And("&&"),

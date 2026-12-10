@@ -548,7 +548,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
   <ol>
     <li>parenthèses <code>( )</code></li>
     <li>puissance <code>^</code></li>
-    <li>multiplication <code>*</code>, division <code>/</code>, modulo <code>%</code></li>
+    <li>multiplication <code>*</code>, division <code>/</code> (flottante), division entière
+      <code>//</code>, modulo <code>%</code></li>
     <li>addition <code>+</code>, soustraction <code>-</code></li>
     <li>comparaisons <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code></li>
     <li>égalité <code>==</code>, différence <code>!=</code></li>
@@ -556,6 +557,13 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     <li>ou logique <code>||</code></li>
     <li>ternaire <code>condition ? siVrai : siFaux</code></li>
   </ol>
+
+  <p><b>Division.</b> <code>/</code> divise toujours en flottant, comme en Python 3 :
+  <code>7 / 2</code> vaut 3.5 et <code>x / 100</code> donne bien un gradient. Pour garder une
+  division entière, écrire <code>//</code> : <code>7 // 2</code> vaut 3, <code>x // 100</code>
+  vaut 0 tant que <code>x &lt; 100</code>. En <b>début de ligne</b>, <code>//</code> reste un
+  commentaire jusqu'à la fin de la ligne ; ailleurs, c'est l'opérateur.</p>
+
   <h3>Opérateurs unaires</h3>
   <ul>
     <li><code>-x</code> : opposé</li>

@@ -68,7 +68,7 @@ value class IntegerValue(val value: Int): Value {
 
     override fun div(other: Value): Value = when (other) {
         is FloatValue -> FloatValue(value / other.value)
-        is IntegerValue -> IntegerValue(value / other.value)
+        is IntegerValue -> FloatValue(value.toFloat() / other.value)
         is BooleanValue -> throw EvaluationException("Can't div boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     }
@@ -299,6 +299,7 @@ open class Evaluator(
                     Minus -> left - right
                     Times -> left * right
                     Div -> left / right
+                    DivInt -> integerDivision(left, right)
                     Rem -> left % right
                     Or -> left.or(right)
                     And -> left.and(right)
@@ -384,3 +385,20 @@ value class StringValue(val value: String) : Value {
 }
 
 inline val String.v get() = StringValue(this)
+
+/**
+ * Division entière `x // y` : quotient tronqué vers zéro, quel que soit le type des opérandes.
+ * `x / y` divise toujours en flottant (comme en Python depuis la version 3) ; `x // y` garde la
+ * division entière d'avant.
+ */
+private fun integerDivision(left: Value, right: Value): Value {
+    fun number(value: Value): Double = when (value) {
+        is IntegerValue -> value.value.toDouble()
+        is FloatValue -> value.value.toDouble()
+        is BooleanValue -> throw EvaluationException("Can't divide boolean to number")
+        is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    }
+    val divisor = number(right)
+    if (divisor == 0.0) throw EvaluationException("Division by zero")
+    return IntegerValue((number(left) / divisor).toInt())
+}
