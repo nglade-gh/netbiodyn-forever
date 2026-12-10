@@ -147,6 +147,23 @@ class SimulationRunController(
         root.style.width = "100px"
     }
 
+    /**
+     * Vitesse saisie au clavier : le curseur seul obligeait à viser au pixel. Le champ et le
+     * curseur écrivent la même valeur ; la saisie est bornée à 1..200.
+     */
+    val fpsInput: Input = Input(fps.toInt().toString(), rounded = true, columns = 4).apply {
+        root.addEventListener("input", { event ->
+            val typed = (event.target as? HTMLInputElement)?.value?.toIntOrNull()
+            if (typed != null) {
+                val clamped = typed.coerceIn(1, 200)
+                fps = clamped.toDouble()
+                fpsSlider.value = clamped.toString()
+                setFpsColor(false)
+                fpsLabel.text = if (clamped >= 200) "max" else "$clamped fps"
+            }
+        })
+    }
+
     /** Itération courante, dans une pastille verte comme celle des fps. */
     val stepLabel = Button("0", rounded = true, color = ElementColor.Success)
 
@@ -205,7 +222,7 @@ class SimulationRunController(
                 addons = true
             ),
             Control(stepLabel),
-            BField(Control(fpsSlider), Control(fpsLabel), grouped = true)
+            BField(Control(fpsSlider), Control(fpsInput), Control(fpsLabel), grouped = true)
         )
     )
 
