@@ -135,6 +135,11 @@ tr:hover td { background: var(--panel-2); }
   color: var(--muted);
   margin-left: 6px;
 }
+  /* les exemples et les formules ne doivent jamais dépasser la colonne de lecture */
+  pre, pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  table { width: 100%; table-layout: auto; }
+  td, th { overflow-wrap: anywhere; }
+  a.toc-sub { padding-left: 1rem; font-size: 0.92em; }
 </style>
 </head>
 <body>
@@ -158,6 +163,9 @@ tr:hover td { background: var(--panel-2); }
   <a href="#exemples-champs" class="sub">4.4 Exemples — champs</a>
   <a href="#exemples-comportements" class="sub">4.5 Exemples — comportements</a>
   <a href="#exemples-complets">5. Exemples complets</a>
+  <a href="#exemple-vie" class="toc-sub">5.1 Jeu de la vie simplifié</a>
+  <a href="#exemple-predation" class="toc-sub">5.2 Prédation avec seuil</a>
+  <a href="#exemple-chimiotaxie" class="toc-sub">5.3 Chimiotaxie</a>
   <a href="#dessin" class="sub">7.4 La barre de dessin</a>
   <a href="#stencil" class="sub">7.5 Charger un stencil</a>
   <a href="#boucle">8. Méta-actions de la boucle</a>
@@ -196,9 +204,9 @@ tr:hover td { background: var(--panel-2); }
   </p>
   <table>
     <tr><th>Élément</th><th>Rôle</th><th>Exemple</th></tr>
-    <tr><td><strong>Grain</strong></td><td>Un type d'agent, avec une couleur, une demi-vie, une probabilité de mouvement.</td><td>« Bleu », « Rouge »</td></tr>
-    <tr><td><strong>Comportement</strong></td><td>Une règle de transformation : un réactif central, des voisins réactifs, des produits, et des conditions.</td><td>« Bleu → Rouge »</td></tr>
-    <tr><td><strong>Champ</strong></td><td>Une grandeur continue diffusant sur la grille (comme un chimique).</td><td>« Nutriment »</td></tr>
+    <tr><td><strong>Agent</strong> (grain)</td><td>Un <em>type</em> d'agent : sa couleur et son icône, sa demi-vie, sa probabilité de mouvement, et les propriétés qu'il déclare (au-delà de l'âge intégré). C'est le « quoi » : ce qui peuplera la grille.</td><td><code>0</code> « Bacteria », <code>1</code> « Sugar »</td></tr>
+    <tr><td><strong>Comportement</strong></td><td>Une règle appliquée à chaque pas : ce qu'un agent devient selon ses voisins et le contenu de sa case. Il décrit aussi les champs qu'il produit ou qui le freinent.</td><td>« une bactérie se divise » : <code>Bacteria → Bacteria</code>, avec un voisin vide</td></tr>
+    <tr><td><strong>Champ</strong></td><td>Une valeur continue posée sur les cases, qui diffuse d'un pas à l'autre et que les comportements lisent (seuil) ou alimentent (production). Il ne se déplace pas : il n'a ni âge ni couleur.</td><td>« sucre », « phéromone »</td></tr>
   </table>
 </section>
 
@@ -601,6 +609,9 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     <tr><td><code>count(grainId)</code></td><td>Nombre de voisins de ce type (les 8 cases adjacentes). <code>count(-1)</code> compte tous les agents, <code>count(-2)</code> les voisins vides.</td><td>Champs et comportements</td></tr>
     <tr><td><code>count({ids})</code></td><td>Nombre de voisins dont le type figure dans la liste : <code>count({0,1})</code> vaut 3 pour deux voisins de type 0 et un de type 1. Les multiplicités comptent, contrairement aux quatre prédicats <code>has…</code> qui raisonnent sur l'ensemble des types présents. La liste est dédoublonnée (<code>count({0,0})</code> = <code>count(0)</code>) et n'est pas limitée à 30 types.</td><td>Champs et comportements</td></tr>
     <tr><td><code>agent(x, y)</code></td><td>ID de l'agent à la position (x, y), ou <code>-1</code> si vide.</td><td>Champs et comportements</td></tr>
+    <tr><td><code>countEmpty()</code></td><td>Nombre de <strong>cases vides</strong> parmi les huit voisines (une paroi fermée compte comme vide).</td><td>Champs et comportements</td></tr>
+    <tr><td><code>get("propriété", n)</code></td><td>Valeur d'une propriété d'un agent : <code>n</code> est un réactif (<code>get("poids", 1)</code>) ou deux décalages (<code>get("poids", 1, 0)</code>) ; <code>0</code> si la case est vide ou la propriété absente.</td><td>Champs et comportements</td></tr>
+    <tr><td><code>current</code></td><td>Valeur courante dans une formule de champ ou de propriété : la valeur de la case avant l'écriture de ce pas.</td><td>Champs, propriétés</td></tr>
     <tr><td><code>onAgent(id)</code></td><td>Vrai si <strong>au moins un des huit voisins</strong> contient un agent du grain <code>id</code> (la case centrale n'est pas comptée, comme pour <code>count()</code>).</td><td>Champs et comportements</td></tr>
     <tr><td><code>onAgent(id, dx, dy)</code></td><td>Vrai si la <strong>case unique</strong> à l'offset (dx, dy) contient un agent du grain <code>id</code> ; la case centrale est ici <strong>incluse</strong> pour <code>(0, 0)</code>. <code>dx</code> et <code>dy</code> valent -1, 0 ou 1 (toute autre valeur est refusée par la validation).</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasAnyOf({ids})</code></td><td>Vrai si <strong>au moins un</strong> des types d'agents listés est présent parmi les huit voisins (la case centrale n'est pas comptée).</td><td>Champs et comportements</td></tr>
@@ -613,6 +624,26 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     <tr><td><code>ageAt(x, y)</code></td><td>Âge de l'agent de la case <strong>absolue</strong> (x, y), coordonnées enroulées (toriques) ; <code>0</code> si la case est vide. C'est l'ancienne forme à deux arguments de <code>age</code>, renommée.</td><td>Champs et comportements</td></tr>
     <tr><td><code>field(id, dx, dy)</code></td><td>Valeur du champ <code>id</code> à l'offset (dx, dy) depuis la case courante (ex. <code>1, 0</code> = case à l'est).</td><td>Champs et comportements</td></tr>
   </table>
+
+  <div class="card tip">
+    <h4>step ou age(n) ?</h4>
+    <p>
+      <code>step</code> est le <b>numéro du pas de simulation</b> : il augmente de 1 à chaque
+      itération, et il est le même pour toutes les cellules. Il sert à compter le temps global
+      (« un agent qui naît tous les 10 pas » : <code>step % 10 == 0</code>).
+    </p>
+    <p>
+      <code>age(n)</code> est l'<b>âge d'un agent</b>, c'est-à-dire le nombre de pas écoulés depuis
+      que <i>cet</i> agent a été posé : deux agents voisins du même type peuvent avoir des âges
+      différents, et un agent qui vient de naître repart de 0. Il sert aux règles de maturation
+      (« ne se divise qu'après 20 pas » : <code>age(0) &gt; 20</code>).
+    </p>
+    <p>
+      En résumé : <code>step</code> mesure le temps de la simulation, <code>age(n)</code> mesure
+      le temps d'un agent.
+    </p>
+  </div>
+
   <h3>Prédicats d'ensemble sur le voisinage</h3>
   <p>
     Les quatre fonctions <code>hasAnyOf</code>, <code>hasAllOf</code>, <code>hasOnly</code> et
@@ -767,16 +798,16 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
 
 <section id="exemples-complets">
   <h2>5. Exemples complets</h2>
-  <h3>Automate cellulaire : jeu de la vie simplifié</h3>
+  <h3 id="exemple-vie">Automate cellulaire : jeu de la vie simplifié</h3>
   <p>Grains : <code>0</code> = mort, <code>1</code> = vivant.</p>
   <pre><code>Comportement "Naissance" : vide → 1, formule : count(1) == 3
 Comportement "Mort"     : 1 → vide, formule : count(1) &lt; 2 || count(1) &gt; 3
 Comportement "Survie"   : 1 → 1,   formule : count(1) == 2 || count(1) == 3</code></pre>
-  <h3>Prédation avec seuil de population</h3>
+  <h3 id="exemple-predation">Prédation avec seuil de population</h3>
   <p>Grains : <code>0</code> = proie, <code>1</code> = prédateur.</p>
   <pre><code>Comportement "Prédation" : 0 → vide, voisin (1) : 1 → 1, formule : count(1) &gt;= 1
 Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) &gt; 5</code></pre>
-  <h3>Chimiotaxie</h3>
+  <h3 id="exemple-chimiotaxie">Chimiotaxie</h3>
   <p>Grains : <code>0</code> = bactérie ; Champ : <code>0</code> = nutriment.</p>
   <pre><code>Comportement "Avancer vers le nutriment" : 0 → 0, avec seuil de champ 0 (valeur &gt; 0.1)</code></pre>
   <div class="card tip">
@@ -915,6 +946,7 @@ Actions   : Hide(0), AllowOverwriting(true)</code></pre>
   <table>
     <tr><th>Action</th><th>Effet</th></tr>
     <tr><td><code>AddRect(id, N, x1, y1, x2, y2[, fill])</code></td><td>Ajoute jusqu'à N agents de type <code>id</code> sur les cellules vides du rectangle (x1, y1)-(x2, y2), coins dans n'importe quel ordre.</td></tr>
+    <tr><td><code>DrawLine(id, x1, y1, x2, y2)</code></td><td>Trace une ligne d'agents de type <code>id</code> entre les deux cases, extrémités comprises.</td></tr>
     <tr><td><code>AddCircle(id, N, x, y, radius[, fill])</code></td><td>Ajoute jusqu'à N agents de type <code>id</code> sur les cellules vides du disque centré sur (x, y).</td></tr>
     <tr><td><code>EraseRect(x1, y1, x2, y2[, fill])</code><br><code>EraseRect(id, x1, y1, x2, y2[, fill])</code></td><td>Efface tous les agents du rectangle, ou seulement ceux de type <code>id</code>.</td></tr>
     <tr><td><code>EraseCircle(x, y, radius[, fill])</code><br><code>EraseCircle(id, x, y, radius[, fill])</code></td><td>Efface tous les agents du disque, ou seulement ceux de type <code>id</code>.</td></tr>

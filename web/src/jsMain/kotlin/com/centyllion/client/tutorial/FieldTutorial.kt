@@ -7,11 +7,28 @@ import com.centyllion.client.controller.model.GrainEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
 import com.centyllion.model.Grain
+import com.centyllion.model.ModelAndSimulation
 import kotlinx.html.*
 
 class FieldTutorial(
     override val page: ShowPage
 ): Tutorial<ShowPage> {
+
+    /**
+     * Ce tutoriel n'est pas le premier : ses étapes supposent un agent « Bacteria ». Dans un
+     * modèle vide, aucune étape ne trouvait d'agent à sélectionner. On pose donc l'agent de
+     * départ ici, pour que le tutoriel puisse se suivre seul.
+     */
+    override fun prepare() {
+        val current = page.model
+        if (current.model.grains.isEmpty()) {
+            val bacteria = Grain(id = 0, name = "Bacteria", color = "hsv(120.0,0.55,0.75)")
+            page.model = ModelAndSimulation(
+                model = current.model.copy(grains = listOf(bacteria)),
+                simulation = current.simulation
+            )
+        }
+    }
     override val name = "Feed bacterias with sugar"
 
     private var originalFieldName: String? = null
