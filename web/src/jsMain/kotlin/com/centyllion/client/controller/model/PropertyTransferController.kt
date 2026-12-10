@@ -1,6 +1,7 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import org.w3c.dom.HTMLElement
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.ALL_PROPERTIES
 import com.centyllion.model.AgentProperty
@@ -54,6 +55,12 @@ class PropertyTransferController(
         propertyDropdown.items = propertyItems()
         operationDropdown.items = operationItems()
         sideDropdown.items = sideItems()
+        // trois menus et une croix doivent tenir sur une seule ligne : on resserre le bouton
+        // (padding et taille de police) plutôt que d'élargir la colonne au détriment des autres
+        for (dropdown in listOf(propertyDropdown, operationDropdown, sideDropdown)) {
+            dropdown.root.style.fontSize = "0.9rem"
+            (dropdown.root.querySelector("button") as? HTMLElement)?.style?.padding = "0.25rem 0.55rem"
+        }
     }
 
     /** Nouveau contexte : propriétés du produit et ligne courante. */

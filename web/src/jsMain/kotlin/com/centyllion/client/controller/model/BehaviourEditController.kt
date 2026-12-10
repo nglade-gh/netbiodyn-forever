@@ -449,7 +449,14 @@ class BehaviourEditController(
         Column(
             Columns(
                 ReactionRow.column(p(page.i18n("Reactives")), 0),
-                ReactionRow.column(p(page.i18n("Directions")), 1).apply { root.classList.add("has-text-centered") },
+                ReactionRow.column(p(page.i18n("Directions")), 1).apply {
+                    root.classList.add("has-text-centered")
+                    // colonne d'un douzième : « Directions » n'y tient qu'à 0,85 rem, sans retour
+                    // à la ligne, et avec un padding réduit
+                    root.style.padding = "0"
+                    root.style.fontSize = "0.8rem"
+                    root.style.whiteSpace = "nowrap"
+                },
                 ReactionRow.column(p(page.i18n("Products")), 2),
                 ReactionRow.column(sourceHeader, 3),
                 ReactionRow.column(Div(), 4),

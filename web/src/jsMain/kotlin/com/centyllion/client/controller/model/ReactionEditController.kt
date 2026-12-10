@@ -20,9 +20,9 @@ import kotlin.properties.Delegates.observable
 object ReactionRow {
     val sizes = listOf(
         ColumnSize.S2,  // réactifs
-        ColumnSize.S2,  // directions : le mot « Directions » ne tient pas dans une colonne sur douze
+        ColumnSize.S1,  // directions (en-tête réduit, voir BehaviourEditController)
         ColumnSize.S2,  // produits
-        ColumnSize.S4,  // propriétés (trois menus + croix)
+        ColumnSize.S5,  // propriétés : trois menus + croix, resserrés, tiennent sur une ligne
         ColumnSize.S1,  // réactif source
         ColumnSize.S1   // suppression
     )
