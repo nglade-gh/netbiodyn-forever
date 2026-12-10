@@ -1677,9 +1677,12 @@ class SimulatorViewController(
         root.classList.add("is-flex", "is-align-items-flex-end")
     }
 
-    val toolbar = Level(
-        center = listOf(toolsRow, sizeDropdown, randomAddField, clearAllButton)
-    )
+    /** Barre de dessin : un conteneur qui se replie, le panneau étant étroit. */
+    val toolbar = Div(toolsRow, sizeDropdown, randomAddField, clearAllButton).apply {
+        root.classList.add("is-flex", "is-align-items-center", "is-flex-wrap-wrap")
+        root.style.justifyContent = "center"
+        root.style.setProperty("gap", "0.4rem")
+    }
 
     // ------------------------------------------------------------- edit toolbar
 
@@ -1820,10 +1823,18 @@ class SimulatorViewController(
 
     private val overwriteControl = captionedSwitch("Overwrite ?", overwriteSwitch)
 
+    /** Première ligne d'édition : copier, couper, coller, stencil et son aide. */
     private val editButtonsField = Field(addons = true).apply {
         body = listOf(
             Control(copyButton), Control(cutButton), Control(pasteButton),
-            Control(stencilButton), Control(stencilHelpButton), Control(eraseButton),
+            Control(stencilButton), Control(stencilHelpButton)
+        )
+    }
+
+    /** Seconde ligne d'édition : supprimer, pivoter, miroirs, désélectionner. */
+    private val editButtonsField2 = Field(addons = true).apply {
+        body = listOf(
+            Control(eraseButton),
             Control(rotateButton), Control(flipHorizontalButton), Control(flipVerticalButton),
             Control(deselectButton)
         )
@@ -1836,7 +1847,17 @@ class SimulatorViewController(
     }
 
     /** Bar under the drawing tools: copy, cut, paste, deselect and the paste options. */
-    val editToolbar = Level(center = listOf(editButtonsField, pasteOptionsField))
+    /**
+     * Barre d'édition sur deux lignes : la première va de Copier à Stencil, la seconde de Suppr
+     * aux interrupteurs de collage. Sur une seule ligne elle débordait à droite de la fenêtre.
+     */
+    val editToolbar = Div(
+        Div(editButtonsField).apply { root.classList.add("is-flex", "is-justify-content-center") },
+        Div(editButtonsField2, pasteOptionsField).apply {
+            root.classList.add("is-flex", "is-justify-content-center", "is-align-items-flex-end", "is-flex-wrap-wrap")
+            root.style.setProperty("gap", "0.4rem")
+        }
+    )
 
     private fun refreshEditButtons() {
         val selected = selection != null
@@ -1924,7 +1945,45 @@ class SimulatorViewController(
         root.style.setProperty("position", "relative")
     }
 
-    override val container = Div(viewport, toolbar)
+    /**
+     * Cadre unique autour du dessin et de l'édition : un seul encadré rouge, titré, pour que la
+     * zone se lise d'un coup d'œil (le switch « Toric ? » appartient au collage, pas au dessin).
+     */
+    private val editionTitle = Div().apply {
+        root.textContent = page.i18n("Edition")
+        root.style.color = "#c62828"
+        root.style.fontWeight = "600"
+        root.style.marginBottom = "0.3rem"
+    }
+
+    val editionFrame = Div(editionTitle, toolbar, editToolbar).apply {
+        root.style.border = "2px solid #c62828"
+        root.style.borderRadius = "6px"
+        root.style.padding = "0.4rem 0.5rem"
+        root.style.marginTop = "0.45rem"
+        // le panneau est étroit : les trois lignes se replient au lieu de déborder du cadre
+        root.style.setProperty("overflow", "hidden")
+        listOf(toolbar, editToolbar).forEach { bar ->
+            bar.root.classList.add("is-flex-wrap-wrap")
+            bar.root.style.justifyContent = "center"
+            // sans largeur imposée, la barre se dimensionne sur son contenu et ne se replie jamais
+            bar.root.style.width = "100%"
+        }
+        // les barres de boutons sont des « field has-addons » : elles ne se replient pas seules
+        val addons = root.querySelectorAll(".field.has-addons")
+        for (i in 0 until addons.length) {
+            (addons.item(i) as? org.w3c.dom.HTMLElement)?.style?.setProperty("flex-wrap", "wrap")
+        }
+        val levels = editToolbar.root.querySelectorAll(".level")
+        for (i in 0 until levels.length) {
+            (levels.item(i) as? org.w3c.dom.HTMLElement)?.style?.let { style ->
+                style.flexWrap = "wrap"
+                style.justifyContent = "center"
+            }
+        }
+    }
+
+    override val container = Div(viewport, editionFrame)
 
     private val resizeCallback: (Event) -> Unit = { layout() }
 

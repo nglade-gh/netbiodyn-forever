@@ -203,8 +203,8 @@ class SimulationRunController(
     // the edit bar (copy / cut / paste / deselect) sits right under the drawing tools, and the
     // journal comes last: it must never cover the grid
     val simulationView = Column(
+        // la barre d'édition vit désormais dans le cadre « Édition », avec les outils de dessin
         simulationViewController.container,
-        simulationViewController.editToolbar,
         journalPanel.container,
         size = ColumnSize.Full
     )
