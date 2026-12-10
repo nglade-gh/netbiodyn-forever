@@ -1,6 +1,6 @@
 package com.centyllion.client.plotter
 
-import com.centyllion.model.colorNames
+import com.centyllion.model.colorToRgb
 import io.data2viz.axis.Orient
 import io.data2viz.axis.axis
 import io.data2viz.color.Color
@@ -20,7 +20,7 @@ data class Range(val min: Double, val max: Double)
 
 fun range(min: Double, max: Double) = Range(min, max)
 
-fun String.toRGB(): Color = colorNames[this]?.let { Colors.rgb(it.first, it.second, it.third, 100.pct) } ?: Colors.Web.red
+fun String.toRGB(): Color = colorToRgb(this)?.let { Colors.rgb(it.first, it.second, it.third, 100.pct) } ?: Colors.Web.red
 
 data class Plot(
     val label: String,

@@ -176,7 +176,9 @@ object French: Locale {
         "Products" -> "Produits"
         "Sources" -> "Avec l'âge de"
         "none" -> "aucun"
-        "all properties" -> "toutes les propriétés"
+        "all properties" -> "toutes"
+        "product → reactive" -> "Product →"
+        "reactive → product" -> "Product ←"
         "Agents %0 and %1 share no property of the same type: 'all properties' would do nothing" ->
             "Les agents %0 et %1 ne partagent aucune propriété du même type : « toutes les propriétés » ne ferait rien"
         "reactive %0" -> "réactif %0"

@@ -1,5 +1,6 @@
 package com.centyllion.client.controller.model
 
+import com.centyllion.model.colorToCss
 import bulma.*
 import bulma.extension.Slider
 import com.centyllion.client.toFixed
@@ -55,7 +56,7 @@ class FieldChangeController(
         }
     }
 
-    val fieldIcon = Icon("square-full").apply { root.style.color = field?.color ?: "white" }
+    val fieldIcon = Icon("square-full").apply { root.style.color = colorToCss(field?.color ?: "white") }
     val fieldLabel = span(field?.label() ?: "???")
 
     val sliderColor get() = when {
@@ -93,7 +94,7 @@ class FieldChangeController(
     }
 
     override fun refresh() {
-        fieldIcon.root.style.color = field?.color ?: "white"
+        fieldIcon.root.style.color = colorToCss(field?.color ?: "white")
         fieldLabel.text = field?.label() ?: "???"
         valueSlider.value = data.second.toString()
         valueSlider.color = sliderColor

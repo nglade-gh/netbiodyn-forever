@@ -5,6 +5,7 @@ import bulma.Field
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.SATURATION_BINS
 import com.centyllion.client.controller.utils.saturateColor
+import com.centyllion.model.colorToRgb
 import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.*
@@ -197,7 +198,7 @@ class SimulatorViewController(
         colorsValid = false
     }
 
-    private fun rgbOf(name: String): Triple<Int, Int, Int>? = colorNames[name]
+    private fun rgbOf(name: String): Triple<Int, Int, Int>? = colorToRgb(name)
 
     private fun packed(name: String, default: Triple<Int, Int, Int>): Int {
         val (r, g, b) = rgbOf(name) ?: default

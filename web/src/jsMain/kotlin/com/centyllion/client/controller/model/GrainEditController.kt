@@ -8,6 +8,7 @@ import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.Field
 import com.centyllion.model.Grain
 import com.centyllion.model.GrainModel
+import com.centyllion.model.PropertyType
 import com.centyllion.model.grainIcon
 import kotlin.properties.Delegates.observable
 import bulma.Field as BField
@@ -233,21 +234,8 @@ class GrainEditController(
         // 3. les propriétés : `age` est intégrée, les autres sont déclarées ici
         sectionSeparator,
         blockTitle(page.i18n("Properties")),
-        // ligne de la propriété intégrée : même disposition que les propriétés déclarées
-        Column(
-            Level(
-                left = listOf(Label("0")),
-                center = listOf(
-                    BField(
-                        Value(page.i18n("Age")),
-                        Control(Value(page.i18n("Age type"))),
-                        initialAgeController.container,
-                        addons = true
-                    )
-                ),
-                right = emptyList()
-            )
-        ),
+        // ligne de la propriété intégrée : même gabarit que les propriétés déclarées
+        propertiesController.builtInRow("age", PropertyType.UINT, initialAgeController.container),
         propertiesController.container,
         p(page.i18n("Properties of an agent: age is built in (identifier 0) and gives the birth age of the agents of this type; the other properties take identifiers 1 to n in their declaration order. A name starts with a letter or _, then letters, digits or _; a name has one single type in the whole model."))
     )

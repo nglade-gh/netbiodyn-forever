@@ -1,5 +1,6 @@
 package com.centyllion.client.controller.model
 
+import com.centyllion.model.colorToCss
 import bulma.*
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.DeleteCallbackProperty
@@ -67,7 +68,7 @@ class GrainDisplayController(val page: BulmaPage, grain: Grain, model: GrainMode
     }
 
     val icon = Icon(grain.icon).apply {
-        root.style.color = data.color
+        root.style.color = colorToCss(data.color)
     }
 
     val titleLabel = Label("${grain.name} (${grain.id})")
@@ -91,7 +92,7 @@ class GrainDisplayController(val page: BulmaPage, grain: Grain, model: GrainMode
         // the visibility can also be changed by a meta-action, not only by this switch
         visibilitySwitch.checked = isVisible()
         icon.icon = data.icon
-        icon.root.style.color = data.color
+        icon.root.style.color = colorToCss(data.color)
         titleLabel.text = "${data.name} (${data.id})"
         invisibleIcon.hidden = !data.invisible
         movingIcon.hidden = !data.canMove

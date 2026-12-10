@@ -1,5 +1,6 @@
 package com.centyllion.client.controller.model
 
+import com.centyllion.model.colorToCss
 import bulma.*
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.Grain
@@ -30,7 +31,7 @@ class GrainSelectController(
         }
     }
 
-    val icon = Icon(data?.icon ?: "times-circle").apply { root.style.color = data?.color ?: "" }
+    val icon = Icon(data?.icon ?: "times-circle").apply { root.style.color = colorToCss(data?.color ?: "") }
 
     val dropdown: Dropdown = Dropdown(
         text = grain?.label() ?: page.i18n("none"), icon = icon, rounded = true,
@@ -41,7 +42,7 @@ class GrainSelectController(
 
     private fun item(grain: Grain): DropdownSimpleItem {
         val grainIcon = Icon(grain.icon)
-        grainIcon.root.style.color = grain.color
+        grainIcon.root.style.color = colorToCss(grain.color)
         return DropdownSimpleItem(grain.label(), grainIcon) {
             this.data = grain
             this.dropdown.toggleDropdown()
@@ -60,7 +61,7 @@ class GrainSelectController(
         dropdown.text = data?.label() ?: page.i18n("none")
         dropdown.color = if (!allowNone && data == null) ElementColor.Danger else ElementColor.None
         icon.icon = data?.icon ?: "times-circle"
-        icon.root.style.color = data?.color ?: ""
+        icon.root.style.color = colorToCss(data?.color ?: "")
     }
 
 }

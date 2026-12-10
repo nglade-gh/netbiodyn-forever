@@ -1,5 +1,6 @@
 package com.centyllion.client.controller.model
 
+import com.centyllion.model.colorToCss
 import bulma.*
 import com.centyllion.model.Field
 import kotlin.properties.Delegates.observable
@@ -38,7 +39,7 @@ class FieldSelectController(
 
     private fun item(field: Field): DropdownSimpleItem {
         val fieldIcon = Icon("square-full")
-        fieldIcon.root.style.color = field.color
+        fieldIcon.root.style.color = colorToCss(field.color)
         return DropdownSimpleItem(field.label(), fieldIcon) {
             this.data = field
             this.dropdown.toggleDropdown()
@@ -49,7 +50,7 @@ class FieldSelectController(
 
     override fun refresh() {
         dropdown.text = data.label()
-        icon.root.style.color = data.color
+        icon.root.style.color = colorToCss(data.color)
     }
 
 }

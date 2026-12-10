@@ -1,5 +1,7 @@
 package com.centyllion.model
 
+import kotlin.math.round
+
 val colorNames = mapOf(
     "Black" to Triple(0, 0, 0),
     "Navy" to Triple(0, 0, 128),
@@ -151,3 +153,73 @@ val colorNames = mapOf(
 )
 
 val colorNameList = colorNames.keys.toList()
+
+/**
+ * Conversion HSV → RGB, pour les couleurs écrites `hsv(teinte, saturation, valeur)`.
+ * La teinte est en degrés (0 à 360), la saturation et la valeur de 0 à 1.
+ */
+fun hsvToRgb(hue: Double, saturation: Double, value: Double): Triple<Int, Int, Int> {
+    val h = ((hue % 360.0) + 360.0) % 360.0
+    val s = saturation.coerceIn(0.0, 1.0)
+    val v = value.coerceIn(0.0, 1.0)
+    val sector = h / 60.0
+    val index = sector.toInt() % 6
+    val fraction = sector - sector.toInt()
+    val p = v * (1 - s)
+    val q = v * (1 - s * fraction)
+    val t = v * (1 - s * (1 - fraction))
+    val (r, g, b) = when (index) {
+        0 -> Triple(v, t, p)
+        1 -> Triple(q, v, p)
+        2 -> Triple(p, v, t)
+        3 -> Triple(p, q, v)
+        4 -> Triple(t, p, v)
+        else -> Triple(v, p, q)
+    }
+    return Triple((r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt())
+}
+
+/**
+ * Couleur d'un agent ou d'un champ, quelle que soit son écriture :
+ *  - `hsv(210,1.0,0.85)` pour les simulations récentes (stockage HSV) ;
+ *  - `#a1b2c3` ou `#abc` pour les valeurs ponctuelles ;
+ *  - un nom de la palette historique (`Black`, `Navy`…) : les anciens modèles `.nbd2`
+ *    doivent rester lisibles, donc ces noms restent reconnus.
+ * Rend `null` si la valeur n'est pas compréhensible ; l'appelant décide du défaut.
+ */
+fun colorToRgb(color: String): Triple<Int, Int, Int>? {
+    val text = color.trim()
+    if (text.isEmpty()) return null
+    colorNames[text]?.let { return it }
+    if (text.startsWith("hsv(", ignoreCase = true) && text.endsWith(")")) {
+        val parts = text.substringAfter("(").substringBeforeLast(")").split(",").map { it.trim().toDoubleOrNull() }
+        if (parts.size == 3 && parts.all { it != null }) {
+            return hsvToRgb(parts[0]!!, parts[1]!!, parts[2]!!)
+        }
+        return null
+    }
+    if (text.startsWith("#")) {
+        val hex = text.drop(1)
+        val expanded = if (hex.length == 3) hex.map { "$it$it" }.joinToString("") else hex
+        if (expanded.length == 6 && expanded.all { it.isLetterOrDigit() }) {
+            val value = expanded.toIntOrNull(16) ?: return null
+            return Triple((value shr 16) and 0xFF, (value shr 8) and 0xFF, value and 0xFF)
+        }
+    }
+    return null
+}
+
+/** Couleur CSS (`#rrggbb`) d'une valeur stockée, pour les `style.color` du DOM. */
+fun colorToCss(color: String, fallback: String = "#338033"): String {
+    val (r, g, b) = colorToRgb(color) ?: return fallback
+    fun hex(value: Int) = value.toString(16).padStart(2, '0')
+    return "#${hex(r)}${hex(g)}${hex(b)}"
+}
+
+/** Écriture HSV canonique, celle que produisent les nouveaux modèles. */
+fun hsvColor(hue: Double, saturation: Double, value: Double): String {
+    val h = round(((hue % 360.0) + 360.0) % 360.0 * 10.0) / 10.0
+    val s = round(saturation.coerceIn(0.0, 1.0) * 100.0) / 100.0
+    val v = round(value.coerceIn(0.0, 1.0) * 100.0) / 100.0
+    return "hsv($h,$s,$v)"
+}

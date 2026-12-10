@@ -100,14 +100,7 @@ class PropertyListController(
         return Column(
             Level(
                 left = listOf(Label("${index + 1}")),
-                center = listOf(
-                    Field(
-                        name.container,
-                        Control(type),
-                        default.container,
-                        addons = true
-                    )
-                ),
+                center = listOf(propertyField(name.container, type, default.container)),
                 right = listOf(delete)
             ),
             // message d'erreur du nom ou de la valeur par défaut, sans bloquer la saisie
@@ -123,6 +116,56 @@ class PropertyListController(
             else -> defaultError(property.default, property.type)
         }
         return Value(text ?: "")
+    }
+
+    /**
+     * Champs d'une ligne de propriété : nom, type, valeur par défaut.
+     *
+     * Les largeurs sont **fixées** pour le nom et le type, la valeur prenant le reste. Sans cela,
+     * chaque ligne se dimensionne sur son contenu — un menu à une seule entrée est plus étroit
+     * qu'un menu à huit — et la ligne `age` ne s'aligne pas sur les propriétés ajoutées.
+     */
+    private fun propertyField(nameField: Field, typeCell: ControlElement, defaultField: Field): Field {
+        // largeurs fixes : la rangée garde la même géométrie quel que soit le contenu du menu
+        nameField.root.style.flex = "none"
+        nameField.root.style.width = "11rem"
+        nameField.root.style.minWidth = "0"
+        defaultField.root.style.flex = "1 1 auto"
+        defaultField.root.style.minWidth = "0"
+        val typeControl = Control(typeCell).apply {
+            root.style.flex = "none"
+            root.style.width = "9rem"
+        }
+        val field = Field(nameField, typeControl, defaultField, addons = true)
+        // un `.field` se dimensionne sur son contenu : on lui donne la largeur du niveau pour que
+        // toutes les rangées aient le même cadre, donc le même alignement
+        field.root.style.width = "100%"
+        return field
+    }
+
+    /**
+     * Ligne de la propriété intégrée `age` : exactement le gabarit des propriétés déclarées
+     * (même saisie de nom, même menu de type, même contrôle de valeur, même croix à droite),
+     * mais en lecture seule et sans suppression. C'est ce qui aligne `age` sur les lignes
+     * ajoutées en dessous : une ligne dessinée avec d'autres composants n'a pas les mêmes
+     * largeurs et décale toute la colonne.
+     */
+    fun builtInRow(name: String, type: PropertyType, defaultField: Field): BulmaElement {
+        val nameCell = EditableStringController(name, page.i18n("Name"), columns = 10) { _, _, _ -> }
+        nameCell.readOnly = true
+        val typeCell = Select(typeOptions(type), rounded = true) { _: Event, _: List<Option> -> }
+        typeCell.disabled = true
+        val delete = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) { }
+        delete.disabled = true
+        // la croix garde sa place pour que la rangée ait la même largeur, sans être visible
+        delete.root.style.visibility = "hidden"
+        return Column(
+            Level(
+                left = listOf(Label("0")),
+                center = listOf(propertyField(nameCell.container, typeCell, defaultField)),
+                right = listOf(delete)
+            )
+        )
     }
 
     /** Le type courant en tête, pour que le menu l'affiche sans qu'on ait à le sélectionner. */
