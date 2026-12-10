@@ -115,15 +115,18 @@ class ReactionEditController(
     }
 
     override val container = Column(
+        // le séparateur est au-dessus de la ligne, pas dans la ligne : sinon il occupe une
+        // colonne pleine largeur et les colonnes de la ligne glissent par rapport à l'en-tête
+        Column(separator).apply { root.style.padding = "0rem" },
         Columns(
-            Column(separator, size = ColumnSize.Full).apply { root.style.padding = "0rem" },
-            Column(reactiveController, size = ColumnSize.S4),
+            // mêmes tailles que l'en-tête et que la ligne principale (S3, S1, S3, S3, S1, S1) :
+            // c'est ce qui aligne réactifs, directions, produits, propriétés et boutons
+            Column(reactiveController, size = ColumnSize.S3),
             Column(directionController, size = ColumnSize.S1).apply { root.classList.add("has-text-centered") },
             Column(productController, size = ColumnSize.S3),
             Column(transferController.container, size = ColumnSize.S3),
             Column(sourceReactiveController, size = ColumnSize.S1),
-            Column(delete, size = ColumnSize.S1).apply { root.classList.add("has-text-right") },
-            multiline = true
+            Column(delete, size = ColumnSize.S1).apply { root.classList.add("has-text-right") }
         ),
         size = ColumnSize.Full
     )

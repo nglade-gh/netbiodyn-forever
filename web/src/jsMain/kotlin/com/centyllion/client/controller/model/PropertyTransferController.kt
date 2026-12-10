@@ -2,6 +2,7 @@ package com.centyllion.client.controller.model
 
 import bulma.*
 import com.centyllion.client.page.BulmaPage
+import com.centyllion.model.ALL_PROPERTIES
 import com.centyllion.model.AgentProperty
 import com.centyllion.model.PropertyOperation
 import com.centyllion.model.PropertyTransfer
@@ -101,6 +102,10 @@ class PropertyTransferController(
 
     private fun propertyItems(): List<DropdownItem> = buildList {
         add(DropdownSimpleItem(page.i18n("none"), Icon("times-circle")) { choose(null) })
+        // « toutes » : une seule ligne pour hériter de plusieurs propriétés d'un coup
+        if (properties.size > 1) {
+            add(DropdownSimpleItem(page.i18n("all properties"), Icon("tags")) { choose(ALL_PROPERTIES) })
+        }
         properties.forEach { (id, property) ->
             add(DropdownSimpleItem("$id  ${property.name}", Icon("tag")) { choose(property.name) })
         }
@@ -131,6 +136,7 @@ class PropertyTransferController(
     }
 
     private fun propertyLabel(): String = transfer?.let { current ->
+        if (current.property == ALL_PROPERTIES) return@let page.i18n("all properties")
         val id = properties.firstOrNull { it.second.name == current.property }?.first
         if (id != null) "$id  ${current.property}" else current.property
     } ?: page.i18n("none")

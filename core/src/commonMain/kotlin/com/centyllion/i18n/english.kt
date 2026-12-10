@@ -154,6 +154,8 @@ object English: Locale {
         "Products" -> "Products"
         "Sources" -> "With age from"
         "none" -> "none"
+        "all properties" -> "all properties"
+        "Agents %0 and %1 share no property of the same type: 'all properties' would do nothing" -> "Agents %0 and %1 share no property of the same type: 'all properties' would do nothing"
         "reactive %0" -> "reactive %0"
         "Any agent" -> "Any agent"
         "Any agent is only available for the reactions of a behaviour, never for its main reactive" -> "Any agent is only available for the reactions of a behaviour, never for its main reactive"

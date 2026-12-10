@@ -603,4 +603,81 @@ class AgentPropertiesTest {
         assertEquals(0, grain.initialAge)
         assertEquals(emptyList(), grain.properties)
     }
+
+    // --- « toutes les propriétés » : héritage de plusieurs propriétés d'un coup ---------------
+
+    /**
+     * A (case 0) devient B ; le voisin C (case 1) est le réactif 2. Une ligne « toutes les
+     * propriétés » en copie doit reporter poids **et** compte de C sur B, alors qu'une ligne
+     * nominative n'en reporterait qu'une.
+     */
+    @Test
+    fun testAllPropertiesCopiesEverySharedProperty() {
+        val properties = listOf(
+            AgentProperty("poids", PropertyType.DOUBLE),
+            AgentProperty("compte", PropertyType.UINT)
+        )
+        val model = GrainModel(
+            grains = listOf(
+                Grain(id = 0, name = "A", properties = properties),
+                Grain(id = 1, name = "B", properties = properties),
+                Grain(id = 2, name = "C", properties = properties)
+            ),
+            behaviours = listOf(
+                Behaviour(
+                    name = "A->B", mainReactiveId = 0, mainProductId = 1, formula = "step == 1",
+                    probability = 1.0,
+                    reaction = listOf(Reaction(reactiveId = 2, productId = 2, sourceReactive = 1)),
+                    transfers = listOf(PropertyTransfer(ALL_PROPERTIES, PropertyOperation.COPY, 2))
+                )
+            )
+        )
+        val simulator = Simulator(model, createSimulation(size = 10) { if (it == 1) 2 else if (it == 0) 0 else -1 })
+        simulator.setPropertyValue(1, "poids", PropertyValue.Real(2.5))
+        simulator.setPropertyValue(1, "compte", PropertyValue.Integer(7))
+
+        simulator.oneStep()
+
+        assertEquals(1, simulator.agents[0], "A est devenu B")
+        assertEquals(PropertyValue.Real(2.5), simulator.propertyValue(0, "poids"), "poids est hérité")
+        assertEquals(PropertyValue.Integer(7), simulator.propertyValue(0, "compte"), "compte est hérité")
+    }
+
+    /** Une propriété que le produit ne déclare pas est ignorée : rien n'est inventé. */
+    @Test
+    fun testAllPropertiesOnlyTakesTheSharedOnes() {
+        val model = GrainModel(
+            grains = listOf(
+                Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE))),
+                Grain(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE))),
+                Grain(
+                    id = 2, name = "C",
+                    properties = listOf(
+                        AgentProperty("poids", PropertyType.DOUBLE),
+                        AgentProperty("note", PropertyType.STRING)
+                    )
+                )
+            ),
+            behaviours = listOf(
+                Behaviour(
+                    name = "A->B", mainReactiveId = 0, mainProductId = 1, formula = "step == 1",
+                    probability = 1.0,
+                    reaction = listOf(Reaction(reactiveId = 2, productId = 2, sourceReactive = 1)),
+                    transfers = listOf(PropertyTransfer(ALL_PROPERTIES, PropertyOperation.COPY, 2))
+                )
+            )
+        )
+        val simulator = Simulator(model, createSimulation(size = 10) { if (it == 1) 2 else if (it == 0) 0 else -1 })
+        simulator.setPropertyValue(1, "poids", PropertyValue.Real(2.5))
+        simulator.setPropertyValue(1, "note", PropertyValue.Text("abc"))
+
+        simulator.oneStep()
+
+        assertEquals(1, simulator.agents[0])
+        assertEquals(PropertyValue.Real(2.5), simulator.propertyValue(0, "poids"), "poids est commun")
+        assertEquals(
+            PropertyValue.Text(""), simulator.propertyValue(0, "note"),
+            "B ne déclare pas note : la valeur de C n'est pas copiée, la réserve garde son défaut"
+        )
+    }
 }

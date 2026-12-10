@@ -89,6 +89,7 @@ class ApplicableBehavior(
      */
     fun ageForTransfers(simulator: Simulator, transfers: List<PropertyTransfer>, fallback: Int, productId: Int): Int {
         val transfer = transfers.firstOrNull { it.property == AGE_PROPERTY }
+            ?: transfers.firstOrNull { it.property == ALL_PROPERTIES }
             ?: return if (fallback >= 0) ageForSource(fallback) else simulator.model.initialAgeOf(productId)
         // les lignes numérotent les réactifs à partir de 1 ; ageForSource à partir de 0
         val sourceCell = cellOf(transfer.sourceReactive)
@@ -138,40 +139,50 @@ class ApplicableBehavior(
         if (transfers.isEmpty() || productCell < 0) return
         val productGrain = simulator.model.grainForId(productId) ?: return
         transfers.forEach { transfer ->
-            // age vit dans son propre tableau, traité par ageForTransfers
-            if (transfer.property == AGE_PROPERTY) return@forEach
-            val reactiveCell = cellOf(transfer.sourceReactive)
-            if (reactiveCell < 0) return@forEach
-            // le sens de la ligne décide qui, du produit ou du réactif, donne la valeur
-            val sourceCell = if (transfer.source == TransferSide.PRODUCT) productCell else reactiveCell
-            val destinationCell = if (transfer.source == TransferSide.PRODUCT) reactiveCell else productCell
-            if (sourceCell < 0 || destinationCell < 0) return@forEach
-            val sourceGrain = simulator.model.grainForId(simulator.agents[sourceCell]) ?: return@forEach
-            val sourceProperty = sourceGrain.property(transfer.property) ?: return@forEach
-            val productProperty = productGrain.property(transfer.property) ?: return@forEach
-            // deux types différents ne partagent pas la valeur : l'opération est ignorée
-            if (sourceProperty.type != productProperty.type) return@forEach
-            val from = simulator.propertyValue(sourceCell, transfer.property) ?: return@forEach
-            val to = simulator.propertyValue(destinationCell, transfer.property) ?: return@forEach
-            when (transfer.operation) {
-                PropertyOperation.COPY ->
-                    simulator.setPropertyValue(destinationCell, transfer.property, from)
-                PropertyOperation.TRANSFER -> {
-                    simulator.setPropertyValue(destinationCell, transfer.property, from)
-                    simulator.setPropertyValue(
-                        sourceCell, transfer.property,
-                        sourceProperty.defaultValue ?: return@forEach
-                    )
-                }
-                PropertyOperation.EXCHANGE -> {
-                    simulator.setPropertyValue(destinationCell, transfer.property, from)
-                    simulator.setPropertyValue(sourceCell, transfer.property, to)
-                }
-                PropertyOperation.ADD ->
-                    simulator.setPropertyValue(destinationCell, transfer.property, combinePropertyValues(from, to, true))
-                PropertyOperation.SUB ->
-                    simulator.setPropertyValue(destinationCell, transfer.property, combinePropertyValues(from, to, false))
+            // « toutes » : la ligne s'applique à chaque propriété déclarée par le produit ;
+            // les propriétés absentes d'un des deux types sont ignorées plus bas, faute de type
+            val names = if (transfer.property == ALL_PROPERTIES) productGrain.properties.map { it.name }
+            else listOf(transfer.property)
+            names.forEach { name -> applyPropertyTransfer(simulator, transfer, name, productCell, productGrain) }
+        }
+    }
+
+    /** Une propriété d'une ligne « Propriétés » : `age` est déjà traité par [ageForTransfers]. */
+    private fun applyPropertyTransfer(
+        simulator: Simulator, transfer: PropertyTransfer, property: String, productCell: Int, productGrain: Grain
+    ) {
+        if (property == AGE_PROPERTY) return
+        val reactiveCell = cellOf(transfer.sourceReactive)
+        if (reactiveCell < 0) return
+        // le sens de la ligne décide qui, du produit ou du réactif, donne la valeur
+        val sourceCell = if (transfer.source == TransferSide.PRODUCT) productCell else reactiveCell
+        val destinationCell = if (transfer.source == TransferSide.PRODUCT) reactiveCell else productCell
+        if (sourceCell < 0 || destinationCell < 0) return
+        val sourceGrain = simulator.model.grainForId(simulator.agents[sourceCell]) ?: return
+        val sourceProperty = sourceGrain.property(property) ?: return
+        val productProperty = productGrain.property(property) ?: return
+        // deux types différents ne partagent pas la valeur : l'opération est ignorée
+        if (sourceProperty.type != productProperty.type) return
+        val from = simulator.propertyValue(sourceCell, property) ?: return
+        val to = simulator.propertyValue(destinationCell, property) ?: return
+        when (transfer.operation) {
+            PropertyOperation.COPY ->
+                simulator.setPropertyValue(destinationCell, property, from)
+            PropertyOperation.TRANSFER -> {
+                simulator.setPropertyValue(destinationCell, property, from)
+                simulator.setPropertyValue(
+                    sourceCell, property,
+                    sourceProperty.defaultValue ?: return
+                )
             }
+            PropertyOperation.EXCHANGE -> {
+                simulator.setPropertyValue(destinationCell, property, from)
+                simulator.setPropertyValue(sourceCell, property, to)
+            }
+            PropertyOperation.ADD ->
+                simulator.setPropertyValue(destinationCell, property, combinePropertyValues(from, to, true))
+            PropertyOperation.SUB ->
+                simulator.setPropertyValue(destinationCell, property, combinePropertyValues(from, to, false))
         }
     }
 

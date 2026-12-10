@@ -278,6 +278,19 @@ fun PropertyTransfer.diagnose(
 ) {
     val source = model.grainForId(sourceGrainId) ?: return
     val destination = model.grainForId(destinationGrainId) ?: return
+    // « toutes » : il faut au moins une propriété commune, sinon la ligne ne ferait rien
+    if (property == ALL_PROPERTIES) {
+        val shared = destination.properties.count { candidate ->
+            source.property(candidate.name)?.type == candidate.type
+        }
+        if (shared == 0) {
+            result.add(Problem(owner, "Properties", locale.i18n(
+                "Agents %0 and %1 share no property of the same type: 'all properties' would do nothing",
+                source.label(), destination.label()
+            )))
+        }
+        return
+    }
     val from = source.property(property)
     if (from == null) {
         result.add(Problem(owner, "Properties", locale.i18n(

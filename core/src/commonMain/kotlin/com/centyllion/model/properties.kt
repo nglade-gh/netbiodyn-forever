@@ -41,6 +41,17 @@ enum class PropertyType {
 /** Nom de la propriété intégrée : toujours présente, non supprimable, de type entier non signé. */
 const val AGE_PROPERTY: String = "age"
 
+/**
+ * Propriété spéciale « toutes » : une ligne « Propriétés » qui la porte applique son opération à
+ * **toutes** les propriétés communes aux deux types (même nom, même type), `age` compris. C'est
+ * l'héritage de plusieurs propriétés en une seule ligne ; les noms restent ceux du produit, donc
+ * deux types qui ne partagent qu'une partie de leurs propriétés ne se copient que celle-là.
+ */
+const val ALL_PROPERTIES: String = "*"
+
+/** Vrai pour une ligne qui vise toutes les propriétés communes. */
+val PropertyTransfer.isAllProperties: Boolean get() = property == ALL_PROPERTIES
+
 /** Âge d'un agent de ce type au moment où il apparaît (0 si le type n'existe pas). */
 fun GrainModel.initialAgeOf(grainId: Int): Int = grainForId(grainId)?.initialAge ?: 0
 
