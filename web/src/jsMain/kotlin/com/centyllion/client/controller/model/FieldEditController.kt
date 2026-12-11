@@ -170,7 +170,10 @@ class FieldEditController (
             helpLine("IsVisible(id), IsToricSelectionOn(), IsOverwritingOn()", "State tests of the view"),
             helpLine("Pause(), Pause(t), RunOneStep, RunNStep(n), Rewind, Restart", "Control of the run"),
             helpLine("Capture(), AddRect, AddCircle, EraseRect, EraseCircle, DrawLine", "Capture and drawing on the grid"),
-            helpLine("Select, Copy, Cut, Paste, Unselect, Hide, Show", "Selection and clipboard: the same commands as the edit bar"),
+            helpLine("Select, Cut, Copy, Paste, Unselect, Hide, Show", "Commandes de sélection et de presse-papier de la barre d'édition"),
+            helpLine("EraseSelection, FlushSelection, PasteAndFlush", "Efface la sélection, vide le presse-papier, colle puis le vide"),
+            helpLine("Rotate, FlipX, FlipY", "Fait tourner le presse-papier d'un quart de tour, le retourne"),
+            helpLine("AllowToricSelection, AllowOverwriting", "Règle les deux interrupteurs « Torique ? » et « Écraser ? » de la barre"),
         ),
         fullWidth = true, striped = true
     )

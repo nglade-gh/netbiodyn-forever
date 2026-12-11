@@ -415,8 +415,8 @@ AddCircle(1, 5, 10, 10, 3)</code></pre>
   <table>
     <tr><th>Action</th><th>Effet</th></tr>
     <tr>
-      <td><code>Add(id, dx, dy)</code></td>
-      <td>Crée un agent de type <code>id</code> à l'offset (dx, dy) depuis la case du comportement (case cible vide uniquement).</td>
+      <td><code>Add(id, dx, dy)</code> · <code>Add(id, N)</code></td>
+      <td>Crée un agent de type <code>id</code> à l'offset (dx, dy) depuis la case du comportement (case cible vide uniquement), ou <code>N</code> agents <code>id</code> au hasard dans tout l'environnement.</td>
     </tr>
     <tr>
       <td><code>Remove(id, dx, dy)</code></td>
@@ -451,19 +451,19 @@ AddCircle(1, 5, 10, 10, 3)</code></pre>
       <td>Enregistre une image de la grille (même effet que le bouton de capture).</td>
     </tr>
     <tr>
-      <td><code>AddRect(x, y, w, h, id[, fill])</code> · <code>AddCircle(x, y, r, id[, fill])</code></td>
-      <td>Remplit un rectangle ou un disque d'agents <code>id</code> ; <code>fill</code> vaut <code>true</code> par défaut.</td>
+      <td><code>AddRect(id, N, x1, y1, x2, y2[, fill])</code> · <code>AddCircle(id, N, x, y, rayon[, fill])</code></td>
+      <td>Pose <code>N</code> agents <code>id</code> sur les cases libres du rectangle ou du disque ; <code>fill</code> vaut <code>true</code> (forme pleine) par défaut.</td>
     </tr>
     <tr>
-      <td><code>EraseRect(x1, y1, x2, y2[, keep])</code> · <code>EraseCircle(x, y, r[, keep])</code></td>
-      <td>Efface une zone ; <code>keep</code> vaut <code>false</code> par défaut (le drapeau inverse le test).</td>
+      <td><code>EraseRect([id,] x1, y1, x2, y2[, fill])</code> · <code>EraseCircle([id,] x, y, rayon[, fill])</code></td>
+      <td>Efface tous les agents de la zone, ou seulement ceux du type <code>id</code> ; <code>fill</code> vaut <code>true</code> (zone pleine) par défaut.</td>
     </tr>
     <tr>
       <td><code>Erase(id)</code></td>
       <td>Efface tous les agents de type <code>id</code> dans tout l'environnement.</td>
     </tr>
     <tr>
-      <td><code>DrawLine(x1, y1, x2, y2, id)</code></td>
+      <td><code>DrawLine(id, x1, y1, x2, y2)</code></td>
       <td>Trace une ligne d'agents <code>id</code>.</td>
     </tr>
     <tr>

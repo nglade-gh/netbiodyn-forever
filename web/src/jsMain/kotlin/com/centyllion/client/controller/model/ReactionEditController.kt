@@ -85,7 +85,13 @@ class ReactionEditController(
 
     // the reactive column offers "no agent" (empty neighbour), "any agent" and then the grains;
     // the product column below stays a grain list: "any agent" never applies to a product
-    val reactiveController = ReactiveSelectController(data.reactiveId, context.second.grains, page)
+    /** Position de cette ligne : le réactif principal est le 1, la première ligne est le 2. */
+    private val reactiveNumber: Int? =
+        behaviour.reaction.indexOf(reaction).takeIf { it >= 0 }?.plus(2)
+
+    val reactiveController = ReactiveSelectController(
+        data.reactiveId, context.second.grains, page, reactiveNumber = reactiveNumber
+    )
     { _, new, _ ->
         this.data = this.data.copy(reactiveId = new)
     }

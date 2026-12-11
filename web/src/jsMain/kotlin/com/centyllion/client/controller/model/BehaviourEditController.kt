@@ -320,13 +320,39 @@ class BehaviourEditController(
         SubTitle(page.i18n("Actions")),
         Table(
             body = listOf(
-                helpLine("Add(id, dx, dy)", "Adds an agent of type id at offset (dx, dy) from the behaviour cell (only if the target cell is empty)"),
+                helpLine("Add(id, dx, dy) / Add(id, N)", "Ajoute un agent id au décalage (dx, dy) — case libre seulement — ou N agents id au hasard dans tout l'environnement"),
                 helpLine("Remove(id, dx, dy)", "Removes the agent of type id at offset (dx, dy) from the behaviour cell"),
                 helpLine("Move(id, dx1, dy1, dx2, dy2)", "Moves the agent of type id from offset (dx1, dy1) to offset (dx2, dy2) of the behaviour cell (empty target or same type)"),
                 helpLine("SetField(id, dx, dy, value)", "Sets the value of field id at offset (dx, dy) to value (clamped between 0 and 1)"),
                 helpLine("AddField(id, dx, dy, delta)", "Adds delta to the value of field id at offset (dx, dy) (result clamped between 0 and 1)"),
                 helpLine("ClearField(id, dx, dy)", "Sets the value of field id at offset (dx, dy) to 0"),
-                // the meta-actions are not listed here: they belong to the simulation modifiers
+                helpLine("Pause() / Pause(t)", "Met la course en pause : définitivement, ou pendant t secondes"),
+                helpLine("RunOneStep() / RunNStep(N)", "Avance d'un pas, ou de N pas, puis s'arrête"),
+                helpLine("Rewind() / Restart()", "Revient à l'état initial, en pause, ou en repartant"),
+                helpLine("Capture()", "Enregistre une image de la grille"),
+                helpLine("AddRect(id, N, x1, y1, x2, y2[, fill])", "Pose N agents id sur les cases libres du rectangle, fill = true (plein) par défaut"),
+                helpLine("AddCircle(id, N, x, y, rayon[, fill])", "Pose N agents id sur les cases libres du disque"),
+                helpLine("EraseRect(x1, y1, x2, y2[, fill]) / EraseRect(id, x1, y1, x2, y2[, fill])", "Efface tous les agents du rectangle, ou seulement ceux du type id"),
+                helpLine("EraseCircle(x, y, r[, fill]) / EraseCircle(id, x, y, r[, fill])", "Efface tous les agents du disque, ou seulement ceux du type id"),
+                helpLine("Erase(id)", "Efface tous les agents de type id dans tout l'environnement"),
+                helpLine("DrawLine(id, x1, y1, x2, y2)", "Trace une ligne d'agents id sur les cases libres"),
+                // les méta-actions et les tests d'état n'apparaissent pas ici : ils appartiennent
+                // aux modificateurs de simulation
+            ),
+            fullWidth = true, striped = true
+        ),
+        p("Les tests d'état — IsActive, IsBehaviourActive, IsModifierActive, IsVisible, IsToricSelectionOn, IsOverwritingOn, GetBoundaryType, GetBoundaryValue — s'écrivent dans la condition d'un modificateur de simulation, jamais ici : l'analyseur les refuse dans une formule de comportement."),
+        SubTitle("Actions sur les propriétés"),
+        Table(
+            body = listOf(
+                helpLine("copy(\"poids\", 2, 3)", "Le réactif 3 reçoit la valeur du réactif 2"),
+                helpLine("transfer(\"poids\", 2, 3)", "Idem, et le réactif 2 reprend sa valeur par défaut"),
+                helpLine("exchange(\"poids\", 2, 3)", "Les deux valeurs sont échangées"),
+                helpLine("add(\"poids\", 2, 3) / sub(\"poids\", 2, 3)", "Le réactif 3 reçoit sa valeur plus, ou moins, celle du réactif 2"),
+                helpLine("copy(\"poids\", 1, 0, 0, 1)", "Les quatre opérations avec deux décalages : de (1,0) vers (0,1)"),
+                helpLine("set(\"poids\", 2, 5) / set(\"poids\", 1, 0, 5)", "Écrit une valeur sur un réactif, ou sur une case au décalage"),
+                helpLine("get(\"poids\"), get(\"poids\", 2), get(\"poids\", dx, dy)", "Lit une propriété : dans une formule, jamais comme action"),
+                helpLine("n est le numéro du réactif", "1 = agent principal, 2 et plus = les voisins de la réaction, exactement le numéro écrit entre crochets dans les listes (Predateur [2])"),
             ),
             fullWidth = true, striped = true
         ),
@@ -337,6 +363,9 @@ class BehaviourEditController(
                 helpLine("age(n)", "Age of reactive n (1 = main agent, 2 to N+1 = neighbours of the reactions, same numbering as age inheritance)"),
                 helpLine("age(dx, dy)", "Age of the agent of the neighbour at the offset (dx, dy), -1 to 1, the central cell (0, 0) included; 0 for an empty cell"),
                 helpLine("ageAt(x, y)", "Age of the agent of the absolute cell (x, y), wrapped around the grid; 0 for an empty cell"),
+                helpLine("countEmpty()", "Nombre de cases vides parmi les huit voisines"),
+                helpLine("hasAnyOf({ids}) / hasAllOf({ids}) / hasOnly({ids}) / hasExactly({ids})", "Prédicats d'ensemble sur les huit voisines : au moins un des types, tous, aucun autre, exactement ceux-là"),
+                helpLine("onAgent(id) / onAgent(id, dx, dy)", "Vrai si une voisine (ou la case au décalage) porte ce type d'agent"),
                 helpLine("x, y, z", "Position of the behaviour cell"),
             ),
             fullWidth = true, striped = true
@@ -395,7 +424,7 @@ class BehaviourEditController(
     )
 
     val mainReactiveController = GrainSelectController(
-        context.grainForId(data.mainReactiveId), context.grains, page, allowNone = true
+        context.grainForId(data.mainReactiveId), context.grains, page, allowNone = true, numberLabel = 1
     ) { _, new, _ -> this.data = this.data.copy(mainReactiveId = new?.id ?: -1) }
 
     val mainProductController = GrainSelectController(context.grainForId(data.mainProductId), context.grains, page)

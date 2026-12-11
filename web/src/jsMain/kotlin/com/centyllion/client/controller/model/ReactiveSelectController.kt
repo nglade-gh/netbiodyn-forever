@@ -21,6 +21,12 @@ import kotlin.properties.Delegates.observable
  */
 class ReactiveSelectController(
     reactiveId: Int, grains: List<Grain>, val page: BulmaPage,
+    /**
+     * Numéro de ce réactif dans le comportement (1 = agent principal, 2 = première ligne de
+     * réaction…) : il est écrit entre crochets après le nom de l'agent, parce que c'est
+     * exactement le `n` de get("poids", 2), set("poids", 2, 5), copy, add…
+     */
+    val reactiveNumber: Int? = null,
     var onUpdate: (old: Int, new: Int, controller: ReactiveSelectController) -> Unit = { _, _, _ -> }
 ) : Controller<Int, List<Grain>, Field> {
 
@@ -47,9 +53,12 @@ class ReactiveSelectController(
     private fun grain(id: Int): Grain? = if (id < 0) null else context.firstOrNull { it.id == id }
 
     fun label(id: Int) = when (id) {
-        ANY_AGENT -> page.i18n("Any agent")
-        else -> grain(id)?.label() ?: page.i18n("none")
+        ANY_AGENT -> page.i18n("Any agent") + number()
+        else -> grain(id)?.label()?.plus(number()) ?: page.i18n("none")
     }
+
+    /** «  [2] », ou rien quand le numéro n'est pas connu. */
+    private fun number() = reactiveNumber?.let { " [$it]" } ?: ""
 
     private fun iconName(id: Int) = when (id) {
         ANY_AGENT -> "asterisk"

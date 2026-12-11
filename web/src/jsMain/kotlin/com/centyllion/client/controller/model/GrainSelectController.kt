@@ -8,6 +8,8 @@ import kotlin.properties.Delegates.observable
 
 class GrainSelectController(
     grain: Grain?, grains: List<Grain>, val page: BulmaPage, val allowNone: Boolean = true,
+    /** Numéro de réactif écrit entre crochets après le nom ([1] pour l'agent principal). */
+    val numberLabel: Int? = null,
     var onUpdate: (old: Grain?, new: Grain?, controller: GrainSelectController) -> Unit = { _, _, _ -> }
 ) : Controller<Grain?, List<Grain>, Field> {
 
@@ -34,7 +36,7 @@ class GrainSelectController(
     val icon = Icon(data?.icon ?: "times-circle").apply { root.style.color = colorToCss(data?.color ?: "") }
 
     val dropdown: Dropdown = Dropdown(
-        text = grain?.label() ?: page.i18n("none"), icon = icon, rounded = true,
+        text = grain?.let { label(it) } ?: page.i18n("none"), icon = icon, rounded = true,
         color = if (!allowNone && grain == null) ElementColor.Danger else ElementColor.None
     ).apply { items = items() }
 
@@ -43,11 +45,14 @@ class GrainSelectController(
     private fun item(grain: Grain): DropdownSimpleItem {
         val grainIcon = Icon(grain.icon)
         grainIcon.root.style.color = colorToCss(grain.color)
-        return DropdownSimpleItem(grain.label(), grainIcon) {
+        return DropdownSimpleItem(label(grain), grainIcon) {
             this.data = grain
             this.dropdown.toggleDropdown()
         }
     }
+
+    /** Nom suivi du numéro de réactif, quand il est connu. */
+    private fun label(grain: Grain) = grain.label() + (numberLabel?.let { " [$it]" } ?: "")
 
     private fun emptyItem() = DropdownSimpleItem(page.i18n("none"), Icon("times-circle")) {
         data = null
@@ -58,7 +63,7 @@ class GrainSelectController(
         context.map { item(it) } + listOfNotNull(if (allowNone) emptyItem() else null)
 
     override fun refresh() {
-        dropdown.text = data?.label() ?: page.i18n("none")
+        dropdown.text = data?.let { label(it) } ?: page.i18n("none")
         dropdown.color = if (!allowNone && data == null) ElementColor.Danger else ElementColor.None
         icon.icon = data?.icon ?: "times-circle"
         icon.root.style.color = colorToCss(data?.color ?: "")
