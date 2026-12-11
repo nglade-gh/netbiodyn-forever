@@ -677,6 +677,21 @@ class ModelController(
         root.style.setProperty("margin-bottom", "0.2rem")
     }
 
+    /**
+     * Barre d'outils de la zone des courbes, posée juste au-dessus du cadre : annuler, rétablir
+     * et le mode expert. Elle occupe exactement la hauteur de la barre d'onglets de la page, si
+     * bien que les deux zones commencent à la même hauteur.
+     */
+    val chartsToolsRow: Div = Div().apply {
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("align-items", "center")
+        root.style.setProperty("justify-content", "flex-start")
+        root.style.setProperty("gap", "0.75rem")
+        root.style.setProperty("padding-left", "0.25rem")
+        // les boutons sont ajoutés après la construction de la page : le mode expert n'existe
+        // pas encore quand ce contrôleur est créé (voir l'init plus bas)
+    }
+
     val chartsFrame = Div(chartsFrameTitle, chartsHeader, chartsTabBar, chartsTabs).apply {
         root.style.setProperty("border", "2px solid #3273dc")
         root.style.setProperty("border-radius", "6px")
@@ -684,7 +699,7 @@ class ModelController(
     }
 
     val rightColumn = Column(
-        chartsFrame,
+        chartsToolsRow, chartsFrame,
         size = ColumnSize.S3
     )
 
@@ -693,9 +708,17 @@ class ModelController(
         // s'empilent) et les courbes prennent la hauteur de la grille
         window.setTimeout({
             ((chartsTabs.root.querySelector("li a")) as? HTMLElement)?.click()
-            resizeCharts()
+            // annuler, rétablir et le mode expert, au-dessus du cadre des courbes
+            (page as? com.centyllion.client.page.ShowPage)?.let { show ->
+                chartsToolsRow.root.appendChild(show.undoButton.root)
+                chartsToolsRow.root.appendChild(show.redoButton.root)
+                chartsToolsRow.root.appendChild(show.expertModeSwitch.root)
+            }
+            alignChartsFrame()
         }, 250)
-        chartsTabBar.root.addEventListener("click", { window.setTimeout({ resizeCharts() }, 80) })
+        chartsTabBar.root.addEventListener("click", { window.setTimeout({ alignChartsFrame() }, 80) })
+        // la grille change de hauteur avec la fenêtre : les courbes suivent
+        window.addEventListener("resize", { window.setTimeout({ alignChartsFrame() }, 120) })
     }
 
     /**
@@ -749,11 +772,45 @@ class ModelController(
      * Chaque courbe prend la largeur de sa colonne et la hauteur de la grille, moins la barre
      * d'onglets, le titre et la légende : la zone de droite a donc la hauteur de la grille.
      */
+    /** Haut de la colonne des courbes quand aucune marge d'alignement n'est appliquée. */
+    private var chartsBaseTop: Double? = null
+
+    /**
+     * Aligne le cadre des courbes sur celui de la simulation : même haut, même bas. La colonne
+     * des courbes commence au haut de la page, alors que la simulation commence sous la barre
+     * d'onglets : sans ce calage, les deux cadres sont décalés de la hauteur des onglets.
+     */
+    fun alignChartsFrame() {
+        val row = chartsToolsRow.root.getBoundingClientRect()
+        if (chartsBaseTop == null) chartsBaseTop = row.top
+        val greenTop = simulationController.simulationFrame.root.getBoundingClientRect().top
+        // la rangée d'outils occupe la hauteur qui sépare le haut de la page du haut de la
+        // simulation : elle se cale donc sur la barre d'onglets
+        chartsToolsRow.root.style.setProperty(
+            "height", "${kotlin.math.max(34.0, greenTop - chartsBaseTop!!).toInt()}px"
+        )
+        // deux passes : la première pose une hauteur approchante, la seconde recolle le bas
+        repeat(2) {
+            val green = simulationController.simulationFrame.root.getBoundingClientRect()
+            val blue = chartsFrame.root.getBoundingClientRect()
+            val delta = green.bottom - blue.bottom
+            if (kotlin.math.abs(delta) >= 1.0) {
+                val current = chartsFrame.root.style.height.removeSuffix("px").toDoubleOrNull()
+                    ?: blue.height
+                chartsFrame.root.style.setProperty("height", "${(current + delta).toInt()}px")
+            }
+        }
+        resizeCharts()
+    }
+
     fun resizeCharts() {
         val gridHeight = simulationController.simulationViewController.gridPixelHeight
         if (gridHeight < 120) return
         val bar = ((chartsTabBar.root.querySelector(".tabs") ?: chartsTabBar.root) as HTMLElement).offsetHeight
-        val target = gridHeight.toDouble() - bar - 8.0
+        // le cadre est calé sur la simulation : sa hauteur fait foi quand elle est connue
+        val frameHeight = chartsFrame.root.clientHeight.toDouble()
+        val base = if (frameHeight > 120) frameHeight else gridHeight.toDouble()
+        val target = base - bar - 8.0
         // la zone des onglets elle-même a la hauteur restante : la barre + la zone = la grille
         chartsTabs.root.style.setProperty("height", "${target.coerceAtLeast(120.0).toInt()}px")
         chartsTabs.root.style.setProperty("overflow", "hidden")

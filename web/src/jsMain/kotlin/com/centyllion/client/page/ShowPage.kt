@@ -232,7 +232,8 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         tutorialControl,
         helpControl,
         aboutControl,
-        Control(undoRedo.undoButton), Control(undoRedo.redoButton),
+        // Annuler, rétablir et le mode expert ont quitté cette barre : ils vivent au-dessus de la
+        // zone des courbes, au niveau des onglets (voir ModelController.chartsToolsRow).
         grouped = true, groupedMultiline = true
     )
 
@@ -243,8 +244,8 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                     left = listOf(
                         titleLabel
                     ),
-                    center = listOf(tools),
-                    right = listOf(expertModeSwitch)
+                    // plus rien à droite : la barre des boutons est centrée sur la page
+                    center = listOf(tools)
                 ),
                 size = ColumnSize.Full
             ),
