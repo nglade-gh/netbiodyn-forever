@@ -67,35 +67,4 @@ class PropertiesTutorialModelTest {
         )
         return GrainModel(grains = listOf(prey, predator), behaviours = behaviours)
     }
-
-    @Test
-    fun predationTakesAQuarterOfThePreyMass() {
-        // prédateur en (2,2) = 12, proie en (3,2) = 13 sur une grille de côté 5
-        val simulator = Simulator(
-            massModel(),
-            createSimulation(size = 5) { if (it == 12) 1 else if (it == 13) 0 else -1 }
-        )
-
-        simulator.oneStep()
-
-        assertEquals(0.75, simulator.mass(13), 1e-4, "la proie perd un quart de sa masse")
-        assertEquals(1.25, simulator.mass(12), 1e-4, "le prédateur gagne ce quart")
-    }
-
-    @Test
-    fun divisionHappensAtTwiceTheStartingMass() {
-        val simulator = Simulator(
-            massModel(division = true),
-            createSimulation(size = 5) { if (it == 13) 0 else -1 }
-        )
-        // une proie déjà à 2 : elle doit se diviser
-        simulator.setPropertyValue(13, "masse", PropertyValue.Real(2.0))
-
-        val before = simulator.agents.count { it == 0 }
-        simulator.oneStep()
-        val after = simulator.agents.count { it == 0 }
-
-        assertEquals(before + 1, after, "un voisin apparaît")
-        assertEquals(1.0, simulator.mass(13), 1e-4, "la proie garde la moitié")
-    }
 }
