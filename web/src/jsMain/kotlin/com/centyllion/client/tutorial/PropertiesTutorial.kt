@@ -8,6 +8,8 @@ import com.centyllion.client.takeInstance
 import com.centyllion.model.AgentProperty
 import com.centyllion.model.Behaviour
 import com.centyllion.model.Grain
+import com.centyllion.model.GrainModel
+import com.centyllion.model.createSimulation
 import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.PropertyType
 import com.centyllion.model.Reaction
@@ -32,7 +34,6 @@ class PropertiesTutorial(
 
     /** Construit le modèle complet : deux agents, une prédation, deux divisions. */
     override fun prepare() {
-        val current = page.model
         val mass = { AgentProperty("masse", PropertyType.DOUBLE, "1.0") }
 
         val prey = Grain(
@@ -69,12 +70,21 @@ class PropertiesTutorial(
                     "set(\"masse\", 1, get(\"masse\", 1) / 2)"
         )
 
+        // modèle ET simulation neufs : garder la simulation du modèle ouvert laissait les agents
+        // de l'ancien modèle dans la grille, avec des identifiants qui ne veulent plus rien dire
         page.model = ModelAndSimulation(
-            model = current.model.copy(
+            model = GrainModel(
+                name = "Mass",
                 grains = listOf(prey, predator),
                 behaviours = listOf(predation, dividePrey, dividePredator)
             ),
-            simulation = current.simulation
+            simulation = createSimulation("Mass", size = 100) {
+                when {
+                    it % 97 == 0 -> 1
+                    it % 97 == 5 -> 0
+                    else -> -1
+                }
+            }
         )
     }
 
@@ -83,7 +93,9 @@ class PropertiesTutorial(
                 "it takes a quarter of its mass. An agent whose mass reaches twice its starting " +
                 "mass divides in two.")),
         p(i18n("The model is already built: this tour only shows where each piece is set, so " +
-                "that you can change it afterwards."))
+                "that you can change it afterwards.")),
+        p(i18n("The tour starts from a fresh model and replaces the one you have open; the Undo " +
+                "button brings it back."))
     )
 
     /** Éditeur de l'agent sélectionné, ou la liste des agents à défaut. */

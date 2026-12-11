@@ -7,6 +7,8 @@ import com.centyllion.client.controller.model.GrainEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
 import com.centyllion.model.Grain
+import com.centyllion.model.GrainModel
+import com.centyllion.model.createSimulation
 import com.centyllion.model.ModelAndSimulation
 import kotlinx.html.*
 
@@ -20,17 +22,14 @@ class FieldTutorial(
      * départ ici, pour que le tutoriel puisse se suivre seul.
      */
     override fun prepare() {
-        val current = page.model
-        // Le tutoriel suppose un agent « Bacteria ». Il faut donc le poser ici, même quand le
-        // modèle contient déjà d'autres agents : sinon le parcours ne peut pas se suivre seul.
-        if (current.model.grains.none { it.name == "Bacteria" }) {
-            val nextId = (current.model.grains.maxOfOrNull { it.id } ?: -1) + 1
-            val bacteria = Grain(id = nextId, name = "Bacteria", color = "hsv(120.0,0.55,0.75)")
-            page.model = ModelAndSimulation(
-                model = current.model.copy(grains = current.model.grains + bacteria),
-                simulation = current.simulation
-            )
-        }
+        // Le tutoriel part d'un modèle NEUF : sur un modèle déjà ouvert (Autopulse2 et ses six
+        // agents, ses champs et ses comportements), les étapes ne peuvent pas se suivre. On ne
+        // complète donc pas le modèle courant, on le remplace — avec sa simulation.
+        val bacteria = Grain(id = 0, name = "Bacteria", color = "hsv(120.0,0.55,0.75)")
+        page.model = ModelAndSimulation(
+            model = GrainModel(name = "Sugar", grains = listOf(bacteria)),
+            simulation = createSimulation("Sugar", size = 100) { if (it % 97 == 0) 0 else -1 }
+        )
     }
     override val name = "Feed bacterias with sugar"
 
@@ -41,6 +40,8 @@ class FieldTutorial(
 
     override val introduction: List<BulmaElement> = listOf(
         p(i18n("With this tutorial you will add to the simulation a field to feed the bacterias.")),
+        p(i18n("The tutorial starts from a fresh model: a single Bacteria agent. The model you have " +
+                "open is replaced — the Undo button brings it back.")),
         Columns(
             Column(Image("https://centyllion.com/assets/images/sugar-tutorial.png"), size = ColumnSize.Half),
             centered = true
