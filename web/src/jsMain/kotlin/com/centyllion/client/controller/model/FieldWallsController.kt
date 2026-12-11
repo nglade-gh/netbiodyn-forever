@@ -13,7 +13,8 @@ import kotlin.properties.Delegates.observable
  *
  * Un clic sur une paroi la fait passer à l'état suivant : **Neumann** (imperméable, croix rouge),
  * **Torique** (flèche verte, on ressort du côté opposé), **Dirichlet** (paroi bleue, valeur
- * imposée — le champ de saisie apparaît contre la paroi concernée).
+ * imposée — le champ de saisie apparaît *en dehors* du carré, bien au-dessus, bien au-dessous,
+ * bien à gauche ou bien à droite, comme la valeur d'un bord sur un schéma).
  *
  * Les quatre parois sont indépendantes : un champ peut être imperméable à gauche, torique en haut
  * et imposé à 0,6 en bas.
@@ -43,10 +44,14 @@ class FieldWallsController(
     private val closedColor = "#c92a2a"
     private val dirichletColor = "#3273dc"
 
+    /** Cadre commun au dessin et aux quatre champs de valeur, en pixels. */
+    private val frameWidth = 320
+    private val frameHeight = 282
+
     private val box = Div().apply {
         root.style.setProperty("position", "relative")
-        root.style.setProperty("width", "268px")
-        root.style.setProperty("height", "196px")
+        root.style.setProperty("width", "${frameWidth}px")
+        root.style.setProperty("height", "${frameHeight}px")
         root.style.setProperty("margin", "0 auto")
     }
 
@@ -93,6 +98,10 @@ class FieldWallsController(
         })
     }
 
+    /**
+     * Champ de valeur d'une paroi, posé **en dehors** du carré : bien à gauche, bien à droite,
+     * bien au-dessus ou bien au-dessous du dessin, jamais sur la paroi.
+     */
     private fun createValueInput(side: Int): HTMLInputElement {
         val input = kotlinx.browser.document.createElement("input") as HTMLInputElement
         input.type = "number"
@@ -101,10 +110,11 @@ class FieldWallsController(
         input.max = "1"
         input.className = "input is-small"
         input.style.setProperty("position", "absolute")
-        input.style.setProperty("width", "4.6rem")
-        input.style.setProperty("height", "1.7rem")
-        input.style.setProperty("font-size", "0.75rem")
-        input.style.setProperty("padding", "0 0.35rem")
+        input.style.setProperty("width", "4rem")
+        input.style.setProperty("height", "1.9rem")
+        input.style.setProperty("font-size", "0.8rem")
+        input.style.setProperty("text-align", "center")
+        input.style.setProperty("padding", "0 0.25rem")
         when (side) {
             0 -> {
                 input.style.setProperty("left", "0")
@@ -167,29 +177,33 @@ class FieldWallsController(
         FieldWallState.DIRICHLET -> page.i18n("Dirichlet") + " \u2192 " + page.i18n("Impermeable")
     }
 
+    /**
+     * Flèche sortante (torique) ou croix (imperméable), centrée sur la bande de la paroi.
+     * Le carré va de (95, 85) à (225, 215) ; les parois font 12 px d'épaisseur.
+     */
     private fun symbol(side: Int, state: FieldWallState): String = when (state) {
         // la paroi elle-même est bleue, la valeur est à côté : pas de symbole
         FieldWallState.DIRICHLET -> ""
         FieldWallState.TORIC -> when (side) {
-            0 -> """<path d="M56 98 H44" stroke="$toricColor" stroke-width="2" fill="none"/><path d="M49 92 L44 98 L49 104" stroke="$toricColor" stroke-width="2" fill="none"/>"""
-            1 -> """<path d="M212 98 H224" stroke="$toricColor" stroke-width="2" fill="none"/><path d="M219 92 L224 98 L219 104" stroke="$toricColor" stroke-width="2" fill="none"/>"""
-            2 -> """<path d="M118 36 V24" stroke="$toricColor" stroke-width="2" fill="none"/><path d="M112 30 L118 24 L124 30" stroke="$toricColor" stroke-width="2" fill="none"/>"""
-            else -> """<path d="M118 160 V172" stroke="$toricColor" stroke-width="2" fill="none"/><path d="M112 166 L118 172 L124 166" stroke="$toricColor" stroke-width="2" fill="none"/>"""
+            0 -> """<path d="M93 150 H85" stroke="$toricColor" stroke-width="2" fill="none"/><path d="M89 145 L85 150 L89 155" stroke="$toricColor" stroke-width="2" fill="none"/>"""
+            1 -> """<path d="M227 150 H235" stroke="$toricColor" stroke-width="2" fill="none"/><path d="M231 145 L235 150 L231 155" stroke="$toricColor" stroke-width="2" fill="none"/>"""
+            2 -> """<path d="M160 83 V75" stroke="$toricColor" stroke-width="2" fill="none"/><path d="M155 79 L160 75 L165 79" stroke="$toricColor" stroke-width="2" fill="none"/>"""
+            else -> """<path d="M160 217 V225" stroke="$toricColor" stroke-width="2" fill="none"/><path d="M155 221 L160 225 L165 221" stroke="$toricColor" stroke-width="2" fill="none"/>"""
         }
         FieldWallState.NEUMANN -> when (side) {
-            0 -> """<path d="M49 92 L55 104" stroke="$closedColor" stroke-width="2" fill="none"/><path d="M49 104 L55 92" stroke="$closedColor" stroke-width="2" fill="none"/>"""
-            1 -> """<path d="M213 92 L219 104" stroke="$closedColor" stroke-width="2" fill="none"/><path d="M213 104 L219 92" stroke="$closedColor" stroke-width="2" fill="none"/>"""
-            2 -> """<path d="M112 30 L124 36" stroke="$closedColor" stroke-width="2" fill="none"/><path d="M112 36 L124 30" stroke="$closedColor" stroke-width="2" fill="none"/>"""
-            else -> """<path d="M112 154 L124 160" stroke="$closedColor" stroke-width="2" fill="none"/><path d="M112 160 L124 154" stroke="$closedColor" stroke-width="2" fill="none"/>"""
+            0 -> """<path d="M86 144 L92 156" stroke="$closedColor" stroke-width="2" fill="none"/><path d="M86 156 L92 144" stroke="$closedColor" stroke-width="2" fill="none"/>"""
+            1 -> """<path d="M228 144 L234 156" stroke="$closedColor" stroke-width="2" fill="none"/><path d="M228 156 L234 144" stroke="$closedColor" stroke-width="2" fill="none"/>"""
+            2 -> """<path d="M154 76 L166 82" stroke="$closedColor" stroke-width="2" fill="none"/><path d="M154 82 L166 76" stroke="$closedColor" stroke-width="2" fill="none"/>"""
+            else -> """<path d="M154 218 L166 224" stroke="$closedColor" stroke-width="2" fill="none"/><path d="M154 224 L166 218" stroke="$closedColor" stroke-width="2" fill="none"/>"""
         }
     }
 
     /** Géométrie d'une paroi : x, y, largeur, hauteur. */
     private fun rectOf(side: Int): List<Int> = when (side) {
-        0 -> listOf(46, 38, 12, 120)
-        1 -> listOf(210, 38, 12, 120)
-        2 -> listOf(58, 26, 120, 12)
-        else -> listOf(58, 158, 120, 12)
+        0 -> listOf(83, 85, 12, 130)
+        1 -> listOf(225, 85, 12, 130)
+        2 -> listOf(95, 73, 130, 12)
+        else -> listOf(95, 215, 130, 12)
     }
 
     /**
@@ -201,8 +215,8 @@ class FieldWallsController(
         val host = box.root
         if (host.querySelector("svg") == null) {
             val skeleton = """
-                <svg viewBox="0 0 268 196" width="268" height="196" style="display:block">
-                    <rect x="58" y="38" width="120" height="120" fill="#f6f6f9" stroke="#b5b5b5" stroke-width="1"/>
+                <svg viewBox="0 0 $frameWidth $frameHeight" width="$frameWidth" height="$frameHeight" style="display:block">
+                    <rect x="95" y="85" width="130" height="130" fill="#f6f6f9" stroke="#b5b5b5" stroke-width="1"/>
                     ${(0..3).joinToString("") { side ->
                         val (x, y, w, h) = rectOf(side)
                         """<rect data-wall="$side" x="$x" y="$y" width="$w" height="$h" rx="2" style="cursor:pointer"><title></title></rect>"""
