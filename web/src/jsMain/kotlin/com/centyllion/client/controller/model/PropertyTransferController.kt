@@ -1,7 +1,6 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
-import kotlinx.browser.document
 import org.w3c.dom.HTMLElement
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.ALL_PROPERTIES
@@ -58,7 +57,7 @@ class PropertyTransferController(
      * d'un coup d'œil : quelle propriété, quelle opération, depuis quel réactif, vers où.
      */
     val sourceController = SourceReactiveSelectController(
-        initial?.sourceReactive ?: 0, behaviour, model, page
+        initial?.sourceReactive ?: 1, behaviour, model, page
     ) { _, new, _ -> chooseSource(new) }
 
     val container: Field = Field(
@@ -86,7 +85,7 @@ class PropertyTransferController(
         this.transfer = transfer
         if (!sameProperties) propertyDropdown.items = propertyItems()
         sourceController.context = behaviour to model
-        sourceController.data = (transfer?.sourceReactive ?: 1) - 1
+        sourceController.data = transfer?.sourceReactive ?: 1
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
         sideDropdown.text = sideLabel()
@@ -96,14 +95,14 @@ class PropertyTransferController(
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
         sourceController.refresh()
-        paintSide()
+        sideDropdown.text = sideLabel()
     }
 
     /** Choix du réactif source : seule cette valeur change. */
     private fun chooseSource(index: Int) {
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
-            property, transfer?.operation ?: PropertyOperation.COPY, index + 1,
+            property, transfer?.operation ?: PropertyOperation.COPY, index,
             transfer?.source ?: TransferSide.REACTIVE
         )
         transfer = new
@@ -113,7 +112,7 @@ class PropertyTransferController(
 
     private fun choose(property: String?) {
         val operation = transfer?.operation ?: PropertyOperation.COPY
-        val source = transfer?.sourceReactive ?: 0
+        val source = transfer?.sourceReactive ?: 1
         val side = transfer?.source ?: TransferSide.REACTIVE
         val new = if (property == null) null else PropertyTransfer(property, operation, source, side)
         transfer = new
@@ -126,7 +125,7 @@ class PropertyTransferController(
     private fun choose(operation: PropertyOperation) {
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
-            property, operation, transfer?.sourceReactive ?: 0, transfer?.source ?: TransferSide.REACTIVE
+            property, operation, transfer?.sourceReactive ?: 1, transfer?.source ?: TransferSide.REACTIVE
         )
         transfer = new
         operationDropdown.text = operationLabel()
@@ -152,10 +151,10 @@ class PropertyTransferController(
     private fun chooseSide(side: TransferSide) {
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
-            property, transfer?.operation ?: PropertyOperation.COPY, transfer?.sourceReactive ?: 0, side
+            property, transfer?.operation ?: PropertyOperation.COPY, transfer?.sourceReactive ?: 1, side
         )
         transfer = new
-        paintSide()
+        sideDropdown.text = sideLabel()
         onUpdate(new)
         sideDropdown.toggleDropdown()
     }
@@ -171,25 +170,6 @@ class PropertyTransferController(
     private fun sideLabel(side: TransferSide? = transfer?.source): String = when (side ?: TransferSide.REACTIVE) {
         TransferSide.REACTIVE -> "Product \u2190"
         TransferSide.PRODUCT -> "Product \u2192"
-    }
-
-    /**
-     * « Product » en gras, puis la flèche du sens : `Product ←` quand la valeur va du réactif
-     * choisi vers le produit, `Product →` quand elle part du produit vers ce réactif.
-     */
-    private fun paintSide() {
-        val button = sideDropdown.root.querySelector("button") as? HTMLElement ?: return
-        val arrow = if ((transfer?.source ?: TransferSide.REACTIVE) == TransferSide.REACTIVE) "\u2190" else "\u2192"
-        val textSpan = button.querySelector(".side-text") as? HTMLElement
-        if (textSpan == null) {
-            val existing = button.firstChild
-            if (existing != null) button.removeChild(existing)
-            val span = kotlinx.browser.document.createElement("span") as HTMLElement
-            span.className = "side-text"
-            button.insertBefore(span, button.firstChild)
-        }
-        (button.querySelector(".side-text") as? HTMLElement)?.innerHTML =
-            "<b>Product</b> &nbsp;" + arrow
     }
 
     private fun propertyLabel(): String = transfer?.let { current ->

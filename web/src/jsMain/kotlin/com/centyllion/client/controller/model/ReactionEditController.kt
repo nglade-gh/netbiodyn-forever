@@ -45,6 +45,7 @@ class ReactionEditController(
             reactiveController.data = data.reactiveId
             directionController.data = data.allowedDirection
             productController.data = context.second.grainForId(data.productId)
+            sourceReactiveController.data = data.sourceReactive
             transferRowsController.update(
                 context.second.grainForId(data.productId)?.indexedProperties ?: emptyList(),
                 data.transfers
@@ -66,6 +67,7 @@ class ReactionEditController(
 
         if (old != new) {
             directionController.context = directionColors()
+            sourceReactiveController.context = context
         }
     }
 
@@ -73,6 +75,7 @@ class ReactionEditController(
         if (old != new) {
             reactiveController.readOnly = new
             productController.readOnly = new
+            sourceReactiveController.readOnly = new
             transferRowsController.readOnly = new
             delete.hidden = new
         }
@@ -108,6 +111,22 @@ class ReactionEditController(
         }
     )
 
+
+    val sourceReactiveController = SourceReactiveSelectController(
+        index = data.sourceReactive,
+        behaviour = context.first,
+        model = context.second,
+        page = page,
+        onUpdate = { _, new, _ ->
+            // le réactif source de la ligne « Propriétés » suit le menu du même nom
+            this.data = this.data.copy(
+                sourceReactive = new,
+                transfers = data.transfers.map { it.copy(sourceReactive = new + 1) }
+            )
+        }
+    )
+
+
     /** Lignes « Propriétés » de ce produit : plusieurs héritages possibles, comme ailleurs. */
     val transferRowsController = PropertyTransferRowsController(
         page = page,
@@ -134,9 +153,7 @@ class ReactionEditController(
             ReactionRow.column(directionController, 1).apply { root.classList.add("has-text-centered") },
             ReactionRow.column(productController, 2),
             ReactionRow.column(transferRowsController.container, 3),
-            // la colonne du réactif source est vide : chaque ligne « Propriétés » porte
-            // maintenant son propre choix de réactif, la liste de la ligne faisait doublon
-            ReactionRow.column(Div(), 4),
+            ReactionRow.column(sourceReactiveController, 4),
             ReactionRow.column(delete, 5).apply { root.classList.add("has-text-right") }
         ).apply {
             // Bulma donne aux colonnes une marge verticale négative (−0,5 rem) : la ligne mordait

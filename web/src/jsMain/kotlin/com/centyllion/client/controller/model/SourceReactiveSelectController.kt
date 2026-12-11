@@ -78,9 +78,9 @@ class SourceReactiveSelectController(
         else -> context.second.grainForId(grainIdOf(index))?.color ?: ""
     }
 
-    // « aucun » d'abord : c'est le choix par défaut d'une ligne d'héritage
-    private fun items() = listOf(emptyItem(), item(0)) +
-            context.first.reaction.mapIndexed { index, _ -> item(index + 1) }
+    private fun items() = listOf(item(0)) +
+            context.first.reaction.mapIndexed { index, _ -> item(index + 1) } +
+            emptyItem()
 
 
     override fun refresh() {
