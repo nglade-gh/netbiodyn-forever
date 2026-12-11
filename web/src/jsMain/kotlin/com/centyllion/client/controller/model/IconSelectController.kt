@@ -1,6 +1,7 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import com.centyllion.model.colorToCss
 import com.centyllion.model.solidIconNames
 import kotlin.properties.Delegates.observable
 
@@ -55,7 +56,7 @@ class IconSelectController(
     override fun refresh() {
         name.text = data
         icon.icon = iconName(data)
-        icon.root.style.color = data
+        icon.root.style.color = colorToCss(data)
         iconColumns.columns = solidIconNames.keys.filter { it.contains(search.value, true) }.map { column(it) }
     }
 

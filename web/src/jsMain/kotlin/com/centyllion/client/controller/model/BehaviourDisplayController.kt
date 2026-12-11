@@ -1,6 +1,7 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import com.centyllion.model.colorToCss
 import com.centyllion.client.controller.utils.DeleteCallbackProperty
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.client.toFixed
@@ -121,7 +122,7 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
             root.title = page.i18n("Any agent")
         }
         else -> context.grainForId(id).let {
-            if (it != null) Icon(it.icon).apply { root.style.color = it.color } else Icon("times-circle")
+            if (it != null) Icon(it.icon).apply { root.style.color = colorToCss(it.color) } else Icon("times-circle")
         }
     }
 

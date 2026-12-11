@@ -424,6 +424,8 @@ class BehaviourEditController(
     /** Lignes « Propriétés » du produit principal : autant de lignes que d'héritages voulus. */
     val transferRowsController = PropertyTransferRowsController(
         page = page,
+        behaviour = data,
+        model = context,
         initial = data.transfers,
         initialProperties = context.grainForId(data.mainProductId)?.indexedProperties ?: emptyList()
     ) { transfers ->

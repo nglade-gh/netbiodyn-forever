@@ -4,6 +4,7 @@ import bulma.*
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.ANY_AGENT
 import com.centyllion.model.Grain
+import com.centyllion.model.colorToCss
 import kotlin.properties.Delegates.observable
 
 /**
@@ -55,9 +56,14 @@ class ReactiveSelectController(
         else -> grain(id)?.icon ?: "times-circle"
     }
 
+    /**
+     * Couleur CSS de la pastille. Le modèle stocke `hsv(0.0,0.7,0.8)`, un nom de palette ou un
+     * `#rrggbb` : seul [colorToCss] sait en faire une couleur que le navigateur comprend, et
+     * sans lui la pastille restait grise.
+     */
     private fun iconColor(id: Int) = when {
         id == ANY_AGENT -> "#7a7a7a"
-        else -> grain(id)?.color ?: ""
+        else -> grain(id)?.let { colorToCss(it.color) } ?: ""
     }
 
     val icon = Icon(iconName(data)).apply { root.style.color = iconColor(data) }

@@ -18,6 +18,8 @@ import com.centyllion.model.PropertyTransfer
  */
 class PropertyTransferRowsController(
     private val page: BulmaPage,
+    private val behaviour: com.centyllion.model.Behaviour,
+    private val model: com.centyllion.model.GrainModel,
     initial: List<PropertyTransfer>,
     initialProperties: List<Pair<Int, AgentProperty>> = emptyList(),
     private var onUpdate: (List<PropertyTransfer>) -> Unit = { }
@@ -70,7 +72,7 @@ class PropertyTransferRowsController(
             return
         }
         transfers.forEachIndexed { index, transfer ->
-            val row = PropertyTransferController(transfer, page) { updated ->
+            val row = PropertyTransferController(transfer, page, behaviour, model) { updated ->
                 val next = transfers.toMutableList()
                 if (updated == null) next.removeAt(index) else next[index] = updated
                 apply(next)

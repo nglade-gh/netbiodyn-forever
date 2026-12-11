@@ -20,6 +20,9 @@ import com.centyllion.model.TransferSide
 class PropertyTransferController(
     initial: PropertyTransfer?,
     val page: BulmaPage,
+    /** Comportement et modèle : le menu du réactif source y lit la liste des réactifs. */
+    private val behaviour: com.centyllion.model.Behaviour,
+    private val model: com.centyllion.model.GrainModel,
     var onUpdate: (PropertyTransfer?) -> Unit = { }
 ) {
 
@@ -35,6 +38,7 @@ class PropertyTransferController(
             field = value
             propertyDropdown.disabled = value
             operationDropdown.disabled = value
+            sourceController.readOnly = value
             sideDropdown.disabled = value
         }
 
@@ -47,8 +51,18 @@ class PropertyTransferController(
     /** Qui donne la valeur : le réactif (défaut) ou le produit. */
     val sideDropdown: Dropdown = Dropdown(text = sideLabel(), rounded = true)
 
+    /**
+     * Réactif d'où vient la valeur : entre l'opération et le sens, comme sur le schéma
+     * (`réactif 1`, `réactif 2`…). C'est la colonne qui manquait pour lire une ligne d'héritage
+     * d'un coup d'œil : quelle propriété, quelle opération, depuis quel réactif, vers où.
+     */
+    val sourceController = SourceReactiveSelectController(
+        initial?.sourceReactive ?: 1, behaviour, model, page
+    ) { _, new, _ -> chooseSource(new) }
+
     val container: Field = Field(
-        Control(propertyDropdown), Control(operationDropdown), Control(sideDropdown), addons = true
+        Control(propertyDropdown), Control(operationDropdown), Control(sourceController.dropdown),
+        Control(sideDropdown), addons = true
     )
 
     init {
@@ -70,14 +84,30 @@ class PropertyTransferController(
         this.properties = properties
         this.transfer = transfer
         if (!sameProperties) propertyDropdown.items = propertyItems()
+        sourceController.context = behaviour to model
+        sourceController.data = transfer?.sourceReactive ?: 1
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
+        sideDropdown.text = sideLabel()
     }
 
     fun refresh() {
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
+        sourceController.refresh()
         sideDropdown.text = sideLabel()
+    }
+
+    /** Choix du réactif source : seule cette valeur change. */
+    private fun chooseSource(index: Int) {
+        val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
+        val new = PropertyTransfer(
+            property, transfer?.operation ?: PropertyOperation.COPY, index,
+            transfer?.source ?: TransferSide.REACTIVE
+        )
+        transfer = new
+        onUpdate(new)
+        sourceController.dropdown.toggleDropdown()
     }
 
     private fun choose(property: String?) {
@@ -133,9 +163,13 @@ class PropertyTransferController(
         DropdownSimpleItem(sideLabel(side)) { chooseSide(side) }
     }
 
+    /**
+     * Sens du transfert, écrit comme sur le schéma : une flèche pleine après le mot « Product ».
+     * `Product ←` : la valeur vient du réactif ; `Product →` : elle part vers le réactif.
+     */
     private fun sideLabel(side: TransferSide? = transfer?.source): String = when (side ?: TransferSide.REACTIVE) {
-        TransferSide.REACTIVE -> page.i18n("reactive → product")
-        TransferSide.PRODUCT -> page.i18n("product → reactive")
+        TransferSide.REACTIVE -> "Product \u2190"
+        TransferSide.PRODUCT -> "Product \u2192"
     }
 
     private fun propertyLabel(): String = transfer?.let { current ->

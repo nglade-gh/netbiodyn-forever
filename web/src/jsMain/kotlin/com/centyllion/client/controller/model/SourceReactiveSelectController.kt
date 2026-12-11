@@ -5,6 +5,7 @@ import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.ANY_AGENT
 import com.centyllion.model.Behaviour
 import com.centyllion.model.GrainModel
+import com.centyllion.model.colorToCss
 import kotlin.properties.Delegates.observable
 
 class SourceReactiveSelectController(
@@ -33,7 +34,7 @@ class SourceReactiveSelectController(
     }
 
     val icon = Icon(indexIcon(data)).apply {
-        root.style.color = indexColor(data)
+        root.style.color = colorToCss(indexColor(data))
     }
 
     val dropdown: Dropdown = Dropdown(text = indexLabel(data), icon = icon, rounded = true).apply { items = items() }
@@ -42,7 +43,7 @@ class SourceReactiveSelectController(
 
     private fun item(index: Int): DropdownSimpleItem {
         val grainIcon = Icon(indexIcon(index))
-        grainIcon.root.style.color = indexColor(index)
+        grainIcon.root.style.color = colorToCss(indexColor(index))
         return DropdownSimpleItem(indexLabel(index), grainIcon) {
             this.data = index
             this.dropdown.toggleDropdown()
@@ -85,7 +86,7 @@ class SourceReactiveSelectController(
     override fun refresh() {
         dropdown.text = indexLabel(data)
         icon.icon = indexIcon(data)
-        icon.root.style.color = indexColor(data)
+        icon.root.style.color = colorToCss(indexColor(data))
     }
 
 }

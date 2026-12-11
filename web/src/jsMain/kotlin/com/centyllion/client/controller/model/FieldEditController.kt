@@ -134,15 +134,51 @@ class FieldEditController (
         helpLine("hasOnly({ids})", "True when no agent type other than the listed ones is present among the eight neighbours: the listed ones may be absent or present"),
         helpLine("hasExactly({ids})", "True when the eight neighbours hold exactly the listed agent types, neither more nor fewer"),
         helpLine("{0,1,3}", "Agent type list, e.g. {0,1,3}: accepted only as the argument of the four set predicates. The empty list {} is refused and so is an unknown id. At most 30 types (ids 0 to 29)."),
+        helpLine("get(\"masse\")", "Value of a property of the agent on the current cell"),
+        helpLine("get(\"masse\", 2)", "Value of a property of a reactive: 1 is the main agent, 2 and more are the neighbours of the reaction"),
+        helpLine("get(\"masse\", dx, dy)", "Value of a property of the agent at that offset (dx and dy are -1, 0 or 1)"),
+        helpLine("age(n)", "Age of a reactive: 1 is the main agent, 2 and more are the neighbours"),
+        helpLine("ageAt(dx, dy)", "Age of the agent at that offset"),
+        helpLine("countEmpty()", "Number of empty cells among the eight neighbours"),
     )
 
     val functionsTable = Table(body = helpBody(), fullWidth = true, striped = true)
+
+    val propertyActionsTable = Table(
+        body = listOf(
+            helpLine("copy, transfer, exchange, add, sub", "Property actions between two agents, each written as a name: copy(\"masse\", 2, 3) copies the property of reactive 2 on reactive 3"),
+            helpLine("copy(\"masse\", dx1, dy1, dx2, dy2)", "Same actions with offsets instead of reactives: from (dx1, dy1) to (dx2, dy2)"),
+            helpLine("set(\"masse\", 2, 5)", "Writes a value on a reactive: set(property, reactive, value)"),
+            helpLine("set(\"masse\", 1, 0, 5)", "Writes a value at an offset: set(property, dx, dy, value)"),
+            helpLine("Actions are separated by ;", "Actions of a behaviour are written on one line, separated by a semicolon: Add(0, 1, 0); set(\"masse\", 1, 2)"),
+        ),
+        fullWidth = true, striped = true
+    )
+
+    val metaActionsTable = Table(
+        body = listOf(
+            helpLine("Set(B|M|F, id, ON|OFF)", "Switches a behaviour, a modifier or a field on or off (simulation modifier only)"),
+            helpLine("SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])", "Changes a wall during the run: A agent, B behaviour, F field; N closed, T toric, D Dirichlet (fields, followed by the value)"),
+            helpLine("GetBoundaryType(A|B|F, [id,] L|R|U|D)", "0 closed, 1 toric, 2 Dirichlet — state test, modifier condition only"),
+            helpLine("GetBoundaryValue(L|R|U|D[, id])", "Imposed value of that wall of a field, 0 when the wall is not of Dirichlet"),
+            helpLine("IsActive(B|M|F, id)", "1 when that behaviour, modifier or field is active"),
+            helpLine("IsVisible(id), IsToricSelectionOn(), IsOverwritingOn()", "State tests of the view"),
+            helpLine("Pause(), Pause(t), RunOneStep, RunNStep(n), Rewind, Restart", "Control of the run"),
+            helpLine("Capture(), AddRect, AddCircle, EraseRect, EraseCircle, DrawLine", "Capture and drawing on the grid"),
+            helpLine("Select, Copy, Cut, Paste, Unselect, Hide, Show", "Selection and clipboard: the same commands as the edit bar"),
+        ),
+        fullWidth = true, striped = true
+    )
 
     val help = Section(
         SubTitle(page.i18n("Formula Parameters")),
         parametersTable,
         SubTitle(page.i18n("Model functions")),
         functionsTable,
+        SubTitle(page.i18n("Properties and their actions")),
+        propertyActionsTable,
+        SubTitle(page.i18n("Meta-actions (simulation modifiers)")),
+        metaActionsTable,
         SubTitle(page.i18n("Operators and functions")),
         Table(
             body = listOf(

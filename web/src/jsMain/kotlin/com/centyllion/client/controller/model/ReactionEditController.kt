@@ -130,6 +130,8 @@ class ReactionEditController(
     /** Lignes « Propriétés » de ce produit : plusieurs héritages possibles, comme ailleurs. */
     val transferRowsController = PropertyTransferRowsController(
         page = page,
+        behaviour = behaviour,
+        model = model,
         initial = data.transfers,
         initialProperties = context.second.grainForId(data.productId)?.indexedProperties ?: emptyList()
     ) { transfers ->

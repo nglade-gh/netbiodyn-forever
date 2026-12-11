@@ -277,6 +277,27 @@ tr:hover td { background: var(--panel-2); }
     Les anciens modèles qui utilisaient « Avec l'âge de » sont convertis à l'ouverture en
     <code>copy</code> de la propriété <code>age</code>.
   </p>
+  <h3>Les propriétés dans les formules</h3>
+  <p>
+    Les mêmes opérations s'écrivent dans une formule, avec la propriété entre guillemets et deux
+    adresses : un <strong>réactif</strong> (1 = l'agent principal, 2 et plus = les voisins de la
+    réaction) ou deux <strong>décalages</strong> (−1, 0 ou 1).
+  </p>
+  <pre><code>copy("masse", 2, 3)          copie la propriété du réactif 2 sur le réactif 3
+transfer("masse", 2, 3)      idem, puis la source reprend la valeur par défaut
+exchange("masse", 2, 3)      échange les deux valeurs
+add("masse", 2, 3)           additionne la valeur de la source au produit
+sub("masse", 2, 3)           la retranche
+copy("masse", 1, 0, 0, 1)    mêmes opérations en décalages : de (1,0) vers (0,1)
+set("masse", 2, 5)           écrit 5 sur le réactif 2
+set("masse", 1, 0, 5)        écrit 5 sur la case à l'est
+get("masse")                 lit la propriété de l'agent de la case
+get("masse", 2)              ...d'un réactif
+get("masse", dx, dy)         ...de la case au décalage (dx, dy)</code></pre>
+  <p>
+    Les actions d'un comportement s'écrivent sur une seule ligne, séparées par des
+    <strong>points-virgules</strong> : <code>Add(0, 1, 0); set("masse", 1, 2)</code>.
+  </p>
 </section>
 
 <section id="behaviours">
