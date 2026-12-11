@@ -146,7 +146,11 @@ class FieldEditController (
 
     val propertyActionsTable = Table(
         body = listOf(
-            helpLine("copy, transfer, exchange, add, sub", "Property actions between two agents, each written as a name: copy(\"masse\", 2, 3) copies the property of reactive 2 on reactive 3"),
+            helpLine("copy(\"masse\", 2, 3)", "Reactive 3 receives the value of reactive 2"),
+            helpLine("transfer(\"masse\", 2, 3)", "Same, and reactive 2 goes back to its default value"),
+            helpLine("exchange(\"masse\", 2, 3)", "The two values are swapped"),
+            helpLine("add(\"masse\", 2, 3) / sub(\"masse\", 2, 3)", "Reactive 3 receives its value plus, or minus, the value of reactive 2"),
+            helpLine("The two numbers are addresses", "add(\"masse\", 2, 5) is « reactive 5 receives reactive 2 », not « add 5 to reactive 2 »: to add a constant write set(\"masse\", 2, get(\"masse\", 2) + 5)"),
             helpLine("copy(\"masse\", dx1, dy1, dx2, dy2)", "Same actions with offsets instead of reactives: from (dx1, dy1) to (dx2, dy2)"),
             helpLine("set(\"masse\", 2, 5)", "Writes a value on a reactive: set(property, reactive, value)"),
             helpLine("set(\"masse\", 1, 0, 5)", "Writes a value at an offset: set(property, dx, dy, value)"),

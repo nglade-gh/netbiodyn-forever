@@ -436,7 +436,76 @@ AddCircle(1, 5, 10, 10, 3)</code></pre>
       <td><code>ClearField(id, dx, dy)</code></td>
       <td>Remet la valeur du champ <code>id</code> à l'offset (dx, dy) à 0.</td>
     </tr>
+    <tr>
+      <td><code>Pause()</code> · <code>Pause(n)</code></td>
+      <td>Met la simulation en pause ; avec un nombre, reprend seule au pas suivant (confort d'affichage, pas une horloge de modèle).</td>
+    </tr>
+    <tr>
+      <td><code>RunOneStep</code> · <code>RunNStep(n)</code> · <code>Rewind</code> · <code>Restart</code></td>
+      <td>Avance d'un pas, de <code>n</code> pas, revient en arrière, ou repart du début.</td>
+    </tr>
+    <tr>
+      <td><code>Capture</code></td>
+      <td>Enregistre une image de la grille (même effet que le bouton de capture).</td>
+    </tr>
+    <tr>
+      <td><code>AddRect(x, y, w, h, id[, fill])</code> · <code>AddCircle(x, y, r, id[, fill])</code></td>
+      <td>Remplit un rectangle ou un disque d'agents <code>id</code> ; <code>fill</code> vaut <code>true</code> par défaut.</td>
+    </tr>
+    <tr>
+      <td><code>EraseRect(x1, y1, x2, y2[, keep])</code> · <code>EraseCircle(x, y, r[, keep])</code></td>
+      <td>Efface une zone ; <code>keep</code> vaut <code>false</code> par défaut (le drapeau inverse le test).</td>
+    </tr>
+    <tr>
+      <td><code>Erase(id)</code></td>
+      <td>Efface tous les agents de type <code>id</code> dans tout l'environnement.</td>
+    </tr>
+    <tr>
+      <td><code>DrawLine(x1, y1, x2, y2, id)</code></td>
+      <td>Trace une ligne d'agents <code>id</code>.</td>
+    </tr>
+    <tr>
+      <td><code>Activate(id)</code> · <code>Inactivate(id)</code> · <code>Use(id)</code> · <code>Unuse(id)</code></td>
+      <td>Anciennes écritures, encore acceptées : elles valent <code>Set(B, id, ON)</code>, <code>Set(B, id, OFF)</code>, <code>Set(M, id, ON)</code> et <code>Set(M, id, OFF)</code>.</td>
+    </tr>
   </table>
+  <p>
+    Les actions de champ et de dessin se trouvent aussi dans les sections <a href="#parois">7.2bis</a>
+    (parois) et suivantes, et les méta-actions de la boucle en <a href="#loop">8</a>.
+  </p>
+
+  <h4>Les actions sur les propriétés</h4>
+  <p>
+    Cinq opérations portent sur une propriété d'agent, avec deux adresses — un
+    <strong>réactif</strong> (1 = l'agent principal, 2 et plus = les voisins déclarés dans la
+    réaction) ou deux <strong>décalages</strong> (−1, 0 ou 1) :
+  </p>
+  <pre><code>copy("poids", 2, 3)             le réactif 3 reçoit la valeur du réactif 2
+transfer("poids", 2, 3)         idem, et la source reprend sa valeur par défaut
+exchange("poids", 2, 3)         les deux valeurs sont échangées
+add("poids", 2, 3)              le réactif 3 reçoit sa valeur + celle du réactif 2
+sub("poids", 2, 3)              le réactif 3 reçoit sa valeur − celle du réactif 2
+copy("poids", 1, 0, 0, 1)       mêmes quatre formes en décalages : de (1,0) vers (0,1)
+set("poids", 2, 5)              écrit la valeur 5 sur le réactif 2
+set("poids", 1, 0, 5)           écrit 5 sur la case au décalage (1, 0)
+get("poids")                    lit la propriété de l'agent de la case
+get("poids", 2)   get("poids", dx, dy)     ...d'un réactif, ou d'une case voisine</code></pre>
+  <div class="card warning">
+    <h4>Les deux nombres d'une opération sont des adresses, pas une valeur</h4>
+    <p>
+      <code>add("poids", 2, 5)</code> signifie « le réactif 5 reçoit sa valeur plus celle du
+      réactif 2 », et non « ajoute 5 au réactif 2 ». Si le comportement ne déclare pas cinq
+      réactifs, l'opération ne trouve pas sa cible et ne fait rien.
+      Pour ajouter une constante, lisez puis écrivez :
+      <code>set("poids", 2, get("poids", 2) + 5)</code>.
+    </p>
+    <p>
+      <code>get</code> rend une valeur : il s'écrit dans une formule, jamais comme une action
+      (l'analyseur le refuse en le disant).
+    </p>
+  </div>
+
+
   <p>
     Les offsets sont relatifs à la case du comportement et la grille est
     <strong>torique</strong> : un offset qui sort de la grille revient sur le bord opposé
@@ -557,6 +626,12 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
 
 <section id="simulation">
   <h2>3. La simulation</h2>
+  <p>
+    Pendant la course, le survol d'une case affiche une infobulle : la position, le
+    <strong>type de l'agent</strong> et son numéro, son <strong>âge</strong>, puis chaque
+    <strong>propriété</strong> déclarée par ce type avec sa valeur sur la case, et enfin la
+    concentration de chaque champ. L'infobulle suit la souris et reste dans la fenêtre.
+  </p>
   <p>
     La simulation fait évoluer la grille pas à pas. À chaque pas :
   </p>
@@ -1149,7 +1224,7 @@ x = 32, y = 45, rule = B3/S23
   règle du collage manuel, pas une règle du stencil.</p>
 
   <section id="boucle">
-  <h2>8. Méta-actions de la boucle de simulation</h2>
+  <h2 id="loop">8. Méta-actions de la boucle de simulation</h2>
   <p>Dans la formule d'actions d'un modificateur — le seul endroit où les méta-actions sont admises — cinq actions pilotent la <b>boucle de course</b> et non la grille : elles arrêtent la course, la suspendent un moment, exécutent un nombre de pas donné ou rembobinent la simulation à son état initial. Comme les autres méta-actions, une demande est appliquée <b>à la fin du pas</b> qui l'émet : le pas en cours est terminé, puis la boucle obéit.</p>
   <table>
     <tr><th>Action</th><th>Effet sur la boucle</th></tr>

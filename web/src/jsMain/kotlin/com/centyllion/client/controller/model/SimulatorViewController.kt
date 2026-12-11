@@ -1910,7 +1910,20 @@ class SimulatorViewController(
         val index = data.simulation.toIndex(x, y)
         val lines = mutableListOf("($x, $y)")
         val agentId = data.simulation.agents.getOrNull(index) ?: -1
-        lines.add(if (agentId < 0) page.i18n("No agent") else "${page.i18n("Agent id")} : $agentId")
+        // le type de l'agent, son âge, puis chaque propriété déclarée avec sa valeur sur la case
+        val grain = if (agentId < 0) null else
+            data.model.grains.getOrNull(agentId) ?: data.model.grainForId(agentId)
+        lines.add(
+            if (grain == null) page.i18n("No agent")
+            else "${page.i18n("Agent")} : ${grain.name} ($agentId)"
+        )
+        if (grain != null) {
+            lines.add("${page.i18n("Age")} : ${data.ageAt(index)}")
+            grain.properties.forEach { property ->
+                val value = data.propertyValue(index, property.name)
+                lines.add("${property.name} : ${value?.readableText() ?: "—"}")
+            }
+        }
         val fields = data.model.fields
         if (fields.isEmpty()) lines.add(page.i18n("No field"))
         fields.forEach { field ->

@@ -93,8 +93,12 @@ sealed class PropertyValue {
         val z: Double get() = components.getOrElse(2) { 0.0 }
     }
 
-    /** Écriture lisible, celle que l'utilisateur retrouve dans l'éditeur. */
-    override fun toString(): String = when (this) {
+    /**
+     * Écriture lisible, celle que l'utilisateur retrouve dans l'éditeur. Les sous-classes sont des
+     * `data class` : leur `toString()` l'emporte sur celui de la classe scellée, d'où cette
+     * méthode explicite, seule façon d'obtenir la valeur seule (`2.5` et non `Real(value=2.5)`).
+     */
+    fun readableText(): String = when (this) {
         is Integer -> value.toString()
         is Bool -> value.toString()
         is Text -> value
@@ -103,6 +107,9 @@ sealed class PropertyValue {
         } else value.toString()
         is Vector -> "vec${components.size}(${components.joinToString(", ")})"
     }
+
+    /** Écriture lisible, celle que l'utilisateur retrouve dans l'éditeur. */
+    override fun toString(): String = readableText()
 }
 
 /** Opération appliquée à une propriété entre deux agents. */
