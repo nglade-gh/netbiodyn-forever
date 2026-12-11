@@ -56,8 +56,9 @@ class PropertyTransferController(
      * (`réactif 1`, `réactif 2`…). C'est la colonne qui manquait pour lire une ligne d'héritage
      * d'un coup d'œil : quelle propriété, quelle opération, depuis quel réactif, vers où.
      */
+    // le contrôle travaille en indices 0-based (-1 = aucun), le modèle en réactifs 1-based
     val sourceController = SourceReactiveSelectController(
-        initial?.sourceReactive ?: 1, behaviour, model, page
+        (initial?.sourceReactive ?: 1) - 1, behaviour, model, page
     ) { _, new, _ -> chooseSource(new) }
 
     val container: Field = Field(
@@ -85,24 +86,24 @@ class PropertyTransferController(
         this.transfer = transfer
         if (!sameProperties) propertyDropdown.items = propertyItems()
         sourceController.context = behaviour to model
-        sourceController.data = transfer?.sourceReactive ?: 1
+        sourceController.data = (transfer?.sourceReactive ?: 1) - 1
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
-        sideDropdown.text = sideLabel()
+        paintSide()
     }
 
     fun refresh() {
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
         sourceController.refresh()
-        sideDropdown.text = sideLabel()
+        paintSide()
     }
 
     /** Choix du réactif source : seule cette valeur change. */
     private fun chooseSource(index: Int) {
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
-            property, transfer?.operation ?: PropertyOperation.COPY, index,
+            property, transfer?.operation ?: PropertyOperation.COPY, index + 1,
             transfer?.source ?: TransferSide.REACTIVE
         )
         transfer = new
@@ -154,7 +155,7 @@ class PropertyTransferController(
             property, transfer?.operation ?: PropertyOperation.COPY, transfer?.sourceReactive ?: 1, side
         )
         transfer = new
-        sideDropdown.text = sideLabel()
+        paintSide()
         onUpdate(new)
         sideDropdown.toggleDropdown()
     }
@@ -170,6 +171,22 @@ class PropertyTransferController(
     private fun sideLabel(side: TransferSide? = transfer?.source): String = when (side ?: TransferSide.REACTIVE) {
         TransferSide.REACTIVE -> "Product \u2190"
         TransferSide.PRODUCT -> "Product \u2192"
+    }
+
+    /**
+     * « Product » en gras, puis la flèche du sens : `Product ←` quand la valeur va du réactif
+     * choisi vers le produit, `Product →` quand elle part du produit vers ce réactif.
+     */
+    private fun paintSide() {
+        val button = sideDropdown.root.querySelector("button") as? HTMLElement ?: return
+        val arrow = if ((transfer?.source ?: TransferSide.REACTIVE) == TransferSide.REACTIVE) "\u2190" else "\u2192"
+        var span = button.querySelector(".side-text") as? HTMLElement
+        if (span == null) {
+            span = kotlinx.browser.document.createElement("span") as HTMLElement
+            span.className = "side-text"
+            button.insertBefore(span, button.firstChild)
+        }
+        span.innerHTML = "<b>Product</b> &nbsp;" + arrow
     }
 
     private fun propertyLabel(): String = transfer?.let { current ->

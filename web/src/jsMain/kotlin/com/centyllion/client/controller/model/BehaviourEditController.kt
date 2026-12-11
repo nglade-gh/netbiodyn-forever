@@ -30,12 +30,10 @@ class BehaviourEditController(
             mainReactiveController.data = context.grainForId(new.mainReactiveId)
             mainDirection.context = null to context.grainForId(new.mainReactiveId)?.color
             mainProductController.data = context.grainForId(new.mainProductId)
-            sourceReactiveController.data = new.sourceReactive
             transferRowsController.update(
                 context.grainForId(data.mainProductId)?.indexedProperties ?: emptyList(),
                 data.transfers
             )
-            sourceReactiveController.context = new to context
             reactionsController.data = new.reaction
             reactionsController.context = new to context
             fieldPredicatesController.data = new.fieldPredicates
@@ -53,7 +51,6 @@ class BehaviourEditController(
             mainReactiveController.context = new.grains
             mainProductController.data = context.grainForId(data.mainProductId)
             mainProductController.context = new.grains
-            sourceReactiveController.context = data to context
             reactionsController.context = data to context
             fieldPredicatesController.context = context.fields
             countPredicatesController.context = context.grains
@@ -115,7 +112,6 @@ class BehaviourEditController(
             actionsController.readOnly = new
             mainReactiveController.readOnly = new
             mainProductController.readOnly = new
-            sourceReactiveController.readOnly = new
             transferRowsController.readOnly = new
             reactionsController.readOnly = new
             reactionEditTile.hidden = new
@@ -407,20 +403,6 @@ class BehaviourEditController(
         this.data = this.data.copy(mainProductId = new?.id ?: -1)
     }
 
-    val sourceReactiveController = SourceReactiveSelectController(
-        index = data.sourceReactive,
-        behaviour = data,
-        model = context,
-        page = page,
-        onUpdate = { _, new, _ ->
-            // le réactif source de la ligne « Propriétés » suit le menu du même nom
-            this.data = this.data.copy(
-                sourceReactive = new,
-                transfers = data.transfers.map { it.copy(sourceReactive = new + 1) }
-            )
-        }
-    )
-
     /** Lignes « Propriétés » du produit principal : autant de lignes que d'héritages voulus. */
     val transferRowsController = PropertyTransferRowsController(
         page = page,
@@ -475,7 +457,8 @@ class BehaviourEditController(
                 ReactionRow.column(mainDirection, 1).apply { root.classList.add("has-text-centered") },
                 ReactionRow.column(mainProductController, 2),
                 ReactionRow.column(transferRowsController.container, 3),
-                ReactionRow.column(sourceReactiveController, 4),
+                // plus de liste « réactif » ici : chaque ligne « Propriétés » porte la sienne
+                ReactionRow.column(Div(), 4),
                 ReactionRow.column(addReactionButton, 5).apply { root.classList.add("has-text-right") }
             ),
             size = ColumnSize.Full

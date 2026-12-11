@@ -60,7 +60,8 @@ class SourceReactiveSelectController(
     /** Grain designated by reactive [index] (0 = main reactive), or [ANY_AGENT] / -1. */
     private fun grainIdOf(index: Int) = if (index == 0)
         context.first.mainReactiveId else
-        context.first.reaction[index - 1].reactiveId
+        // un comportement sans réaction rendait tout éditeur impossible : index hors liste = -1
+        context.first.reaction.getOrNull(index - 1)?.reactiveId ?: -1
 
     /** A wildcard reactive has no grain: show it distinctly from an empty cell. */
     private fun indexIcon(index: Int) = when {
@@ -78,9 +79,9 @@ class SourceReactiveSelectController(
         else -> context.second.grainForId(grainIdOf(index))?.color ?: ""
     }
 
-    private fun items() = listOf(item(0)) +
-            context.first.reaction.mapIndexed { index, _ -> item(index + 1) } +
-            emptyItem()
+    // « aucun » d'abord : c'est le choix par défaut d'une ligne d'héritage
+    private fun items() = listOf(emptyItem(), item(0)) +
+            context.first.reaction.mapIndexed { index, _ -> item(index + 1) }
 
 
     override fun refresh() {

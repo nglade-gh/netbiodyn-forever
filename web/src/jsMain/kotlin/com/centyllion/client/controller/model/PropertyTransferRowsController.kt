@@ -36,7 +36,7 @@ class PropertyTransferRowsController(
 
     private val addButton = iconButton(Icon("plus", Size.Small), ElementColor.Primary, true, size = Size.Small) {
         val name = properties.firstOrNull()?.second?.name ?: return@iconButton
-        val source = transfers.firstOrNull()?.sourceReactive ?: 1
+        val source = 0
         apply(transfers + PropertyTransfer(name, PropertyOperation.COPY, source))
     }
 

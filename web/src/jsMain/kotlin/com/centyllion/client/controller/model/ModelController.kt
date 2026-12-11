@@ -186,7 +186,11 @@ class ModelController(
 
     var selected: ModelElement? by observable(null) { _, oldSelection, newSelection ->
         if (oldSelection != newSelection) {
-            editorController = when (newSelection) {
+            // Un éditeur qui échoue à se construire laissait la page Modèle vide et l'élément
+            // impossible à sélectionner. L'erreur est maintenant visible et un éditeur de
+            // remplacement s'affiche à la place, avec le message.
+            editorController = try {
+              when (newSelection) {
                 is Field -> FieldEditController(newSelection, data.model, page) { _, new, _ ->
                     // the editor owns its fields, not the identifier: start again from the
                     // instance really present in the model instead of overwriting it
@@ -220,6 +224,16 @@ class ModelController(
                 }
 
                 else -> null
+              }
+            } catch (e: Throwable) {
+                val message = e.message ?: e.toString()
+                console.error("éditeur " + (newSelection?.name ?: "?") + " : " + message + " || " + ((e.asDynamic().stack as? String) ?: "sans pile"))
+                editorColumn.body = listOf(
+                    SubTitle(page.i18n("Editor unavailable: %0", message)).apply {
+                        root.classList.add("has-text-centered", "has-text-danger")
+                    }
+                )
+                return@observable
             }
             editorController?.root?.classList?.add("animated", "fadeIn", "faster")
             editorController?.readOnly = this.readOnly
