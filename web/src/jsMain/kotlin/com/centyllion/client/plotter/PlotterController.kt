@@ -55,6 +55,13 @@ class PlotterController(
 
     override var readOnly: Boolean = false
 
+    /**
+     * Points déjà reçus, indépendamment du LinePlotter courant. Chaque changement de taille
+     * recrée un LinePlotter (nouveau canvas) : sans cet historique, la courbe repartait de zéro
+     * au moment où l'on entrait dans son onglet, alors que la simulation continuait.
+     */
+    private val history = mutableListOf<Pair<Int, List<Double>>>()
+
     private var plotter: LinePlotter = createPlotter(data)
 
     val title = SubTitle(title).apply { root.classList.add("has-text-centered") }
@@ -75,7 +82,7 @@ class PlotterController(
         // detach the previous canvas (and the renderer bound to it)
         canvasHolder.root.replaceChild(newCanvas.root, canvas.root)
         canvas = newCanvas
-        return LinePlotter(newCanvas.root, plots, context) { label ->
+        val fresh = LinePlotter(newCanvas.root, plots, context) { label ->
         val pointsForLabel = plotter.pointsForLabel(label)
         stepValueSpan.text = "$stepName $label"
         legendValueSpans.forEachIndexed { index, valueSpan ->
@@ -88,6 +95,10 @@ class PlotterController(
         xTick = 50
         window = this@PlotterController.window
     }
+        // rejouer tout ce qui a été reçu : le nouveau traceur retrouve la courbe entière
+        history.forEach { (x, ys) -> fresh.push(x, ys) }
+        if (history.isNotEmpty()) fresh.renderRequest()
+        return fresh
     }
 
     private fun colorIcon(color: String) = Icon("").apply {
@@ -121,10 +132,12 @@ class PlotterController(
     }
 
     fun reset() {
+        history.clear()
         plotter.clear()
     }
 
     fun push(x: Int, ys: List<Double>) {
+        history.add(x to ys)
         plotter.push(x, ys)
     }
 
