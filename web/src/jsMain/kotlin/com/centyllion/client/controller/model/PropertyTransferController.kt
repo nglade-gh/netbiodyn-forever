@@ -49,7 +49,7 @@ class PropertyTransferController(
     val operationDropdown: Dropdown = Dropdown(text = operationLabel(), rounded = true)
 
     /** Qui donne la valeur : le réactif (défaut) ou le produit. */
-    val sideDropdown: Dropdown = Dropdown(text = sideLabel(), rounded = true)
+    val sideDropdown: Dropdown = Dropdown(rounded = true)
 
     /**
      * Réactif d'où vient la valeur : entre l'opération et le sens, comme sur le schéma
@@ -168,25 +168,22 @@ class PropertyTransferController(
      * Sens du transfert, écrit comme sur le schéma : une flèche pleine après le mot « Product ».
      * `Product ←` : la valeur vient du réactif ; `Product →` : elle part vers le réactif.
      */
+    /** Entrées du menu : même écriture que le bouton, flèche d'abord puis « Product ». */
     private fun sideLabel(side: TransferSide? = transfer?.source): String = when (side ?: TransferSide.REACTIVE) {
-        TransferSide.REACTIVE -> "Product \u2190"
-        TransferSide.PRODUCT -> "Product \u2192"
+        TransferSide.REACTIVE -> "\u2192 Product"
+        TransferSide.PRODUCT -> "\u2190 Product"
     }
 
     /**
-     * « Product » en gras, puis la flèche du sens : `Product ←` quand la valeur va du réactif
-     * choisi vers le produit, `Product →` quand elle part du produit vers ce réactif.
+     * Sens du transfert, écrit comme demandé : la flèche d'abord, puis « Product » en gras.
+     * `→ Product` quand la valeur va du réactif choisi vers le produit, `← Product` quand elle
+     * part du produit vers ce réactif. Le texte est écrit dans le `dropdown-title` de Bulma,
+     * pas à côté : c'est ce qui affichait « Product →Product → ».
      */
     private fun paintSide() {
-        val button = sideDropdown.root.querySelector("button") as? HTMLElement ?: return
-        val arrow = if ((transfer?.source ?: TransferSide.REACTIVE) == TransferSide.REACTIVE) "\u2190" else "\u2192"
-        var span = button.querySelector(".side-text") as? HTMLElement
-        if (span == null) {
-            span = kotlinx.browser.document.createElement("span") as HTMLElement
-            span.className = "side-text"
-            button.insertBefore(span, button.firstChild)
-        }
-        span.innerHTML = "<b>Product</b> &nbsp;" + arrow
+        val title = sideDropdown.root.querySelector(".dropdown-title") as? HTMLElement ?: return
+        val fromReactive = (transfer?.source ?: TransferSide.REACTIVE) == TransferSide.REACTIVE
+        title.innerHTML = (if (fromReactive) "&rarr;" else "&larr;") + " <b>Product</b>"
     }
 
     private fun propertyLabel(): String = transfer?.let { current ->

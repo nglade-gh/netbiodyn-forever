@@ -280,8 +280,10 @@ tr:hover td { background: var(--panel-2); }
   <h3>Les propriétés dans les formules</h3>
   <p>
     Les mêmes opérations s'écrivent dans une formule, avec la propriété entre guillemets et deux
-    adresses : un <strong>réactif</strong> (1 = l'agent principal, 2 et plus = les voisins de la
-    réaction) ou deux <strong>décalages</strong> (−1, 0 ou 1).
+    adresses : un <strong>réactif</strong> ou deux <strong>décalages</strong> (−1, 0 ou 1).
+    <strong><code>n</code> est le numéro du réactif</strong> : 1 pour l'agent principal, 2, 3…
+    pour les voisins de la réaction, exactement le numéro affiché entre crochets dans les listes
+    déroulantes (<code>Predateur [2]</code>).
   </p>
   <pre><code>copy("masse", 2, 3)          copie la propriété du réactif 2 sur le réactif 3
 transfer("masse", 2, 3)      idem, puis la source reprend la valeur par défaut
@@ -477,8 +479,12 @@ AddCircle(1, 5, 10, 10, 3)</code></pre>
   <h4>Les actions sur les propriétés</h4>
   <p>
     Cinq opérations portent sur une propriété d'agent, avec deux adresses — un
-    <strong>réactif</strong> (1 = l'agent principal, 2 et plus = les voisins déclarés dans la
-    réaction) ou deux <strong>décalages</strong> (−1, 0 ou 1) :
+    <strong>réactif</strong> ou deux <strong>décalages</strong> (−1, 0 ou 1).
+    <strong>Le nombre <code>n</code> est toujours le numéro du réactif</strong> : <code>1</code>
+    est l'agent principal, <code>2</code> le premier voisin déclaré dans la réaction,
+    <code>3</code> le deuxième, et ainsi de suite. Les listes de réactifs de l'éditeur écrivent
+    ce numéro entre crochets — <code>Predateur [2]</code> est le réactif <code>2</code>, celui
+    qu'on écrit <code>get("poids", 2)</code>.
   </p>
   <pre><code>copy("poids", 2, 3)             le réactif 3 reçoit la valeur du réactif 2
 transfer("poids", 2, 3)         idem, et la source reprend sa valeur par défaut

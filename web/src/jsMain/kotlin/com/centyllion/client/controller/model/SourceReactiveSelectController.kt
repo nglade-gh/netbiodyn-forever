@@ -55,7 +55,16 @@ class SourceReactiveSelectController(
         dropdown.toggleDropdown()
     }
 
-    private fun indexLabel(index: Int) = if (index >= 0) page.i18n("reactive %0", index + 1) else page.i18n("none")
+    /**
+     * « Predateur [2] » : le numéro écrit entre crochets est celui que prennent `get`, `set`,
+     * `copy`… (`n` = numéro de réactif, 1 = agent principal).
+     */
+    private fun indexLabel(index: Int): String {
+        if (index < 0) return page.i18n("none")
+        val grain = context.second.grainForId(grainIdOf(index))
+        val name = grain?.let { it.label() } ?: page.i18n("none")
+        return "$name [${index + 1}]"
+    }
 
     /** Grain designated by reactive [index] (0 = main reactive), or [ANY_AGENT] / -1. */
     private fun grainIdOf(index: Int) = if (index == 0)

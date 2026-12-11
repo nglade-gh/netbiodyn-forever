@@ -153,7 +153,8 @@ class ReactionEditController(
             ReactionRow.column(directionController, 1).apply { root.classList.add("has-text-centered") },
             ReactionRow.column(productController, 2),
             ReactionRow.column(transferRowsController.container, 3),
-            ReactionRow.column(sourceReactiveController, 4),
+            // plus de liste « réactif » ici : chaque ligne « Propriétés » porte la sienne
+            ReactionRow.column(Div(), 4),
             ReactionRow.column(delete, 5).apply { root.classList.add("has-text-right") }
         ).apply {
             // Bulma donne aux colonnes une marge verticale négative (−0,5 rem) : la ligne mordait
