@@ -563,10 +563,28 @@ class ModelController(
     val environmentItem: TabPage = TabPage(TabItem(page.i18n("Settings"), "cogs"), settingsController)
 
     val editionTabs = Tabs(fullWidth = true, boxed = true)
-    val editionTabPages = TabPages(simulationItem, editionItem, environmentItem, tabs = editionTabs) {
-        if (it == simulationItem) simulationController.resize()
-        updateChartsVisibility(it == simulationItem)
-        refresh()
+    /**
+     * Le changement d'onglet passe par ce rappel : il est appelé **avant** que la page choisie
+     * soit affichée, donc la moindre exception ici laissait l'onglet marqué actif mais la page
+     * précédente à l'écran — symptôme : impossible d'ouvrir l'onglet Modèle, donc impossible de
+     * sélectionner un comportement. Chaque étape est isolée.
+     */
+    val editionTabPages = TabPages(simulationItem, editionItem, environmentItem, tabs = editionTabs) { selected ->
+        try {
+            if (selected == simulationItem) simulationController.resize()
+        } catch (e: Throwable) {
+            console.error("onglet : redimensionnement de la simulation — " + (e.message ?: e.toString()))
+        }
+        try {
+            updateChartsVisibility(selected == simulationItem)
+        } catch (e: Throwable) {
+            console.error("onglet : cadre des courbes — " + (e.message ?: e.toString()))
+        }
+        try {
+            refresh()
+        } catch (e: Throwable) {
+            console.error("onglet : rafraîchissement — " + (e.message ?: e.toString()))
+        }
     }
 
     val centerColumn = Column(
@@ -707,12 +725,16 @@ class ModelController(
         // après le premier rendu : le premier onglet devient actif (sinon les deux pages
         // s'empilent) et les courbes prennent la hauteur de la grille
         window.setTimeout({
-            ((chartsTabs.root.querySelector("li a")) as? HTMLElement)?.click()
+            try {
+            ((chartsTabBar.root.querySelector("li a")) as? HTMLElement)?.click()
             // annuler, rétablir et le mode expert, au-dessus du cadre des courbes
             (page as? com.centyllion.client.page.ShowPage)?.let { show ->
                 chartsToolsRow.root.appendChild(show.undoButton.root)
                 chartsToolsRow.root.appendChild(show.redoButton.root)
                 chartsToolsRow.root.appendChild(show.expertModeSwitch.root)
+            }
+            } catch (e: Throwable) {
+                console.error("init courbes: " + (e.message ?: e.toString()))
             }
             alignChartsFrame()
         }, 250)
@@ -725,15 +747,24 @@ class ModelController(
      * Les courbes ne servent qu'à la simulation : hors de cet onglet elles disparaissent, et la
      * zone du modèle prend la largeur libérée (75 % au lieu de 50 %).
      */
+    /**
+     * Seul le cadre des courbes disparaît hors de l'onglet Simulation : la rangée d'outils
+     * (annuler, rétablir, mode expert) reste visible sur les onglets Modèle et Paramètres.
+     *
+     * Cette méthode est appelée **pendant** le changement d'onglet : la moindre exception ici
+     * laissait la page précédente en place, donc plus aucun comportement ne s'ouvrait. Elle est
+     * donc entièrement protégée, et une erreur de mise en page n'est plus qu'un message console.
+     */
     private fun updateChartsVisibility(simulationVisible: Boolean) {
-        // Seul le cadre des courbes disparaît hors de l'onglet Simulation : la rangée d'outils
-        // (annuler, rétablir, mode expert) reste visible sur les onglets Modèle et Paramètres.
-        chartsFrame.hidden = !simulationVisible
-        rightColumn.hidden = false
-        rightColumn.root.style.flex = if (simulationVisible) "" else "0 0 auto"
-        centerColumn.root.style.flex = if (simulationVisible) "0 0 50%" else "1 1 auto"
-        centerColumn.root.style.maxWidth = if (simulationVisible) "50%" else "none"
-        if (simulationVisible) alignChartsFrame()
+        try {
+            // Les colonnes gardent leur largeur Bulma (6/3) : les forcer en flex laissait les
+            // pages de l'éditeur à largeur nulle, donc plus rien de sélectionnable.
+            chartsFrame.hidden = !simulationVisible
+            rightColumn.hidden = false
+            if (simulationVisible) alignChartsFrame()
+        } catch (e: Throwable) {
+            console.error("updateChartsVisibility: " + (e.message ?: e.toString()))
+        }
     }
 
     override val container = Columns(
