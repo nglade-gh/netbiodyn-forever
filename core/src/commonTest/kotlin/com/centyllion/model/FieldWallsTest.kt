@@ -77,6 +77,23 @@ class FieldWallsTest {
     }
 
     @Test
+    fun cornerOfTwoDirichletWallsTakesTheAverage() {
+        // haut = 1, gauche = 0 : le coin haut-gauche appartient aux deux parois. La moyenne
+        // (0,5) est la seule valeur qui ne dépend pas de l'ordre de parcours des parois.
+        val sim = simulator(
+            FieldWalls(
+                left = FieldWallState.DIRICHLET, leftValue = 0f,
+                top = FieldWallState.DIRICHLET, topValue = 1f
+            )
+        )
+        sim.oneStep()
+
+        assertEquals(0.5f, sim.at(0, 0), 1e-5f, "coin haut-gauche (x = 0, y = 0)")
+        assertEquals(0f, sim.at(0, 2), 1e-5f, "bord gauche, hors du coin")
+        assertEquals(1f, sim.at(3, 0), 1e-5f, "bord haut, hors du coin")
+    }
+
+    @Test
     fun legacyToricFlagIsReadWithoutConversion() {
         // ancien fichier : un seul booléen pour les quatre parois
         assertEquals(FieldWalls(), Field(id = 0).effectiveWalls)

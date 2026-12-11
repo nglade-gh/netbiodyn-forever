@@ -520,10 +520,10 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
   </p>
 
   <p>
-    Au coin de deux parois imposées, la <strong>première dans l'ordre gauche, droite, haut,
-    bas</strong> l'emporte : un coin haut-gauche imposé à 0,2 à gauche et à 0,8 en haut vaut
-    0,2. Ce cas n'a pas de solution unique — choisir une règle fixe évite un résultat qui
-    dépendrait de l'ordre d'évaluation du moteur.
+    Au coin de deux parois imposées, la valeur retenue est leur <strong>moyenne</strong> : un coin
+    haut-gauche imposé à 0,2 à gauche et à 0,8 en haut vaut 0,5. C'est la seule combinaison
+    symétrique, donc la seule qui ne dépende pas de l'ordre dans lequel les parois sont
+    parcourues — et elle évite qu'une paroi change de valeur à ses deux extrémités.
   </p>
 
   <p>

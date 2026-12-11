@@ -590,8 +590,8 @@ Un **champ** a un état de plus, obtenu en cliquant une seconde fois sur une par
 **Dirichlet**. La paroi est alors dessinée en **bleu** et un champ de saisie apparaît contre
 elle ; les cellules de bord de ce côté prennent la valeur saisie à chaque pas, puis le
 champ diffuse vers l'intérieur — un réservoir constant. L'ordre du cycle est
-**Imperméable → Torique → Dirichlet**. Au coin de deux parois imposées, la première dans
-l'ordre gauche, droite, haut, bas l'emporte.
+**Imperméable → Torique → Dirichlet**. Au coin de deux parois imposées, la valeur retenue est
+leur **moyenne** (seule combinaison symétrique, donc indépendante de l'ordre de parcours).
 
 Les conditions sont stockées dans le modèle (`boundaryConditions` par grain et par
 comportement, `walls` par champ), sauvegardées (cf. §4.10). Le booléen `toric` du champ est

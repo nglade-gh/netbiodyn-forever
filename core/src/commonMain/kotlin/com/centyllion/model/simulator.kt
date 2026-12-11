@@ -1270,19 +1270,22 @@ class Simulator(
                 val diffused = level * (1f - field.deathProbability)
                 val evaluated = context.fieldEvaluators[slot]?.evaluateField(diffused) ?: diffused
 
-                // une paroi de Dirichlet impose sa valeur aux cellules de bord qu'elle borde :
-                // au coin de deux parois imposées, la première dans l'ordre gauche, droite, haut,
-                // bas l'emporte (documenté dans l'aide)
+                // Une paroi de Dirichlet impose sa valeur aux cellules de bord qu'elle borde.
+                // Au coin de deux parois imposées, on prend leur moyenne : c'est la seule
+                // combinaison symétrique, donc indépendante de l'ordre dans lequel les parois
+                // sont parcourues. Choisir « la première paroi » faisait dépendre le coin de
+                // l'ordre d'énumération, et la valeur d'une paroi changeait à ses deux extrémités.
                 val imposed = if (customWalls) {
-                    var value: Float? = null
+                    var sum = 0f
+                    var count = 0
                     for (wall in 0..3) {
                         if (walls.state(wall) != FieldWallState.DIRICHLET) continue
                         if (wallOfDirection.any { it == wall }) {
-                            value = walls.value(wall)
-                            break
+                            sum += walls.value(wall)
+                            count++
                         }
                     }
-                    value
+                    if (count > 0) sum / count else null
                 } else null
 
                 next[i] = (imposed ?: evaluated).coerceIn(minField, 1f)
