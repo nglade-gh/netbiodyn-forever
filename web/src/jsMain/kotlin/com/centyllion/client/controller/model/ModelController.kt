@@ -664,8 +664,27 @@ class ModelController(
         tabs = chartsTabBar
     )
 
+    /**
+     * Cadre **bleu** autour de toute la zone des courbes : les exports, les onglets, les courbes
+     * et la légende qui choisit les séries affichées. Il répond au cadre vert de la simulation et
+     * au cadre rouge de l'édition.
+     */
+    private val chartsFrameTitle = Label(page.i18n("Curves")).apply {
+        root.classList.add("is-size-7")
+        root.style.setProperty("color", "#3273dc")
+        root.style.setProperty("text-transform", "uppercase")
+        root.style.setProperty("letter-spacing", "0.04em")
+        root.style.setProperty("margin-bottom", "0.2rem")
+    }
+
+    val chartsFrame = Div(chartsFrameTitle, chartsHeader, chartsTabBar, chartsTabs).apply {
+        root.style.setProperty("border", "2px solid #3273dc")
+        root.style.setProperty("border-radius", "6px")
+        root.style.setProperty("padding", "0.35rem 0.5rem 0.5rem")
+    }
+
     val rightColumn = Column(
-        chartsHeader, chartsTabBar, chartsTabs,
+        chartsFrame,
         size = ColumnSize.S3
     )
 

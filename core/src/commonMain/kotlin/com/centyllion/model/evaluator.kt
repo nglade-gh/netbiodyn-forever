@@ -118,6 +118,10 @@ class NetbioDynEvaluator(
         // count({0,1}): the list has no value of its own, it names types to sum
         node is FunctionCall && node.name.content == "count" && node.arguments.singleOrNull() is ListLiteral ->
             countOfSet(node)
+        // Les parois : le type et la paroi sont des lettres (A/B/F, L/R/U/D), lues dans l'arbre
+        // comme les codes de Set et IsActive ; seuls l'identifiant et la valeur sont évalués.
+        node is FunctionCall && node.name.content == "GetBoundaryType" -> getBoundaryType(node)
+        node is FunctionCall && node.name.content == "GetBoundaryValue" -> getBoundaryValue(node)
         else -> super.evaluate(node)
     }
 
@@ -271,6 +275,61 @@ class NetbioDynEvaluator(
      * for an unknown code: an unknown number is almost always an old habit, so the message
      * shows the expected form as well as the received code.
      */
+    /** Code écrit dans une expression (`A`, `F`, `L`…), `null` si ce n'est pas un identifiant. */
+    private fun codeOf(expression: Expression): String? =
+        (expression as? com.centyllion.expression.VariableCall)?.name?.content
+
+    private fun boundaryCode(name: String, expression: Expression, kind: String): String {
+        val code = codeOf(expression) ?: throw EvaluationException(
+            "$name expects a code as its $kind — write it as a letter, not as a number"
+        )
+        return code
+    }
+
+    /**
+     * `GetBoundaryType(A|B|F, L|R|U|D)` ou `GetBoundaryType(A|B|F, id, L|R|U|D)` : 0 pour une
+     * paroi fermée (Neumann), 1 pour une paroi torique, 2 pour une paroi de Dirichlet. Sans
+     * identifiant, l'élément 0 de la famille est lu.
+     */
+    private fun getBoundaryType(node: FunctionCall): Value {
+        if (!stateTestsAllowed) throw EvaluationException(
+            "GetBoundaryType is a state test: it may only be used in the condition of a simulation modifier"
+        )
+        val args = node.arguments
+        if (args.size !in 2..3) throw EvaluationException(
+            "GetBoundaryType expects 2 or 3 arguments — a type (A, B, F), an optional identifier and a wall (L, R, U, D)"
+        )
+        val kindName = "type"
+        val kind = BoundaryKind.fromCode(boundaryCode("GetBoundaryType", args[0], kindName))
+            ?: throw EvaluationException("GetBoundaryType expects a type among A (agent), B (behaviour), F (field)")
+        val id = if (args.size == 3) evaluate(args[1]).int else 0
+        val sideExpression = if (args.size == 3) args[2] else args[1]
+        val side = BoundarySide.fromCode(boundaryCode("GetBoundaryType", sideExpression, "wall"))
+            ?: throw EvaluationException("GetBoundaryType expects a wall among L, R, U, D")
+        val sim = simulator
+        // sans simulation (validation d'une formule), la paroi par défaut est torique
+        val mode = sim?.boundaryMode(kind, id, side) ?: BoundaryMode.Toric
+        return mode.numericCode.v
+    }
+
+    /**
+     * `GetBoundaryValue(L|R|U|D)` ou `GetBoundaryValue(L|R|U|D, id)`: valeur imposée de cette
+     * paroi du champ `id` (0 par défaut). Vaut 0 quand la paroi n'est pas de Dirichlet.
+     */
+    private fun getBoundaryValue(node: FunctionCall): Value {
+        if (!stateTestsAllowed) throw EvaluationException(
+            "GetBoundaryValue is a state test: it may only be used in the condition of a simulation modifier"
+        )
+        val args = node.arguments
+        if (args.size !in 1..2) throw EvaluationException(
+            "GetBoundaryValue expects 1 or 2 arguments — a wall (L, R, U, D) and an optional field identifier"
+        )
+        val side = BoundarySide.fromCode(boundaryCode("GetBoundaryValue", args[0], "wall"))
+            ?: throw EvaluationException("GetBoundaryValue expects a wall among L, R, U, D")
+        val fieldId = if (args.size == 2) evaluate(args[1]).int else 0
+        return (simulator?.boundaryValue(fieldId, side) ?: 0f).v
+    }
+
     private fun activationTargetArgument(name: String, args: List<Value>): ActivationTarget {
         val value = args[0]
         if (value is BooleanValue) throw EvaluationException(
@@ -478,7 +537,8 @@ class NetbioDynEvaluator(
  */
 val stateTestFunctions: Set<String> = setOf(
     "IsActive", "IsBehaviourActive", "IsModifierActive",
-    "IsToricSelectionOn", "IsOverwritingOn", "IsVisible"
+    "IsToricSelectionOn", "IsOverwritingOn", "IsVisible",
+    "GetBoundaryType", "GetBoundaryValue"
 )
 
 /** Name of the first state test called by this expression, `null` when it calls none. */

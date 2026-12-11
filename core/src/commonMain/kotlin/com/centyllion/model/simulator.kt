@@ -716,6 +716,55 @@ class Simulator(
         CellContext.DIRECTIONS.indexOf(Direction.entries[index])
     }
 
+    /**
+     * Parois changées par les méta-actions `SetBoundary`, par identifiant d'élément. Une entrée
+     * absente signifie « la paroi du modèle » : rien n'est copié, rien n'est modifié dans le
+     * modèle affiché par l'éditeur, et un rembobinage repart des valeurs du modèle.
+     */
+    private val grainWallOverrides = HashMap<Int, BoundaryConditions>()
+    private val behaviourWallOverrides = HashMap<Int, BoundaryConditions>()
+    private val fieldWallOverrides = HashMap<Int, FieldWalls>()
+
+    /** Parois effectives d'un agent : celles changées par une méta-action, sinon celles du modèle. */
+    fun boundaryOf(grain: Grain): BoundaryConditions =
+        grainWallOverrides[grain.id] ?: grain.boundaryConditions
+
+    /** Parois effectives d'un comportement (visibilité de son voisinage). */
+    fun boundaryOf(behaviour: Behaviour): BoundaryConditions =
+        behaviourWallOverrides[behaviour.id] ?: behaviour.boundaryConditions
+
+    /** Parois effectives d'un champ : celles changées par une méta-action, sinon celles du modèle. */
+    fun wallsOf(field: Field): FieldWalls = fieldWallOverrides[field.id] ?: field.effectiveWalls
+
+    /**
+     * État effectif d'une paroi, pour les getters `GetBoundaryType` : N (fermée), T (torique)
+     * ou D (valeur imposée, champs seulement). `null` quand l'élément n'existe pas.
+     */
+    fun boundaryMode(kind: BoundaryKind, id: Int, side: BoundarySide): BoundaryMode? = when (kind) {
+        BoundaryKind.Agent -> model.grainForId(id)?.let {
+            if (boundaryOf(it).isOpen(side.index)) BoundaryMode.Toric else BoundaryMode.Neumann
+        }
+        BoundaryKind.Behaviour -> model.behaviours.firstOrNull { it.id == id }?.let {
+            if (boundaryOf(it).isOpen(side.index)) BoundaryMode.Toric else BoundaryMode.Neumann
+        }
+        BoundaryKind.Field -> model.fields.firstOrNull { it.id == id }?.let {
+            when (wallsOf(it).state(side.index)) {
+                FieldWallState.NEUMANN -> BoundaryMode.Neumann
+                FieldWallState.TORIC -> BoundaryMode.Toric
+                FieldWallState.DIRICHLET -> BoundaryMode.Dirichlet
+            }
+        }
+    }
+
+    /** Valeur imposée d'une paroi de champ, 0 quand la paroi n'est pas de Dirichlet. */
+    fun boundaryValue(fieldId: Int, side: BoundarySide): Float =
+        model.fields.firstOrNull { it.id == fieldId }?.let { wallsOf(it).value(side.index) } ?: 0f
+
+    /** Vrai dès qu'une méta-action a changé une paroi : seules ces simulations relisent les bords. */
+    val hasBoundaryOverrides: Boolean
+        get() = grainWallOverrides.isNotEmpty() || behaviourWallOverrides.isNotEmpty() ||
+                fieldWallOverrides.isNotEmpty()
+
     /** Vrai dès qu'un champ a une paroi non torique : seules ces simulations paient les bords. */
     private val hasNonToricField: Boolean = model.fields.any { it.hasCustomWalls }
 
@@ -1024,7 +1073,8 @@ class Simulator(
     ) {
         val position = cell.cellPosition()
         // a behaviour with a closed wall only sees the neighbours that are not hidden by it
-        val visibleOnly = behaviour.hasClosedBoundary && cell.hideNeighboursBehind(behaviour.boundaryConditions) > 0
+        val behaviourWalls = boundaryOf(behaviour)
+        val visibleOnly = !behaviourWalls.isToric && cell.hideNeighboursBehind(behaviourWalls) > 0
         val neighbours = neighboursFor(cell, visibleOnly)
         val fieldValues = fieldsAtIndex(i)
 
@@ -1034,7 +1084,7 @@ class Simulator(
                 // only an empty-cell reactive places its product across a wall: the product
                 // grain's walls then decide whether the crossing is allowed. A reactive naming a
                 // grain, or ANY_AGENT, transforms an occupied neighbour in place.
-                val bc = if (reaction.reactiveId == -1) model.grainForId(reaction.productId)?.boundaryConditions else null
+                val bc = if (reaction.reactiveId == -1) model.grainForId(reaction.productId)?.let { boundaryOf(it) } else null
                 neighbours.filter { (d, a) ->
                     reaction.acceptsNeighbour(a.reactiveId) && reaction.allowedDirection.contains(d) &&
                             (bc == null || !bc.crossed(position, d, simulation.width, simulation.height))
@@ -1209,7 +1259,7 @@ class Simulator(
         // Voisins de la case : la table construite à l'init donne les mêmes indices pour tous
         // les champs, et le masque des bords n'est calculé qu'une fois par case.
         val neighbourBase = i * CellContext.DIRECTIONS.size
-        if (hasNonToricField) {
+        if (hasNonToricField || fieldWallOverrides.isNotEmpty()) {
             val position = cell.cellPosition()
             for (k in CellContext.DIRECTIONS.indices) {
                 wallOfDirection[k] = wallCrossedBy(position, CellContext.DIRECTIONS[k], simulation.width, simulation.height)
@@ -1233,8 +1283,8 @@ class Simulator(
 
             // parois du champ : Neumann et Dirichlet bloquent le passage vers l'extérieur,
             // seule la paroi torique laisse passer (et reboucle sur le côté opposé)
-            val walls = field.effectiveWalls
-            val customWalls = field.hasCustomWalls
+            val walls = wallsOf(field)
+            val customWalls = !walls.isAllToric
 
             /** État de la paroi traversée par la direction [k], TORIC quand on reste dans la grille. */
             fun stateOf(k: Int): FieldWallState {
@@ -1296,8 +1346,54 @@ class Simulator(
         }
     }
 
+    /**
+     * Applique `SetBoundary` : la paroi visée passe à l'état demandé, pour un élément ou pour
+     * toute sa famille. Le modèle n'est pas touché — la surcharge vit dans le simulateur et
+     * disparaît au rembobinage.
+     */
+    private fun applyBoundary(action: Action.SetBoundary, evaluator: NetbioDynEvaluator) {
+        val value = action.value?.evalFloat(evaluator)?.coerceIn(0f, 1f) ?: 0f
+        val target = action.target?.evalInt(evaluator)
+        val side = action.side.index
+        when (action.kind) {
+            BoundaryKind.Agent -> {
+                val ids = if (target == null) model.grains.map { it.id } else listOf(target)
+                for (id in ids) {
+                    val grain = model.grainForId(id) ?: continue
+                    grainWallOverrides[id] = boundaryOf(grain).withOpen(side, action.mode != BoundaryMode.Neumann)
+                }
+            }
+            BoundaryKind.Behaviour -> {
+                val ids = if (target == null) model.behaviours.map { it.id } else listOf(target)
+                for (id in ids) {
+                    val behaviour = model.behaviours.firstOrNull { it.id == id } ?: continue
+                    behaviourWallOverrides[id] =
+                        boundaryOf(behaviour).withOpen(side, action.mode != BoundaryMode.Neumann)
+                }
+            }
+            BoundaryKind.Field -> {
+                val ids = if (target == null) model.fields.map { it.id } else listOf(target)
+                for (id in ids) {
+                    val field = model.fields.firstOrNull { it.id == id } ?: continue
+                    val state = when (action.mode) {
+                        BoundaryMode.Neumann -> FieldWallState.NEUMANN
+                        BoundaryMode.Toric -> FieldWallState.TORIC
+                        BoundaryMode.Dirichlet -> FieldWallState.DIRICHLET
+                    }
+                    var walls = wallsOf(field).withState(side, state)
+                    if (state == FieldWallState.DIRICHLET) walls = walls.withValue(side, value)
+                    fieldWallOverrides[id] = walls
+                }
+            }
+        }
+    }
+
     fun reset() {
-        // rewind: the activation state comes back to what it was at the start of the run
+        // rewind: the walls changed by a meta-action come back to the model values
+        grainWallOverrides.clear()
+        behaviourWallOverrides.clear()
+        fieldWallOverrides.clear()
+        // the activation state comes back to what it was at the start of the run
         activationSnapshot().copyInto(runtimeEnabled)
         modifierSnapshot().copyInto(runtimeModifierEnabled)
         // every field is live again after a rewind
@@ -1449,6 +1545,10 @@ class Simulator(
             Action.Rewind -> metaActionCall("Rewind")
             Action.Restart -> metaActionCall("Restart")
             Action.Capture -> metaActionCall("Capture")
+            is Action.SetBoundary -> metaActionCall(
+                "SetBoundary",
+                listOf(action.kind.code, action.side.code, action.mode.code)
+            )
             is Action.AddMany -> metaActionCall("Add", listOf(int(action.grain), int(action.count)))
             is Action.AddRect -> shape(
                 "AddRect",
@@ -1498,7 +1598,7 @@ class Simulator(
                 it is Action.AddMany || it is Action.AddRect || it is Action.AddCircle ||
                     it is Action.EraseRectAll || it is Action.EraseCircleAll ||
                     it is Action.EraseRect || it is Action.EraseCircle || it is Action.EraseGrain ||
-                    it is Action.DrawLine ||
+                    it is Action.DrawLine || it is Action.SetBoundary ||
                     // a grid command changes the view (selection, clipboard, visibility): the
                     // run loop must then call the view, which drains the queue
                     it is Action.Grid
@@ -1526,6 +1626,7 @@ class Simulator(
                         // two timed pauses in the same step: the longest one wins
                         pauseDurationSeconds = max(pauseDurationSeconds, seconds)
                     }
+                    is Action.SetBoundary -> applyBoundary(action, evaluator)
                     Action.RunOneStep -> stepsRequested += 1
                     is Action.RunNStep -> {
                         // N <= 0 is ignored: it asks for no step at all
@@ -1877,6 +1978,8 @@ class Simulator(
                             array[target] = (array[target] + action.delta.evalFloat(evaluator)).coerceIn(0f, 1f)
                         }
                     }
+
+                    is Action.SetBoundary -> applyBoundary(action, evaluator)
 
                     Action.Pause -> pauseRequested = true
                     is Action.TimedPause -> {

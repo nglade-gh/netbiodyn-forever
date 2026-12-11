@@ -406,6 +406,22 @@ data class BoundaryConditions(
      */
     val isToric: Boolean get() = left && right && top && bottom
 
+    /** Vrai quand la paroi [side] (0 gauche, 1 droite, 2 haut, 3 bas) laisse passer. */
+    fun isOpen(side: Int): Boolean = when (side) {
+        0 -> left
+        1 -> right
+        2 -> top
+        else -> bottom
+    }
+
+    /** Même objet avec la paroi [side] (0 gauche, 1 droite, 2 haut, 3 bas) ouverte ou fermée. */
+    fun withOpen(side: Int, open: Boolean): BoundaryConditions = when (side) {
+        0 -> copy(left = open)
+        1 -> copy(right = open)
+        2 -> copy(top = open)
+        else -> copy(bottom = open)
+    }
+
     /**
      * True if a one-step move from [position] in [direction] crosses a CLOSED
      * (false) wall. A diagonal move at a corner may cross two walls: if any
@@ -675,7 +691,8 @@ data class Behaviour(
         // A behaviour whose boundary has a closed wall does not see the neighbours beyond that
         // wall: they are neither counted nor read. The all-toric default (hidden == 0) keeps the
         // counts that were computed once for the cell, so the usual path is unchanged.
-        val hidden = if (hasClosedBoundary) c.hideNeighboursBehind(boundaryConditions) else 0
+        val ownWalls = c.simulator.boundaryOf(this)
+        val hidden = if (!ownWalls.isToric) c.hideNeighboursBehind(ownWalls) else 0
         // checks agent count predicates (counts are computed once per cell)
         for (p in agentCountPredicates) {
             val actualCount = when {
@@ -747,7 +764,7 @@ data class Behaviour(
         // In both cases a neighbour hidden by a closed wall of this behaviour is
         // invisible: it can be neither a reactive nor the target of a product.
         for (r in reaction) {
-            val bc = if (r.reactiveId == -1) c.simulator.model.grainForId(r.productId)?.boundaryConditions else null
+            val bc = if (r.reactiveId == -1) c.simulator.model.grainForId(r.productId)?.let { c.simulator.boundaryOf(it) } else null
             if (r.allowedDirection.none { d ->
                     val k = CellContext.DIRECTIONS.indexOf(d)
                     k >= 0 && r.acceptsNeighbour(c.neighbourIds[k]) &&

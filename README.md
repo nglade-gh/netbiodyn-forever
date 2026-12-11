@@ -593,6 +593,14 @@ champ diffuse vers l'intérieur — un réservoir constant. L'ordre du cycle est
 **Imperméable → Torique → Dirichlet**. Au coin de deux parois imposées, la valeur retenue est
 leur **moyenne** (seule combinaison symétrique, donc indépendante de l'ordre de parcours).
 
+Les parois peuvent aussi changer **pendant la course**, sans toucher au modèle, par une
+méta-action de modificateur : `SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])` (A agent,
+B comportement, F champ ; sans identifiant, toute la famille ; N fermée, T torique, D Dirichlet
+réservée aux champs et suivie de sa valeur). Le changement est propre à la simulation, prend effet
+au pas suivant et disparaît au rembobinage. Deux tests lisent les parois effectives :
+`GetBoundaryType(A|B|F, [id,] L|R|U|D)` (0 fermée, 1 torique, 2 Dirichlet) et
+`GetBoundaryValue(L|R|U|D[, id])`.
+
 Les conditions sont stockées dans le modèle (`boundaryConditions` par grain et par
 comportement, `walls` par champ), sauvegardées (cf. §4.10). Le booléen `toric` du champ est
 toujours écrit à côté de `walls` (vrai quand les quatre parois bouclent) ; un ancien

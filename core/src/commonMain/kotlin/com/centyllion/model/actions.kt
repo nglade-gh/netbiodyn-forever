@@ -50,6 +50,38 @@ sealed class PropertyAddress {
     data class Offset(val dx: Int, val dy: Int) : PropertyAddress()
 }
 
+/**
+ * Famille d'éléments dont on change une paroi : `A` un agent (grain), `B` un comportement,
+ * `F` un champ.
+ */
+enum class BoundaryKind(val code: String) {
+    Agent("A"), Behaviour("B"), Field("F");
+
+    companion object {
+        fun fromCode(code: String): BoundaryKind? = entries.firstOrNull { it.code == code }
+    }
+}
+
+/** Paroi visée : `L` gauche, `R` droite, `U` haut, `D` bas. */
+enum class BoundarySide(val code: String, val index: Int) {
+    Left("L", 0), Right("R", 1), Up("U", 2), Down("D", 3);
+
+    companion object {
+        fun fromCode(code: String): BoundarySide? = entries.firstOrNull { it.code == code }
+        fun fromIndex(index: Int): BoundarySide? = entries.firstOrNull { it.index == index }
+    }
+}
+
+/** État d'une paroi : `N` fermée (Neumann), `T` torique, `D` à valeur imposée (champs). */
+enum class BoundaryMode(val code: String, val numericCode: Int) {
+    Neumann("N", 0), Toric("T", 1), Dirichlet("D", 2);
+
+    companion object {
+        fun fromCode(code: String): BoundaryMode? = entries.firstOrNull { it.code == code }
+        fun fromNumeric(code: Int): BoundaryMode? = entries.firstOrNull { it.numericCode == code }
+    }
+}
+
 sealed class Action {
 
     /**
@@ -130,6 +162,27 @@ sealed class Action {
 
     /** Rewinds the simulation to its initial state, then restarts the run. */
     object Restart : Action()
+
+    /**
+     * Change une paroi de la simulation : `SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])`.
+     *
+     * - **A** (agent), **B** (comportement), **F** (champ) : la famille d'éléments visée ;
+     * - un identifiant facultatif : sans lui, la paroi change pour **tous** les éléments de la
+     *   famille, avec lui pour ce seul élément ;
+     * - **L / R / U / D** : paroi gauche, droite, haut, bas ;
+     * - **N / T / D** : paroi fermée (Neumann), torique, ou à valeur imposée (Dirichlet,
+     *   réservée aux champs — la valeur suit, entre 0 et 1).
+     *
+     * Le changement est **propre à la simulation** : il ne modifie pas le modèle affiché dans
+     * l'éditeur et disparaît au rembobinage, comme l'activation d'un comportement.
+     */
+    data class SetBoundary(
+        val kind: BoundaryKind,
+        val target: Expression?,
+        val side: BoundarySide,
+        val mode: BoundaryMode,
+        val value: Expression?
+    ) : Action()
 
     /**
      * Takes a JPEG capture of the simulation view at the current step.
@@ -246,7 +299,7 @@ fun isMetaAction(action: Action): Boolean = when (action) {
     is Action.AddMany, is Action.AddRect, is Action.AddCircle,
     is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
     is Action.EraseGrain, is Action.SetActivation,
-    is Action.DrawLine, is Action.Grid -> true
+    is Action.DrawLine, is Action.Grid, is Action.SetBoundary -> true
     else -> false
 }
 
@@ -285,6 +338,7 @@ private val actionArities = mapOf(
     "Rewind" to intArrayOf(0),
     "Restart" to intArrayOf(0),
     "Capture" to intArrayOf(0),
+    "SetBoundary" to intArrayOf(3, 4, 5),
     "AddRect" to intArrayOf(6),
     "AddCircle" to intArrayOf(5),
     "EraseRect" to intArrayOf(4, 5),
@@ -306,7 +360,8 @@ private val shapeActions: Set<String> = setOf("AddRect", "AddCircle", "EraseRect
 
 private const val availableActions =
     "Add, Remove, Move, SetField, AddField, ClearField, Pause, RunOneStep, RunNStep, Rewind, Restart, Capture, " +
-        "AddRect, AddCircle, EraseRect, EraseCircle, Erase, Set(B|M|F, id, ON|OFF), DrawLine " +
+        "AddRect, AddCircle, EraseRect, EraseCircle, Erase, Set(B|M|F, id, ON|OFF), DrawLine, " +
+        "SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) " +
         "(obsolete names still accepted: pause, AddDisc, EraseDisc, Activate, Inactivate, Use, Unuse)"
 
 /** Grid commands of the meta-actions: they are parsed by [parseGridCommandCall]. */
@@ -535,6 +590,68 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
                 )
             }
             return@map Action.SetActivation(target, idExpression, switch.equals("ON", true))
+        }
+        // SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) : le type, la paroi et le mode sont
+        // des codes, comme dans Set ; seuls l'identifiant facultatif et la valeur sont évalués.
+        if (name == "SetBoundary") {
+            if (argTexts.size !in 3..5) throw IllegalArgumentException(
+                "SetBoundary attend 3 à 5 arguments — type (A, B ou F), [identifiant,] paroi " +
+                        "(L, R, U ou D), mode (N, T ou D) [, valeur] — reçu ${argTexts.size}"
+            )
+            val kind = BoundaryKind.fromCode(argTexts[0].trim()) ?: throw IllegalArgumentException(
+                "SetBoundary attend un type parmi A (agent), B (comportement), F (champ) ; reçu '${argTexts[0].trim()}'"
+            )
+            var index = 1
+            var target: Expression? = null
+            // sans identifiant, la paroi change pour tous les éléments de la famille
+            if (BoundarySide.fromCode(argTexts[1].trim()) == null) {
+                val text = argTexts[1]
+                val expression = try {
+                    text.parseExpression()
+                } catch (e: Exception) {
+                    throw IllegalArgumentException("Invalid argument '$text' in SetBoundary: ${e.message}")
+                }
+                expression.stateTestName()?.let {
+                    throw IllegalArgumentException(misplacedStateTest(it, "an action formula"))
+                }
+                target = expression
+                index = 2
+            }
+            if (index + 1 >= argTexts.size) throw IllegalArgumentException(
+                "SetBoundary attend une paroi puis un mode : SetBoundary(${kind.code}, L, N)"
+            )
+            val side = BoundarySide.fromCode(argTexts[index].trim()) ?: throw IllegalArgumentException(
+                "SetBoundary attend une paroi parmi L (gauche), R (droite), U (haut), D (bas) ; reçu '${argTexts[index].trim()}'"
+            )
+            val mode = BoundaryMode.fromCode(argTexts[index + 1].trim()) ?: throw IllegalArgumentException(
+                "SetBoundary attend un mode parmi N (fermée), T (torique), D (Dirichlet) ; reçu '${argTexts[index + 1].trim()}'"
+            )
+            var value: Expression? = null
+            argTexts.getOrNull(index + 2)?.let { text ->
+                val expression = try {
+                    text.parseExpression()
+                } catch (e: Exception) {
+                    throw IllegalArgumentException("Invalid argument '$text' in SetBoundary: ${e.message}")
+                }
+                if (expression.inferType() != ExprType.Number) {
+                    throw IllegalArgumentException("Argument '$text' of SetBoundary must be a number")
+                }
+                expression.stateTestName()?.let {
+                    throw IllegalArgumentException(misplacedStateTest(it, "an action formula"))
+                }
+                value = expression
+            }
+            if (mode == BoundaryMode.Dirichlet && kind != BoundaryKind.Field) throw IllegalArgumentException(
+                "SetBoundary: the Dirichlet wall (D) only exists for fields — an agent or a behaviour " +
+                        "has open or closed walls"
+            )
+            if (value != null && mode != BoundaryMode.Dirichlet) throw IllegalArgumentException(
+                "SetBoundary: a value only makes sense with a Dirichlet wall (D)"
+            )
+            if (!allowMeta) throw IllegalArgumentException(
+                "SetBoundary is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+            )
+            return@map Action.SetBoundary(kind, target, side, mode, value)
         }
         // The shapes take an optional trailing fill flag. It is a literal true/false, like the
         // boolean of Paste(x, y, overwrite), never an expression: a model that omits it keeps

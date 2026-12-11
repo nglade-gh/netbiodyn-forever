@@ -248,7 +248,7 @@ class SimulationRunController(
      * du champ, donc visiblement décalé vers le haut).
      */
     val saturationField = BField(
-        Control(Value(page.i18n("Saturation"))), Control(displayPropertyDropdown), grouped = true
+        Control(Value(page.i18n("Property"))), Control(displayPropertyDropdown), grouped = true
     ).apply {
         // styles en ligne : les règles de .field.is-grouped de Bulma passent au-dessus des
         // classes utilitaires, et le libellé restait collé en haut de la liste
@@ -283,7 +283,27 @@ class SimulationRunController(
         multiline = true
     )
 
-    override val container = simulationColumns
+    /**
+     * Cadre **vert** autour de tout ce qui est la simulation : la barre de lecture, la barre
+     * d'affichage et la grille. Il répond au cadre rouge de l'édition : d'un coup d'œil, on sait
+     * ce qui est la simulation et ce qui est le dessin.
+     */
+    private val simulationFrameTitle = Label(page.i18n("Simulation")).apply {
+        root.classList.add("is-size-7")
+        root.style.setProperty("color", "#2f9e44")
+        root.style.setProperty("text-transform", "uppercase")
+        root.style.setProperty("letter-spacing", "0.04em")
+        root.style.setProperty("margin-bottom", "0.2rem")
+    }
+
+    val simulationFrame = Div(simulationFrameTitle, simulationColumns).apply {
+        root.style.setProperty("border", "2px solid #2f9e44")
+        root.style.setProperty("border-radius", "6px")
+        root.style.setProperty("padding", "0.35rem 0.5rem 0.5rem")
+        root.style.setProperty("width", "100%")
+    }
+
+    override val container = simulationFrame
 
     /** This observable is here to compute the correct size for canvas */
     private val sizeObservable = MutationObserver { _, o ->

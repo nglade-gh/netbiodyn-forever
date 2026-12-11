@@ -989,6 +989,36 @@ Actions   : Hide(0), AllowOverwriting(true)</code></pre>
   <p>Le type s'écrit <b>en premier</b> : <code>B</code> pour un comportement, <code>M</code> pour un modificateur, <code>F</code> pour un champ — <code>IsActive(B, 2)</code> se lit « le comportement 2 est-il actif ? ».</p>
   <p>La négation s'écrit avec l'opérateur <code>!</code> : <code>!IsActive(B, 0)</code>. Il n'existe pas de test « inactif » séparé. Une formule d'actions qui contient un test (<code>IsActive(B, 0)</code>, <code>IsVisible(0)</code>…) est refusée, et la condition d'un comportement aussi : ces tests décrivent la simulation entière et la vue, pas la cellule d'un comportement.</p>
 
+  <h3 id="parois">7.2bis Les parois : <code>SetBoundary</code></h3>
+  <p>Une méta-action change les parois de la simulation <b>pendant la course</b>, sans toucher au
+  modèle : un bord peut s'ouvrir, se fermer ou se maintenir à une valeur au bout de cent pas.</p>
+  <pre><code>SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])</code></pre>
+  <ul>
+    <li><b>A</b> un agent (grain), <b>B</b> un comportement, <b>F</b> un champ ;</li>
+    <li>un <b>identifiant facultatif</b> : sans lui, la paroi change pour <b>tous</b> les éléments
+      de la famille ; avec lui, pour ce seul élément ;</li>
+    <li><b>L</b> gauche, <b>R</b> droite, <b>U</b> haut, <b>D</b> bas ;</li>
+    <li><b>N</b> paroi fermée (Neumann), <b>T</b> paroi torique, <b>D</b> paroi à valeur imposée
+      (Dirichlet), <b>réservée aux champs</b>, suivie de sa valeur entre 0 et 1.</li>
+  </ul>
+  <pre><code>Condition : step == 100
+Actions   : SetBoundary(F, 0, L, D, 0.8), SetBoundary(A, 2, U, N), SetBoundary(B, L, T)</code></pre>
+  <p>Le changement est <b>propre à la course</b> : le modèle affiché dans l'éditeur garde ses
+  parois, le fichier <code>.nbd2</code> n'est pas modifié, et un rembobinage repart des valeurs du
+  modèle. La paroi prend effet <b>au pas suivant</b> : la méta-action s'applique à la fin du pas où
+  sa condition est vraie, comme les autres.</p>
+  <p>Deux tests lisent les parois <b>effectives</b> (celles du modèle, ou celles changées par une
+  méta-action) et s'écrivent dans la condition d'un modificateur, comme les autres tests d'état :</p>
+  <ul>
+    <li><code>GetBoundaryType(A|B|F, [id,] L|R|U|D)</code> — <b>0</b> pour une paroi fermée,
+      <b>1</b> pour une paroi torique, <b>2</b> pour une paroi de Dirichlet. Sans identifiant,
+      l'élément 0 de la famille est lu.</li>
+    <li><code>GetBoundaryValue(L|R|U|D[, id])</code> — la valeur imposée de cette paroi du champ
+      <code>id</code> (0 par défaut) ; 0 quand la paroi n'est pas de Dirichlet.</li>
+  </ul>
+  <pre><code>Condition : GetBoundaryType(F, 0, L) == 2 &amp;&amp; GetBoundaryValue(L, 0) &lt; 0.5
+Actions   : SetBoundary(F, 0, L, T)</code></pre>
+
   <h3>7.3 Les formes : rectangle et cercle, le drapeau <code>fill</code></h3>
   <p>Quatre méta-actions tracent ou effacent une <b>forme</b> dans la zone du modificateur. Elles acceptent toutes un drapeau <code>fill</code> <b>facultatif</b>, écrit en dernier, sous la forme littérale <code>true</code> ou <code>false</code> — jamais une expression, jamais <code>0</code>/<code>1</code> :</p>
   <table>

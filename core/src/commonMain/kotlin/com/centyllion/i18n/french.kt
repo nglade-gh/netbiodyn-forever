@@ -159,6 +159,7 @@ object French: Locale {
         "Current iteration" -> "Itération courante"
         "Age type" -> "entier non signé [intégrée]"
         "Saturation" -> "Saturation"
+        "Property" -> "Propriété"
         "Saturation min" -> "Saturation min"
         "Display others" -> "Afficher les autres"
         "Boundary conditions" -> "Conditions aux limites"
