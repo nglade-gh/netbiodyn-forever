@@ -2,6 +2,10 @@ package com.centyllion.client.tutorial
 
 import bulma.*
 import com.centyllion.client.page.ShowPage
+import com.centyllion.model.Grain
+import com.centyllion.model.GrainModel
+import com.centyllion.model.ModelAndSimulation
+import com.centyllion.model.createSimulation
 import kotlinx.html.*
 
 /**
@@ -25,8 +29,22 @@ class EditSelectionTutorial(
 
     override val guided = true
 
-    /** The gestures happen on the grid and on the edit bar, both in the Simulation tab. */
+    /**
+     * The gestures happen on the grid and on the edit bar, both in the Simulation tab. They also
+     * need agents to select: the tutorial therefore starts from a small model of its own, so that
+     * an empty model — or a model with only one agent in a corner — does not block the tour.
+     */
     override fun prepare() {
+        val cell = Grain(
+            id = 0, name = "cell", color = "Lime", icon = "square-full",
+            movementProbability = 0.0
+        )
+        page.model = ModelAndSimulation(
+            model = GrainModel(name = "Selection", grains = listOf(cell)),
+            simulation = createSimulation("Selection", size = 100) {
+                if (it % 31 == 0) 0 else -1
+            }
+        )
         page.modelController.editionTabPages.selectedPage = page.modelController.simulationItem
     }
 
