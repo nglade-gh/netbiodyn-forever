@@ -134,6 +134,9 @@ class SimulatorViewController(
     }
 
     private val display: HTMLCanvasElement get() = simulationCanvas.root
+
+    /** Hauteur effective de la grille, en pixels : la zone des courbes s'y aligne. */
+    val gridPixelHeight: Int get() = display.clientHeight
     private val displayCtx: CanvasRenderingContext2D?
         get() = display.getContext("2d") as? CanvasRenderingContext2D
 

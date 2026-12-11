@@ -650,10 +650,34 @@ class ModelController(
         fieldChart.renderRequest()
     }
 
+    /** Barre d'onglets de la zone de droite : un onglet par type d'objet suivi. */
+    private val chartsTabBar = Tabs(boxed = true)
+
+    /**
+     * Zone de droite : au lieu d'empiler les deux courbes, un onglet par type d'objet. Chaque
+     * onglet porte sa courbe *et* sa légende (les séries que l'on coche) ; la zone fait la
+     * hauteur de la grille.
+     */
+    val chartsTabs = TabPages(
+        TabPage(TabItem(page.i18n("Agents"), "users"), grainChart.container),
+        TabPage(TabItem(page.i18n("Fields"), "seedling"), fieldChart.container),
+        tabs = chartsTabBar
+    )
+
     val rightColumn = Column(
-        chartsHeader, grainChart, fieldChart,
+        chartsHeader, chartsTabBar, chartsTabs,
         size = ColumnSize.S3
     )
+
+    init {
+        // après le premier rendu : le premier onglet devient actif (sinon les deux pages
+        // s'empilent) et les courbes prennent la hauteur de la grille
+        window.setTimeout({
+            ((chartsTabs.root.querySelector("li a")) as? HTMLElement)?.click()
+            resizeCharts()
+        }, 250)
+        chartsTabBar.root.addEventListener("click", { window.setTimeout({ resizeCharts() }, 80) })
+    }
 
     /**
      * Les courbes ne servent qu'à la simulation : hors de cet onglet elles disparaissent, et la
@@ -702,21 +726,28 @@ class ModelController(
         simulationController.dispose()
     }
 
+    /**
+     * Chaque courbe prend la largeur de sa colonne et la hauteur de la grille, moins la barre
+     * d'onglets, le titre et la légende : la zone de droite a donc la hauteur de la grille.
+     */
     fun resizeCharts() {
-        val grainParent = grainChart.root.parentElement
-        if (grainParent is HTMLElement) {
-            val ratio = if (fieldChart.hidden) 0.8 else 0.4
-            // prevent resizing if size is < 0
-            val x = grainParent.offsetWidth - 30.0
-            if (x > 0) grainChart.size = size(x, window.innerHeight * ratio)
-        }
-
-        val fieldParent = fieldChart.root.parentElement
-        if (fieldParent is HTMLElement) {
-            val ratio = 0.4
-            // prevent resizing if size is < 0
-            val x = fieldParent.offsetWidth - 30.0
-            if (x > 0) fieldChart.size = size(x, window.innerHeight * ratio)
+        val gridHeight = simulationController.simulationViewController.gridPixelHeight
+        if (gridHeight < 120) return
+        val bar = ((chartsTabBar.root.querySelector(".tabs") ?: chartsTabBar.root) as HTMLElement).offsetHeight
+        val target = gridHeight.toDouble() - bar - 8.0
+        // la zone des onglets elle-même a la hauteur restante : la barre + la zone = la grille
+        chartsTabs.root.style.setProperty("height", "${target.coerceAtLeast(120.0).toInt()}px")
+        chartsTabs.root.style.setProperty("overflow", "hidden")
+        listOf(grainChart, fieldChart).forEach { chart ->
+            val parent = chart.root.parentElement
+            if (parent is HTMLElement) {
+                val w = parent.offsetWidth - 30.0
+                val canvas = chart.root.querySelector("canvas") as? HTMLElement
+                val extra = if (canvas != null && canvas.offsetHeight > 0)
+                    (chart.root.offsetHeight - canvas.offsetHeight).toDouble() else 80.0
+                val h = target - extra
+                if (w > 0 && h > 60) chart.size = size(w, h)
+            }
         }
     }
 
