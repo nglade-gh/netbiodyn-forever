@@ -1,0 +1,167 @@
+package com.centyllion.client.tutorial
+
+import bulma.*
+import com.centyllion.client.controller.model.BehaviourEditController
+import com.centyllion.client.controller.model.GrainEditController
+import com.centyllion.client.page.ShowPage
+import com.centyllion.client.takeInstance
+import com.centyllion.model.AgentProperty
+import com.centyllion.model.Behaviour
+import com.centyllion.model.Grain
+import com.centyllion.model.ModelAndSimulation
+import com.centyllion.model.PropertyType
+import com.centyllion.model.Reaction
+import kotlinx.html.*
+
+/**
+ * Tutoriel « masse et prédation ».
+ *
+ * Deux types d'agents portent une propriété `masse`, valant 1 au départ. Quand un prédateur
+ * touche une proie, il lui prend un quart de sa masse : la proie perd 25 % de la sienne, le
+ * prédateur gagne autant. Un agent dont la masse atteint le double de sa masse initiale se
+ * divise en deux, chaque moitié gardant la moitié de la masse.
+ *
+ * Le modèle est **posé par le tutoriel** : les étapes n'ont plus qu'à montrer où chaque pièce se
+ * règle, et la simulation peut tourner dès la fin du parcours.
+ */
+class PropertiesTutorial(
+    override val page: ShowPage
+) : Tutorial<ShowPage> {
+
+    override val name = "Mass, predation and division"
+
+    /** Construit le modèle complet : deux agents, une prédation, deux divisions. */
+    override fun prepare() {
+        val current = page.model
+        val mass = { AgentProperty("masse", PropertyType.DOUBLE, "1.0") }
+
+        val prey = Grain(
+            id = 0, name = "Proie", color = "hsv(120.0,0.6,0.8)",
+            properties = listOf(mass()), movementProbability = 0.2
+        )
+        val predator = Grain(
+            id = 1, name = "Prédateur", color = "hsv(0.0,0.7,0.8)",
+            properties = listOf(mass()), movementProbability = 0.3
+        )
+
+        // réactif 1 = l'agent principal (le prédateur), réactif 2 = la proie voisine
+        val predation = Behaviour(
+            name = "Prédation", id = 0,
+            mainReactiveId = 1, mainProductId = 1,
+            reaction = listOf(Reaction(reactiveId = 0)),
+            actions = "set(\"masse\", 2, get(\"masse\", 2) + get(\"masse\", 1) * 0.25); " +
+                    "set(\"masse\", 1, get(\"masse\", 1) * 0.75)"
+        )
+
+        // division : au double de la masse, un agent donne naissance à un voisin et partage
+        val dividePrey = Behaviour(
+            name = "Division (proie)", id = 1,
+            mainReactiveId = 0, mainProductId = 0,
+            formula = "get(\"masse\", 1) >= 2",
+            actions = "Add(0, 1, 0); set(\"masse\", 1, 0, get(\"masse\", 1) / 2); " +
+                    "set(\"masse\", 1, get(\"masse\", 1) / 2)"
+        )
+        val dividePredator = Behaviour(
+            name = "Division (prédateur)", id = 2,
+            mainReactiveId = 1, mainProductId = 1,
+            formula = "get(\"masse\", 1) >= 2",
+            actions = "Add(1, 1, 0); set(\"masse\", 1, 0, get(\"masse\", 1) / 2); " +
+                    "set(\"masse\", 1, get(\"masse\", 1) / 2)"
+        )
+
+        page.model = ModelAndSimulation(
+            model = current.model.copy(
+                grains = listOf(prey, predator),
+                behaviours = listOf(predation, dividePrey, dividePredator)
+            ),
+            simulation = current.simulation
+        )
+    }
+
+    override val introduction: List<BulmaElement> = listOf(
+        p(i18n("Two kinds of bugs carry a property, their mass. When a predator touches a prey, " +
+                "it takes a quarter of its mass. An agent whose mass reaches twice its starting " +
+                "mass divides in two.")),
+        p(i18n("The model is already built: this tour only shows where each piece is set, so " +
+                "that you can change it afterwards."))
+    )
+
+    /** Éditeur de l'agent sélectionné, ou la liste des agents à défaut. */
+    private fun grainEditor() = page.modelController.editorController
+        .takeInstance<GrainEditController>()?.container?.root
+        ?: page.modelController.leftColumn.root
+
+    private fun behaviourEditor() = page.modelController.editorController
+        .takeInstance<BehaviourEditController>()?.container?.root
+        ?: page.modelController.leftColumn.root
+
+    override val steps: List<TutorialStep> = listOf(
+        TutorialStep(
+            i18n("The agents"),
+            listOf(
+                span(i18n("The model has two agents, ")),
+                span(i18n("Proie")),
+                span(i18n(" and ")),
+                span(i18n("Prédateur")),
+                span(i18n(". Both are given a property ")),
+                span(i18n("masse")),
+                span(i18n(", starting at 1."))
+            ),
+            { page.modelController.leftColumn.root },
+            { page.model.model.grains.size == 2 }
+        ),
+        TutorialStep(
+            i18n("The property"),
+            listOf(
+                span(i18n("Select ")),
+                span(i18n("Proie")),
+                span(i18n(" in the list: the editor shows its properties, including ")),
+                span(i18n("masse")),
+                span(i18n(". A property is a value carried by every agent of that type."))
+            ),
+            { grainEditor() },
+            { page.model.model.grains.firstOrNull()?.properties?.any { it.name == "masse" } == true }
+        ),
+        TutorialStep(
+            i18n("Predation"),
+            listOf(
+                span(i18n("Open the behaviour ")),
+                span(i18n("Prédation")),
+                span(i18n(". Its reaction is a prey around a predator; its actions take a quarter " +
+                        "of the prey's mass and give it to the predator."))
+            ),
+            { behaviourEditor() },
+            { page.model.model.behaviours.any { it.name == "Prédation" } }
+        ),
+        TutorialStep(
+            i18n("Division"),
+            listOf(
+                span(i18n("The two ")),
+                span(i18n("Division")),
+                span(i18n(" behaviours divide an agent whose mass reaches 2: a neighbour appears " +
+                        "and the two halves share the mass."))
+            ),
+            { behaviourEditor() },
+            { page.model.model.behaviours.count { it.name.startsWith("Division") } == 2 }
+        ),
+        TutorialStep(
+            i18n("Run it"),
+            listOf(
+                span(i18n("Draw a few preys and predators in the grid, then run: the masses move " +
+                        "at each contact, and a fat agent divides."))
+            ),
+            { page.simulationController.runButton.root },
+            { page.simulationController.simulator.step > 0 }
+        )
+    )
+
+    override val conclusion: List<BulmaElement> = listOf(
+        SubTitle(i18n("There is your first model with properties, well done 👍.")),
+        p(i18n("From here you can change the share taken at each contact, the starting mass, or " +
+                "the mass that triggers a division: they are plain values in the editors.")),
+        p(i18n("A property can also carry a formula or be transferred between agents; the help " +
+                "covers both in the formulas section."))
+    )
+
+    override val next: Tutorial<ShowPage>? get() = null
+}
