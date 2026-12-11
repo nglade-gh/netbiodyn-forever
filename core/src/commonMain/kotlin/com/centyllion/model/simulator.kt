@@ -716,8 +716,11 @@ class Simulator(
         CellContext.DIRECTIONS.indexOf(Direction.entries[index])
     }
 
-    /** Vrai dès qu'un champ ne boucle pas : seules ces simulations paient le test des bords. */
-    private val hasNonToricField: Boolean = model.fields.any { !it.toric }
+    /** Vrai dès qu'un champ a une paroi non torique : seules ces simulations paient les bords. */
+    private val hasNonToricField: Boolean = model.fields.any { it.hasCustomWalls }
+
+    /** Paroi traversée par chacune des huit directions depuis la case courante (-1 = aucune). */
+    private val wallOfDirection: IntArray = IntArray(CellContext.DIRECTIONS.size) { -1 }
 
     /** Identifiants de grains sur une ligne de [permeability]. */
     private val grainStride: Int = (model.grains.maxOfOrNull { it.id } ?: -1) + 1
@@ -1206,12 +1209,10 @@ class Simulator(
         // Voisins de la case : la table construite à l'init donne les mêmes indices pour tous
         // les champs, et le masque des bords n'est calculé qu'une fois par case.
         val neighbourBase = i * CellContext.DIRECTIONS.size
-        var borderMask = 0
         if (hasNonToricField) {
+            val position = cell.cellPosition()
             for (k in CellContext.DIRECTIONS.indices) {
-                if (crossesBorder(cell.cellPosition(), CellContext.DIRECTIONS[k], simulation.width, simulation.height)) {
-                    borderMask = borderMask or (1 shl k)
-                }
+                wallOfDirection[k] = wallCrossedBy(position, CellContext.DIRECTIONS[k], simulation.width, simulation.height)
             }
         }
 
@@ -1230,10 +1231,22 @@ class Simulator(
 
             val count = field.allowedDirection.size
 
+            // parois du champ : Neumann et Dirichlet bloquent le passage vers l'extérieur,
+            // seule la paroi torique laisse passer (et reboucle sur le côté opposé)
+            val walls = field.effectiveWalls
+            val customWalls = field.hasCustomWalls
+
+            /** État de la paroi traversée par la direction [k], TORIC quand on reste dans la grille. */
+            fun stateOf(k: Int): FieldWallState {
+                if (!customWalls) return FieldWallState.TORIC
+                val wall = wallOfDirection[k]
+                return if (wall < 0) FieldWallState.TORIC else walls.state(wall)
+            }
+
             var permeableSum = 0f
             for (allowed in field.allowedDirection) {
                 val k = directionSlot[allowed.ordinal]
-                if (!field.toric && borderMask and (1 shl k) != 0) continue
+                if (stateOf(k) != FieldWallState.TORIC) continue
                 permeableSum += permeabilityAt(slot, neighbourIndex[neighbourBase + k])
             }
 
@@ -1241,7 +1254,7 @@ class Simulator(
                 var diffusionSum = 0f
                 for (opposite in field.oppositeDirections) {
                     val k = directionSlot[opposite.ordinal]
-                    if (!field.toric && borderMask and (1 shl k) != 0) continue
+                    if (stateOf(k) != FieldWallState.TORIC) continue
                     val index = neighbourIndex[neighbourBase + k]
                     diffusionSum += current[index] * field.speed * permeabilityAt(slot, index)
                 }
@@ -1257,7 +1270,22 @@ class Simulator(
                 val diffused = level * (1f - field.deathProbability)
                 val evaluated = context.fieldEvaluators[slot]?.evaluateField(diffused) ?: diffused
 
-                next[i] = evaluated.coerceIn(minField, 1f)
+                // une paroi de Dirichlet impose sa valeur aux cellules de bord qu'elle borde :
+                // au coin de deux parois imposées, la première dans l'ordre gauche, droite, haut,
+                // bas l'emporte (documenté dans l'aide)
+                val imposed = if (customWalls) {
+                    var value: Float? = null
+                    for (wall in 0..3) {
+                        if (walls.state(wall) != FieldWallState.DIRICHLET) continue
+                        if (wallOfDirection.any { it == wall }) {
+                            value = walls.value(wall)
+                            break
+                        }
+                    }
+                    value
+                } else null
+
+                next[i] = (imposed ?: evaluated).coerceIn(minField, 1f)
 
                 // count current field amounts
                 currentFieldAmounts[slot] += next[i]

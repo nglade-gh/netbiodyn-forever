@@ -28,7 +28,7 @@ class FieldEditController (
             halfLifeController.data = "${new.halfLife}"
             opacityController.data = "${new.opacity}"
             formulaController.data = new.formula
-            toricSwitch.checked = new.toric
+            fieldWallsController.data = new.effectiveWalls
             onUpdate(old, new, this@FieldEditController)
         }
         refresh()
@@ -44,7 +44,7 @@ class FieldEditController (
         if (old != new) {
             colorController.readOnly = new
             invisibleCheckbox.disabled = new
-            toricSwitch.disabled = new
+            fieldWallsController.readOnly = new
             nameController.readOnly = new
             descriptionController.readOnly = new
             speedController.readOnly = new
@@ -64,10 +64,14 @@ class FieldEditController (
         size = Size.Small, color = ElementColor.Info, checked = data.invisible
     ) { _, new -> data = data.copy(invisible = new) }
 
-    val toricSwitch = Switch(
-        page.i18n("Toric"), rounded = true, outlined = true,
-        size = Size.Small, color = ElementColor.Info, checked = data.toric
-    ) { _, new -> data = data.copy(toric = new) }
+    /**
+     * Parois du champ : Neumann, torique ou Dirichlet, paroi par paroi. Le booléen `toric` du
+     * modèle reste tenu à jour (vrai quand les quatre parois bouclent) pour que les versions
+     * antérieures de NetBioDyn relisent le fichier comme avant.
+     */
+    val fieldWallsController = FieldWallsController(data.effectiveWalls, page) { _, new ->
+        data = data.copy(walls = new, toric = new.isAllToric)
+    }
 
     val nameController = EditableStringController(data.name, page.i18n("Name"), columns = 8) { _, new, _ ->
         data = data.copy(name = new)
@@ -190,7 +194,7 @@ class FieldEditController (
             BField(Control(Value(page.i18n("Speed"))), speedController.container, grouped = true),
             BField(Control(directionController)),
         ),
-        HorizontalField(Label(page.i18n("Boundary conditions")), BField(toricSwitch)),
+        fieldWallsController.container,
         HorizontalField(Label(page.i18n("Formula")), BField(Control(formulaHelpButton)), formulaController.container),
         // blue separator: the settings below it only affect the display
         Div(classes = "field").apply {

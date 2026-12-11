@@ -572,27 +572,32 @@ Cij : Agent_B -> Agent_A
 
 ### 4.9 Conditions aux limites
 
-Chaque agent et chaque champ est **torique par défaut** (retour en bout de
-plateau). En **mode expert** :
+Chaque agent, chaque comportement et chaque champ a quatre parois, **toriques par
+défaut** (retour en bout de plateau). Elles se règlent en **cliquant sur le carré**
+dessiné dans l'éditeur, une paroi à la fois, et non avec des interrupteurs :
 
-- **Agent** (éditeur de grain, entre *Movement* et *Fields*) : 4 interrupteurs
-  *Boundary conditions* (Gauche/Droite/Haut/Bas) ; décocher une paroi
-  empêche les agents de ce grain de la traverser. L'asymétrie est autorisée
-  (ex. Gauche décoché + Droite coché : un agent du bord gauche ne sort pas en
-  allant à gauche, un agent du bord droit sort en allant à droite).
-- **Comportement** (éditeur de comportement, section *Conditions*, sous les
-  prédicats) : les mêmes 4 interrupteurs *Conditions aux limites*, avec les
-  mêmes libellés. Ils ne gouvernent pas un déplacement mais le **voisinage
-  visible** : une paroi décochée rend invisibles les voisins situés au-delà
-  (ni réactif, ni case cible, ni compté, ni champ lu). Les quatre parois
-  cochées (défaut) = torique, cas de tous les fichiers existants.
-- **Champ** (éditeur de champ) : interrupteur *Toric* ; décoché = bordure
-  **imperméable** (la diffusion ne traverse pas les bords de la grille,
-  « best effort » sans solveur dédié).
+- **flèche verte** : paroi torique — on la franchit et l'on ressort du côté opposé ;
+- **croix rouge** : paroi fermée (imperméable).
 
-Les conditions sont stockées dans le modèle (`boundaryConditions` par grain et
-par comportement, `toric` par champ), sauvegardées (cf. §4.10) ; celles du
-comportement sont visibles dans les deux modes, comme celles du grain.
+Pour un **agent** (éditeur de grain), une paroi fermée empêche les agents de ce grain de
+la traverser ; l'asymétrie est autorisée (gauche fermée + droite ouverte : l'agent du bord
+gauche ne sort pas, celui du bord droit sort). Pour un **comportement** (éditeur de
+comportement, section *Conditions*), elle ne gouverne pas un déplacement mais le
+**voisinage visible** : une paroi fermée rend invisibles les voisins situés au-delà (ni
+réactif, ni case cible, ni compté, ni champ lu).
+
+Un **champ** a un état de plus, obtenu en cliquant une seconde fois sur une paroi torique :
+**Dirichlet**. La paroi est alors dessinée en **bleu** et un champ de saisie apparaît contre
+elle ; les cellules de bord de ce côté prennent la valeur saisie à chaque pas, puis le
+champ diffuse vers l'intérieur — un réservoir constant. L'ordre du cycle est
+**Imperméable → Torique → Dirichlet**. Au coin de deux parois imposées, la première dans
+l'ordre gauche, droite, haut, bas l'emporte.
+
+Les conditions sont stockées dans le modèle (`boundaryConditions` par grain et par
+comportement, `walls` par champ), sauvegardées (cf. §4.10). Le booléen `toric` du champ est
+toujours écrit à côté de `walls` (vrai quand les quatre parois bouclent) ; un ancien
+fichier `toric: false` donne quatre parois imperméables, sans conversion implicite, et une
+version antérieure de NetBioDyn relit un nouveau fichier comme avant.
 
 ### 4.10 Format de sauvegarde (`.netbiodyn`)
 

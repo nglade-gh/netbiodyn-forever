@@ -345,6 +345,13 @@ Voisin (Any) : Any → D</code></pre>
   Par défaut, <strong>toutes sont toriques</strong> : le comportement « voit » au-delà
   du bord comme si la grille s'enroulait, exactement comme avant.</p>
 
+  <p>Les parois se règlent <strong>en cliquant sur le carré</strong> dessiné dans
+  l'éditeur, et non avec des interrupteurs : chaque côté se clique indépendamment.
+  Une <strong>flèche verte</strong> qui sort de la grille indique une paroi torique
+  (on la franchit et l'on ressort du côté opposé) ; une <strong>croix rouge</strong>
+  indique une paroi fermée. Un agent et un comportement se règlent de la même façon,
+  avec le même dessin.</p>
+
   <p>Si une paroi est fermée, le comportement <strong>ne voit ni agent ni valeur de
   champ au-delà de cette paroi</strong> : les voisins situés derrière sont ignorés par
   les comptages de voisins (<code>count()</code>, <code>age(n)</code>, les conditions
@@ -483,6 +490,47 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
   <p>
     Les champs permettent de modéliser des signaux chimiques, des gradients, des ressources, etc.
     Les agents peuvent les percevoir via les formules.
+  </p>
+
+  <h3>Conditions aux limites d'un champ</h3>
+
+  <p>
+    Comme un agent, un champ a quatre parois, réglées <strong>en cliquant sur le carré</strong>
+    de l'éditeur. Mais un champ a un état de plus qu'un agent, car il peut être maintenu à une
+    valeur fixe sur son bord. Un clic fait tourner une paroi dans l'ordre
+    <strong>Imperméable → Torique → Dirichlet</strong> :
+  </p>
+
+  <ul>
+    <li><strong>Imperméable (Neumann)</strong> — croix rouge : rien ne traverse la paroi, le
+      champ ne fuit pas par ce côté. C'est le comportement de l'ancien interrupteur « Toric »
+      décoché, et celui des modèles existants dont le champ a <code>toric: false</code>.</li>
+    <li><strong>Torique</strong> — flèche verte : ce qui sort d'un côté ressort du côté opposé.
+      C'est le défaut, et le comportement des modèles antérieurs.</li>
+    <li><strong>Dirichlet</strong> — paroi bleue : la paroi est <strong>maintenue à la valeur
+      saisie</strong>. Un champ de saisie apparaît contre la paroi ; les cellules de bord de ce
+      côté prennent cette valeur à chaque pas, et le champ diffuse ensuite vers l'intérieur.
+      C'est un réservoir : une source constante sur un bord.</li>
+  </ul>
+
+  <p>
+    Les quatre parois sont indépendantes : un champ peut être imperméable à gauche, torique en
+    haut et imposé à 0,6 en bas. La valeur d'une paroi de Dirichlet est bornée entre 0 et 1,
+    comme toutes les valeurs de champ ; une virgule décimale est acceptée.
+  </p>
+
+  <p>
+    Au coin de deux parois imposées, la <strong>première dans l'ordre gauche, droite, haut,
+    bas</strong> l'emporte : un coin haut-gauche imposé à 0,2 à gauche et à 0,8 en haut vaut
+    0,2. Ce cas n'a pas de solution unique — choisir une règle fixe évite un résultat qui
+    dépendrait de l'ordre d'évaluation du moteur.
+  </p>
+
+  <p>
+    Ces réglages sont écrits dans le fichier <code>.nbd2</code> sous <code>walls</code>. Le
+    booléen <code>toric</code> reste écrit à côté (vrai quand les quatre parois bouclent) : une
+    version antérieure de NetBioDyn relit le fichier comme avant, et un ancien fichier relu dans cette version garde exactement son comportement — <code>toric: false</code> donne quatre parois
+    imperméables, sans conversion implicite.
   </p>
 </section>
 

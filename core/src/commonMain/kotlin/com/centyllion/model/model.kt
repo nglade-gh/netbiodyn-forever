@@ -88,6 +88,82 @@ sealed interface ModelElement {
     val description: String
 }
 
+/**
+ * État d'une paroi pour un **champ**.
+ *
+ * Contrairement aux agents, un champ peut avoir une paroi *à valeur imposée* : c'est la condition
+ * de Dirichlet, où la paroi se comporte comme un réservoir qui maintient une valeur fixe.
+ */
+@Serializable
+enum class FieldWallState {
+    /** Paroi imperméable (Neumann) : rien ne traverse, le champ ne fuit pas par ce côté. */
+    NEUMANN,
+
+    /** Paroi torique : ce qui sort d'un côté ressort du côté opposé. */
+    TORIC,
+
+    /** Paroi à valeur imposée (Dirichlet) : le champ y vaut la valeur réglée. */
+    DIRICHLET,
+}
+
+/**
+ * État des quatre parois d'un champ, avec la valeur imposée de chaque paroi de Dirichlet.
+ *
+ * Indices de paroi utilisés partout : **0 = gauche, 1 = droite, 2 = haut, 3 = bas**.
+ */
+@Serializable
+data class FieldWalls(
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val left: FieldWallState = FieldWallState.TORIC,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val right: FieldWallState = FieldWallState.TORIC,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val top: FieldWallState = FieldWallState.TORIC,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val bottom: FieldWallState = FieldWallState.TORIC,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val leftValue: Float = 0f,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rightValue: Float = 0f,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val topValue: Float = 0f,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val bottomValue: Float = 0f,
+) {
+    fun state(side: Int): FieldWallState = when (side) {
+        0 -> left
+        1 -> right
+        2 -> top
+        else -> bottom
+    }
+
+    fun value(side: Int): Float = when (side) {
+        0 -> leftValue
+        1 -> rightValue
+        2 -> topValue
+        else -> bottomValue
+    }
+
+    fun withState(side: Int, state: FieldWallState): FieldWalls = when (side) {
+        0 -> copy(left = state)
+        1 -> copy(right = state)
+        2 -> copy(top = state)
+        else -> copy(bottom = state)
+    }
+
+    fun withValue(side: Int, value: Float): FieldWalls = when (side) {
+        0 -> copy(leftValue = value)
+        1 -> copy(rightValue = value)
+        2 -> copy(topValue = value)
+        else -> copy(bottomValue = value)
+    }
+
+    /** Vrai quand les quatre parois sont toriques : rien à traiter aux bords. */
+    val isAllToric: Boolean
+        get() = left == FieldWallState.TORIC && right == FieldWallState.TORIC &&
+                top == FieldWallState.TORIC && bottom == FieldWallState.TORIC
+
+    companion object {
+        /** Les quatre parois imperméables (Neumann). */
+        val impermeable = FieldWalls(
+            FieldWallState.NEUMANN, FieldWallState.NEUMANN,
+            FieldWallState.NEUMANN, FieldWallState.NEUMANN
+        )
+    }
+}
+
 @Serializable
 data class Field(
     val id: Int = 0,
@@ -105,6 +181,15 @@ data class Field(
      *  impermeable boundary: it does not diffuse across the grid edges
      *  (best-effort: no exchange through the walls). */
     val toric: Boolean = true,
+
+    /**
+     * État des quatre parois. `null` pour les fichiers antérieurs, qui ne connaissaient que
+     * [toric] : on retombe alors sur quatre parois toriques, ou quatre parois imperméables
+     * quand `toric` est faux. Aucune conversion silencieuse : un fichier relu puis réenregistré
+     * garde exactement le même comportement.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val walls: FieldWalls? = null,
+
     val formula: String = "",
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
@@ -114,6 +199,15 @@ data class Field(
         name.isNotEmpty() -> name
         else -> "$id"
     }
+
+    /** Parois effectives : celles du fichier, ou celles déduites de [toric] pour un ancien modèle. */
+    @Transient
+    val effectiveWalls: FieldWalls
+        get() = walls ?: if (toric) FieldWalls() else FieldWalls.impermeable
+
+    /** Vrai dès qu'une paroi n'est pas simplement torique : seules ces simulations paient les bords. */
+    @Transient
+    val hasCustomWalls: Boolean get() = !effectiveWalls.isAllToric
 
     @Transient
     val deathProbability = if (halfLife > 0) 1f - 2f.pow(-1f / halfLife) else 0f
@@ -335,6 +429,19 @@ private fun crossTopWall(position: Position, direction: Direction) =
 
 private fun crossBottomWall(position: Position, direction: Direction, height: Int) =
     direction.deltaY > 0 && position.y == height - 1
+
+/**
+ * Paroi traversée par un déplacement d'une case depuis [position], `-1` si le déplacement reste
+ * dans la grille. Indices : 0 = gauche, 1 = droite, 2 = haut, 3 = bas — les mêmes que
+ * [FieldWalls].
+ */
+fun wallCrossedBy(position: Position, direction: Direction, width: Int, height: Int): Int = when {
+    crossLeftWall(position, direction) -> 0
+    crossRightWall(position, direction, width) -> 1
+    crossTopWall(position, direction) -> 2
+    crossBottomWall(position, direction, height) -> 3
+    else -> -1
+}
 
 /** True if a one-step move from [position] in [direction] would wrap around the grid (cross a border), regardless of authorisation. */
 fun crossesBorder(position: Position, direction: Direction, width: Int, height: Int): Boolean =
