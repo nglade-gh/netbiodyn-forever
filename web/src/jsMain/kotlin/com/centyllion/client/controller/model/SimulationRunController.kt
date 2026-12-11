@@ -197,15 +197,20 @@ class SimulationRunController(
      * property so that the tour of the first connection can frame the bar itself.
      */
     /** Ligne du haut : les commandes de temps. */
+    // les deux lignes de la barre sont alignées sur le même bord gauche : le contenu centré de
+    // chacune donnait deux alignements différents, et la seconde ligne semblait flotter
     val runBar: Level = Level(
-        center = listOf(
+        left = listOf(
             BField(
                 Control(rewindButton), Control(runButton), Control(stepButton), Control(stopButton),
                 Control(parallelButton),
                 addons = true
             ),
-            Control(stepLabel),
-            BField(Control(fpsSlider), Control(fpsLabel), grouped = true)
+            Control(stepLabel).apply { root.style.marginLeft = "0.9rem" },
+            BField(Control(fpsSlider), Control(fpsLabel), grouped = true).apply {
+                root.style.marginLeft = "1.4rem"
+                root.style.marginBottom = "0"
+            }
         )
     )
 
@@ -237,10 +242,32 @@ class SimulationRunController(
 
     val displayOthersField = BField(displayOthersSwitch).apply { hidden = true }
 
+    /**
+     * Encodage d'affichage, dans un cadre gris : le libellé et sa liste forment un réglage, et
+     * le cadre le dit. Le libellé est centré verticalement sur la liste (il était collé en haut
+     * du champ, donc visiblement décalé vers le haut).
+     */
+    val saturationField = BField(
+        Control(Value(page.i18n("Saturation"))), Control(displayPropertyDropdown), grouped = true
+    ).apply {
+        // styles en ligne : les règles de .field.is-grouped de Bulma passent au-dessus des
+        // classes utilitaires, et le libellé restait collé en haut de la liste
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("align-items", "center")
+        root.style.setProperty("gap", "0.5rem")
+        (root.querySelector(".label") as? org.w3c.dom.HTMLElement)?.style?.setProperty("margin-bottom", "0")
+        root.style.border = "1px solid #b5b5b5"
+        root.style.borderRadius = "4px"
+        root.style.padding = "0.15rem 0.6rem"
+        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
+        root.style.marginLeft = "1rem"
+        root.style.marginBottom = "0"
+    }
+
     /** Seconde ligne de la barre : l'affichage (encodage, grille, fond) et les boutons de vue. */
     val displayBar: Level = Level(
-        center = listOf(
-            BField(Control(Value(page.i18n("Saturation"))), Control(displayPropertyDropdown), grouped = true),
+        left = listOf(
+            saturationField,
             displayOthersField
         ),
         right = listOf(
