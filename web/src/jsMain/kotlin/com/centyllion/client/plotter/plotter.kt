@@ -147,9 +147,12 @@ class LinePlotter(
                                 strokeColor = if (!hiddenPlots[plotIndex]) element.stroke else null
                                 strokeWidth = element.strokeWidth
 
-                                moveTo(xScale(visiblePoints[0].step), yScale(visiblePoints[0].points[plotIndex]))
+                                // un point peut avoir moins de valeurs que de séries (modèle
+                                // modifié entre deux mesures) : on complète par zéro plutôt que
+                                // de lever sur la liste
+                                moveTo(xScale(visiblePoints[0].step), yScale(visiblePoints[0].points.getOrElse(plotIndex) { 0.0 }))
                                 for (i in 1 until visiblePoints.size) {
-                                    lineTo(xScale(visiblePoints[i].step), yScale(visiblePoints[i].points[plotIndex]))
+                                    lineTo(xScale(visiblePoints[i].step), yScale(visiblePoints[i].points.getOrElse(plotIndex) { 0.0 }))
                                 }
                             })
                         }

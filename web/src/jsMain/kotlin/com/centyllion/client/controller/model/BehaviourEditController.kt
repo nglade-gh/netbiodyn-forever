@@ -526,8 +526,10 @@ class BehaviourEditController(
     */
 
     val addFieldPredicateButton = iconButton(Icon("plus", Size.Small), ElementColor.Primary, true, size = Size.Small) {
-        val predicate = context.fields.first().id to Predicate(Operator.GreaterThan, 0f)
-        this.data = data.copy(fieldPredicates = data.fieldPredicates + predicate)
+        // sans champ dans le modèle, il n'y a rien à tester : on n'ajoute rien
+        context.fields.firstOrNull()?.let { field ->
+            this.data = data.copy(fieldPredicates = data.fieldPredicates + (field.id to Predicate(Operator.GreaterThan, 0f)))
+        }
     }
 
     val fieldPredicatesController: MultipleController<

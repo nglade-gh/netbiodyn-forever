@@ -28,8 +28,10 @@ class PlotterController(
 
     override var data: List<Plot> by observable(plot) { _, old, new ->
         if (old != new) {
-            // recreate the plotter (new canvas)
-            plotter = createPlotter(new)
+            // recreate the plotter (new canvas). Les séries ont changé : les points déjà reçus ne
+            // sont plus valables (ils n'ont pas le bon nombre de valeurs), on les jette.
+            history.clear()
+            plotter = createPlotter(new, keepHistory = false)
             legend.columns = createColumns(new)
         } else {
             // the chart is the same but the model was updated, a reset is required
@@ -49,7 +51,7 @@ class PlotterController(
     override var context: Size by observable(size) { _, old, new ->
         if (old != new) {
             // new canvas with the new size; the old canvas (and its renderer) is detached
-            plotter = createPlotter(data)
+            plotter = createPlotter(data, keepHistory = true)
         }
     }
 
@@ -62,7 +64,7 @@ class PlotterController(
      */
     private val history = mutableListOf<Pair<Int, List<Double>>>()
 
-    private var plotter: LinePlotter = createPlotter(data)
+    private var plotter: LinePlotter = createPlotter(data, keepHistory = false)
 
     val title = SubTitle(title).apply { root.classList.add("has-text-centered") }
 
@@ -75,7 +77,12 @@ class PlotterController(
 
     override fun refresh() { renderRequest() }
 
-    private fun createPlotter(plots: List<Plot>): LinePlotter {
+    /**
+     * @param keepHistory vrai pour un simple changement de taille : les points déjà reçus sont
+     * rejoués dans le nouveau traceur. Faux quand les séries changent (modèle modifié) : les
+     * anciens points n'ont alors pas le bon nombre de valeurs et faussaient le tracé.
+     */
+    private fun createPlotter(plots: List<Plot>, keepHistory: Boolean): LinePlotter {
         val newCanvas = canvas { }
         newCanvas.root.width = context.width.toInt()
         newCanvas.root.height = context.height.toInt()
@@ -96,8 +103,17 @@ class PlotterController(
         window = this@PlotterController.window
     }
         // rejouer tout ce qui a été reçu : le nouveau traceur retrouve la courbe entière
-        history.forEach { (x, ys) -> fresh.push(x, ys) }
-        if (history.isNotEmpty()) fresh.renderRequest()
+        if (keepHistory) {
+            var replayed = false
+            history.forEach { (x, ys) ->
+                // un point dont le nombre de valeurs ne correspond plus aux séries est ignoré
+                if (ys.size == plots.size) {
+                    fresh.push(x, ys)
+                    replayed = true
+                }
+            }
+            if (replayed) fresh.renderRequest()
+        }
         return fresh
     }
 

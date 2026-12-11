@@ -23,7 +23,13 @@ class FieldPredicateController(
         }
     }
 
-    val field get() = context.find { it.id == data.first } ?: context.first()
+    /**
+     * Champ visé par le prédicat. Un modèle peut n'avoir aucun champ (ou le champ visé avoir été
+     * supprimé) : on rend alors un champ de remplacement au lieu de lever sur [List.first].
+     */
+    val field: Field
+        get() = context.find { it.id == data.first } ?: context.firstOrNull()
+            ?: Field(id = data.first, name = "—")
 
     override var context: List<Field> by observable(fields) { _, old, new ->
         if (old != new) {
