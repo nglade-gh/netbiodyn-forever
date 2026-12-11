@@ -726,10 +726,14 @@ class ModelController(
      * zone du modèle prend la largeur libérée (75 % au lieu de 50 %).
      */
     private fun updateChartsVisibility(simulationVisible: Boolean) {
-        rightColumn.hidden = !simulationVisible
-        centerColumn.root.style.flex = if (simulationVisible) "0 0 50%" else "0 0 75%"
-        centerColumn.root.style.maxWidth = if (simulationVisible) "50%" else "75%"
-        if (simulationVisible) resizeCharts()
+        // Seul le cadre des courbes disparaît hors de l'onglet Simulation : la rangée d'outils
+        // (annuler, rétablir, mode expert) reste visible sur les onglets Modèle et Paramètres.
+        chartsFrame.hidden = !simulationVisible
+        rightColumn.hidden = false
+        rightColumn.root.style.flex = if (simulationVisible) "" else "0 0 auto"
+        centerColumn.root.style.flex = if (simulationVisible) "0 0 50%" else "1 1 auto"
+        centerColumn.root.style.maxWidth = if (simulationVisible) "50%" else "none"
+        if (simulationVisible) alignChartsFrame()
     }
 
     override val container = Columns(
@@ -822,7 +826,16 @@ class ModelController(
                 val extra = if (canvas != null && canvas.offsetHeight > 0)
                     (chart.root.offsetHeight - canvas.offsetHeight).toDouble() else 80.0
                 val h = target - extra
-                if (w > 0 && h > 60) chart.size = size(w, h)
+                if (w > 0 && h > 60) {
+                    chart.size = size(w, h)
+                    // la légende (les sélecteurs d'agents ou de champs) doit tenir dans le cadre :
+                    // si elle dépasse, la courbe perd exactement ce qui manque
+                    val frameBottom = chartsFrame.root.getBoundingClientRect().bottom
+                    val chartBottom = chart.root.getBoundingClientRect().bottom
+                    val visible = chart.root.getBoundingClientRect().top < frameBottom
+                    val overflow = if (visible) chartBottom - (frameBottom - 10.0) else 0.0
+                    if (overflow > 2.0) chart.size = size(w, h - overflow)
+                }
             }
         }
     }

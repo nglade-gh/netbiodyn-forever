@@ -117,11 +117,16 @@ class PlotterController(
         return fresh
     }
 
+    /** Pastille de légende : petite, pour que les sélecteurs tiennent sous la courbe. */
     private fun colorIcon(color: String) = Icon("").apply {
         root.style.backgroundColor = color
         root.style.borderRadius = "50%"
         root.style.color = color
-        root.style.marginRight = "0.5rem"
+        root.style.width = "0.55rem"
+        root.style.height = "0.55rem"
+        root.style.minWidth = "0.55rem"
+        root.style.marginRight = "0.3rem"
+        root.style.display = "inline-block"
     }
 
     private fun createColumns(plots: List<Plot>): List<Column> {
@@ -137,6 +142,9 @@ class PlotterController(
                     ),
                     narrow = true
                 ).apply {
+                    // sélecteurs compacts : petits noms, petites pastilles
+                    root.style.fontSize = "0.7rem"
+                    root.style.marginBottom = "0"
                     root.style.textDecorationLine = if (plotter.isHidden(plot)) "line-through" else ""
                     root.onclick = {
                         val hidden = plotter.toggleHiddenPlot(plot)

@@ -48,7 +48,7 @@ class PropertiesTutorial(
         val predation = Behaviour(
             name = "Prédation", id = 0,
             mainReactiveId = 1, mainProductId = 1,
-            reaction = listOf(Reaction(reactiveId = 0)),
+            reaction = listOf(Reaction(reactiveId = 0, productId = 0)),
             actions = "set(\"masse\", 2, get(\"masse\", 2) + get(\"masse\", 1) * 0.25); " +
                     "set(\"masse\", 1, get(\"masse\", 1) * 0.75)"
         )
@@ -97,58 +97,64 @@ class PropertiesTutorial(
 
     override val steps: List<TutorialStep> = listOf(
         TutorialStep(
-            i18n("The agents"),
+            i18n("The prey"),
             listOf(
                 span(i18n("The model has two agents, ")),
                 span(i18n("Proie")),
                 span(i18n(" and ")),
                 span(i18n("Prédateur")),
-                span(i18n(". Both are given a property ")),
-                span(i18n("masse")),
-                span(i18n(", starting at 1."))
+                span(i18n(". Click on ")),
+                span(i18n("Proie")),
+                span(i18n(" in the list to open it."))
             ),
             { page.modelController.leftColumn.root },
-            { page.model.model.grains.size == 2 }
+            { page.modelController.editorController.takeInstance<GrainEditController>()?.data?.id == 0 }
         ),
         TutorialStep(
             i18n("The property"),
             listOf(
-                span(i18n("Select ")),
-                span(i18n("Proie")),
-                span(i18n(" in the list: the editor shows its properties, including ")),
+                span(i18n("The editor shows the property ")),
                 span(i18n("masse")),
-                span(i18n(". A property is a value carried by every agent of that type."))
+                span(i18n(", starting at 1: every agent of that type carries it. Now click on ")),
+                span(i18n("Prédateur")),
+                span(i18n(": it carries the same property."))
             ),
             { grainEditor() },
-            { page.model.model.grains.firstOrNull()?.properties?.any { it.name == "masse" } == true }
+            { page.modelController.editorController.takeInstance<GrainEditController>()?.data?.id == 1 }
         ),
         TutorialStep(
             i18n("Predation"),
             listOf(
                 span(i18n("Open the behaviour ")),
                 span(i18n("Prédation")),
-                span(i18n(". Its reaction is a prey around a predator; its actions take a quarter " +
-                        "of the prey's mass and give it to the predator."))
+                span(i18n(": its reaction is a prey next to a predator, and its actions take a " +
+                        "quarter of the prey's mass and give it to the predator."))
             ),
             { behaviourEditor() },
-            { page.model.model.behaviours.any { it.name == "Prédation" } }
+            {
+                page.modelController.editorController.takeInstance<BehaviourEditController>()
+                    ?.data?.name == "Prédation"
+            }
         ),
         TutorialStep(
             i18n("Division"),
             listOf(
-                span(i18n("The two ")),
-                span(i18n("Division")),
-                span(i18n(" behaviours divide an agent whose mass reaches 2: a neighbour appears " +
-                        "and the two halves share the mass."))
+                span(i18n("Now open ")),
+                span(i18n("Division (proie)")),
+                span(i18n(": when the mass reaches 2, a neighbour appears and the two halves " +
+                        "share the mass. The predator has the same behaviour."))
             ),
             { behaviourEditor() },
-            { page.model.model.behaviours.count { it.name.startsWith("Division") } == 2 }
+            {
+                page.modelController.editorController.takeInstance<BehaviourEditController>()
+                    ?.data?.name?.startsWith("Division") == true
+            }
         ),
         TutorialStep(
             i18n("Run it"),
             listOf(
-                span(i18n("Draw a few preys and predators in the grid, then run: the masses move " +
-                        "at each contact, and a fat agent divides."))
+                span(i18n("Go back to the simulation, draw a few preys and predators in the grid, " +
+                        "then run: the masses move at each contact, and a fat agent divides."))
             ),
             { page.simulationController.runButton.root },
             { page.simulationController.simulator.step > 0 }

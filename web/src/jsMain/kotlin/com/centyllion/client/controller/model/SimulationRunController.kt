@@ -157,7 +157,7 @@ class SimulationRunController(
     }
 
     val fullscreenButton = iconButton(Icon("expand-arrows-alt"), rounded = true) {
-        val fullscreen = toggleElementToFullScreen(simulationColumns.root)
+        val fullscreen = toggleElementToFullScreen(container.root)
         if (fullscreen) {
             simulationViewController.resizeToFullscreen()
         } else {
@@ -182,15 +182,6 @@ class SimulationRunController(
      * its revision changes.
      */
     val journalPanel = JournalPanel(page) { currentSimulator }
-
-    // the edit bar (copy / cut / paste / deselect) sits right under the drawing tools, and the
-    // journal comes last: it must never cover the grid
-    val simulationView = Column(
-        // la barre d'édition vit désormais dans le cadre « Édition », avec les outils de dessin
-        simulationViewController.container,
-        journalPanel.container,
-        size = ColumnSize.Full
-    )
 
     /**
      * The run bar above the grid: Rewind, Run, Step, Stop, the speed and the step counter. A
@@ -275,18 +266,10 @@ class SimulationRunController(
         )
     )
 
-    val simulationColumns: Columns = Columns(
-        Column(
-            runBar, displayBar, size = ColumnSize.Full
-        ),
-        simulationView,
-        multiline = true
-    )
-
     /**
-     * Cadre **vert** autour de tout ce qui est la simulation : la barre de lecture, la barre
-     * d'affichage et la grille. Il répond au cadre rouge de l'édition : d'un coup d'œil, on sait
-     * ce qui est la simulation et ce qui est le dessin.
+     * Cadre **vert** autour de la simulation seule : la barre de lecture, la barre d'affichage et
+     * la grille. Il s'arrête sous la grille — le cadre rouge de l'édition et le journal restent
+     * dehors, ce ne sont pas la simulation.
      */
     private val simulationFrameTitle = Label(page.i18n("Simulation")).apply {
         root.classList.add("is-size-7")
@@ -296,14 +279,24 @@ class SimulationRunController(
         root.style.setProperty("margin-bottom", "0.2rem")
     }
 
-    val simulationFrame = Div(simulationFrameTitle, simulationColumns).apply {
+    val simulationFrame = Div(
+        simulationFrameTitle, runBar, displayBar, simulationViewController.gridView
+    ).apply {
         root.style.setProperty("border", "2px solid #2f9e44")
         root.style.setProperty("border-radius", "6px")
         root.style.setProperty("padding", "0.35rem 0.5rem 0.5rem")
         root.style.setProperty("width", "100%")
     }
 
-    override val container = simulationFrame
+    // la grille, puis le cadre rouge de l'édition, puis le journal
+    val simulationView = Column(
+        simulationFrame,
+        simulationViewController.editionFrame,
+        journalPanel.container,
+        size = ColumnSize.Full
+    )
+
+    override val container = simulationView
 
     /** This observable is here to compute the correct size for canvas */
     private val sizeObservable = MutationObserver { _, o ->
@@ -313,7 +306,7 @@ class SimulationRunController(
 
     init {
         sizeObservable.observe(
-            simulationColumns.root,
+            container.root,
             MutationObserverInit(childList = true, subtree = true, attributes = true)
         )
         window.setTimeout({ animationCallback(0.0) }, 250)

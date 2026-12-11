@@ -21,10 +21,13 @@ class FieldTutorial(
      */
     override fun prepare() {
         val current = page.model
-        if (current.model.grains.isEmpty()) {
-            val bacteria = Grain(id = 0, name = "Bacteria", color = "hsv(120.0,0.55,0.75)")
+        // Le tutoriel suppose un agent « Bacteria ». Il faut donc le poser ici, même quand le
+        // modèle contient déjà d'autres agents : sinon le parcours ne peut pas se suivre seul.
+        if (current.model.grains.none { it.name == "Bacteria" }) {
+            val nextId = (current.model.grains.maxOfOrNull { it.id } ?: -1) + 1
+            val bacteria = Grain(id = nextId, name = "Bacteria", color = "hsv(120.0,0.55,0.75)")
             page.model = ModelAndSimulation(
-                model = current.model.copy(grains = listOf(bacteria)),
+                model = current.model.copy(grains = current.model.grains + bacteria),
                 simulation = current.simulation
             )
         }
