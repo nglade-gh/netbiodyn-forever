@@ -100,6 +100,38 @@ class MassModelTest {
         assertEquals(15.0, (simulator.propertyValue(1, "masse") as PropertyValue.Real).value, 1e-9, "la proie perd ce quart")
     }
 
+    /** « Mort (proie) » du fichier MASS : la condition lit la masse du VOISIN. */
+    @Test
+    fun theDeathConditionReadsTheNeighbourMass() {
+        fun sim(neighbourMass: String): Simulator {
+            val model = GrainModel(
+                grains = listOf(
+                    Grain(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, neighbourMass)), movementProbability = 0.0),
+                    Grain(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0)
+                ),
+                behaviours = listOf(
+                    Behaviour(
+                        name = "Mort (proie)", mainReactiveId = 1, mainProductId = 1,
+                        formula = """get("masse", reactive(2)) < 5.0""",
+                        reaction = listOf(Reaction(reactiveId = 0, productId = -1)),
+                        actions = """set("masse", product(1), get("masse", reactive(1)) + get("masse", reactive(2)))"""
+                    )
+                )
+            )
+            return Simulator(model, createSimulation(size = 10) { if (it == 0) 1 else if (it == 1) 0 else -1 })
+        }
+
+        val starving = sim("3.0")
+        starving.oneStep()
+        assertEquals(-1, starving.agents[1], "une proie sous 5 disparaît")
+        assertEquals(23.0, (starving.propertyValue(0, "masse") as PropertyValue.Real).value, 1e-9,
+            "le prédateur récupère le reste")
+
+        val healthy = sim("40.0")
+        healthy.oneStep()
+        assertEquals(0, healthy.agents[1], "une proie de 40 reste en place")
+    }
+
     @Test
     fun theDeclarativeFormsParse() {
         val actions = """set("poids", product(1), get("poids", reactive(1)) + 1)""".parseActionFormula()

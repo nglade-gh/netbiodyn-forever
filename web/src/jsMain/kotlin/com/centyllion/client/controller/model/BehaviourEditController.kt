@@ -362,6 +362,7 @@ class BehaviourEditController(
                 helpLine("age(n)", "Age of reactive n (1 = main agent, 2 to N+1 = neighbours of the reactions, same numbering as age inheritance)"),
                 helpLine("age(dx, dy)", "Age of the agent of the neighbour at the offset (dx, dy), -1 to 1, the central cell (0, 0) included; 0 for an empty cell"),
                 helpLine("ageAt(x, y)", "Age of the agent of the absolute cell (x, y), wrapped around the grid; 0 for an empty cell"),
+                helpLine("get(\"masse\", reactive(1))", "Dans une condition : reactive(1) est la case du comportement ; reactive(2..) est lue sur la première voisine qui correspond à la ligne de réaction, comme age(n)"),
                 helpLine("countEmpty()", "Nombre de cases vides parmi les huit voisines"),
                 helpLine("hasAnyOf({ids}) / hasAllOf({ids}) / hasOnly({ids}) / hasExactly({ids})", "Prédicats d'ensemble sur les huit voisines : au moins un des types, tous, aucun autre, exactement ceux-là"),
                 helpLine("onAgent(id) / onAgent(id, dx, dy)", "Vrai si une voisine (ou la case au décalage) porte ce type d'agent"),

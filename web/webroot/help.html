@@ -506,6 +506,15 @@ get("poids", 1, 0)                        lit la case au décalage (1, 0)</code>
     forme attendue dans le message.
   </p>
   <p>
+    <strong>Dans une condition</strong> (le prédicat d'un comportement), <code>reactive(1)</code>
+    est la case du comportement elle-même, et <code>reactive(n)</code> pour n ≥ 2 est lue sur la
+    <em>première voisine qui correspond</em> à la ligne de réaction n — exactement la règle de
+    <code>age(n)</code> ; la voisine réellement choisie par le moteur peut être une autre, c'est
+    pourquoi les actions, elles, reçoivent les cases définitives. <code>product(n)</code> et
+    <code>created(n)</code> n'ont pas de sens dans une condition : ils n'existent qu'à
+    l'écriture, une fois les réactifs choisis.
+  </p>
+  <p>
     <strong>Numérotation des produits</strong> : <code>product(1)</code> est le produit de la
     ligne principale, <code>product(2)</code> celui de la première ligne de réaction,
     <code>product(3)</code> le suivant… <code>created(1)</code> est le premier agent créé par les

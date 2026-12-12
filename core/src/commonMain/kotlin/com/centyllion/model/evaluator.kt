@@ -83,11 +83,20 @@ class NetbioDynEvaluator(
             return mask
         }
 
+    /** Adresses déclaratives, reconnues seulement comme argument de `get`. */
+    private val addressFunctions = setOf("reactive", "product", "created")
+
     /** Names of variables provided by this evaluator (in addition to [variables]) */
     private val dynamicVariables = setOf("step", "x", "y", "z", "current")
 
+    /**
+     * Les adresses déclaratives de `get` : `reactive(n)`, `product(n)`, `created(n)`. Ce ne sont
+     * pas des fonctions, mais l'analyse les reconnaît pour ne pas les traiter comme inconnues ;
+     * les appeler ailleurs que dans `get` est refusé par [function].
+     */
     override fun hasFunction(name: String): Boolean =
-        stateTestFunctions.contains(name) || dynamicFunctions.contains(name) || super.hasFunction(name)
+        stateTestFunctions.contains(name) || dynamicFunctions.contains(name) ||
+            addressFunctions.contains(name) || super.hasFunction(name)
 
     override fun hasVariable(name: String): Boolean =
         dynamicVariables.contains(name) || super.hasVariable(name)
@@ -171,6 +180,9 @@ class NetbioDynEvaluator(
         "countEmpty" -> emptyCount.v
         "onAgent" -> onAgent(args)
         "get" -> getProperty(args)
+        "reactive", "product", "created" -> throw EvaluationException(
+            "$name(n) is an address: write it inside get, set, copy, transfer, add or sub"
+        )
         // state tests: 1 when the test holds, 0 otherwise. Only the condition of a simulation
         // modifier may use them, hence the flag checked by stateTest().
         "IsActive", "IsBehaviourActive", "IsModifierActive",
