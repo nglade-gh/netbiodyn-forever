@@ -383,14 +383,16 @@ class NetbioDynEvaluator(
                     "get(…, reactive): the reactives are only chosen while a behaviour runs; " +
                         "in a condition, use two offsets, get(\"poids\", dx, dy)"
                 )
-                val index = when (property) {
-                    is IntegerValue -> property.value
+                // le numéro de réactif est le DEUXIÈME argument ; lire args[0] ici faisait
+                // toujours échouer get("poids", 2) (le premier argument est le nom, une chaîne)
+                val index = when (val reactive = args[1]) {
+                    is IntegerValue -> reactive.value
                     is StringValue -> throw EvaluationException(
-                        "get(\"${property.value}\", reactive): write the reactive as a number, " +
-                            "get(\"${property.value}\", 2)"
+                        "get(\"${(args[0] as? StringValue)?.value ?: args[0]}\", \"${reactive.value}\"): " +
+                            "write the reactive as a number, get(\"poids\", 2)"
                     )
                     else -> throw EvaluationException(
-                        "get expects a property name in quotes or its identifier, got ${args[0]}"
+                        "get expects a reactive number as its second argument, got $reactive"
                     )
                 }
                 reactiveCells.getOrElse(index - 1) { -1 }

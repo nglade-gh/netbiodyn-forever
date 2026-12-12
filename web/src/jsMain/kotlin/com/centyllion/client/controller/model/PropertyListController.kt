@@ -99,13 +99,25 @@ class PropertyListController(
 
         return Column(
             Level(
-                left = listOf(Label("${index + 1}")),
+                left = listOf(numberLabel("${index + 1}")),
                 center = listOf(propertyField(name.container, type, default.container)),
                 right = listOf(delete)
             ),
             // message d'erreur du nom ou de la valeur par défaut, sans bloquer la saisie
             message(property)
         )
+    }
+
+    /**
+     * Numéro de la propriété : même largeur pour toutes les lignes, sinon « 0 » et « 10 » ne
+     * poussent pas le nom au même endroit, et un peu d'air avant le nom.
+     */
+    private fun numberLabel(text: String) = Label(text).apply {
+        root.style.width = "1.75rem"
+        root.style.minWidth = "1.75rem"
+        root.style.textAlign = "right"
+        root.style.marginRight = "0.75rem"
+        root.classList.add("has-text-grey")
     }
 
     private fun message(property: AgentProperty): BulmaElement {
@@ -161,7 +173,7 @@ class PropertyListController(
         delete.root.style.visibility = "hidden"
         return Column(
             Level(
-                left = listOf(Label("0")),
+                left = listOf(numberLabel("0")),
                 center = listOf(propertyField(nameCell.container, typeCell, defaultField)),
                 right = listOf(delete)
             )
