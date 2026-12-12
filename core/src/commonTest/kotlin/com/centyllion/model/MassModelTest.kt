@@ -65,6 +65,41 @@ class MassModelTest {
         assertEquals(7.5, mass(simulator, 0), 1e-9, "écriture d'une constante sur product(1)")
     }
 
+    /** Une condition vide doit valoir « toujours » : le modèle MASS n'en met pas sur la prédation. */
+    @Test
+    fun emptyFormulaAppliesEveryStep() {
+        val simulator = simulator(
+            """set("poids", product(1), get("poids", reactive(1)) + get("poids", reactive(2)))""",
+            listOf(Reaction(reactiveId = 2, productId = 2)), "", emptyList()
+        )
+        simulator.oneStep()
+        assertEquals(6.5, mass(simulator, 0), 1e-9, "condition vide = la réaction s'applique")
+    }
+
+    /** Le comportement « Prédation » du fichier MASS, à l'identique : Proie -> Proie en produit. */
+    @Test
+    fun theUserModelPredation() {
+        val model = GrainModel(
+            grains = listOf(
+                Grain(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
+                Grain(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0)
+            ),
+            behaviours = listOf(
+                Behaviour(
+                    name = "Prédation", mainReactiveId = 1, mainProductId = 1,
+                    reaction = listOf(Reaction(reactiveId = 0, productId = 0)),
+                    actions = """set("masse", product(1), get("masse", reactive(1)) + get("masse", reactive(2)) * 0.25); """ +
+                        """set("masse", product(2), get("masse", reactive(2)) * 0.75)"""
+                )
+            )
+        )
+        // prédateur en (0,0) = case 0, proie à sa droite = case 1
+        val simulator = Simulator(model, createSimulation(size = 10) { if (it == 0) 1 else if (it == 1) 0 else -1 })
+        simulator.oneStep()
+        assertEquals(25.0, (simulator.propertyValue(0, "masse") as PropertyValue.Real).value, 1e-9, "le prédateur gagne un quart")
+        assertEquals(15.0, (simulator.propertyValue(1, "masse") as PropertyValue.Real).value, 1e-9, "la proie perd ce quart")
+    }
+
     @Test
     fun theDeclarativeFormsParse() {
         val actions = """set("poids", product(1), get("poids", reactive(1)) + 1)""".parseActionFormula()
