@@ -41,7 +41,6 @@ class PropertyTransferController(
             propertyDropdown.disabled = value
             operationDropdown.disabled = value
             sourceController.readOnly = value
-            targetDropdown.disabled = value
         }
 
     // Les menus de la colonne « Propriétés » n'ont plus d'icône : l'étiquette, les deux flèches
@@ -49,12 +48,6 @@ class PropertyTransferController(
     // suffit à dire la propriété, l'opération et le sens.
     val propertyDropdown: Dropdown = Dropdown(text = propertyLabel(), rounded = true)
     val operationDropdown: Dropdown = Dropdown(text = operationLabel(), rounded = true)
-
-    /**
-     * Produit visé par la ligne : celui de la ligne par défaut, ou celui d'une autre ligne
-     * (`product(1)`, `product(2)`…). C'est lui qui reçoit la valeur.
-     */
-    val targetDropdown: Dropdown = Dropdown(rounded = true)
 
     /**
      * Réactif d'où vient la valeur : entre l'opération et le sens, comme sur le schéma
@@ -66,18 +59,22 @@ class PropertyTransferController(
         (initial?.sourceReactive ?: 1) - 1, behaviour, model, page
     ) { _, new, _ -> chooseSource(new) }
 
+    /**
+     * Trois menus seulement : la propriété, l'opération et le **réactif d'où vient** la valeur.
+     * Le produit n'est plus affiché : c'est celui de la ligne, sans ambiguïté, et une cible
+     * différente s'écrit dans les actions avec `product(n)`.
+     */
     val container: Field = Field(
         Control(propertyDropdown), Control(operationDropdown), Control(sourceController.dropdown),
-        Control(targetDropdown), addons = true
+        addons = true
     )
 
     init {
         propertyDropdown.items = propertyItems()
         operationDropdown.items = operationItems()
-        targetDropdown.items = targetItems()
         // trois menus et une croix doivent tenir sur une seule ligne : on resserre le bouton
         // (padding et taille de police) plutôt que d'élargir la colonne au détriment des autres
-        for (dropdown in listOf(propertyDropdown, operationDropdown, targetDropdown)) {
+        for (dropdown in listOf(propertyDropdown, operationDropdown)) {
             dropdown.root.style.fontSize = "0.9rem"
             (dropdown.root.querySelector("button") as? HTMLElement)?.style?.padding = "0.25rem 0.55rem"
         }
@@ -94,15 +91,12 @@ class PropertyTransferController(
         sourceController.data = (transfer?.sourceReactive ?: 1) - 1
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
-        targetDropdown.items = targetItems()
-        targetDropdown.text = targetLabel()
     }
 
     fun refresh() {
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
         sourceController.refresh()
-        targetDropdown.text = targetLabel()
     }
 
     /** Choix du réactif source : seule cette valeur change. */
@@ -110,7 +104,7 @@ class PropertyTransferController(
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
             property, transfer?.operation ?: PropertyOperation.COPY, index + 1,
-            targetProduct = targetOf()
+            targetProduct = ownProduct
         )
         transfer = new
         onUpdate(new)
@@ -121,7 +115,7 @@ class PropertyTransferController(
         val operation = transfer?.operation ?: PropertyOperation.COPY
         val source = transfer?.sourceReactive ?: 1
         val new = if (property == null) null
-        else PropertyTransfer(property, operation, source, targetProduct = targetOf())
+        else PropertyTransfer(property, operation, source, targetProduct = ownProduct)
         transfer = new
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
@@ -132,7 +126,7 @@ class PropertyTransferController(
     private fun choose(operation: PropertyOperation) {
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
-            property, operation, transfer?.sourceReactive ?: 1, targetProduct = targetOf()
+            property, operation, transfer?.sourceReactive ?: 1, targetProduct = ownProduct
         )
         transfer = new
         operationDropdown.text = operationLabel()
@@ -151,45 +145,16 @@ class PropertyTransferController(
         }
     }
 
-    private fun operationItems(): List<DropdownItem> = PropertyOperation.entries.map { operation ->
+    /**
+     * Opérations proposées. `exchange` n'y figure plus : elle échangeait les valeurs du réactif et
+     * du produit, alors que la ligne dit maintenant d'où vient la valeur ; l'énumération la garde
+     * pour relire un ancien fichier.
+     */
+    private fun operationItems(): List<DropdownItem> = PropertyOperation.entries
+        .filter { it != PropertyOperation.EXCHANGE }
+        .map { operation ->
         DropdownSimpleItem(operationLabel(operation)) { choose(operation) }
     }
-
-    /** Produit visé : celui de la ligne quand la valeur n'est pas précisée. */
-    private fun targetOf(): Int = transfer?.targetProduct?.takeIf { it >= 1 } ?: ownProduct
-
-    private fun chooseTarget(product: Int) {
-        val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
-        val new = PropertyTransfer(
-            property, transfer?.operation ?: PropertyOperation.COPY,
-            transfer?.sourceReactive ?: 1, targetProduct = product
-        )
-        transfer = new
-        targetDropdown.text = targetLabel()
-        onUpdate(new)
-        targetDropdown.toggleDropdown()
-    }
-
-    /** Nombre de produits du comportement : le produit principal et ceux des lignes de réaction. */
-    private fun productCount(): Int = behaviour.reaction.size + 1
-
-    private fun productGrainId(product: Int): Int = when {
-        product == 1 -> behaviour.mainProductId
-        else -> behaviour.reaction.getOrNull(product - 2)?.productId ?: -1
-    }
-
-    /** « Prédateur [2] » : le type du produit et son numéro, celui de product(n). */
-    private fun productLabel(product: Int): String {
-        val name = model.grainForId(productGrainId(product))?.label() ?: page.i18n("none")
-        return "$name [$product]"
-    }
-
-    private fun targetLabel(): String = productLabel(targetOf())
-
-    private fun targetItems(): List<DropdownItem> =
-        (1..productCount()).map { product ->
-            DropdownSimpleItem(productLabel(product)) { chooseTarget(product) }
-        }
 
     private fun propertyLabel(): String = transfer?.let { current ->
         if (current.property == ALL_PROPERTIES) return@let page.i18n("all properties")

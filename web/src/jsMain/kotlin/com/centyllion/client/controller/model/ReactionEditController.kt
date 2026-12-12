@@ -48,7 +48,8 @@ class ReactionEditController(
             sourceReactiveController.data = data.sourceReactive
             transferRowsController.update(
                 context.second.grainForId(data.productId)?.indexedProperties ?: emptyList(),
-                data.transfers
+                data.transfers,
+                context.first
             )
             onUpdate(old, new, this@ReactionEditController)
         }
@@ -108,10 +109,16 @@ class ReactionEditController(
         context.second.grainForId(data.reactiveId)?.color to
             context.second.grainForId(context.first.mainReactiveId)?.color
 
+    /**
+     * Produit de la ligne. Son numéro est le même que celui du réactif — 1 pour l'agent
+     * principal, 2, 3… pour les lignes de réaction — parce que c'est lui qu'emploient
+     * `product(n)` et la cible d'une copie.
+     */
     val productController = GrainSelectController(
         grain = context.second.grainForId(data.productId),
         grains = context.second.grains,
         page = page,
+        numberLabel = reactiveNumber ?: 1,
         onUpdate =  { _, new, _ ->
             this.data = this.data.copy(productId = new?.id ?: -1)
         }
@@ -136,7 +143,7 @@ class ReactionEditController(
     /** Lignes « Propriétés » de ce produit : plusieurs héritages possibles, comme ailleurs. */
     val transferRowsController = PropertyTransferRowsController(
         page = page,
-        behaviour = behaviour,
+        initialBehaviour = behaviour,
         model = model,
         ownProduct = (reactiveNumber ?: 2),
         initial = data.transfers,

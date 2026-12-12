@@ -18,7 +18,7 @@ import com.centyllion.model.PropertyTransfer
  */
 class PropertyTransferRowsController(
     private val page: BulmaPage,
-    private val behaviour: com.centyllion.model.Behaviour,
+    initialBehaviour: com.centyllion.model.Behaviour,
     private val model: com.centyllion.model.GrainModel,
     /** Numéro du produit de cette ligne, pour que chaque ligne sache sa cible par défaut. */
     private val ownProduct: Int = 1,
@@ -26,6 +26,13 @@ class PropertyTransferRowsController(
     initialProperties: List<Pair<Int, AgentProperty>> = emptyList(),
     private var onUpdate: (List<PropertyTransfer>) -> Unit = { }
 ) {
+
+    /**
+     * Comportement dont on lit les réactifs disponibles. Il est **suivi** : le comportement est
+     * immuable, chaque modification en produit une nouvelle instance, et une copie figée à la
+     * construction ne verrait jamais les lignes de réaction ajoutées depuis.
+     */
+    private var behaviour: com.centyllion.model.Behaviour = initialBehaviour
 
     private var transfers: List<PropertyTransfer> = initial
     private var properties: List<Pair<Int, AgentProperty>> = initialProperties
@@ -51,8 +58,13 @@ class PropertyTransferRowsController(
         rebuild()
     }
 
-    /** Nouveau contexte : propriétés du produit et lignes courantes. */
-    fun update(properties: List<Pair<Int, AgentProperty>>, transfers: List<PropertyTransfer>) {
+    /** Nouveau contexte : propriétés du produit, lignes courantes et comportement à jour. */
+    fun update(
+        properties: List<Pair<Int, AgentProperty>>,
+        transfers: List<PropertyTransfer>,
+        behaviour: com.centyllion.model.Behaviour = this.behaviour
+    ) {
+        this.behaviour = behaviour
         this.properties = properties
         if (this.transfers != transfers) this.transfers = transfers
         rebuild()

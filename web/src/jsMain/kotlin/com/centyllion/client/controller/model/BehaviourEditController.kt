@@ -1,6 +1,7 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import org.w3c.dom.HTMLElement
 import com.centyllion.client.controller.utils.EditableStringController
 import com.centyllion.client.controller.utils.formulaStringController
 import com.centyllion.client.controller.utils.blockTitle
@@ -30,9 +31,12 @@ class BehaviourEditController(
             mainReactiveController.data = context.grainForId(new.mainReactiveId)
             mainDirection.context = null to context.grainForId(new.mainReactiveId)?.color
             mainProductController.data = context.grainForId(new.mainProductId)
+            // le comportement courant est transmis : une ligne de réaction ajoutée doit
+            // apparaître aussitôt dans le menu des réactifs sources des lignes déjà ouvertes
             transferRowsController.update(
                 context.grainForId(data.mainProductId)?.indexedProperties ?: emptyList(),
-                data.transfers
+                data.transfers,
+                data
             )
             reactionsController.data = new.reaction
             reactionsController.context = new to context
@@ -426,7 +430,10 @@ class BehaviourEditController(
         context.grainForId(data.mainReactiveId), context.grains, page, allowNone = true, numberLabel = 1
     ) { _, new, _ -> this.data = this.data.copy(mainReactiveId = new?.id ?: -1) }
 
-    val mainProductController = GrainSelectController(context.grainForId(data.mainProductId), context.grains, page)
+    // le produit principal porte le numéro 1 : c'est celui de product(1) et la cible par défaut
+    val mainProductController = GrainSelectController(
+        context.grainForId(data.mainProductId), context.grains, page, numberLabel = 1
+    )
     { _, new, _ ->
         this.data = this.data.copy(mainProductId = new?.id ?: -1)
     }
@@ -434,7 +441,7 @@ class BehaviourEditController(
     /** Lignes « Propriétés » du produit principal : autant de lignes que d'héritages voulus. */
     val transferRowsController = PropertyTransferRowsController(
         page = page,
-        behaviour = data,
+        initialBehaviour = data,
         model = context,
         initial = data.transfers,
         initialProperties = context.grainForId(data.mainProductId)?.indexedProperties ?: emptyList()
@@ -455,8 +462,24 @@ class BehaviourEditController(
         readOnly = true
     )
 
-    val sourceHeader = Help(page.i18n("Properties"))
-    val transferHelp = p(page.i18n("The Properties column chooses a property, an operation (copy, transfer, exchange, add, sub) and the source reactive; the destination is the product of the line. The operation applies only when both agents declare the same property with the same type."))
+    /**
+     * En-tête de la colonne « Propriétés » : le titre, puis « provenant de » au-dessus du menu du
+     * réactif source, qui est le troisième contrôle de la ligne. Le premier bloc est deux fois
+     * plus large, parce qu'il couvre les deux premiers menus (propriété et opération).
+     */
+    val sourceHeader = Div(
+        Help(page.i18n("Properties")),
+        p(page.i18n("from"), classes = "has-text-grey is-size-7"),
+        classes = "is-flex is-align-items-center"
+    ).apply {
+        root.style.setProperty("gap", "0.4rem")
+        (root.firstChild as? HTMLElement)?.style?.let { it.flex = "2 1 0" }
+        (root.lastChild as? HTMLElement)?.style?.let {
+            it.flex = "1 1 0"
+            it.whiteSpace = "nowrap"
+        }
+    }
+    val transferHelp = p(page.i18n("Each Properties line chooses a property, an operation (copy, transfer, add, sub) and the reactive the value comes from: it always goes to the product of the line. The operation applies only when both agents declare the same property with the same type."))
 
     val reactionHeader = listOf(
         // Header
