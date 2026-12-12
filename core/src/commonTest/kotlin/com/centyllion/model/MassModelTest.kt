@@ -2,6 +2,7 @@ package com.centyllion.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
  * Reproduction du modèle de masses de l'utilisateur, dans le montage des autres tests de
@@ -130,6 +131,13 @@ class MassModelTest {
         val healthy = sim("40.0")
         healthy.oneStep()
         assertEquals(0, healthy.agents[1], "une proie de 40 reste en place")
+    }
+
+    /** L'analyse d'une formule (celle de l'éditeur) doit accepter reactive(n). */
+    @Test
+    fun theValidatorAcceptsReactiveInACondition() {
+        assertNull(validateFormula("""get("masse", reactive(1)) >= 30.0"""))
+        assertNull(validateFormula("""get("masse", reactive(2)) < 5.0"""))
     }
 
     @Test

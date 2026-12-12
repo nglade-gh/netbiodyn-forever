@@ -436,13 +436,25 @@ class NetbioDynEvaluator(
         if (kind != "reactive") throw EvaluationException(
             "get: a $kind is write-only — read a reactive instead, get(\"poids\", reactive(2))"
         )
-        if (reactiveCells.isEmpty()) throw EvaluationException(
-            "get(…, reactive(n)): the reactives are only chosen while a behaviour runs"
-        )
         val index = evaluate(address.arguments.singleOrNull() ?: throw EvaluationException(
             "get(…, reactive(n)) expects a reactive number"
         )).int
-        val cell = reactiveCells.getOrElse(index - 1) { -1 }
+        if (index < 1) throw EvaluationException(
+            "get(…, reactive(n)): the reactives are numbered from 1, got $index"
+        )
+        val cell = when {
+            // pendant l'analyse d'une formule il n'y a ni simulateur ni réactifs : on vérifie la
+            // syntaxe, la valeur n'a pas de sens ici
+            simulator == null -> return Value.Zero
+            reactiveCells.isNotEmpty() -> reactiveCells.getOrElse(index - 1) { -1 }
+            // hors d'un comportement (condition évaluée sans voisin, formule de champ) :
+            // reactive(1) est la case courante ; au-delà, il n'y a pas de voisine désignée
+            index == 1 -> simulator!!.simulation.toIndex(x.int, y.int)
+            else -> throw EvaluationException(
+                "get(…, reactive($index)): seulement reactive(1) — la case elle-même — est connue " +
+                    "ici ; pour une voisine, écrivez get(\"poids\", dx, dy)"
+            )
+        }
         return readProperty(evaluate(node.arguments[0]), cell)
     }
 
