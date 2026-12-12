@@ -14,13 +14,19 @@ import kotlin.test.assertTrue
  */
 class PropertiesTutorialModelTest {
 
+    /** Prédation du modèle MASS : le prédateur prend un quart, la proie garde le reste. */
     private val predation =
-        "set(\"masse\", product(2), get(\"masse\", reactive(2)) + get(\"masse\", reactive(1)) * 0.25); " +
-                "set(\"masse\", product(1), get(\"masse\", reactive(1)) * 0.75)"
+        "set(\"masse\", product(1), get(\"masse\", reactive(1)) + get(\"masse\", reactive(2)) * 0.25); " +
+                "set(\"masse\", product(2), get(\"masse\", reactive(2)) * 0.75)"
 
+    /** Division du modèle MASS : un prédateur naît sur la case libre de la ligne de réaction. */
     private val division =
-        "Add(0, 1, 0); set(\"masse\", product(1), get(\"masse\", reactive(1)) / 2); " +
-        "set(\"masse\", created(1), get(\"masse\", reactive(1)) / 2)"
+        "set(\"masse\", product(2), get(\"masse\", reactive(1)) / 2.0); " +
+        "set(\"masse\", product(1), get(\"masse\", reactive(1)) / 2.0)"
+
+    /** Mort du modèle MASS : le prédateur récupère ce qui reste de la proie. */
+    private val death =
+        "set(\"masse\", product(1), get(\"masse\", reactive(1)) + get(\"masse\", reactive(2)))"
 
     @Test
     fun predationActionsParse() {
@@ -32,16 +38,30 @@ class PropertiesTutorialModelTest {
     @Test
     fun divisionActionsParse() {
         val actions = division.parseActionFormula()
-        assertEquals(3, actions.size, "un ajout et deux partages de masse")
-        assertTrue(actions[0] is Action.AddMany || actions[0] is Action.Add)
+        assertEquals(2, actions.size, "deux partages de masse")
+        assertTrue(actions.all { it is Action.PropertySet })
+        assertEquals(
+            PropertyAddress.Product(2), (actions[0] as Action.PropertySet).address,
+            "la première écriture vise le produit de la ligne de réaction"
+        )
+    }
+
+    @Test
+    fun deathActionsParse() {
+        val actions = death.parseActionFormula()
+        assertEquals(1, actions.size)
+        assertEquals(PropertyAddress.Product(1), (actions.single() as Action.PropertySet).address)
     }
 
     @Test
     fun divisionConditionIsAccepted() {
-        val condition = "get(\"masse\", 1) >= 2"
+        val condition = "get(\"masse\", reactive(1)) >= 30.0"
         // la condition d'un comportement est validée par la même analyse que l'éditeur
         val parsed = condition.parseExpression()
         assertTrue(parsed.inferType() == com.centyllion.expression.ExprType.Boolean)
+
+        val dead = "get(\"masse\", reactive(2)) < 5.0".parseExpression()
+        assertTrue(dead.inferType() == com.centyllion.expression.ExprType.Boolean)
     }
 
     /** Valeur réelle d'une propriété, lue dans le magasin du simulateur. */
