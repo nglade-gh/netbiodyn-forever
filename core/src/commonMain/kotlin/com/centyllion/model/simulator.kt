@@ -2206,7 +2206,10 @@ class Simulator(
     /** Propriété déclarée par l'agent de la case [cell], `age` comprise. */
     private fun declaredProperty(cell: Int, property: PropertyRef): AgentProperty? {
         if (cell < 0) return null
-        val grain = model.grainForId(currentAgents[cell]) ?: return null
+        // pendant un pas, un produit vient de naître : il n'existe que dans le tampon d'écriture,
+        // et c'est SON type qui déclare les propriétés qu'on veut écrire (product(2), created(1))
+        val agentsNow = if (parallelUpdate && inStep) nextAgents else currentAgents
+        val grain = model.grainForId(agentsNow[cell]) ?: return null
         return when (property) {
             is PropertyRef.Named -> grain.property(property.name)
             is PropertyRef.Identified -> grain.propertyById(property.id)

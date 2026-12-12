@@ -134,6 +134,67 @@ class MassModelTest {
     }
 
     /** L'analyse d'une formule (celle de l'éditeur) doit accepter reactive(n). */
+    /** La condition du modèle MASS : get("masse", reactive(1)) >= 30.0 doit s'appliquer. */
+    /** Division du fichier MASS : à 40, un prédateur naît sur une case libre et partage. */
+    @Test
+    fun theDivisionFiresAtThirty() {
+        val model = GrainModel(
+            grains = listOf(
+                Grain(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
+                Grain(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "40.0")), movementProbability = 0.0)
+            ),
+            behaviours = listOf(
+                Behaviour(
+                    name = "Division (prédateur)", mainReactiveId = 1, mainProductId = 1,
+                    formula = """get("masse", reactive(1)) >= 30.0""",
+                    reaction = listOf(Reaction(productId = 1)),
+                    actions = """set("masse", product(2), get("masse", reactive(1)) / 2.0); """ +
+                        """set("masse", product(1), get("masse", reactive(1)) / 2.0)"""
+                )
+            )
+        )
+        val simulator = Simulator(model, createSimulation(size = 10) { if (it == 0) 1 else -1 })
+        simulator.oneStep()
+
+        assertEquals(20.0, (simulator.propertyValue(0, "masse") as PropertyValue.Real).value, 1e-9,
+            "le prédateur garde la moitié")
+        val child = simulator.agents.toList().withIndex().filter { it.value == 1 && it.index != 0 }
+        assertEquals(1, child.size, "un prédateur est né sur une case voisine libre")
+        assertEquals(20.0, (simulator.propertyValue(child.single().index, "masse") as PropertyValue.Real).value,
+            1e-9, "le nouveau prédateur reçoit l'autre moitié")
+    }
+
+    @Test
+    fun aConditionOnReactiveOneFires() {
+        fun sim(predatorMass: String): Simulator {
+            val model = GrainModel(
+                grains = listOf(
+                    Grain(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
+                    Grain(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, predatorMass)), movementProbability = 0.0)
+                ),
+                behaviours = listOf(
+                    Behaviour(
+                        name = "Division (prédateur)", mainReactiveId = 1, mainProductId = 1,
+                        formula = """get("masse", reactive(1)) >= 30.0""",
+                        reaction = listOf(Reaction(productId = 1)),
+                        actions = """set("masse", product(1), 1.5)"""
+                    )
+                )
+            )
+            return Simulator(model, createSimulation(size = 10) { if (it == 0) 1 else if (it == 1) 0 else -1 })
+        }
+
+        val fat = sim("40.0")
+        fat.oneStep()
+        assertEquals(1.5, (fat.propertyValue(0, "masse") as PropertyValue.Real).value, 1e-9,
+            "masse 40 >= 30 : l'action doit s'appliquer")
+
+        val slim = sim("20.0")
+        slim.oneStep()
+        assertEquals(20.0, (slim.propertyValue(0, "masse") as PropertyValue.Real).value, 1e-9,
+            "masse 20 < 30 : l'action ne s'applique pas")
+    }
+
     @Test
     fun theValidatorAcceptsReactiveInACondition() {
         assertNull(validateFormula("""get("masse", reactive(1)) >= 30.0"""))
