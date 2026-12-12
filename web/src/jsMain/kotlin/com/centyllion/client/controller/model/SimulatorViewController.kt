@@ -281,7 +281,10 @@ class SimulatorViewController(
         cssHeight = max(1.0, cellsH * fitCell)
 
         display.style.width = "${cssWidth.roundToInt()}px"
-        display.style.height = "${cssHeight.roundToInt()}px"
+        // la hauteur suit la largeur : si le conteneur limite la largeur du canvas, l'image reste
+        // carrée au lieu d'être écrasée horizontalement (le pointage des cases en dépendait)
+        display.style.height = "auto"
+        display.style.setProperty("aspect-ratio", "1 / 1")
 
         // backing store in device pixels: the canvas is then displayed 1:1, no resampling
         val ratio = window.devicePixelRatio.takeIf { it > 0.0 } ?: 1.0
@@ -638,8 +641,14 @@ class SimulatorViewController(
     private fun cellAt(evt: MouseEvent): Pair<Int, Int>? {
         val rect = display.getBoundingClientRect()
         if (rect.width <= 0.0 || rect.height <= 0.0) return null
-        val x = floor((evt.clientX - rect.left - offsetX) / cellScale).toInt()
-        val y = floor((evt.clientY - rect.top - offsetY) / cellScale).toInt()
+        // Le dessin se fait dans l'espace cssWidth x cssHeight, mais le navigateur peut afficher
+        // le canvas plus petit que cette taille (largeur maximale du conteneur, zoom de page,
+        // écran haute densité). Comparer directement des pixels écran à cet espace décalait la
+        // case pointée de plusieurs cellules : on ramène d'abord le point dans l'espace du dessin.
+        val unitX = (evt.clientX - rect.left - display.clientLeft) * cssWidth / rect.width
+        val unitY = (evt.clientY - rect.top - display.clientTop) * cssHeight / rect.height
+        val x = floor((unitX - offsetX) / cellScale).toInt()
+        val y = floor((unitY - offsetY) / cellScale).toInt()
         return if (data.simulation.positionInside(x, y)) x to y else null
     }
 
