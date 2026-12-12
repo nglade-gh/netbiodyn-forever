@@ -62,6 +62,15 @@ class AuthorisationTest {
         assertNotNull(validateModifierCondition("countEmpty() > 1"), "pas de voisinage")
     }
 
+
+    @Test
+    fun theBoundaryGettersRequireTheIdentifier() {
+        assertNull(validateModifierCondition("GetBoundaryType(F, 0, L) == 2"))
+        assertNull(validateModifierCondition("GetBoundaryValue(L, 0) > 0.5"))
+        assertNotNull(validateModifierCondition("GetBoundaryType(F, L) == 2"), "identifiant absent")
+        assertNotNull(validateModifierCondition("GetBoundaryValue(L) > 0.5"), "identifiant absent")
+    }
+
     // --- actions de modificateur ------------------------------------------------------------
     @Test
     fun theModifierActionsAcceptMetaActions() {

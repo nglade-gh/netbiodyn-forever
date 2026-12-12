@@ -1055,7 +1055,6 @@ Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) 
   </div>
 </section>
 
-</main>
   <h2>6. Galerie de modèles</h2>
 
   <p>La galerie rassemble des modèles prêts à ouvrir, présentés en miniatures : une
@@ -1180,7 +1179,14 @@ Actions   : Hide(0), AllowOverwriting(true)</code></pre>
   <h3 id="parois">7.2bis Les parois : <code>SetBoundary</code></h3>
   <p>Une méta-action change les parois de la simulation <b>pendant la course</b>, sans toucher au
   modèle : un bord peut s'ouvrir, se fermer ou se maintenir à une valeur au bout de cent pas.</p>
-  <pre><code>SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])</code></pre>
+  <pre><code>SetBoundary(ObjectType, [id,] Boundary, Mode[, valeur])</code></pre>
+  <p><code>ObjectType</code> vaut <code>A</code> (agent), <code>B</code> (comportement) ou
+  <code>F</code> (champ) ; <code>Boundary</code> vaut <code>L</code>, <code>R</code>,
+  <code>U</code> ou <code>D</code> ; <code>Mode</code> vaut <code>N</code> (fermée),
+  <code>T</code> (torique) ou <code>D</code> (Dirichlet, alors suivi de la valeur imposée).
+  <b>Sans identifiant, la paroi change pour tous les éléments de la famille</b> — ce n'est pas
+  l'élément 0 : <code>SetBoundary(B, L, T)</code> rend toutes les parois gauches des comportements
+  toriques. Les tests de lecture, eux, exigent un identifiant.</p>
   <ul>
     <li><b>A</b> un agent (grain), <b>B</b> un comportement, <b>F</b> un champ ;</li>
     <li>un <b>identifiant facultatif</b> : sans lui, la paroi change pour <b>tous</b> les éléments
@@ -1198,11 +1204,15 @@ Actions   : SetBoundary(F, 0, L, D, 0.8), SetBoundary(A, 2, U, N), SetBoundary(B
   <p>Deux tests lisent les parois <b>effectives</b> (celles du modèle, ou celles changées par une
   méta-action) et s'écrivent dans la condition d'un modificateur, comme les autres tests d'état :</p>
   <ul>
-    <li><code>GetBoundaryType(A|B|F, [id,] L|R|U|D)</code> — <b>0</b> pour une paroi fermée,
-      <b>1</b> pour une paroi torique, <b>2</b> pour une paroi de Dirichlet. Sans identifiant,
-      l'élément 0 de la famille est lu.</li>
-    <li><code>GetBoundaryValue(L|R|U|D[, id])</code> — la valeur imposée de cette paroi du champ
-      <code>id</code> (0 par défaut) ; 0 quand la paroi n'est pas de Dirichlet.</li>
+    <li><code>GetBoundaryType(ObjectType, id, Boundary)</code> — <b>0</b> pour une paroi fermée,
+      <b>1</b> pour une paroi torique, <b>2</b> pour une paroi de Dirichlet.
+      <code>ObjectType</code> vaut <code>A</code> (agent), <code>B</code> (comportement) ou
+      <code>F</code> (champ) et désigne la famille ; <code>id</code> est l'élément de cette
+      famille ; <code>Boundary</code> vaut <code>L</code> (gauche), <code>R</code> (droite),
+      <code>U</code> (haut) ou <code>D</code> (bas).</li>
+    <li><code>GetBoundaryValue(Boundary, id)</code> — la valeur imposée par cette paroi du champ
+      <code>id</code> ; 0 quand la paroi n'est pas de Dirichlet. Ici l'identifiant est toujours
+      celui d'un <b>champ</b>, même quand la paroi lue est celle d'un agent ou d'un comportement.</li>
   </ul>
   <pre><code>Condition : GetBoundaryType(F, 0, L) == 2 &amp;&amp; GetBoundaryValue(L, 0) &lt; 0.5
 Actions   : SetBoundary(F, 0, L, T)</code></pre>
@@ -1520,5 +1530,6 @@ avert	5	Le modèle a mis la simulation en pause pendant 2 s (modificateur). La c
   </div>
   </section>
 
+</main>
 </body>
 </html>

@@ -164,9 +164,9 @@ class FieldEditController (
     val metaActionsTable = Table(
         body = listOf(
             helpLine("Set(B|M|F, id, ON|OFF)", "Switches a behaviour, a modifier or a field on or off (simulation modifier only)"),
-            helpLine("SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])", "Changes a wall during the run: A agent, B behaviour, F field; N closed, T toric, D Dirichlet (fields, followed by the value)"),
-            helpLine("GetBoundaryType(A|B|F, [id,] L|R|U|D)", "0 closed, 1 toric, 2 Dirichlet — state test, modifier condition only"),
-            helpLine("GetBoundaryValue(L|R|U|D[, id])", "Imposed value of that wall of a field, 0 when the wall is not of Dirichlet"),
+            helpLine("SetBoundary(ObjectType, [id,] Boundary, Mode[, valeur])", "Changes a wall during the run. ObjectType: A agent, B behaviour, F field; Boundary: L, R, U, D; Mode: N closed, T toric, D Dirichlet (fields, followed by the imposed value). Without an identifier the wall applies to every element of the family — not to element 0"),
+            helpLine("GetBoundaryType(ObjectType, id, Boundary)", "0 closed, 1 toric, 2 Dirichlet — state test, modifier condition only"),
+            helpLine("GetBoundaryValue(Boundary, id)", "Imposed value of that wall of a field, 0 when the wall is not of Dirichlet"),
             helpLine("IsActive(B|M|F, id)", "1 when that behaviour, modifier or field is active"),
             helpLine("IsVisible(id), IsToricSelectionOn(), IsOverwritingOn()", "State tests of the view"),
             helpLine("Pause(), Pause(t), RunOneStep, RunNStep(n), Rewind, Restart", "Control of the run"),

@@ -313,24 +313,28 @@ class NetbioDynEvaluator(
     }
 
     /**
-     * `GetBoundaryType(A|B|F, L|R|U|D)` ou `GetBoundaryType(A|B|F, id, L|R|U|D)` : 0 pour une
-     * paroi fermée (Neumann), 1 pour une paroi torique, 2 pour une paroi de Dirichlet. Sans
-     * identifiant, l'élément 0 de la famille est lu.
+     * `GetBoundaryType(ObjectType, id, Boundary)` : 0 pour une paroi fermée (Neumann), 1 pour une
+     * paroi torique, 2 pour une paroi de Dirichlet. `ObjectType` vaut A (agent), B (comportement)
+     * ou F (champ), `Boundary` vaut L, R, U ou D. L'identifiant est obligatoire : il dit de quel
+     * élément de la famille on lit la paroi.
      */
     private fun getBoundaryType(node: FunctionCall): Value {
         if (!stateTestsAllowed) throw EvaluationException(
             "GetBoundaryType is a state test: it may only be used in the condition of a simulation modifier"
         )
         val args = node.arguments
-        if (args.size !in 2..3) throw EvaluationException(
-            "GetBoundaryType expects 2 or 3 arguments — a type (A, B, F), an optional identifier and a wall (L, R, U, D)"
+        if (args.size != 3) throw EvaluationException(
+            "GetBoundaryType expects three arguments — GetBoundaryType(ObjectType, id, Boundary), for " +
+                "instance GetBoundaryType(F, 0, L): ObjectType is A (agent), B (behaviour) or F (field), " +
+                "id the element of that family, Boundary one of L, R, U, D"
         )
-        val kindName = "type"
+        val kindName = "ObjectType"
         val kind = BoundaryKind.fromCode(boundaryCode("GetBoundaryType", args[0], kindName))
-            ?: throw EvaluationException("GetBoundaryType expects a type among A (agent), B (behaviour), F (field)")
-        val id = if (args.size == 3) evaluate(args[1]).int else 0
-        val sideExpression = if (args.size == 3) args[2] else args[1]
-        val side = BoundarySide.fromCode(boundaryCode("GetBoundaryType", sideExpression, "wall"))
+            ?: throw EvaluationException(
+                "GetBoundaryType expects an ObjectType among A (agent), B (behaviour), F (field) as its first argument"
+            )
+        val id = evaluate(args[1]).int
+        val side = BoundarySide.fromCode(boundaryCode("GetBoundaryType", args[2], "Boundary"))
             ?: throw EvaluationException("GetBoundaryType expects a wall among L, R, U, D")
         val sim = simulator
         // sans simulation (validation d'une formule), la paroi par défaut est torique
@@ -339,20 +343,24 @@ class NetbioDynEvaluator(
     }
 
     /**
-     * `GetBoundaryValue(L|R|U|D)` ou `GetBoundaryValue(L|R|U|D, id)`: valeur imposée de cette
-     * paroi du champ `id` (0 par défaut). Vaut 0 quand la paroi n'est pas de Dirichlet.
+     * `GetBoundaryValue(Boundary, id)` : valeur imposée par cette paroi du champ `id`. Vaut 0
+     * quand la paroi n'est pas de Dirichlet. `Boundary` vaut L, R, U ou D ; l'identifiant du champ
+     * est obligatoire.
      */
     private fun getBoundaryValue(node: FunctionCall): Value {
         if (!stateTestsAllowed) throw EvaluationException(
             "GetBoundaryValue is a state test: it may only be used in the condition of a simulation modifier"
         )
         val args = node.arguments
-        if (args.size !in 1..2) throw EvaluationException(
-            "GetBoundaryValue expects 1 or 2 arguments — a wall (L, R, U, D) and an optional field identifier"
+        if (args.size != 2) throw EvaluationException(
+            "GetBoundaryValue expects two arguments — GetBoundaryValue(Boundary, id), for instance " +
+                "GetBoundaryValue(L, 0): Boundary is one of L, R, U, D and id the field whose value is imposed"
         )
-        val side = BoundarySide.fromCode(boundaryCode("GetBoundaryValue", args[0], "wall"))
-            ?: throw EvaluationException("GetBoundaryValue expects a wall among L, R, U, D")
-        val fieldId = if (args.size == 2) evaluate(args[1]).int else 0
+        val side = BoundarySide.fromCode(boundaryCode("GetBoundaryValue", args[0], "Boundary"))
+            ?: throw EvaluationException(
+                "GetBoundaryValue expects a Boundary among L (left), R (right), U (up), D (down) as its first argument"
+            )
+        val fieldId = evaluate(args[1]).int
         return (simulator?.boundaryValue(fieldId, side) ?: 0f).v
     }
 
