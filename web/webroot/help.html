@@ -1086,6 +1086,27 @@ Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) 
   disque, ils ne quittent pas le dossier que vous avez choisi ; dans le navigateur, ils
   disparaissent si vous effacez ses données.</p>
 
+  <h3 id="mots-cles">6.6 Mots-clés et filtre</h3>
+  <p>Chaque carte peut porter des <b>mots-clés</b> — par exemple <code>biologie</code>,
+  <code>chimie</code>, <code>physique</code>, <code>sable</code>, <code>eau</code>. Pour un modèle
+  distribué, ils sont écrits dans <code>Gallery/gallery.json</code> ; pour un modèle ajouté ou
+  modifié, ils s'écrivent dans le champ <b>Tags</b> du formulaire, séparés par des virgules.</p>
+
+  <p>Ils sont normalisés à l'enregistrement : minuscules, sans espace superflu, sans doublon et
+  triés — <code>Biologie, EAU</code> devient <code>biologie, eau</code>. Deux écritures de la même
+  liste donnent donc la même chose, ce qui rend le filtre prévisible.</p>
+
+  <p>Le filtre est une <b>barre de boutons</b> construite à partir des mots-clés réellement
+  présents dans la galerie : <b>Tous</b>, puis un bouton par mot-clé. Les mots-clés retenus
+  s'affichent en couleur et en gras, et se cumulent <b>en OU</b> : un modèle est gardé dès qu'il
+  porte l'un d'eux. <b>Tous</b> efface le filtre. Un filtre qui ne laisse aucun modèle affiche
+  « Aucun modèle ne porte ces mots-clés » plutôt qu'une grille vide.</p>
+
+  <p>Les mots-clés ne sont <b>pas</b> écrits dans le fichier <code>.nbd2</code> : comme le titre et
+  l'image, ils appartiennent à la présentation de galerie, pas au modèle. Modifier les mots-clés
+  d'un modèle distribué ne touche pas son fichier : la modification vit dans la galerie personnelle
+  (dossier de travail ou navigateur).</p>
+
   <h3>6.2 Format sur le disque</h3>
   <p>Le dossier <code>galerie/</code> contient un fichier <code>galerie.json</code> et
   une image JPEG par entrée :</p>

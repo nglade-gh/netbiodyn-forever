@@ -1,6 +1,7 @@
 package com.centyllion.model.gallery
 
 import kotlin.test.Test
+import kotlinx.serialization.json.Json
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -306,5 +307,25 @@ class GalleryDiskTest {
         assertFalse(messy.contains("/"))
         assertFalse(messy.contains(":"))
         assertTrue(messy.endsWith(".json"))
+    }
+
+    @Test
+    fun tagsAreNormalizedAndSurviveTheRoundTrip() {
+        assertEquals(listOf("biologie", "chimie"), normalizeTags(" Biologie, chimie , biologie ;"))
+        assertEquals(listOf("eau", "sable"), normalizeTags(listOf("Sable", "eau", "  ", "SABLE")))
+
+        val entry = GalleryEntry(
+            id = "galerie-tags", title = "Modèle étiqueté",
+            tags = normalizeTags("biologie, physique")
+        )
+        val text = Json { encodeDefaults = true }.encodeToString(GalleryEntry.serializer(), entry)
+        assertTrue("biologie" in text, "les mots-clés sont écrits dans le JSON")
+        val read = Json { ignoreUnknownKeys = true }.decodeFromString(GalleryEntry.serializer(), text)
+        assertEquals(entry.tags, read.tags)
+
+        // une entrée sans mots-clés reste lisible : le champ est facultatif
+        val old = Json { ignoreUnknownKeys = true }
+            .decodeFromString(GalleryEntry.serializer(), """{"id":"ancien","title":"sans tag"}""")
+        assertEquals(emptyList(), old.tags)
     }
 }

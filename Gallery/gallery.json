@@ -6,21 +6,33 @@
       "title": "Autopulse 2",
       "description": "6 types d'agents, 1 champ diffus, 8 comportements.",
       "image": "Gallery/Autopulse2.jpg",
-      "file": "Gallery/Autopulse2.nbd2"
+      "file": "Gallery/Autopulse2.nbd2",
+      "tags": [
+        "biologie",
+        "champ"
+      ]
     },
     {
       "id": "gol-modifiers",
       "title": "Game of Life using Modifiers",
       "description": "1 type d'agent, 2 comportements, 4 modificateurs.",
       "image": "Gallery/GoL_Modifiers.jpg",
-      "file": "Gallery/GoL_Modifiers.nbd2"
+      "file": "Gallery/GoL_Modifiers.nbd2",
+      "tags": [
+        "automate cellulaire",
+        "mathématiques"
+      ]
     },
     {
       "id": "gol-engine",
       "title": "GoL Engine",
       "description": "Dans cette implémentation du jeu de la vie, j'ai codé une créature nommée Engine.",
       "image": "Gallery/GoL_Engine.jpg",
-      "file": "Gallery/GoL_Engine.nbd2"
+      "file": "Gallery/GoL_Engine.nbd2",
+      "tags": [
+        "automate cellulaire",
+        "mathématiques"
+      ]
     }
   ]
 }

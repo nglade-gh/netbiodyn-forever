@@ -58,6 +58,13 @@ data class GalleryEntry(
     val file: String? = null,
     /** JSON text of the model, kept for the models imported by the user. */
     val model: String? = null,
+    /**
+     * Mots-clés de la carte — « biologie », « chimie », « physique », « sable », « eau »… La
+     * galerie les affiche sous la description et s'en sert pour filtrer les modèles. La liste est
+     * normalisée par [normalizeTags] : minuscules, sans espace superflu, sans doublon, triée.
+     */
+    val tags: List<String> = emptyList(),
+
     /** Masks a static entry without touching `gallery.json`. */
     val hidden: Boolean = false,
     /**
@@ -69,6 +76,18 @@ data class GalleryEntry(
     /** True for an entry carrying its own model text (a model imported by the user). */
     val imported: Boolean get() = !model.isNullOrBlank()
 }
+
+/**
+ * Normalise une liste de mots-clés : « Biologie, chimie , biologie » donne `[biologie, chimie]`.
+ * Les séparateurs sont la virgule et le point-virgule ; les minuscules, le tri et l'absence de
+ * doublon font que deux écritures de la même liste se comparent et se sérialisent pareil.
+ */
+fun normalizeTags(tags: List<String>): List<String> =
+    tags.map { it.trim().lowercase() }.filter { it.isNotBlank() }.distinct().sorted()
+
+/** Même normalisation, à partir du texte saisi dans le formulaire de la galerie. */
+fun normalizeTags(text: String): List<String> =
+    normalizeTags(text.split(',', ';'))
 
 /** Content of `Gallery/gallery.json` (the distributed index) and of `galerie/galerie.json`. */
 @Serializable

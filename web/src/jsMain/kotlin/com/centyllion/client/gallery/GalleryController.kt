@@ -13,6 +13,7 @@ import com.centyllion.model.gallery.GALLERY_DISK_INDEX
 import com.centyllion.model.gallery.GALLERY_IMAGE_EXTENSION
 import com.centyllion.model.gallery.galleryImageFileName
 import com.centyllion.model.gallery.isGalleryImageFileName
+import com.centyllion.model.gallery.normalizeTags
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.HTMLCanvasElement
@@ -60,6 +61,12 @@ class GalleryController(private val page: ShowPage) {
 
     private val status = p(classes = "centy-gallery-status")
 
+    /** Mots-clés retenus dans le filtre ; ensemble vide : toute la galerie est affichée. */
+    private var tagFilter: Set<String> = emptySet()
+
+    /** Barre des mots-clés : « Tous », puis un bouton par mot-clé présent dans la galerie. */
+    private val tagsBar = Div(classes = "centy-gallery-tags")
+
     /** Line telling where the personal gallery lives (disk with its path, or browser). */
     private val locationLine = p(classes = "centy-gallery-location")
 
@@ -84,6 +91,8 @@ class GalleryController(private val page: ShowPage) {
         locationHint.hidden = true
 
         var card: ModalCard? = null
+        // le filtre ne survit pas à la fermeture : on rouvre la galerie entière
+        tagFilter = emptySet()
         val addButton = Button(page.i18n("Add Model"), Icon("plus"), color = ElementColor.Primary) { showForm(null) }
         // export and import only concern the personal gallery: gallery.json is read only
         val exportButton = Button(
@@ -101,7 +110,7 @@ class GalleryController(private val page: ShowPage) {
 
         card = showModal(
             page.i18n("Model gallery"),
-            listOf(locationLine, locationHint, toolbar, status, grid),
+            listOf(locationLine, locationHint, toolbar, tagsBar, status, grid),
             listOf(closeButton)
         )
         card.root.classList.add("centy-gallery-modal")
@@ -302,14 +311,31 @@ class GalleryController(private val page: ShowPage) {
     // ------------------------------------------------------------------- cards
 
     private fun render() {
-        val entries = GalleryStore.merge(indexEntries, overlay)
-        if (entries.isEmpty()) {
+        val all = GalleryStore.merge(indexEntries, overlay)
+        val tags = normalizeTags(all.flatMap { it.tags })
+        // un mot-clé qui n'existe plus dans la galerie ne doit pas rester actif
+        tagFilter = tagFilter.intersect(tags.toSet())
+        renderTags(tags)
+
+        if (all.isEmpty()) {
             status.hidden = false
             status.text = if (indexFailed) page.i18n("The gallery index could not be loaded.")
             else page.i18n("No model in the gallery yet.")
             grid.body = emptyList()
             return
         }
+
+        // les mots-clés se cumulent en OU : un modèle est gardé dès qu'il porte l'un d'eux
+        val entries = if (tagFilter.isEmpty()) all
+        else all.filter { entry -> entry.tags.any { it in tagFilter } }
+
+        if (entries.isEmpty()) {
+            status.hidden = false
+            status.text = page.i18n("No model carries these tags.")
+            grid.body = emptyList()
+            return
+        }
+
         status.hidden = true
         grid.body = listOf(
             Columns(
@@ -317,6 +343,35 @@ class GalleryController(private val page: ShowPage) {
                 multiline = true
             )
         )
+    }
+
+    /**
+     * Barre des mots-clés. « Tous » efface le filtre ; chaque autre bouton l'ajoute ou le retire.
+     * Les mots-clés retenus sont écrits en gras et colorés, pour que l'état se lise d'un coup
+     * d'œil même quand la grille est loin de la barre.
+     */
+    private fun renderTags(tags: List<String>) {
+        tagsBar.hidden = tags.isEmpty()
+        if (tags.isEmpty()) {
+            tagsBar.body = emptyList()
+            return
+        }
+        val all = Button(
+            page.i18n("All"), color = if (tagFilter.isEmpty()) ElementColor.Primary else ElementColor.Light
+        ) {
+            tagFilter = emptySet()
+            render()
+        }
+        val buttons = tags.map { tag ->
+            val selected = tag in tagFilter
+            Button(tag, color = if (selected) ElementColor.Primary else ElementColor.Light) {
+                tagFilter = if (selected) tagFilter - tag else tagFilter + tag
+                render()
+            }.apply {
+                if (selected) root.classList.add("has-text-weight-bold")
+            }
+        }
+        tagsBar.body = listOf(all) + buttons
     }
 
     /** A card: image with the title on a translucent band, description, edit and delete buttons. */
@@ -338,7 +393,15 @@ class GalleryController(private val page: ShowPage) {
         remove.root.setAttribute("title", page.i18n("Delete"))
         val actions = Div(edit, remove, classes = "centy-gallery-actions")
 
-        val cardRoot = Div(head, text, actions, classes = "card centy-gallery-card")
+        val tagLine = Div(
+            *entry.tags.map { p(it, classes = "tag is-light") }.toTypedArray(),
+            classes = "tags centy-gallery-card-tags"
+        )
+        val cardRoot = Div(
+            *(listOf(head, text) + listOfNotNull(tagLine.takeIf { entry.tags.isNotEmpty() }) + listOf(actions))
+                .toTypedArray(),
+            classes = "card centy-gallery-card"
+        )
         cardRoot.root.addEventListener("click", { confirmOpen(entry) })
         // the buttons must not open the model
         edit.root.addEventListener("click", { event: Event -> event.stopPropagation() })
@@ -558,6 +621,11 @@ class GalleryController(private val page: ShowPage) {
         val descriptionInput = TextArea(
             existing?.description ?: "", placeholder = page.i18n("Description (optional)"), rows = "3"
         )
+        val tagsInput = Input(
+            existing?.tags?.joinToString(", ") ?: "",
+            placeholder = page.i18n("Tags, separated by commas (biology, water…)"),
+            rounded = true
+        )
         val modelInput = FileInput(label = page.i18n("Choose a model file"), icon = "upload", color = ElementColor.Primary)
         val imageInput = FileInput(label = page.i18n("Choose an image"), icon = "image", color = ElementColor.Primary)
         // the accept attribute is only a hint: the selected file is decoded anyway
@@ -645,6 +713,12 @@ class GalleryController(private val page: ShowPage) {
                         id = existing?.id ?: "local-${Date.now()}",
                         title = title,
                         description = descriptionInput.value.trim(),
+                        // le champ est lu dans le DOM : la valeur du contrôleur n'est rafraîchie
+                        // que sur l'événement change, et un enregistrement peut la précéder
+                        tags = normalizeTags(
+                            (tagsInput.root.querySelector("input") as? HTMLInputElement)?.value
+                                ?: tagsInput.value
+                        ),
                         image = imageText ?: "",
                         file = existing?.file,
                         model = modelText,
@@ -669,6 +743,7 @@ class GalleryController(private val page: ShowPage) {
             Field(Label(page.i18n("Model file (.nbd2 or .netbiodyn)")), Control(modelInput)),
             Field(Label(page.i18n("Title")), Control(titleInput)),
             Field(Label(page.i18n("Description (optional)")), Control(descriptionInput)),
+            Field(Label(page.i18n("Tags (optional)")), Control(tagsInput)),
             Field(Label(page.i18n("Image (optional)")), Control(imageInput)),
             previewBox,
             hint,
@@ -767,6 +842,22 @@ class GalleryController(private val page: ShowPage) {
             .centy-gallery-modal .modal-card-body {
                 overflow-y: auto;
                 background-color: #fafafa;
+            }
+            .centy-gallery-tags {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.35rem;
+                margin: 0.4rem 0 0.8rem;
+            }
+            .centy-gallery-tags .button {
+                text-transform: lowercase;
+            }
+            .centy-gallery-card-tags {
+                margin: 0.25rem 0 0.5rem;
+            }
+            .centy-gallery-card-tags .tag {
+                background-color: #eef3fb;
+                color: #3273dc;
             }
             .centy-gallery-card {
                 height: 100%;

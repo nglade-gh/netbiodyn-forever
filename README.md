@@ -706,6 +706,24 @@ fichier de sauvegarde `.nbd2` : le modèle reste un modèle. La description du
 modèle, elle, appartient au modèle et s'édite par le bouton « Infos modèle » ;
 la description de galerie est une présentation, distincte.
 
+### 9.1bis Mots-clés et filtre
+
+Chaque carte de galerie peut porter des **mots-clés** — `biologie`, `chimie`, `physique`, `sable`,
+`eau`… Ils sont écrits dans `Gallery/gallery.json` pour la galerie distribuée, et dans le champ
+**Tags** du formulaire pour un modèle ajouté ou modifié, séparés par des virgules.
+
+Ils sont normalisés à l'enregistrement : minuscules, sans espace superflu, sans doublon, triés
+(`Biologie, EAU` → `biologie, eau`), ce qui rend le filtre prévisible.
+
+Le filtre est une barre de boutons construite à partir des mots-clés réellement présents :
+« Tous », puis un bouton par mot-clé. Les mots-clés retenus se cumulent **en OU** — un modèle est
+gardé dès qu'il porte l'un d'eux — et « Tous » efface le filtre. Un filtre sans résultat affiche
+« Aucun modèle ne porte ces mots-clés ».
+
+Comme le titre et l'image, les mots-clés n'entrent **pas** dans le `.nbd2` : ils appartiennent à la
+présentation de galerie. Modifier les mots-clés d'un modèle distribué ne touche pas son fichier ;
+la modification vit dans la galerie personnelle.
+
 ### 9.2 Deux galeries distinctes
 
 | | galerie distribuée | galerie personnelle |

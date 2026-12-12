@@ -251,6 +251,9 @@ object GalleryStore {
                     image = patch.image.ifBlank { base.image },
                     file = patch.file ?: base.file,
                     model = patch.model,
+                    // les mots-clés de l'entrée personnelle remplacent ceux du modèle distribué :
+                    // vider le champ les retire, ce que le formulaire prérempli rend explicite
+                    tags = patch.tags,
                 )
             }
         }
