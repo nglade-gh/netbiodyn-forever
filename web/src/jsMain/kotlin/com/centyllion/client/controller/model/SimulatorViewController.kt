@@ -1918,7 +1918,9 @@ class SimulatorViewController(
         val (x, y) = cell
         val index = data.simulation.toIndex(x, y)
         val lines = mutableListOf("($x, $y)")
-        val agentId = data.simulation.agents.getOrNull(index) ?: -1
+        // le DESSIN lit data.currentAgents (initialAgents au pas 0, agents ensuite) : l'infobulle
+        // doit lire la même grille, sinon elle annonce « aucun agent » sur une case colorée
+        val agentId = data.currentAgents.getOrNull(index) ?: -1
         // le type de l'agent, son âge, puis chaque propriété déclarée avec sa valeur sur la case
         val grain = if (agentId < 0) null else
             data.model.grains.getOrNull(agentId) ?: data.model.grainForId(agentId)
