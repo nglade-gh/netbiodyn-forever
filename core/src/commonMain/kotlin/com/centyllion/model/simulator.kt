@@ -234,6 +234,17 @@ class ApplicableBehavior(
         // applies reactions
         pairs.forEach { (reaction, reactive) ->
             val newAge = ageForTransfers(simulator, reaction.transfers, reaction.sourceReactive, reaction.productId)
+            // une réaction sur une case VIDE (un déplacement, une division) crée le produit
+            // ailleurs : il doit hériter des propriétés de l'agent principal, sinon il naît avec
+            // les valeurs de la case, c'est-à-dire 0
+            if (reaction.reactiveId == -1 && reactive.index != index) {
+                simulator.copyPropertyValues(index, reactive.index)
+                // un déplacement vide la case de départ : sans ce nettoyage, le prochain agent
+                // qui s'y installe hériterait des valeurs de l'occupant précédent
+                if (behaviour.mainProductId == -1) {
+                    simulator.resetPropertyValues(index, behaviour.mainReactiveId)
+                }
+            }
             simulator.transform(reactive.index, reactive.index, reaction.productId, newAge)
             applyPropertyTransfers(simulator, reaction.transfers, reactive.index, reaction.productId, productCells)
         }
@@ -2247,7 +2258,8 @@ class Simulator(
      * Un agent apparaît sur la case [index] : ses propriétés prennent la valeur par défaut de son
      * type. `age` n'est pas concernée (elle vit dans [ages]).
      */
-    private fun resetPropertyValues(index: Int, grainId: Int) {
+    /** Remet les propriétés de [index] à leurs valeurs par défaut pour un agent de [grainId]. */
+    fun resetPropertyValues(index: Int, grainId: Int) {
         val grain = model.grainForId(grainId) ?: return
         val next = parallelUpdate && inStep
         grain.properties.forEach { property ->
@@ -2258,10 +2270,15 @@ class Simulator(
     }
 
     /** Les valeurs suivent l'agent qui se déplace ou se transforme. */
-    private fun copyPropertyValues(from: Int, to: Int) {
+    /** Recopie les propriétés d'une case vers une autre, dans le tampon du pas en cours. */
+    fun copyPropertyValues(from: Int, to: Int) {
         if (from == to) return
-        val next = parallelUpdate && inStep
-        propertyStores.values.forEach { it.copyValues(from, to, next) }
+        if (parallelUpdate && inStep) {
+            // la source est lue dans l'état du début du pas, la destination écrite dans le tampon
+            propertyStores.values.forEach { it.copyCurrentToNext(from, to) }
+        } else {
+            propertyStores.values.forEach { it.copyValues(from, to, false) }
+        }
     }
 
     /** Échange les valeurs de deux cases (échange de deux agents de même type). */

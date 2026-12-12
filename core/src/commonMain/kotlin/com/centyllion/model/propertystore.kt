@@ -91,6 +91,27 @@ class PropertyStore(val type: PropertyType, val cells: Int) {
         if (targetTexts.isNotEmpty()) targetTexts[to] = targetTexts[from]
     }
 
+    /**
+     * Copie la valeur **courante** de [from] dans le tampon suivant de [to].
+     *
+     * Pendant un pas parallèle, `copyValues(..., writeNext = true)` lit et écrit le même tampon :
+     * une case déjà modifiée ce pas-ci par un autre agent fournissait alors une valeur qui ne lui
+     * appartenait plus (une proie héritait de la masse d'un prédateur voisin). Ici la lecture se
+     * fait toujours dans l'état du début du pas.
+     */
+    fun copyCurrentToNext(from: Int, to: Int) {
+        if (from < 0 || to < 0 || from >= cells || to >= cells) return
+        if (nextInts.isNotEmpty()) nextInts[to] = ints[from]
+        if (nextReals.isNotEmpty()) {
+            val arity = maxOf(type.arity, 1)
+            for (component in 0 until arity) {
+                nextReals[to * arity + component] = reals[from * arity + component]
+            }
+        }
+        if (nextBools.isNotEmpty()) nextBools[to] = bools[from]
+        if (nextTexts.isNotEmpty()) nextTexts[to] = texts[from]
+    }
+
     /** Échange les valeurs de deux cases. */
     fun swapValues(a: Int, b: Int, writeNext: Boolean = false) {
         if (a < 0 || b < 0 || a >= cells || b >= cells) return
