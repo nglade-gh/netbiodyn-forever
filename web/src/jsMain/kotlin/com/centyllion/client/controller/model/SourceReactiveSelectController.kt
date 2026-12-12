@@ -61,7 +61,10 @@ class SourceReactiveSelectController(
      */
     private fun indexLabel(index: Int): String {
         if (index < 0) return page.i18n("none")
-        val grain = context.second.grainForId(grainIdOf(index))
+        val grainId = grainIdOf(index)
+        // un agent « quelconque » n'a pas de type : il se nomme, au lieu de s'appeler « aucun »
+        if (grainId == ANY_AGENT) return page.i18n("any agent") + " [${index + 1}]"
+        val grain = context.second.grainForId(grainId)
         val name = grain?.let { it.label() } ?: page.i18n("none")
         return "$name [${index + 1}]"
     }
@@ -88,9 +91,19 @@ class SourceReactiveSelectController(
         else -> context.second.grainForId(grainIdOf(index))?.color ?: ""
     }
 
-    // « aucun » d'abord : c'est le choix par défaut d'une ligne d'héritage
-    private fun items() = listOf(emptyItem(), item(0)) +
-            context.first.reaction.mapIndexed { index, _ -> item(index + 1) }
+    /**
+     * Réactifs réellement disponibles : l'agent principal s'il est défini, puis chaque ligne de
+     * réaction qui désigne un agent. Une ligne sans réactif n'offre rien à copier : elle est
+     * omise. L'entrée « none » disparaît aussi — une ligne d'héritage n'a de sens qu'avec une
+     * source, et elle doublonnait avec un agent de type indéterminé, tous deux étiquetés
+     * « aucun ».
+     */
+    private fun items(): List<DropdownItem> = buildList {
+        if (grainIdOf(0) != -1) add(item(0))
+        context.first.reaction.forEachIndexed { index, _ ->
+            if (grainIdOf(index + 1) != -1) add(item(index + 1))
+        }
+    }
 
 
     override fun refresh() {

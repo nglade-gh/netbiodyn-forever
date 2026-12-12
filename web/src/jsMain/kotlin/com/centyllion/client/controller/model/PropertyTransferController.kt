@@ -156,6 +156,17 @@ class PropertyTransferController(
         if (id != null) "$id  ${current.property}" else current.property
     } ?: page.i18n("none")
 
+    /**
+     * Nom affiché de l'opération. La valeur va toujours **du** réactif **vers** le produit de la
+     * ligne : le libellé le dit, « copy from », « transfer from », « add value of »,
+     * « sub value from ». Le nom technique (`copy`, `transfer`…) reste celui du fichier et des
+     * actions.
+     */
     private fun operationLabel(operation: PropertyOperation? = transfer?.operation): String =
-        (operation ?: PropertyOperation.COPY).label
+        when (operation ?: PropertyOperation.COPY) {
+            PropertyOperation.COPY -> page.i18n("copy from")
+            PropertyOperation.TRANSFER -> page.i18n("transfer from")
+            PropertyOperation.ADD -> page.i18n("add value of")
+            PropertyOperation.SUB -> page.i18n("sub value from")
+        }
 }

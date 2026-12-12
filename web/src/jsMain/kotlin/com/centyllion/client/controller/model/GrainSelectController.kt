@@ -45,7 +45,9 @@ class GrainSelectController(
     private fun item(grain: Grain): DropdownSimpleItem {
         val grainIcon = Icon(grain.icon)
         grainIcon.root.style.color = colorToCss(grain.color)
-        return DropdownSimpleItem(label(grain), grainIcon) {
+        // dans la liste, le type seul : le numéro est celui du produit de la ligne, il n'a pas
+        // de sens répété devant chaque choix
+        return DropdownSimpleItem(grain.label(), grainIcon) {
             this.data = grain
             this.dropdown.toggleDropdown()
         }
