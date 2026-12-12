@@ -79,6 +79,18 @@ fun combinePropertyValues(from: PropertyValue, to: PropertyValue, add: Boolean):
 }
 
 /** Valeur typée d'une propriété : valeur par défaut, et plus tard valeur lue ou écrite. */
+/**
+ * Valeur numérique d'une propriété, pour une somme sur tous les agents : un booléen compte 1 ou 0,
+ * un vecteur sa première composante ; un texte n'est pas sommable et donne null.
+ */
+fun PropertyValue.numberOrNull(): Double? = when (this) {
+    is PropertyValue.Real -> value
+    is PropertyValue.Integer -> value.toDouble()
+    is PropertyValue.Bool -> if (value) 1.0 else 0.0
+    is PropertyValue.Vector -> x
+    is PropertyValue.Text -> null
+}
+
 sealed class PropertyValue {
 
     data class Integer(val value: Int) : PropertyValue()

@@ -51,6 +51,7 @@ class ModelController(
 
                 grainChart.data = createGrainPlots()
                 fieldChart.data = createFieldPlots()
+                refreshPropertyPlots()
                 refreshFieldPanels()
 
                 // handles problems display
@@ -487,6 +488,8 @@ class ModelController(
             )
             fieldChart.renderRequest()
 
+            pushPropertySums(simulator.step)
+
             refreshCounts()
         },
         onReset = {  simulator: Simulator ->
@@ -500,6 +503,11 @@ class ModelController(
             fieldChart.reset()
             fieldChart.push(0, simulator.lastFieldAmount().values.map { it.toDouble() })
             fieldChart.renderRequest()
+
+            // la courbe des propriétés repart du pas 0 avec les sommes du modèle initial
+            propertySumsHistory.clear()
+            propertyChart.reset()
+            pushPropertySums(0)
         },
         onUpdate = { old, new, _ -> if (old != new) data = data.copy(simulation = new) }
     )
@@ -624,6 +632,21 @@ class ModelController(
         hidden = true
     }
 
+    val propertiesChartsHeader = Label(page.i18n("Properties"))
+
+    /**
+     * Export de la somme des propriétés par pas : une colonne par propriété cochable de l'onglet,
+     * même règle de séparateur que les deux autres exports.
+     */
+    var exportPropertyCsvButton = iconButton(Icon("file-csv"), ElementColor.Info, true) {
+        val separator = recordingSettings.csvSeparator
+        val header = csvLine(listOf("step") + propertyNames, separator)
+        val content = propertySumsHistory.joinToString("\n") { (step, values) ->
+            csvLine(listOf("$step") + values.map { "$it" }, separator)
+        }
+        download("properties.csv", stringHref("$header\n$content"))
+    }
+
     var exportFieldCsvButton = iconButton(Icon("file-csv"), ElementColor.Info, true) {
         // same rule as the agents: the separator of the Records tab, and quoted names
         val separator = recordingSettings.csvSeparator
@@ -642,7 +665,8 @@ class ModelController(
     val chartsHeader = Level(
         center = listOf(
             Label(page.i18n("Grains")), exportGrainCsvButton,
-            fieldsChartsHeader, exportFieldCsvButton
+            fieldsChartsHeader, exportFieldCsvButton,
+            propertiesChartsHeader, exportPropertyCsvButton
         ),
         mobile = true
     )
@@ -659,6 +683,84 @@ class ModelController(
         Plot(label = field.label(true), stroke = field.color.toRGB() )
     }
 
+    /**
+     * Séries de l'onglet « Propriétés » : une par propriété déclarée, plus l'âge. `age` est
+     * décochée au départ — elle écrase les autres séries par sa croissance linéaire — mais la
+     * légende permet de l'afficher comme les autres.
+     */
+    private var propertyNames: List<String> =
+        data.model.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + "age"
+
+    private val propertyPalette = listOf(
+        "#3273dc", "#c92a2a", "#2f9e44", "#b8860b", "#7957d5",
+        "#00b89c", "#e05d1c", "#0a7ea4", "#a03ab0", "#5c6b73"
+    )
+
+    private fun createPropertyPlots(): List<Plot> = propertyNames.mapIndexed { index, name ->
+        Plot(
+            label = name,
+            stroke = (if (name == "age") "#8a8a8a" else propertyPalette[index % propertyPalette.size]).toRGB(),
+            startHidden = name == "age"
+        )
+    }
+
+    /**
+     * La liste des propriétés suit le modèle : elle est recalculée à chaque ouverture, sinon
+     * l'onglet resterait sur les propriétés du modèle précédent (ou sur le seul `age` quand la
+     * page est construite avant le chargement).
+     */
+    private fun refreshPropertyPlots() {
+        propertyNames = data.model.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + "age"
+        propertySumsHistory.clear()
+        propertyChart.data = createPropertyPlots()
+        propertyChart.hidden = propertyNames.isEmpty()
+        propertyChart.push(0, propertyNames.map { 0.0 })
+        propertyChart.renderRequest()
+    }
+
+    /**
+     * Somme, sur tous les agents visibles, de chaque propriété déclarée, plus l'âge sous le nom
+     * `age`. La lecture passe par les mêmes accesseurs que l'infobulle — `currentAgents`,
+     * `propertyValue`, `ageAt` —, donc la courbe et la case survolée ne peuvent pas diverger.
+     */
+    private fun currentPropertySums(): Map<String, Double> {
+        val sums = mutableMapOf<String, Double>()
+        val names = propertyNames.filter { it != "age" }
+        names.forEach { sums[it] = 0.0 }
+        sums["age"] = 0.0
+        val simulator = simulationController.simulator
+        val agents = simulator.currentAgents
+        for (index in agents.indices) {
+            if (agents[index] < 0) continue
+            for (name in names) {
+                val value = simulator.propertyValue(index, name)?.numberOrNull() ?: continue
+                sums[name] = (sums[name] ?: 0.0) + value
+            }
+            sums["age"] = (sums["age"] ?: 0.0) + simulator.ageAt(index).coerceAtLeast(0)
+        }
+        return sums
+    }
+
+    /** Historique des sommes, dans l'ordre de [propertyNames] : sert la courbe et l'export. */
+    private val propertySumsHistory = mutableListOf<Pair<Int, List<Double>>>()
+
+    private fun pushPropertySums(step: Int) {
+        // la liste suit le modèle réellement chargé : un chargement remplit le modèle sur place,
+        // l'observateur ne voit donc pas toujours de nouveau modèle
+        val names = data.model.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + "age"
+        if (names != propertyNames) {
+            propertyNames = names
+            propertyChart.data = createPropertyPlots()
+            propertySumsHistory.clear()
+        }
+        val sums = currentPropertySums()
+        val values = propertyNames.map { sums[it] ?: 0.0 }
+        if (propertySumsHistory.lastOrNull()?.first == step) propertySumsHistory.removeAt(propertySumsHistory.lastIndex)
+        propertySumsHistory.add(step to values)
+        propertyChart.push(step, values)
+        propertyChart.renderRequest()
+    }
+
     val grainChart: PlotterController = PlotterController(
         page.i18n("Grains"), page.i18n("Step"),
         createGrainPlots(), size(window.innerWidth/4.0, window.innerHeight * if (data.model.fields.isEmpty()) 0.8 else 0.4),
@@ -671,6 +773,14 @@ class ModelController(
         page.i18n("Fields"), page.i18n("Step"),
         createFieldPlots(), size(window.innerWidth/4.0, window.innerHeight/3.0)
     ).apply { hidden = this@ModelController.data.model.fields.isEmpty() }
+
+    val propertyChart: PlotterController = PlotterController(
+        page.i18n("Properties"), page.i18n("Step"),
+        createPropertyPlots(), size(window.innerWidth/4.0, window.innerHeight/3.0)
+    ).apply {
+        hidden = propertyNames.isEmpty()
+        push(0, propertyNames.map { 0.0 })
+    }
 
     private fun applyPlotWindow(checked: Boolean, sizeValue: Int) {
         plotWindowMode = checked
@@ -693,6 +803,7 @@ class ModelController(
     val chartsTabs = TabPages(
         TabPage(TabItem(page.i18n("Agents"), "users"), grainChart.container),
         TabPage(TabItem(page.i18n("Fields"), "seedling"), fieldChart.container),
+        TabPage(TabItem(page.i18n("Properties"), "chart-area"), propertyChart.container),
         tabs = chartsTabBar
     )
 
