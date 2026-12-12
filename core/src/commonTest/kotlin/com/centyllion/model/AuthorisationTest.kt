@@ -1,6 +1,8 @@
 package com.centyllion.model
 
 import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -96,5 +98,25 @@ class AuthorisationTest {
         assertNotNull(validateNumericFormula("""get("masse", reactive(1))"""), "pas d'agent")
         assertNotNull(validateNumericFormula("age(1)"), "pas de réactif")
         assertNotNull(validateNumericFormula("1 + IsVisible(0)"), "test d etat")
+    }
+
+    @Test
+    fun removedActionsTellWhatToWrite() {
+        // Activate/Inactivate/Use/Unuse sont remplacées par Set(ObjectType, id, ON|OFF)
+        for ((formula, expected) in listOf(
+            "Activate(0)" to "Set(B, id, ON)",
+            "Inactivate(0)" to "Set(B, id, OFF)",
+            "Use(0)" to "Set(M, id, ON)",
+            "Unuse(0)" to "Set(M, id, OFF)",
+            "exchange(\"poids\", 1, 2)" to "copy"
+        )) {
+            val error = assertFailsWith<IllegalArgumentException> { formula.parseActionFormula() }
+            assertTrue(
+                error.message?.contains(expected) == true,
+                "le message doit indiquer $expected, reçu : ${error.message}"
+            )
+        }
+        // le remplacement est accepté, dans un modificateur
+        assertNull(validateModifierActions("Set(B, 0, ON); Set(M, 0, OFF)"))
     }
 }

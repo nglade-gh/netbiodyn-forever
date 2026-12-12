@@ -50,7 +50,7 @@ class DisplayTutorial(
         TutorialStep(
             title = i18n("Behaviours: identifier and activation"),
             content = listOf(
-                p(i18n("Each behaviour has an identifier, displayed after its name in the explorer: name (id). That identifier is what Activate(id) and Inactivate(id) target.")),
+                p(i18n("Each behaviour has an identifier, displayed after its name in the explorer: name (id). That identifier is what Set(B, id, ON) and Set(B, id, OFF) target.")),
                 p(i18n("Click the On/Off radio in front of the behaviour: it switches the behaviour off. An inactive behaviour is never applied, but keeps all its settings."))
             ),
             selector = behaviours,

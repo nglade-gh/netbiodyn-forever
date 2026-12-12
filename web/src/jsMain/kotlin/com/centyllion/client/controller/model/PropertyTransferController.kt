@@ -145,14 +145,8 @@ class PropertyTransferController(
         }
     }
 
-    /**
-     * Opérations proposées. `exchange` n'y figure plus : elle échangeait les valeurs du réactif et
-     * du produit, alors que la ligne dit maintenant d'où vient la valeur ; l'énumération la garde
-     * pour relire un ancien fichier.
-     */
-    private fun operationItems(): List<DropdownItem> = PropertyOperation.entries
-        .filter { it != PropertyOperation.EXCHANGE }
-        .map { operation ->
+    /** Opérations proposées : celles qui restent, `exchange` ayant été retirée du langage. */
+    private fun operationItems(): List<DropdownItem> = PropertyOperation.entries.map { operation ->
         DropdownSimpleItem(operationLabel(operation)) { choose(operation) }
     }
 

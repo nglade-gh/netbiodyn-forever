@@ -51,7 +51,7 @@ class TutorialModelTest {
         val modifier = SimulationModifier(
             name = "Modificateur",
             formula = "step == 10",
-            actions = "AddRect(1, 50, 10, 10, 20, 20); Unuse(0)",
+            actions = "AddRect(1, 50, 10, 10, 20, 20); Set(M, 0, OFF)",
             id = 0
         )
         assertEquals(null, validateModifierActions(modifier.actions), "the actions of the example must be valid")

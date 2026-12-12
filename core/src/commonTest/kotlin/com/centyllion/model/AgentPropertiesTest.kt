@@ -318,7 +318,6 @@ class AgentPropertiesTest {
         // transfert : le produit prend l'âge de la source (12) ; la remise à la valeur par défaut
         // de la source porte sur la même cellule, que le produit occupe ensuite
         assertEquals(12, selfTransfer(PropertyOperation.TRANSFER).ages[0])
-        assertEquals(12, selfTransfer(PropertyOperation.EXCHANGE).ages[0])
     }
 
     @Test
@@ -454,12 +453,7 @@ class AgentPropertiesTest {
         assertEquals(PropertyValue.Real(0.5), simulator.propertyValue(1, "poids"), "la source reprend sa valeur par défaut")
     }
 
-    @Test
-    fun testExchangeSwapsTheValues() {
-        val simulator = propertyTransfer(PropertyOperation.EXCHANGE)
-        assertEquals(PropertyValue.Real(5.0), simulator.propertyValue(0, "poids"))
-        assertEquals(PropertyValue.Real(1.5), simulator.propertyValue(1, "poids"), "la source reçoit la valeur du produit")
-    }
+
 
     @Test
     fun testAddAndSubCombineTheValues() {

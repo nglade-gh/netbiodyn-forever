@@ -129,7 +129,6 @@ sealed class PropertyValue {
 enum class PropertyOperation {
     @SerialName("copy") COPY,
     @SerialName("transfer") TRANSFER,
-    @SerialName("exchange") EXCHANGE,
     @SerialName("add") ADD,
     @SerialName("sub") SUB;
 
@@ -141,7 +140,6 @@ enum class PropertyOperation {
         get() = when (this) {
             COPY -> "copy"
             TRANSFER -> "transfer"
-            EXCHANGE -> "exchange"
             ADD -> "add"
             SUB -> "sub"
         }

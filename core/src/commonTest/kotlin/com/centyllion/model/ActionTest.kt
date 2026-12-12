@@ -46,7 +46,7 @@ class ActionTest {
         // EraseAll is not an action: the refusal names the two forms that exist
         assertTrue(validateModifierActions("EraseAll()")!!.contains("Erase(id)"))
         assertTrue(validateModifierActions("EraseAll(0)")!!.contains("EraseRect(x1, y1, x2, y2)"))
-        assertNull(validateModifierActions("Activate(1); Inactivate(2)"))
+        assertNull(validateModifierActions("Set(B, 1, ON); Set(B, 2, OFF)"))
         assertTrue(validateActionFormula("pause()")!!.contains("meta-action"))
         assertTrue(validateActionFormula("AddRect(0, 10, 1, 2)")!!.contains("expects 6 arguments"))
         // not an action call
@@ -401,7 +401,7 @@ class BehaviourActivationTest {
         behaviours = listOf(
             Behaviour(
                 name = "switch off", mainReactiveId = 0, mainProductId = 0,
-                id = 0, probability = 1.0, actions = "Inactivate(0)"
+                id = 0, probability = 1.0, actions = "Set(B, 0, OFF)"
             ),
         ),
     )
@@ -411,7 +411,7 @@ class BehaviourActivationTest {
         val simulator = Simulator(model(), createSimulation(size = 8) { if (it == 0) 0 else -1 })
         assertTrue(simulator.isRuntimeEnabled(0), "a behaviour is active by default")
         simulator.oneStep()
-        assertTrue(!simulator.isRuntimeEnabled(0), "Inactivate(0) must switch the behaviour off")
+        assertTrue(!simulator.isRuntimeEnabled(0), "Set(B, 0, OFF) must switch the behaviour off")
         assertTrue(simulator.activationChanged, "the UI has to be told")
     }
 
@@ -562,7 +562,7 @@ class SimulationModifierTest {
         assertTrue(validateActionFormula("AddRect(0, 5, 2, 2, 4, 4)")!!.contains("meta-action"))
         assertTrue(validateActionFormula("Add(0, 5)")!!.contains("meta-action"))
         assertTrue(validateActionFormula("pause()")!!.contains("meta-action"))
-        assertTrue(validateActionFormula("Activate(1)")!!.contains("meta-action"))
+        assertTrue(validateActionFormula("Set(B, 1, ON)")!!.contains("meta-action"))
         assertNull(validateActionFormula("Add(0, 1, 0)"), "cell actions stay allowed")
     }
 
@@ -656,14 +656,14 @@ class SimulationModifierTest {
     }
 }
 
-/** Use(id) and Unuse(id) switch the simulation modifiers on and off at run time. */
+/** Set(M, id, ON) and Set(M, id, OFF) switch the simulation modifiers on and off at run time. */
 class ModifierUseTest {
 
     private fun model() = GrainModel(
         name = "use",
         grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
-            SimulationModifier(name = "switcher", id = 0, actions = "Unuse(1)"),
+            SimulationModifier(name = "switcher", id = 0, actions = "Set(M, 1, OFF)"),
             SimulationModifier(name = "seeder", id = 1, actions = "AddRect(0, 4, 1, 1, 4, 4)"),
         ),
     )
@@ -674,7 +674,7 @@ class ModifierUseTest {
         simulator.oneStep()
         // the first modifier ran and switched the second one off, so nothing was seeded
         assertEquals(0, simulator.agents.count { it >= 0 })
-        assertFalse(simulator.isModifierUsed(1), "Unuse(1) must switch the modifier off")
+        assertFalse(simulator.isModifierUsed(1), "Set(M, 1, OFF) must switch the modifier off")
     }
 
     @Test
@@ -683,7 +683,7 @@ class ModifierUseTest {
         simulator.oneStep()
         assertFalse(simulator.isModifierUsed(1))
         val reseeded = model().let { m ->
-            m.copy(modifiers = m.modifiers.map { if (it.id == 0) it.copy(actions = "Use(1)") else it })
+            m.copy(modifiers = m.modifiers.map { if (it.id == 0) it.copy(actions = "Set(M, 1, ON)") else it })
         }
         val second = Simulator(reseeded, createSimulation("use", size = 10) { -1 })
         second.oneStep()
@@ -701,8 +701,8 @@ class ModifierUseTest {
 
     @Test
     fun testUseAndUnuseAreMetaActions() {
-        assertTrue(validateActionFormula("Use(1)")!!.contains("meta-action"))
-        assertNull(validateModifierActions("Use(1); Unuse(0)"))
+        assertTrue(validateActionFormula("Set(M, 1, ON)")!!.contains("meta-action"))
+        assertNull(validateModifierActions("Set(M, 1, ON); Set(M, 0, OFF)"))
     }
 }
 
@@ -763,7 +763,7 @@ class ActivationTestFunctionsTest {
             name = "tests",
             grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
             modifiers = listOf(
-                SimulationModifier(name = "self", id = 0, formula = "IsModifierActive(0)", actions = "Unuse(0)"),
+                SimulationModifier(name = "self", id = 0, formula = "IsModifierActive(0)", actions = "Set(M, 0, OFF)"),
                 SimulationModifier(name = "seed", id = 1, formula = "!IsModifierActive(0)", actions = "DrawLine(0, 0, 0, 3, 0)"),
             ),
         )

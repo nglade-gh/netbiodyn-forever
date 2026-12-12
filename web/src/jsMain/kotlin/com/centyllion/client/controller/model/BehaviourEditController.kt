@@ -354,7 +354,7 @@ class BehaviourEditController(
                 helpLine("copy(\"poids\", reactive(2), product(1))", "Le produit 1 reçoit la valeur du réactif 2"),
                 helpLine("transfer / add / sub", "Mêmes adresses : la valeur va toujours du réactif vers le produit"),
                 helpLine("copy(\"poids\", 1, 0, 0, 1)", "Mêmes opérations en décalages : de (1,0) vers (0,1)"),
-                helpLine("Écriture = produit, lecture = réactif", "exchange n'existe plus ; écrire sur un réactif ou lire un produit est refusé, avec la forme attendue"),
+                helpLine("Écriture = produit, lecture = réactif", "écrire sur un réactif ou lire un produit est refusé, avec la forme attendue"),
             ),
             fullWidth = true, striped = true
         ),

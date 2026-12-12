@@ -35,14 +35,14 @@ class ActivationTargetsTest {
         // the old spellings produce the same action, with the same target
         assertEquals(
             ActivationTarget.Behaviour,
-            ("Activate(2)".parseActionFormula()[0] as Action.SetActivation).target
+            ("Set(B, 2, ON)".parseActionFormula()[0] as Action.SetActivation).target
         )
-        assertFalse(("Inactivate(2)".parseActionFormula()[0] as Action.SetActivation).on)
+        assertFalse(("Set(B, 2, OFF)".parseActionFormula()[0] as Action.SetActivation).on)
         assertEquals(
             ActivationTarget.Modifier,
-            ("Use(1)".parseActionFormula()[0] as Action.SetActivation).target
+            ("Set(M, 1, ON)".parseActionFormula()[0] as Action.SetActivation).target
         )
-        assertFalse(("Unuse(1)".parseActionFormula()[0] as Action.SetActivation).on)
+        assertFalse(("Set(M, 1, OFF)".parseActionFormula()[0] as Action.SetActivation).on)
     }
 
     @Test

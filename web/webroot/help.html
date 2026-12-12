@@ -266,7 +266,6 @@ tr:hover td { background: var(--panel-2); }
   <ul>
     <li><code>copy</code> : le produit prend la valeur de la source, qui ne change pas ;</li>
     <li><code>transfer</code> : idem, puis la source reprend la valeur par défaut de son type ;</li>
-    <li><code>exchange</code> : les deux agents échangent leurs valeurs ;</li>
     <li><code>add</code> / <code>sub</code> : le produit reçoit sa valeur plus (ou moins) celle de
       la source ; les types non signés restent à zéro au lieu de descendre.</li>
   </ul>
@@ -287,7 +286,6 @@ tr:hover td { background: var(--panel-2); }
   </p>
   <pre><code>copy("masse", 2, 3)          copie la propriété du réactif 2 sur le réactif 3
 transfer("masse", 2, 3)      idem, puis la source reprend la valeur par défaut
-exchange("masse", 2, 3)      échange les deux valeurs
 add("masse", 2, 3)           additionne la valeur de la source au produit
 sub("masse", 2, 3)           la retranche
 copy("masse", 1, 0, 0, 1)    mêmes opérations en décalages : de (1,0) vers (0,1)
@@ -438,10 +436,6 @@ AddCircle(1, 5, 10, 10, 3)</code></pre>
       <td><code>ClearField(id, dx, dy)</code></td>
       <td>Remet la valeur du champ <code>id</code> à l'offset (dx, dy) à 0.</td>
     </tr>
-    <tr>
-      <td><code>Activate(id)</code> · <code>Inactivate(id)</code> · <code>Use(id)</code> · <code>Unuse(id)</code></td>
-      <td>Anciennes écritures, encore acceptées : elles valent <code>Set(B, id, ON)</code>, <code>Set(B, id, OFF)</code>, <code>Set(M, id, ON)</code> et <code>Set(M, id, OFF)</code>.</td>
-    </tr>
   </table>
   <p>
     <strong>Ce tableau ne contient que les actions d'un comportement</strong>, celles qui agissent
@@ -500,8 +494,6 @@ get("poids", 1, 0)                        lit la case au décalage (1, 0)</code>
     calculée à un produit qui vient de naître, sans répéter son décalage.
   </p>
   <p>
-    <code>exchange</code> n'existe plus : la valeur va toujours du réactif vers le produit. Les
-    modèles enregistrés qui portent encore <code>get("poids", 2)</code> (entier nu = réactif)
     restent valides, et une ancienne direction « depuis le produit » est lue puis signalée comme
     problème.
   </p>
