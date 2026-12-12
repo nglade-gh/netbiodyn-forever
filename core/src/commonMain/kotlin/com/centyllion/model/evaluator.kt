@@ -83,6 +83,9 @@ class NetbioDynEvaluator(
             return mask
         }
 
+    /** Codes en lettres des tests d'état et des parois (type, côté, mode). */
+    private val codeLetters = setOf("B", "M", "F", "L", "R", "U", "D", "N", "T")
+
     /** Adresses déclaratives, reconnues seulement comme argument de `get`. */
     private val addressFunctions = setOf("reactive", "product", "created")
 
@@ -98,8 +101,16 @@ class NetbioDynEvaluator(
         stateTestFunctions.contains(name) || dynamicFunctions.contains(name) ||
             addressFunctions.contains(name) || super.hasFunction(name)
 
+    /**
+     * Les codes des tests d'état et des parois sont des lettres, pas des variables : `B`/`M`/`F`
+     * pour le type, `L`/`R`/`U`/`D` pour la paroi, `N`/`T`/`D` pour le mode. L'analyse les
+     * accepte là où les tests d'état sont permis, sinon `IsActive(B, 2)` serait refusé comme une
+     * variable inconnue.
+     */
     override fun hasVariable(name: String): Boolean =
-        dynamicVariables.contains(name) || super.hasVariable(name)
+        dynamicVariables.contains(name) ||
+            (stateTestsAllowed && name in codeLetters) ||
+            super.hasVariable(name)
 
     override fun variable(name: String): Value = when (name) {
         "step" -> step
@@ -662,6 +673,25 @@ fun Expression.ageError(spatialAgeAllowed: Boolean = false): String? {
     return null
 }
 
+/**
+ * Refuse `get("poids", reactive(n))` et `age(n)` là où il n'y a pas de réactif : condition d'un
+ * modificateur, formule de champ. Le deuxième argument de `get` à deux arguments désigne toujours
+ * un réactif (un entier nu ou `reactive(n)`) ; à trois arguments, ce sont deux décalages.
+ */
+fun Expression.reactiveAccessError(context: String): String? {
+    if (this is FunctionCall) when (name.content) {
+        "get" -> if (arguments.size == 2) return "get(…, reactive(n)) lit le réactif d'un " +
+            "comportement : il n'y en a pas dans $context — écrivez get(\"poids\", dx, dy) ou " +
+            "get(\"poids\", x, y)"
+        "age" -> if (arguments.size == 1) return "age(n) lit le réactif d'un comportement : il " +
+            "n'y en a pas dans $context — écrivez ageAt(x, y)"
+    }
+    for (child in children) {
+        if (child is Expression) child.reactiveAccessError(context)?.let { return it }
+    }
+    return null
+}
+
 private fun ageCallError(arguments: List<Expression>, spatialAgeAllowed: Boolean): String? = when (arguments.size) {
     1 -> null
     2 -> {
@@ -891,9 +921,18 @@ fun validateFormula(
  * test would answer false without any sign of it.
  */
 fun validateModifierCondition(formula: String): String? {
-    formula.neighbourSetUsedName()?.let {
+    // le nom est d'abord lu dans l'arbre ; à défaut (formule qui ne s'analyse pas encore), un
+    // simple repère textuel suffit à refuser, avec le même message
+    // les fonctions qui décrivent le voisinage d'une case : les quatre prédicats d'ensemble,
+    // countEmpty() et onAgent() ; aucune n'a de sens hors d'une case
+    val cellScoped = neighbourSetFunctions + setOf("countEmpty", "onAgent")
+    val neighbourSetName = formula.neighbourSetUsedName()
+        ?: cellScoped.firstOrNull { Regex("\\b" + it + "\\s*\\(").containsMatchIn(formula) }
+    neighbourSetName?.let {
         return "$it reads the eight neighbours of a cell: it belongs to the formula of a behaviour or of a field, not to the condition of a simulation modifier"
     }
+    runCatching { formula.parseExpression() }
+        .getOrNull()?.reactiveAccessError("la condition d'un modificateur")?.let { return it }
     return validateFormula(formula, allowStateTests = true)
 }
 
@@ -926,6 +965,9 @@ fun validatePredicateFormula(formula: String, grainIds: Set<Int>? = null): Strin
  * Returns an error message, or null when valid.
  */
 fun validateNumericFormula(formula: String, grainIds: Set<Int>? = null): String? {
+    formula.stateTestUsedName()?.let { return misplacedStateTest(it, "the formula of a field") }
+    runCatching { formula.parseExpression() }
+        .getOrNull()?.reactiveAccessError("une formule de champ")?.let { return it }
     val error = validateFormula(formula, grainIds = grainIds)
     if (error != null) return error
     return try {

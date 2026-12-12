@@ -611,14 +611,9 @@ class Simulator(
     }
 
     /** True for the actions that act on the simulation as a whole rather than on one cell. */
-    private fun isMetaAction(action: Action): Boolean = when (action) {
-        Action.Pause, is Action.TimedPause, Action.RunOneStep, is Action.RunNStep, Action.Rewind, Action.Restart,
-        Action.Capture,
-        is Action.AddMany, is Action.AddRect, is Action.AddCircle,
-        is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
-        is Action.EraseGrain, is Action.SetActivation -> true
-        else -> false
-    }
+    // la classification vit dans actions.kt : elle sert aussi à refuser une méta-action
+    // dans la formule d'un comportement
+    private fun isMetaAction(action: Action): Boolean = com.centyllion.model.isMetaAction(action)
 
     /** Draws a line of agents from (x1, y1) to (x2, y2), on the empty cells only. */
     private fun drawLine(grainId: Int, x1: Int, y1: Int, x2: Int, y2: Int) {

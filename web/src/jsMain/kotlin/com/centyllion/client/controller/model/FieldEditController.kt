@@ -184,6 +184,8 @@ class FieldEditController (
         parametersTable,
         SubTitle(page.i18n("Model functions")),
         functionsTable,
+        p("Autorisé dans une formule de champ : step, x, y, current, count(grainId), count({ids}), field(id), field(id, dx, dy), agent(x, y), ageAt(x, y), onAgent et les quatre prédicats d'ensemble, les opérateurs et fonctions mathématiques."),
+        p("Interdit ici : get(\"masse\", reactive(n)) et age(n) — il n'y a pas d'agent, donc pas de réactif ; les tests d'état Is* et GetBoundary* — réservés à la condition d'un modificateur."),
         SubTitle(page.i18n("Properties and their actions")),
         propertyActionsTable,
         SubTitle(page.i18n("Meta-actions (simulation modifiers)")),

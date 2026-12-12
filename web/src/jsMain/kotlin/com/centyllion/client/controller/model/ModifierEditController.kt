@@ -118,6 +118,8 @@ class ModifierEditController(
             ),
             fullWidth = true, striped = true
         ),
+        p("Autorisé ici : step, agent(x, y), ageAt(x, y), count(id, x, y), field(id, x, y), les huit tests d'état (Is*, GetBoundary*), les opérateurs et fonctions mathématiques."),
+        p("Interdit ici : get(\"masse\", reactive(n)) et age(n) — il n'y a pas de case, donc pas de réactif ; x, y et z — mêmes raisons ; countEmpty(), onAgent() et les prédicats d'ensemble hasAnyOf/hasAllOf/hasOnly/hasExactly — ils décrivent un voisinage, qui n'existe qu'autour d'une case."),
         p(page.i18n("The tests whose name begins with Is are written here, in the condition of the modifier, and nowhere else: an actions formula refuses them, and so does the condition of a behaviour.")),
         p(page.i18n("Coordinates are wrapped around the grid (toroidal). There is no x, y, z variable and no age(n): those depend on the cell of a behaviour."))
     )
@@ -189,6 +191,7 @@ class ModifierEditController(
         ),
         SubTitle(page.i18n("State tests")),
         p(page.i18n("The tests whose name begins with Is (IsBehaviourActive, IsModifierActive, IsToricSelectionOn, IsVisible…) test the state of the simulation: they are written in the Condition of the modifier, never here. An actions formula that calls one of them is refused.")),
+        p("Une action de case — Add(id, dx, dy), Remove, Move, SetField, AddField, ClearField — et une opération de propriété — set, copy, transfer, add, sub — sont refusées ici : un modificateur n'a pas de case, il n'a que des coordonnées absolues."),
         p(page.i18n("The identifiers are those displayed in the explorer, after the name: name (id). Arguments can be expressions built on the condition functions.")),
         p(page.i18n("fill is written after the other arguments, as the literal true or false: AddRect(1, 10, 0, 0, 9, 9, false) draws the border of the rectangle and EraseCircle(50, 50, 10, false) erases the ring of the disc. Omitting it means true, the solid shape, so a formula written before the flag existed keeps its meaning.")),
         p(page.i18n("AddRect and AddCircle draw their positions among the empty cells of the zone: asking for more agents than there are free cells adds only the free ones.")),

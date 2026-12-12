@@ -268,6 +268,15 @@ class BehaviourEditController(
             ),
             fullWidth = true, striped = true
         ),
+        SubTitle("Propriétés (lecture)"),
+        Table(
+            body = listOf(
+                helpLine("get(\"masse\", reactive(1))", "Valeur d'une propriété du réactif 1 (l'agent de la case) ; reactive(2..) = les voisines des lignes de réaction"),
+                helpLine("get(\"masse\", dx, dy)", "Valeur d'une propriété de la case au décalage (dx, dy), -1 à 1"),
+                helpLine("Interdit ici", "product(n) et created(n) : ce sont des cibles d'écriture, elles n'existent que dans les actions ; les tests d'état Is* et GetBoundary* n'ont de sens que dans la condition d'un modificateur"),
+            ),
+            fullWidth = true, striped = true
+        ),
         SubTitle(page.i18n("Operators and functions")),
         Table(
             body = listOf(
@@ -326,18 +335,8 @@ class BehaviourEditController(
                 helpLine("SetField(id, dx, dy, value)", "Sets the value of field id at offset (dx, dy) to value (clamped between 0 and 1)"),
                 helpLine("AddField(id, dx, dy, delta)", "Adds delta to the value of field id at offset (dx, dy) (result clamped between 0 and 1)"),
                 helpLine("ClearField(id, dx, dy)", "Sets the value of field id at offset (dx, dy) to 0"),
-                helpLine("Pause() / Pause(t)", "Met la course en pause : définitivement, ou pendant t secondes"),
-                helpLine("RunOneStep() / RunNStep(N)", "Avance d'un pas, ou de N pas, puis s'arrête"),
-                helpLine("Rewind() / Restart()", "Revient à l'état initial, en pause, ou en repartant"),
-                helpLine("Capture()", "Enregistre une image de la grille"),
-                helpLine("AddRect(id, N, x1, y1, x2, y2[, fill])", "Pose N agents id sur les cases libres du rectangle, fill = true (plein) par défaut"),
-                helpLine("AddCircle(id, N, x, y, rayon[, fill])", "Pose N agents id sur les cases libres du disque"),
-                helpLine("EraseRect(x1, y1, x2, y2[, fill]) / EraseRect(id, x1, y1, x2, y2[, fill])", "Efface tous les agents du rectangle, ou seulement ceux du type id"),
-                helpLine("EraseCircle(x, y, r[, fill]) / EraseCircle(id, x, y, r[, fill])", "Efface tous les agents du disque, ou seulement ceux du type id"),
-                helpLine("Erase(id)", "Efface tous les agents de type id dans tout l'environnement"),
-                helpLine("DrawLine(id, x1, y1, x2, y2)", "Trace une ligne d'agents id sur les cases libres"),
-                // les méta-actions et les tests d'état n'apparaissent pas ici : ils appartiennent
-                // aux modificateurs de simulation
+                // les méta-actions (Pause, RunNStep, formes, sélection) ne sont pas ici : elles
+                // appartiennent aux modificateurs de simulation
             ),
             fullWidth = true, striped = true
         ),

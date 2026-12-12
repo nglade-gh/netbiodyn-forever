@@ -439,41 +439,19 @@ AddCircle(1, 5, 10, 10, 3)</code></pre>
       <td>Remet la valeur du champ <code>id</code> à l'offset (dx, dy) à 0.</td>
     </tr>
     <tr>
-      <td><code>Pause()</code> · <code>Pause(n)</code></td>
-      <td>Met la simulation en pause ; avec un nombre, reprend seule au pas suivant (confort d'affichage, pas une horloge de modèle).</td>
-    </tr>
-    <tr>
-      <td><code>RunOneStep</code> · <code>RunNStep(n)</code> · <code>Rewind</code> · <code>Restart</code></td>
-      <td>Avance d'un pas, de <code>n</code> pas, revient en arrière, ou repart du début.</td>
-    </tr>
-    <tr>
-      <td><code>Capture</code></td>
-      <td>Enregistre une image de la grille (même effet que le bouton de capture).</td>
-    </tr>
-    <tr>
-      <td><code>AddRect(id, N, x1, y1, x2, y2[, fill])</code> · <code>AddCircle(id, N, x, y, rayon[, fill])</code></td>
-      <td>Pose <code>N</code> agents <code>id</code> sur les cases libres du rectangle ou du disque ; <code>fill</code> vaut <code>true</code> (forme pleine) par défaut.</td>
-    </tr>
-    <tr>
-      <td><code>EraseRect([id,] x1, y1, x2, y2[, fill])</code> · <code>EraseCircle([id,] x, y, rayon[, fill])</code></td>
-      <td>Efface tous les agents de la zone, ou seulement ceux du type <code>id</code> ; <code>fill</code> vaut <code>true</code> (zone pleine) par défaut.</td>
-    </tr>
-    <tr>
-      <td><code>Erase(id)</code></td>
-      <td>Efface tous les agents de type <code>id</code> dans tout l'environnement.</td>
-    </tr>
-    <tr>
-      <td><code>DrawLine(id, x1, y1, x2, y2)</code></td>
-      <td>Trace une ligne d'agents <code>id</code>.</td>
-    </tr>
-    <tr>
       <td><code>Activate(id)</code> · <code>Inactivate(id)</code> · <code>Use(id)</code> · <code>Unuse(id)</code></td>
       <td>Anciennes écritures, encore acceptées : elles valent <code>Set(B, id, ON)</code>, <code>Set(B, id, OFF)</code>, <code>Set(M, id, ON)</code> et <code>Set(M, id, OFF)</code>.</td>
     </tr>
   </table>
   <p>
-    Les actions de champ et de dessin se trouvent aussi dans les sections <a href="#parois">7.2bis</a>
-    (parois) et suivantes, et les méta-actions de la boucle en <a href="#loop">8</a>.
+    <strong>Ce tableau ne contient que les actions d'un comportement</strong>, celles qui agissent
+    sur la case ou sur son voisinage immédiat. Les <strong>méta-actions</strong> — boucle
+    (<code>Pause</code>, <code>RunOneStep</code>, <code>Rewind</code>…), formes
+    (<code>AddRect</code>, <code>EraseCircle</code>…), <code>Erase(id)</code>,
+    <code>DrawLine</code>, <code>Set</code>, <code>SetBoundary</code>, commandes de sélection —
+    n'ont de sens que dans la formule d'actions d'un <strong>modificateur</strong> : voir
+    <a href="#loop">8</a> et <a href="#grid">7</a>. L'analyseur les refuse dans une formule de
+    comportement, avec un message qui le dit.
   </p>
 
   <h4>Les actions sur les propriétés</h4>
@@ -976,6 +954,84 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
   </p>
 </section>
 
+<section id="where">
+  <h2>4.6 Où chaque fonction peut s'écrire</h2>
+  <p>
+    Le langage n'a qu'un jeu d'opérateurs et de fonctions mathématiques, disponibles partout. Les
+    autres fonctions, en revanche, dépendent du <strong>contexte</strong> : une case (prédicat et
+    actions d'un comportement), aucune case mais toute la grille (condition d'un modificateur),
+    ou un champ (sa formule). Ce tableau dit, pour chaque famille, où elle s'écrit et où elle est
+    refusée.
+  </p>
+  <table>
+    <tr>
+      <th>Fonction ou famille</th>
+      <th>Prédicat de comportement</th>
+      <th>Actions de comportement</th>
+      <th>Condition de modificateur</th>
+      <th>Actions de modificateur</th>
+      <th>Formule de champ</th>
+    </tr>
+    <tr>
+      <td>Opérateurs et fonctions mathématiques (<code>abs</code>, <code>min</code>, <code>sqrt</code>, <code>sin</code>…)</td>
+      <td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td>
+    </tr>
+    <tr>
+      <td><code>step</code></td>
+      <td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td>
+    </tr>
+    <tr>
+      <td><code>x</code>, <code>y</code>, <code>z</code>, <code>current</code></td>
+      <td><code>x, y, z</code></td><td>oui</td><td>non (pas de case)</td><td>non</td><td>oui</td>
+    </tr>
+    <tr>
+      <td><code>count(id)</code>, <code>count({ids})</code>, <code>countEmpty()</code></td>
+      <td>oui</td><td>oui (arguments)</td><td>non</td><td>non</td><td>oui</td>
+    </tr>
+    <tr>
+      <td><code>onAgent</code>, <code>hasAnyOf</code>, <code>hasAllOf</code>, <code>hasOnly</code>, <code>hasExactly</code></td>
+      <td>oui</td><td>oui (arguments)</td><td>non</td><td>non</td><td>oui</td>
+    </tr>
+    <tr>
+      <td><code>field(id)</code>, <code>field(id, dx, dy)</code></td>
+      <td>oui</td><td>oui (arguments)</td><td>non</td><td>non</td><td>oui</td>
+    </tr>
+    <tr>
+      <td><code>field(id, x, y)</code>, <code>count(id, x, y)</code>, <code>agent(x, y)</code>, <code>ageAt(x, y)</code></td>
+      <td>oui (coordonnées absolues)</td><td>oui (arguments)</td><td>oui</td><td>oui (arguments)</td><td>oui</td>
+    </tr>
+    <tr>
+      <td><code>age(n)</code>, <code>age(dx, dy)</code>, <code>get("p", reactive(n))</code>, <code>get("p", dx, dy)</code></td>
+      <td>oui</td><td>oui</td><td>non (pas de réactif)</td><td>non</td><td>non (pas d'agent)</td>
+    </tr>
+    <tr>
+      <td><code>product(n)</code>, <code>created(n)</code></td>
+      <td>non (écriture)</td><td>oui (cible d'écriture)</td><td>non</td><td>non</td><td>non</td>
+    </tr>
+    <tr>
+      <td>Tests d'état <code>IsActive</code>, <code>IsBehaviourActive</code>, <code>IsModifierActive</code>, <code>IsVisible</code>, <code>IsToricSelectionOn</code>, <code>IsOverwritingOn</code>, <code>GetBoundaryType</code>, <code>GetBoundaryValue</code></td>
+      <td>non</td><td>non</td><td>oui</td><td>oui (arguments)</td><td>non</td>
+    </tr>
+    <tr>
+      <td>Actions de case <code>Add</code>, <code>Remove</code>, <code>Move</code>, <code>SetField</code>, <code>AddField</code>, <code>ClearField</code></td>
+      <td>—</td><td>oui</td><td>—</td><td>non (pas de case)</td><td>—</td>
+    </tr>
+    <tr>
+      <td>Actions sur les propriétés <code>set</code>, <code>copy</code>, <code>transfer</code>, <code>add</code>, <code>sub</code></td>
+      <td>—</td><td>oui</td><td>—</td><td>non (pas de case)</td><td>—</td>
+    </tr>
+    <tr>
+      <td>Méta-actions : boucle (<code>Pause</code>, <code>RunOneStep</code>, <code>RunNStep</code>, <code>Rewind</code>, <code>Restart</code>), <code>Capture</code>, formes, <code>Erase</code>, <code>DrawLine</code>, <code>Set</code>, <code>SetBoundary</code>, commandes de grille</td>
+      <td>non</td><td>non</td><td>—</td><td>oui</td><td>—</td>
+    </tr>
+  </table>
+  <p>
+    « oui (arguments) » signifie que la fonction se lit dans un argument d'action, par exemple
+    <code>set("masse", product(1), count(0) * 0.5)</code>, sans pouvoir y écrire. Une fonction
+    refusée l'est par l'analyseur, avec un message qui nomme la fonction et le contexte attendu.
+  </p>
+</section>
+
 <section id="exemples-complets">
   <h2>5. Exemples complets</h2>
   <h3 id="exemple-vie">Automate cellulaire : jeu de la vie simplifié</h3>
@@ -1085,7 +1141,7 @@ Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) 
   <code>.nbd2</code>. La description saisie dans la galerie est une présentation
   destinée aux miniatures ; elle n'est jamais écrite dans le fichier de sauvegarde.</p>
 
-  <h2>7. Commandes de grille</h2>
+  <h2 id="grid">7. Commandes de grille</h2>
   <p>Dans les formules d'actions d'un modificateur, les commandes de grille agissent sur la sélection courante et sur la mémoire (presse-papiers) de la vue de simulation, jamais sur une cellule. Elles sont exécutées à la fin du pas, dans l'ordre de la formule.</p>
   <p>Quatre commandes <b>terminent une opération</b> et, pour cette raison, <b>lâchent le rectangle de sélection</b> exactement comme <code>Unselect()</code> : <code>EraseSelection()</code>, <code>FlushSelection()</code>, <code>PasteAndFlush(x, y, overwrite)</code> et <code>Unselect()</code> elle-même. Ce lâcher ne concerne que l'affichage : la grille et la mémoire restent ce que la commande en a fait.</p>
   <p>Trois d'entre elles sont faciles à confondre :</p>
