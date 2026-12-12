@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
  * propriétés : un agent A (poids 1.5) et un agent C (poids 5) voisins, la réaction de A
  * déclarant C comme deuxième réactif.
  *
- * `set("poids", 1, get("poids", 1) + get("poids", 2))` doit donner 6.5 à A : si A reste à 1.5,
+ * `set("poids", product(1), get("poids", reactive(1)) + get("poids", reactive(2)))` doit donner 6.5 à A : si A reste à 1.5,
  * c'est le chemin « deux réactifs » qui est en cause, pas la logique du modèle.
  */
 class MassModelTest {
@@ -39,6 +39,46 @@ class MassModelTest {
         (simulator.propertyValue(cell, "poids") as PropertyValue.Real).value
 
     @Test
+    fun applyActionsResolvesProductAndReactive() {
+        val simulator = simulator(
+            """set("poids", product(1), get("poids", reactive(1)) + get("poids", reactive(2)))""",
+            listOf(Reaction(reactiveId = 2, productId = 2)), "", emptyList()
+        )
+        simulator.applyActions(
+            simulator.model.behaviours.first(), 0, listOf(0, 0), intArrayOf(0, 1), intArrayOf(0, 1)
+        )
+        assertEquals(6.5, mass(simulator, 0), 1e-9, "appel direct de applyActions")
+    }
+
+    /** Le comportement s'applique-t-il du tout quand il porte une ligne de réaction ? */
+    @Test
+    fun doesTheBehaviourWithAReactionLineApply() {
+        val simulator = simulator("""Add(2, 0, 1)""", withReaction = true)
+        simulator.oneStep()
+        assertEquals(2, simulator.agents[10], "agent créé au sud : le comportement s'est appliqué")
+    }
+
+    @Test
+    fun setProductWritesInsideAStep() {
+        val simulator = simulator("""set("poids", product(1), 7.5)""", withReaction = true)
+        simulator.oneStep()
+        assertEquals(7.5, mass(simulator, 0), 1e-9, "écriture d'une constante sur product(1)")
+    }
+
+    @Test
+    fun theDeclarativeFormsParse() {
+        val actions = """set("poids", product(1), get("poids", reactive(1)) + 1)""".parseActionFormula()
+        assertEquals(1, actions.size, "l'action doit s'analyser")
+        val set = actions.single() as Action.PropertySet
+        assertEquals(PropertyRef.Named("poids"), set.property)
+        assertEquals(PropertyAddress.Product(1), set.address)
+
+        val copy = """copy("poids", reactive(2), created(1))""".parseActionFormula().single() as Action.Property
+        assertEquals(PropertyAddress.Reactive(2), copy.from)
+        assertEquals(PropertyAddress.Created(1), copy.to)
+    }
+
+    @Test
     fun theMainAgentReadsItsOwnProperty() {
         // forme par décalage, la seule couverte par les tests existants
         val simulator = simulator("""set("poids", 0, 0, get("poids", 1, 0) + 1)""", withReaction = false)
@@ -48,8 +88,10 @@ class MassModelTest {
 
     @Test
     fun theMainAgentReadsTheSecondReactive() {
-        val simulator = simulator("""set("poids", 1, get("poids", 1) + get("poids", 2))""", withReaction = true)
-        simulator.oneStep()
+        val simulator = simulator("""set("poids", product(1), get("poids", reactive(1)) + get("poids", reactive(2)))""", withReaction = true)
+        simulator.applyActions(
+            simulator.model.behaviours.first(), 0, listOf(0, 0), intArrayOf(0, 1), intArrayOf(0, 1)
+        )
         assertEquals(6.5, mass(simulator, 0), 1e-9, "réactif 2 = le voisin C (poids 5)")
     }
 
@@ -57,17 +99,21 @@ class MassModelTest {
     @Test
     fun thePredationWorksWithoutFormulaAndWithAnEmptyTransfer() {
         val simulator = simulator(
-            """set("poids", 1, get("poids", 1) + get("poids", 2))""",
+            """set("poids", product(1), get("poids", reactive(1)) + get("poids", reactive(2)))""",
             listOf(Reaction(reactiveId = 2, productId = 2)), "", listOf(PropertyTransfer())
         )
-        simulator.oneStep()
+        simulator.applyActions(
+            simulator.model.behaviours.first(), 0, listOf(0, 0), intArrayOf(0, 1), intArrayOf(0, 1)
+        )
         assertEquals(6.5, mass(simulator, 0), 1e-9, "formule vide : la réaction doit s'appliquer à chaque pas")
     }
 
     @Test
     fun theSecondReactiveReceivesAValue() {
-        val simulator = simulator("""set("poids", 2, get("poids", 2) * 0.5)""", withReaction = true)
-        simulator.oneStep()
+        val simulator = simulator("""set("poids", product(2), get("poids", reactive(2)) * 0.5)""", withReaction = true)
+        simulator.applyActions(
+            simulator.model.behaviours.first(), 0, listOf(0, 0), intArrayOf(0, 1), intArrayOf(0, 1)
+        )
         assertEquals(2.5, mass(simulator, 1), 1e-9, "le voisin C doit passer de 5 à 2.5")
     }
 }

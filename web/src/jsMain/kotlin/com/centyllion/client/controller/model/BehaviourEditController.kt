@@ -345,14 +345,13 @@ class BehaviourEditController(
         SubTitle("Actions sur les propriétés"),
         Table(
             body = listOf(
-                helpLine("copy(\"poids\", 2, 3)", "Le réactif 3 reçoit la valeur du réactif 2"),
-                helpLine("transfer(\"poids\", 2, 3)", "Idem, et le réactif 2 reprend sa valeur par défaut"),
-                helpLine("exchange(\"poids\", 2, 3)", "Les deux valeurs sont échangées"),
-                helpLine("add(\"poids\", 2, 3) / sub(\"poids\", 2, 3)", "Le réactif 3 reçoit sa valeur plus, ou moins, celle du réactif 2"),
-                helpLine("copy(\"poids\", 1, 0, 0, 1)", "Les quatre opérations avec deux décalages : de (1,0) vers (0,1)"),
-                helpLine("set(\"poids\", 2, 5) / set(\"poids\", 1, 0, 5)", "Écrit une valeur sur un réactif, ou sur une case au décalage"),
-                helpLine("get(\"poids\"), get(\"poids\", 2), get(\"poids\", dx, dy)", "Lit une propriété : dans une formule, jamais comme action"),
-                helpLine("n est le numéro du réactif", "1 = agent principal, 2 et plus = les voisins de la réaction, exactement le numéro écrit entre crochets dans les listes (Predateur [2])"),
+                helpLine("get(\"poids\", reactive(2))", "Lit le réactif 2 : get ne lit que des réactifs ; get(\"poids\", 1, 0) reste la forme par décalage"),
+                helpLine("set(\"poids\", product(1), 5)", "Écrit sur le produit 1 ; le produit 2 est celui de la première ligne de réaction"),
+                helpLine("created(1)", "Le premier agent créé par les Add de cette liste d'actions, dans l'ordre d'exécution"),
+                helpLine("copy(\"poids\", reactive(2), product(1))", "Le produit 1 reçoit la valeur du réactif 2"),
+                helpLine("transfer / add / sub", "Mêmes adresses : la valeur va toujours du réactif vers le produit"),
+                helpLine("copy(\"poids\", 1, 0, 0, 1)", "Mêmes opérations en décalages : de (1,0) vers (0,1)"),
+                helpLine("Écriture = produit, lecture = réactif", "exchange n'existe plus ; écrire sur un réactif ou lire un produit est refusé, avec la forme attendue"),
             ),
             fullWidth = true, striped = true
         ),

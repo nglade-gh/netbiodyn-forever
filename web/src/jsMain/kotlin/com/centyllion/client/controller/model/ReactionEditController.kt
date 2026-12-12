@@ -138,6 +138,7 @@ class ReactionEditController(
         page = page,
         behaviour = behaviour,
         model = model,
+        ownProduct = (reactiveNumber ?: 2),
         initial = data.transfers,
         initialProperties = context.second.grainForId(data.productId)?.indexedProperties ?: emptyList()
     ) { transfers ->

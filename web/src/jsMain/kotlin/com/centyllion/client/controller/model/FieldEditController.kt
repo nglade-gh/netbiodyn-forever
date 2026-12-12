@@ -147,11 +147,12 @@ class FieldEditController (
 
     val propertyActionsTable = Table(
         body = listOf(
-            helpLine("copy(\"masse\", 2, 3)", "Reactive 3 receives the value of reactive 2"),
-            helpLine("transfer(\"masse\", 2, 3)", "Same, and reactive 2 goes back to its default value"),
-            helpLine("exchange(\"masse\", 2, 3)", "The two values are swapped"),
-            helpLine("add(\"masse\", 2, 3) / sub(\"masse\", 2, 3)", "Reactive 3 receives its value plus, or minus, the value of reactive 2"),
-            helpLine("The two numbers are addresses", "add(\"masse\", 2, 5) is « reactive 5 receives reactive 2 », not « add 5 to reactive 2 »: to add a constant write set(\"masse\", 2, get(\"masse\", 2) + 5)"),
+            helpLine("copy(\"masse\", reactive(2), product(1))", "Product 1 receives the value of reactive 2"),
+            helpLine("set(\"masse\", product(1), 5)", "Writes 5 on product 1; created(1) is the first agent added by Add"),
+            helpLine("transfer(\"masse\", reactive(2), product(1))", "Same, and reactive 2 goes back to its default value"),
+            helpLine("exchange", "Gone: a value always goes from a reactive to a product"),
+            helpLine("add(\"masse\", reactive(2), product(1)) / sub(…)", "Product 1 receives its value plus, or minus, the value of reactive 2"),
+            helpLine("Reading and writing are separate", "get reads reactives only (get(\"masse\", reactive(2))); set, copy, transfer, add and sub write products only (product(1)) or an agent created by Add (created(1)). Writing on a reactive or reading a product is refused."),
             helpLine("copy(\"masse\", dx1, dy1, dx2, dy2)", "Same actions with offsets instead of reactives: from (dx1, dy1) to (dx2, dy2)"),
             helpLine("set(\"masse\", 2, 5)", "Writes a value on a reactive: set(property, reactive, value)"),
             helpLine("set(\"masse\", 1, 0, 5)", "Writes a value at an offset: set(property, dx, dy, value)"),

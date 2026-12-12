@@ -495,33 +495,50 @@ class AgentPropertiesTest {
 
     @Test
     fun testPropertyActionsAreParsed() {
-        val copy = "copy(\"poids\", 2, 3)".parseActionFormula().single()
+        // forme déclarative : un réactif en source, un produit en destination
+        val copy = """copy("poids", reactive(2), product(1))""".parseActionFormula().single()
         assertTrue(copy is Action.Property, "copy est une action de propriété")
         copy as Action.Property
         assertEquals(PropertyOperation.COPY, copy.operation)
         assertEquals(PropertyRef.Named("poids"), copy.property)
         assertEquals(PropertyAddress.Reactive(2), copy.from)
-        assertEquals(PropertyAddress.Reactive(3), copy.to)
+        assertEquals(PropertyAddress.Product(1), copy.to)
 
+        // un agent créé par Add se vise avec created(n)
+        val toCreated = """transfer("poids", reactive(1), created(2))""".parseActionFormula().single() as Action.Property
+        assertEquals(PropertyOperation.TRANSFER, toCreated.operation)
+        assertEquals(PropertyAddress.Created(2), toCreated.to)
+
+        // les décalages restent écrits comme avant
         val byId = "add(1, 1, 0, 0, 1)".parseActionFormula().single() as Action.Property
         assertEquals(PropertyOperation.ADD, byId.operation)
         assertEquals(PropertyRef.Identified(1), byId.property)
         assertEquals(PropertyAddress.Offset(1, 0), byId.from)
         assertEquals(PropertyAddress.Offset(0, 1), byId.to)
 
-        val set = "set(\"poids\", 1, 0, 7.5)".parseActionFormula().single()
-        assertTrue(set is Action.PropertySet, "set écrit une valeur")
+        val set = """set("poids", product(1), 7.5)""".parseActionFormula().single()
+        assertTrue(set is Action.PropertySet, "set écrit une valeur sur un produit")
 
-        // un réactif commence à 1, un décalage reste dans -1..1, deux arguments ne suffisent pas
-        assertTrue(runCatching { "copy(\"poids\", 2, 0)".parseActionFormula() }.exceptionOrNull()
-            ?.message!!.contains("numbered from 1"))
-        assertTrue(runCatching { "copy(\"poids\", 2, 0, 0, 1)".parseActionFormula() }.exceptionOrNull()
-            ?.message!!.contains("must be -1, 0 or 1"))
-        assertTrue(runCatching { "copy(\"poids\", 2)".parseActionFormula() }.exceptionOrNull()
-            ?.message!!.contains("two reactives"))
+        // un réactif ne s'écrit pas, un produit ne se lit pas, exchange n'existe plus
+        assertTrue(runCatching { """set("poids", reactive(2), 5)""".parseActionFormula() }
+            .exceptionOrNull()?.message!!.contains("read-only"))
+        assertTrue(runCatching { """set("poids", 2, 5)""".parseActionFormula() }
+            .exceptionOrNull()?.message!!.contains("read-only"))
+        assertTrue(runCatching { """copy("poids", reactive(2), reactive(3))""".parseActionFormula() }
+            .exceptionOrNull()?.message!!.contains("read-only"))
+        assertTrue(runCatching { """exchange("poids", reactive(2), product(1))""".parseActionFormula() }
+            .exceptionOrNull()?.message!!.contains("no longer exists"))
+
+        // un réactif commence à 1, un décalage reste dans -1..1
+        assertTrue(runCatching { """copy("poids", reactive(2), product(1))""".parseActionFormula() }
+            .isSuccess)
+        assertTrue(runCatching { """copy("poids", 0, 0, 0, 1)""".parseActionFormula() }
+            .isSuccess)
+        assertTrue(runCatching { """copy("poids", 2, 0, 0, 1)""".parseActionFormula() }
+            .exceptionOrNull()?.message!!.contains("must be -1, 0 or 1"))
         // get rend une valeur : le refus dit où l'écrire
-        assertTrue(runCatching { "get(\"poids\", 1)".parseActionFormula() }.exceptionOrNull()
-            ?.message!!.contains("returns a value"))
+        assertTrue(runCatching { """get("poids", 1)""".parseActionFormula() }
+            .exceptionOrNull()?.message!!.contains("returns a value"))
     }
 
     /** Un modèle avec A (poids 1.5) en (0,0) et C (poids 5.0) en (1,0). */

@@ -176,15 +176,14 @@ class ModifierEditController(
             fullWidth = true, striped = true
         ),
         SubTitle("Actions sur les propriétés"),
-        p("Un modificateur peut aussi passer une propriété d'un agent à un autre. Les deux nombres sont des adresses de réactif, pas une valeur."),
+        p("Un modificateur peut aussi passer une propriété d'un agent à un autre : la lecture vise un réactif, l'écriture un produit."),
         Table(
             body = listOf(
-                helpLine("copy(\"poids\", 2, 3)", "Le réactif 3 reçoit la valeur du réactif 2"),
-                helpLine("transfer(\"poids\", 2, 3)", "Idem, et le réactif 2 reprend sa valeur par défaut"),
-                helpLine("exchange(\"poids\", 2, 3)", "Les deux valeurs sont échangées"),
-                helpLine("add(\"poids\", 2, 3) / sub(\"poids\", 2, 3)", "Le réactif 3 reçoit sa valeur plus, ou moins, celle du réactif 2"),
-                helpLine("set(\"poids\", 2, 5)", "Écrit la valeur 5 sur le réactif 2"),
-                helpLine("n est le numéro du réactif", "1 = agent principal, 2 et plus = les voisins de la réaction"),
+                helpLine("get(\"poids\", reactive(2))", "Lit le réactif 2"),
+                helpLine("set(\"poids\", product(1), 5)", "Écrit sur le produit 1"),
+                helpLine("copy(\"poids\", reactive(2), product(1))", "Le produit 1 reçoit la valeur du réactif 2"),
+                helpLine("transfer / add / sub", "Mêmes adresses, toujours du réactif vers le produit"),
+                helpLine("Numérotation", "product(1) = produit principal, product(2) = produit de la première ligne de réaction ; created(n) = n-ième agent créé par Add"),
             ),
             fullWidth = true, striped = true
         ),

@@ -122,6 +122,9 @@ class NetbioDynEvaluator(
         // comme les codes de Set et IsActive ; seuls l'identifiant et la valeur sont évalués.
         node is FunctionCall && node.name.content == "GetBoundaryType" -> getBoundaryType(node)
         node is FunctionCall && node.name.content == "GetBoundaryValue" -> getBoundaryValue(node)
+        // get("poids", reactive(2)) : l'adresse déclarative, lue ici et non comme une fonction
+        node is FunctionCall && node.name.content == "get" && node.arguments.size == 2 &&
+            node.arguments[1] is FunctionCall -> getWithAddress(node)
         else -> super.evaluate(node)
     }
 
@@ -407,7 +410,34 @@ class NetbioDynEvaluator(
                 )
             }
         }
+        return readProperty(property, cell)
+    }
+
+    /**
+     * `get("poids", reactive(2))` : l'adresse déclarative. Seul un réactif se lit — un produit ou
+     * un agent créé par Add s'écrit seulement, et le refus le dit.
+     */
+    private fun getWithAddress(node: FunctionCall): Value {
+        val address = node.arguments[1] as FunctionCall
+        val kind = address.name.content
+        if (kind != "reactive" && kind != "product" && kind != "created") return super.evaluate(node)
+        if (kind != "reactive") throw EvaluationException(
+            "get: a $kind is write-only — read a reactive instead, get(\"poids\", reactive(2))"
+        )
+        if (reactiveCells.isEmpty()) throw EvaluationException(
+            "get(…, reactive(n)): the reactives are only chosen while a behaviour runs"
+        )
+        val index = evaluate(address.arguments.singleOrNull() ?: throw EvaluationException(
+            "get(…, reactive(n)) expects a reactive number"
+        )).int
+        val cell = reactiveCells.getOrElse(index - 1) { -1 }
+        return readProperty(evaluate(node.arguments[0]), cell)
+    }
+
+    /** Valeur de [property] sur la case [cell] ; 0 quand l'agent ne la déclare pas. */
+    private fun readProperty(property: Value, cell: Int): Value {
         if (cell < 0) return Value.Zero
+        val sim = simulator ?: return Value.Zero
         val grain = sim.model.grainForId(sim.agents[cell]) ?: return Value.Zero
         val declared = when (property) {
             is StringValue -> grain.property(property.value)

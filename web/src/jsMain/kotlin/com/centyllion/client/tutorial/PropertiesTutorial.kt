@@ -50,24 +50,24 @@ class PropertiesTutorial(
             name = "Prédation", id = 0,
             mainReactiveId = 1, mainProductId = 1,
             reaction = listOf(Reaction(reactiveId = 0, productId = 0)),
-            actions = "set(\"masse\", 2, get(\"masse\", 2) + get(\"masse\", 1) * 0.25); " +
-                    "set(\"masse\", 1, get(\"masse\", 1) * 0.75)"
+            actions = "set(\"masse\", product(2), get(\"masse\", reactive(2)) + get(\"masse\", reactive(1)) * 0.25); " +
+                    "set(\"masse\", product(1), get(\"masse\", reactive(1)) * 0.75)"
         )
 
         // division : au double de la masse, un agent donne naissance à un voisin et partage
         val dividePrey = Behaviour(
             name = "Division (proie)", id = 1,
             mainReactiveId = 0, mainProductId = 0,
-            formula = "get(\"masse\", 1) >= 2",
-            actions = "Add(0, 1, 0); set(\"masse\", 1, 0, get(\"masse\", 1) / 2); " +
-                    "set(\"masse\", 1, get(\"masse\", 1) / 2)"
+            formula = "get(\"masse\", reactive(1)) >= 2",
+            actions = "Add(0, 1, 0); set(\"masse\", product(1), get(\"masse\", reactive(1)) / 2); " +
+                    "set(\"masse\", created(1), get(\"masse\", reactive(1)) / 2)"
         )
         val dividePredator = Behaviour(
             name = "Division (prédateur)", id = 2,
             mainReactiveId = 1, mainProductId = 1,
-            formula = "get(\"masse\", 1) >= 2",
-            actions = "Add(1, 1, 0); set(\"masse\", 1, 0, get(\"masse\", 1) / 2); " +
-                    "set(\"masse\", 1, get(\"masse\", 1) / 2)"
+            formula = "get(\"masse\", reactive(1)) >= 2",
+            actions = "Add(1, 1, 0); set(\"masse\", product(1), get(\"masse\", reactive(1)) / 2); " +
+                    "set(\"masse\", created(1), get(\"masse\", reactive(1)) / 2)"
         )
 
         // modèle ET simulation neufs : garder la simulation du modèle ouvert laissait les agents

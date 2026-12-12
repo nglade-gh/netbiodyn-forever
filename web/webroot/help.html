@@ -486,24 +486,45 @@ AddCircle(1, 5, 10, 10, 3)</code></pre>
     ce numéro entre crochets — <code>Predateur [2]</code> est le réactif <code>2</code>, celui
     qu'on écrit <code>get("poids", 2)</code>.
   </p>
-  <pre><code>copy("poids", 2, 3)             le réactif 3 reçoit la valeur du réactif 2
-transfer("poids", 2, 3)         idem, et la source reprend sa valeur par défaut
-exchange("poids", 2, 3)         les deux valeurs sont échangées
-add("poids", 2, 3)              le réactif 3 reçoit sa valeur + celle du réactif 2
-sub("poids", 2, 3)              le réactif 3 reçoit sa valeur − celle du réactif 2
-copy("poids", 1, 0, 0, 1)       mêmes quatre formes en décalages : de (1,0) vers (0,1)
-set("poids", 2, 5)              écrit la valeur 5 sur le réactif 2
-set("poids", 1, 0, 5)           écrit 5 sur la case au décalage (1, 0)
-get("poids")                    lit la propriété de l'agent de la case
-get("poids", 2)   get("poids", dx, dy)     ...d'un réactif, ou d'une case voisine</code></pre>
+  <pre><code>copy("poids", reactive(2), product(1))     le produit 1 reçoit la valeur du réactif 2
+transfer("poids", reactive(2), product(1))  idem, et le réactif 2 reprend sa valeur par défaut
+add("poids", reactive(2), product(1))     le produit 1 reçoit sa valeur + celle du réactif 2
+sub("poids", reactive(2), product(1))     ...moins celle du réactif 2
+copy("poids", reactive(1), created(2))    le 2e agent créé par les Add de cette formule
+set("poids", product(1), 5)               écrit 5 sur le produit 1
+set("poids", created(1), 5)               écrit 5 sur le premier agent créé par Add
+copy("poids", 1, 0, 0, 1)                 mêmes opérations en décalages : de (1,0) vers (0,1)
+set("poids", 1, 0, 5)                     écrit 5 sur la case au décalage (1, 0)
+get("poids", reactive(2))                 lit le réactif 2  (get("poids", 2) reste accepté)
+get("poids", 1, 0)                        lit la case au décalage (1, 0)</code></pre>
+  <p>
+    <strong>Lecture et écriture sont séparées.</strong> <code>get</code> ne lit que des
+    <strong>réactifs</strong> ; <code>set</code>, <code>copy</code>, <code>transfer</code>,
+    <code>add</code> et <code>sub</code> n'écrivent que sur des <strong>produits</strong>
+    (<code>product(n)</code>) ou sur un <strong>agent créé</strong> par <code>Add</code>
+    (<code>created(n)</code>). Écrire sur un réactif ou lire un produit est refusé, avec la
+    forme attendue dans le message.
+  </p>
+  <p>
+    <strong>Numérotation des produits</strong> : <code>product(1)</code> est le produit de la
+    ligne principale, <code>product(2)</code> celui de la première ligne de réaction,
+    <code>product(3)</code> le suivant… <code>created(1)</code> est le premier agent créé par les
+    <code>Add</code> de la formule, dans l'ordre d'exécution : c'est ainsi qu'on donne une valeur
+    calculée à un produit qui vient de naître, sans répéter son décalage.
+  </p>
+  <p>
+    <code>exchange</code> n'existe plus : la valeur va toujours du réactif vers le produit. Les
+    modèles enregistrés qui portent encore <code>get("poids", 2)</code> (entier nu = réactif)
+    restent valides, et une ancienne direction « depuis le produit » est lue puis signalée comme
+    problème.
+  </p>
   <div class="card warning">
     <h4>Les deux nombres d'une opération sont des adresses, pas une valeur</h4>
     <p>
-      <code>add("poids", 2, 5)</code> signifie « le réactif 5 reçoit sa valeur plus celle du
-      réactif 2 », et non « ajoute 5 au réactif 2 ». Si le comportement ne déclare pas cinq
-      réactifs, l'opération ne trouve pas sa cible et ne fait rien.
-      Pour ajouter une constante, lisez puis écrivez :
-      <code>set("poids", 2, get("poids", 2) + 5)</code>.
+      <code>add("poids", reactive(2), product(1))</code> signifie « le produit 1 reçoit sa
+      valeur plus celle du réactif 2 » : les deux nombres sont des <em>adresses</em>, jamais une
+      valeur. Pour ajouter une constante, lisez puis écrivez :
+      <code>set("poids", product(1), get("poids", reactive(2)) + 5)</code>.
     </p>
     <p>
       <code>get</code> rend une valeur : il s'écrit dans une formule, jamais comme une action

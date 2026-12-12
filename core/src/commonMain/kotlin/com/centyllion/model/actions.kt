@@ -46,6 +46,10 @@ sealed class PropertyRef {
 sealed class PropertyAddress {
     /** Réactif 1 = agent principal, 2 à N+1 = voisins des réactions (comme `age(n)`). */
     data class Reactive(val index: Int) : PropertyAddress()
+    /** Produit 1 = produit principal, 2 à M+1 = produits des lignes de réaction. */
+    data class Product(val index: Int) : PropertyAddress()
+    /** Agent créé par les `Add` de cette application, dans l'ordre d'exécution. */
+    data class Created(val index: Int) : PropertyAddress()
     /** Case au décalage (dx, dy), -1, 0 ou 1, comme `age(dx, dy)` ; (0, 0) incluse. */
     data class Offset(val dx: Int, val dy: Int) : PropertyAddress()
 }
@@ -451,29 +455,90 @@ private fun reactiveArgument(name: String, label: String, text: String): Int {
     return value
 }
 
+/** Rôle d'une adresse : ce qu'une opération a le droit de viser. */
+private enum class AddressRole { READ, WRITE }
+
 /**
- * `copy("poids", 2, 3)` / `copy("poids", 1, 0, 0, 1)` : la propriété, puis soit deux réactifs,
- * soit quatre décalages (source puis destination). `set` prend une adresse et une valeur :
- * `set("poids", 2, 5)` ou `set("poids", 1, 0, 5)`.
+ * Lit une adresse : `reactive(2)`, `product(1)`, `created(3)`, un entier nu (un réactif) ou rien
+ * (rend null, ce n'est pas une adresse : deux décalages).
+ */
+private fun parseAddressText(name: String, label: String, text: String, role: AddressRole): PropertyAddress? {
+    val trimmed = text.trim()
+    val call = Regex("""^(reactive|product|created)\s*\(\s*(\d+)\s*\)$""").find(trimmed)
+    if (call != null) {
+        val kind = call.groupValues[1]
+        val index = call.groupValues[2].toInt()
+        if (index < 1) throw IllegalArgumentException(
+            "$name: $label uses $kind, numbered from 1, got $index"
+        )
+        return when (kind) {
+            "reactive" -> {
+                if (role == AddressRole.WRITE) throw IllegalArgumentException(
+                    "$name: a reactive is read-only — write on a product: product(1) or created(1) " +
+                        "instead of reactive($index)"
+                )
+                PropertyAddress.Reactive(index)
+            }
+            "product" -> {
+                if (role == AddressRole.READ) throw IllegalArgumentException(
+                    "$name: a product is write-only — read a reactive instead: " +
+                        "get(\"poids\", reactive(2))"
+                )
+                PropertyAddress.Product(index)
+            }
+            else -> {
+                if (role == AddressRole.READ) throw IllegalArgumentException(
+                    "$name: an agent created by Add is write-only — read a reactive instead"
+                )
+                PropertyAddress.Created(index)
+            }
+        }
+    }
+    val bare = trimmed.toIntOrNull() ?: return null
+    // un entier nu reste un réactif, comme dans tous les fichiers déjà enregistrés
+    if (role == AddressRole.WRITE) throw IllegalArgumentException(
+        "$name: $label is a reactive ($bare) and a reactive is read-only — write on a product: " +
+            "product(1), or created(1) for an agent added by Add"
+    )
+    return PropertyAddress.Reactive(reactiveArgument(name, label, trimmed))
+}
+
+/**
+ * Les opérations de propriété, en forme déclarative :
+ *
+ * - `get("masse", reactive(2))` ou `get("masse", dx, dy)` : lecture, réactifs seulement ;
+ * - `set("masse", product(1), 5)` ou `set("masse", dx, dy, 5)` : écriture sur un produit ;
+ * - `copy("masse", reactive(2), product(1))` (et `transfer`, `add`, `sub`) : du réactif au produit ;
+ * - la même chose en quatre décalages : `copy("masse", 1, 0, 0, 1)`.
+ *
+ * `exchange` n'existe plus : la valeur va toujours du réactif vers le produit.
  */
 fun parsePropertyAction(name: String, argsText: String): Action {
     val parts = if (argsText.isBlank()) emptyList() else splitTopLevelArguments(argsText)
     if (parts.isEmpty()) throw IllegalArgumentException(
         "$name expects a property first: \"poids\" or its identifier"
     )
+    if (name == "exchange") throw IllegalArgumentException(
+        "exchange no longer exists: a value now always goes from a reactive to a product — " +
+            "write copy(\"poids\", reactive(2), product(1)) or transfer(\"poids\", reactive(2), product(1))"
+    )
     val property = parsePropertyRef(parts.first())
     val rest = parts.drop(1)
 
     if (name == "set") {
-        // set(propriété, réactif, valeur) ou set(propriété, dx, dy, valeur)
+        // set(propriété, adresse, valeur) ou set(propriété, dx, dy, valeur)
         if (rest.size != 2 && rest.size != 3) throw IllegalArgumentException(
-            "set expects a property, then a reactive and a value (set(\"poids\", 2, 5)) or two " +
-                "offsets and a value (set(\"poids\", 1, 0, 5)), got ${parts.size} arguments"
+            "set expects a property, then an address and a value (set(\"poids\", product(1), 5)) " +
+                "or two offsets and a value (set(\"poids\", 1, 0, 5)), got ${parts.size} arguments"
         )
-        val address = if (rest.size == 2) PropertyAddress.Reactive(reactiveArgument(name, "the reactive", rest[0]))
-        else PropertyAddress.Offset(offsetArgument(name, "dx", rest[0]), offsetArgument(name, "dy", rest[1]))
+        val address = if (rest.size == 2) {
+            parseAddressText(name, "the address", rest[0], AddressRole.WRITE)
+                ?: throw IllegalArgumentException(
+                    "$name: \"${rest[0].trim()}\" is neither an address (product(1), created(1)) " +
+                        "nor the first of two offsets"
+                )
+        } else PropertyAddress.Offset(offsetArgument(name, "dx", rest[0]), offsetArgument(name, "dy", rest[1]))
         val value = rest.last().parseExpression()
-        // une chaîne ou un nombre, jamais une liste : le contrôle de type refuse le reste
         value.inferType()
         return Action.PropertySet(property, address, value)
     }
@@ -481,20 +546,27 @@ fun parsePropertyAction(name: String, argsText: String): Action {
     val operation = when (name) {
         "copy" -> PropertyOperation.COPY
         "transfer" -> PropertyOperation.TRANSFER
-        "exchange" -> PropertyOperation.EXCHANGE
         "add" -> PropertyOperation.ADD
         "sub" -> PropertyOperation.SUB
         else -> throw IllegalArgumentException("$name is not a property operation")
     }
     if (rest.size != 2 && rest.size != 4) throw IllegalArgumentException(
-        "$name expects a property and two reactives ($name(\"poids\", 2, 3)) or a property and " +
-            "four offsets ($name(\"poids\", 1, 0, 0, 1)), got ${parts.size} arguments"
+        "$name expects a property, a reactive and a product " +
+            "($name(\"poids\", reactive(2), product(1))) or a property and four offsets " +
+            "($name(\"poids\", 1, 0, 0, 1)), got ${parts.size} arguments"
     )
     val from: PropertyAddress
     val to: PropertyAddress
     if (rest.size == 2) {
-        from = PropertyAddress.Reactive(reactiveArgument(name, "the source reactive", rest[0]))
-        to = PropertyAddress.Reactive(reactiveArgument(name, "the destination reactive", rest[1]))
+        from = parseAddressText(name, "the source reactive", rest[0], AddressRole.READ)
+            ?: throw IllegalArgumentException(
+                "$name: the source must be a reactive — reactive(2) or a bare number 2"
+            )
+        to = parseAddressText(name, "the destination product", rest[1], AddressRole.WRITE)
+            ?: throw IllegalArgumentException(
+                "$name: the destination must be a product — product(1), or created(1) for an " +
+                    "agent added by Add"
+            )
     } else {
         from = PropertyAddress.Offset(offsetArgument(name, "dx1", rest[0]), offsetArgument(name, "dy1", rest[1]))
         to = PropertyAddress.Offset(offsetArgument(name, "dx2", rest[2]), offsetArgument(name, "dy2", rest[3]))

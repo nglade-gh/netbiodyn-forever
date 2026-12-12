@@ -23,6 +23,8 @@ class PropertyTransferController(
     /** Comportement et modèle : le menu du réactif source y lit la liste des réactifs. */
     private val behaviour: com.centyllion.model.Behaviour,
     private val model: com.centyllion.model.GrainModel,
+    /** Numéro du produit de cette ligne (1 = produit principal, 2.. = lignes de réaction). */
+    private val ownProduct: Int = 1,
     var onUpdate: (PropertyTransfer?) -> Unit = { }
 ) {
 
@@ -39,7 +41,7 @@ class PropertyTransferController(
             propertyDropdown.disabled = value
             operationDropdown.disabled = value
             sourceController.readOnly = value
-            sideDropdown.disabled = value
+            targetDropdown.disabled = value
         }
 
     // Les menus de la colonne « Propriétés » n'ont plus d'icône : l'étiquette, les deux flèches
@@ -48,8 +50,11 @@ class PropertyTransferController(
     val propertyDropdown: Dropdown = Dropdown(text = propertyLabel(), rounded = true)
     val operationDropdown: Dropdown = Dropdown(text = operationLabel(), rounded = true)
 
-    /** Qui donne la valeur : le réactif (défaut) ou le produit. */
-    val sideDropdown: Dropdown = Dropdown(rounded = true)
+    /**
+     * Produit visé par la ligne : celui de la ligne par défaut, ou celui d'une autre ligne
+     * (`product(1)`, `product(2)`…). C'est lui qui reçoit la valeur.
+     */
+    val targetDropdown: Dropdown = Dropdown(rounded = true)
 
     /**
      * Réactif d'où vient la valeur : entre l'opération et le sens, comme sur le schéma
@@ -63,16 +68,16 @@ class PropertyTransferController(
 
     val container: Field = Field(
         Control(propertyDropdown), Control(operationDropdown), Control(sourceController.dropdown),
-        Control(sideDropdown), addons = true
+        Control(targetDropdown), addons = true
     )
 
     init {
         propertyDropdown.items = propertyItems()
         operationDropdown.items = operationItems()
-        sideDropdown.items = sideItems()
+        targetDropdown.items = targetItems()
         // trois menus et une croix doivent tenir sur une seule ligne : on resserre le bouton
         // (padding et taille de police) plutôt que d'élargir la colonne au détriment des autres
-        for (dropdown in listOf(propertyDropdown, operationDropdown, sideDropdown)) {
+        for (dropdown in listOf(propertyDropdown, operationDropdown, targetDropdown)) {
             dropdown.root.style.fontSize = "0.9rem"
             (dropdown.root.querySelector("button") as? HTMLElement)?.style?.padding = "0.25rem 0.55rem"
         }
@@ -89,14 +94,15 @@ class PropertyTransferController(
         sourceController.data = (transfer?.sourceReactive ?: 1) - 1
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
-        paintSide()
+        targetDropdown.items = targetItems()
+        targetDropdown.text = targetLabel()
     }
 
     fun refresh() {
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
         sourceController.refresh()
-        paintSide()
+        targetDropdown.text = targetLabel()
     }
 
     /** Choix du réactif source : seule cette valeur change. */
@@ -104,7 +110,7 @@ class PropertyTransferController(
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
             property, transfer?.operation ?: PropertyOperation.COPY, index + 1,
-            transfer?.source ?: TransferSide.REACTIVE
+            targetProduct = targetOf()
         )
         transfer = new
         onUpdate(new)
@@ -114,8 +120,8 @@ class PropertyTransferController(
     private fun choose(property: String?) {
         val operation = transfer?.operation ?: PropertyOperation.COPY
         val source = transfer?.sourceReactive ?: 1
-        val side = transfer?.source ?: TransferSide.REACTIVE
-        val new = if (property == null) null else PropertyTransfer(property, operation, source, side)
+        val new = if (property == null) null
+        else PropertyTransfer(property, operation, source, targetProduct = targetOf())
         transfer = new
         propertyDropdown.text = propertyLabel()
         operationDropdown.text = operationLabel()
@@ -126,7 +132,7 @@ class PropertyTransferController(
     private fun choose(operation: PropertyOperation) {
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
-            property, operation, transfer?.sourceReactive ?: 1, transfer?.source ?: TransferSide.REACTIVE
+            property, operation, transfer?.sourceReactive ?: 1, targetProduct = targetOf()
         )
         transfer = new
         operationDropdown.text = operationLabel()
@@ -149,42 +155,41 @@ class PropertyTransferController(
         DropdownSimpleItem(operationLabel(operation)) { choose(operation) }
     }
 
-    private fun chooseSide(side: TransferSide) {
+    /** Produit visé : celui de la ligne quand la valeur n'est pas précisée. */
+    private fun targetOf(): Int = transfer?.targetProduct?.takeIf { it >= 1 } ?: ownProduct
+
+    private fun chooseTarget(product: Int) {
         val property = transfer?.property ?: properties.firstOrNull()?.second?.name ?: return
         val new = PropertyTransfer(
-            property, transfer?.operation ?: PropertyOperation.COPY, transfer?.sourceReactive ?: 1, side
+            property, transfer?.operation ?: PropertyOperation.COPY,
+            transfer?.sourceReactive ?: 1, targetProduct = product
         )
         transfer = new
-        paintSide()
+        targetDropdown.text = targetLabel()
         onUpdate(new)
-        sideDropdown.toggleDropdown()
+        targetDropdown.toggleDropdown()
     }
 
-    private fun sideItems(): List<DropdownItem> = TransferSide.entries.map { side ->
-        DropdownSimpleItem(sideLabel(side)) { chooseSide(side) }
+    /** Nombre de produits du comportement : le produit principal et ceux des lignes de réaction. */
+    private fun productCount(): Int = behaviour.reaction.size + 1
+
+    private fun productGrainId(product: Int): Int = when {
+        product == 1 -> behaviour.mainProductId
+        else -> behaviour.reaction.getOrNull(product - 2)?.productId ?: -1
     }
 
-    /**
-     * Sens du transfert, écrit comme sur le schéma : une flèche pleine après le mot « Product ».
-     * `Product ←` : la valeur vient du réactif ; `Product →` : elle part vers le réactif.
-     */
-    /** Entrées du menu : même écriture que le bouton, flèche d'abord puis « Product ». */
-    private fun sideLabel(side: TransferSide? = transfer?.source): String = when (side ?: TransferSide.REACTIVE) {
-        TransferSide.REACTIVE -> "\u2192 Product"
-        TransferSide.PRODUCT -> "\u2190 Product"
+    /** « Prédateur [2] » : le type du produit et son numéro, celui de product(n). */
+    private fun productLabel(product: Int): String {
+        val name = model.grainForId(productGrainId(product))?.label() ?: page.i18n("none")
+        return "$name [$product]"
     }
 
-    /**
-     * Sens du transfert, écrit comme demandé : la flèche d'abord, puis « Product » en gras.
-     * `→ Product` quand la valeur va du réactif choisi vers le produit, `← Product` quand elle
-     * part du produit vers ce réactif. Le texte est écrit dans le `dropdown-title` de Bulma,
-     * pas à côté : c'est ce qui affichait « Product →Product → ».
-     */
-    private fun paintSide() {
-        val title = sideDropdown.root.querySelector(".dropdown-title") as? HTMLElement ?: return
-        val fromReactive = (transfer?.source ?: TransferSide.REACTIVE) == TransferSide.REACTIVE
-        title.innerHTML = (if (fromReactive) "&rarr;" else "&larr;") + " <b>Product</b>"
-    }
+    private fun targetLabel(): String = productLabel(targetOf())
+
+    private fun targetItems(): List<DropdownItem> =
+        (1..productCount()).map { product ->
+            DropdownSimpleItem(productLabel(product)) { chooseTarget(product) }
+        }
 
     private fun propertyLabel(): String = transfer?.let { current ->
         if (current.property == ALL_PROPERTIES) return@let page.i18n("all properties")

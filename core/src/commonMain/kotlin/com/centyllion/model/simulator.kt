@@ -134,7 +134,8 @@ class ApplicableBehavior(
      * propriété du même type (le diagnostic le vérifie quand les deux types sont connus).
      */
     private fun applyPropertyTransfers(
-        simulator: Simulator, transfers: List<PropertyTransfer>, productCell: Int, productId: Int
+        simulator: Simulator, transfers: List<PropertyTransfer>, productCell: Int, productId: Int,
+        productCells: IntArray = IntArray(0)
     ) {
         if (transfers.isEmpty() || productCell < 0) return
         val productGrain = simulator.model.grainForId(productId) ?: return
@@ -143,24 +144,37 @@ class ApplicableBehavior(
             // les propriétés absentes d'un des deux types sont ignorées plus bas, faute de type
             val names = if (transfer.property == ALL_PROPERTIES) productGrain.properties.map { it.name }
             else listOf(transfer.property)
-            names.forEach { name -> applyPropertyTransfer(simulator, transfer, name, productCell, productGrain) }
+            names.forEach { name ->
+                applyPropertyTransfer(simulator, transfer, name, productCell, productGrain, productCells)
+            }
         }
     }
 
     /** Une propriété d'une ligne « Propriétés » : `age` est déjà traité par [ageForTransfers]. */
+    /**
+     * Une ligne « Propriétés » : la valeur va d'un réactif vers un produit. [PropertyTransfer.targetProduct]
+     * désigne le produit visé (1 = produit principal, 2.. = produits des lignes de réaction) ;
+     * -1 garde le produit de la ligne.
+     */
     private fun applyPropertyTransfer(
-        simulator: Simulator, transfer: PropertyTransfer, property: String, productCell: Int, productGrain: Grain
+        simulator: Simulator, transfer: PropertyTransfer, property: String, productCell: Int,
+        productGrain: Grain, productCells: IntArray = IntArray(0)
     ) {
         if (property == AGE_PROPERTY) return
         val reactiveCell = cellOf(transfer.sourceReactive)
         if (reactiveCell < 0) return
-        // le sens de la ligne décide qui, du produit ou du réactif, donne la valeur
-        val sourceCell = if (transfer.source == TransferSide.PRODUCT) productCell else reactiveCell
-        val destinationCell = if (transfer.source == TransferSide.PRODUCT) reactiveCell else productCell
+        // le produit visé peut être celui d'une autre ligne : product(1), product(2)…
+        val destinationCell = if (transfer.targetProduct >= 1)
+            productCells.getOrElse(transfer.targetProduct - 1) { -1 } else productCell
+        if (destinationCell < 0) return
+        val destinationGrain = if (destinationCell == productCell) productGrain
+        else simulator.model.grainForId(simulator.agents[destinationCell]) ?: return
+        // la valeur va toujours du réactif vers le produit
+        val sourceCell = reactiveCell
         if (sourceCell < 0 || destinationCell < 0) return
         val sourceGrain = simulator.model.grainForId(simulator.agents[sourceCell]) ?: return
         val sourceProperty = sourceGrain.property(property) ?: return
-        val productProperty = productGrain.property(property) ?: return
+        val productProperty = destinationGrain.property(property) ?: return
         // deux types différents ne partagent pas la valeur : l'opération est ignorée
         if (sourceProperty.type != productProperty.type) return
         val from = simulator.propertyValue(sourceCell, property) ?: return
@@ -188,12 +202,15 @@ class ApplicableBehavior(
 
 
     fun apply(simulator: Simulator) {
+        // produit 1 = la case du comportement, produits 2.. = les cases des lignes de réaction :
+        // c'est la numérotation de product(n) dans les formules
+        val productCells = intArrayOf(index) + usedNeighbours.map { it.index }.toIntArray()
         // applies main reaction
         simulator.transform(
             index, index, behaviour.mainProductId,
             ageForTransfers(simulator, behaviour.transfers, behaviour.sourceReactive, behaviour.mainProductId)
         )
-        applyPropertyTransfers(simulator, behaviour.transfers, index, behaviour.mainProductId)
+        applyPropertyTransfers(simulator, behaviour.transfers, index, behaviour.mainProductId, productCells)
 
         // applies other reaction: each reaction line is paired with the neighbour it selected.
         //
@@ -218,7 +235,7 @@ class ApplicableBehavior(
         pairs.forEach { (reaction, reactive) ->
             val newAge = ageForTransfers(simulator, reaction.transfers, reaction.sourceReactive, reaction.productId)
             simulator.transform(reactive.index, reactive.index, reaction.productId, newAge)
-            applyPropertyTransfers(simulator, reaction.transfers, reactive.index, reaction.productId)
+            applyPropertyTransfers(simulator, reaction.transfers, reactive.index, reaction.productId, productCells)
         }
 
         // applies actions (agent production/destruction/movement and field modifications)
@@ -226,7 +243,7 @@ class ApplicableBehavior(
         // index 0 = main agent, index k+1 = neighbour of reaction k
         simulator.applyActions(
             behaviour, index, listOf(age) + usedNeighbours.map { it.age },
-            intArrayOf(index) + usedNeighbours.map { it.index }.toIntArray()
+            intArrayOf(index) + usedNeighbours.map { it.index }.toIntArray(), productCells
         )
     }
 }
@@ -1827,7 +1844,13 @@ class Simulator(
      * agent (0 for generation behaviours), index k (k >= 1) is the neighbour
      * of reaction k.
      */
-    fun applyActions(behaviour: Behaviour, index: Int, ages: List<Int>, reactiveCells: IntArray = IntArray(0)) {
+    fun applyActions(
+        behaviour: Behaviour,
+        index: Int,
+        ages: List<Int>,
+        reactiveCells: IntArray = IntArray(0),
+        productCells: IntArray = IntArray(0)
+    ) {
         val actions = actionsFor(behaviour)
         if (actions.isEmpty()) return
 
@@ -1869,6 +1892,8 @@ class Simulator(
         evaluator.agentCounts = counts
         evaluator.emptyCount = emptyNeighbours
 
+        // les agents créés par les Add de cette liste d'actions, dans l'ordre : created(1), ...
+        val createdCells = mutableListOf<Int>()
         val targetAgents = if (parallelUpdate) nextAgents else agents
         val targetAges = if (parallelUpdate) nextAges else this.ages
 
@@ -1889,6 +1914,7 @@ class Simulator(
                             targetAgents[target] = id
                             targetAges[target] = model.initialAgeOf(id)
                             resetPropertyValues(target, id)
+                            createdCells.add(target)
                         }
                     }
 
@@ -1902,8 +1928,8 @@ class Simulator(
                     }
 
                     is Action.Property -> {
-                        val from = propertyCell(action.from, index, reactiveCells)
-                        val to = propertyCell(action.to, index, reactiveCells)
+                        val from = propertyCell(action.from, index, reactiveCells, productCells, createdCells)
+                        val to = propertyCell(action.to, index, reactiveCells, productCells, createdCells)
                         val source = propertyValueOf(from, action.property)
                         val destination = propertyValueOf(to, action.property)
                         // même propriété, même type, sur les deux agents : sinon rien n'est écrit
@@ -1931,7 +1957,7 @@ class Simulator(
                     }
 
                     is Action.PropertySet -> {
-                        val cell = propertyCell(action.address, index, reactiveCells)
+                        val cell = propertyCell(action.address, index, reactiveCells, productCells, createdCells)
                         // la valeur est une expression : nombre, booléen ou texte
                         action.value.evalPropertyValue(evaluator)?.let {
                             setPropertyValueOf(cell, action.property, it)
@@ -2164,8 +2190,16 @@ class Simulator(
         model.grainForId(grainId)?.property(name)?.defaultValue
 
     /** Case désignée par une adresse de propriété, -1 quand elle n'existe pas. */
-    private fun propertyCell(address: PropertyAddress, index: Int, reactiveCells: IntArray): Int = when (address) {
+    private fun propertyCell(
+        address: PropertyAddress,
+        index: Int,
+        reactiveCells: IntArray,
+        productCells: IntArray = IntArray(0),
+        createdCells: List<Int> = emptyList()
+    ): Int = when (address) {
         is PropertyAddress.Reactive -> reactiveCells.getOrElse(address.index - 1) { -1 }
+        is PropertyAddress.Product -> productCells.getOrElse(address.index - 1) { -1 }
+        is PropertyAddress.Created -> createdCells.getOrElse(address.index - 1) { -1 }
         is PropertyAddress.Offset -> offsetIndex(index, address.dx, address.dy)
     }
 
