@@ -1153,9 +1153,11 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     par la loi binomiale. Un tirage dans une <strong>condition</strong> rend le comportement
     stochastique, et le nombre de tirages dépend alors du nombre de cases candidates. Une chaîne
     de s symboles coûte s tirages : sur une grille de 2500 cases, une chaîne de 100 symboles en
-    coûte 250 000 par pas. <code>rand</code> est refusé dans une formule de champ et dans une
-    propriété de mesure : un champ aléatoire est une condition initiale, et une mesure ne doit pas
-    changer quand on la relit.
+    coûte 250 000 par pas. <code>rand</code> est <strong>refusé dans une formule de champ</strong> :
+    un champ est calculé pour chaque case à chaque pas, un tirage y produirait un bruit différent
+    d'un pas à l'autre pour un coût proportionnel à la surface — un champ aléatoire est une
+    <em>condition initiale</em>, pas un terme de la dynamique. Les propriétés de mesure n'ont pas
+    encore de formule ; le refus y sera posé avec les prédicats de mesure.
   </p>
 
   <h2>5. Exemples complets</h2>

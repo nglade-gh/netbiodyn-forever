@@ -7,6 +7,10 @@ interface FieldEvaluator {
     fun evaluateField(current: Float): Float
 }
 
+/** Refus de `rand` dans une formule de champ, partagé par la validation et l'exécution. */
+const val RANDOM_IN_FIELD =
+    "rand is not allowed in a field formula: a field is computed for every cell at every step, so a draw would give a different noise each step — set a random initial condition instead"
+
 class NetbioDynEvaluator(
     val simulator: Simulator?,
     variables: Map<String, Value> = defaultConstants(),
@@ -425,7 +429,16 @@ class NetbioDynEvaluator(
      * l'ordre de parcours. Une formule évaluée hors d'une case (condition de modificateur) tire du
      * flux global.
      */
+    /**
+     * Message de refus de `rand` dans le contexte courant, nul quand le tirage est permis.
+     *
+     * Un champ est évalué par case et par pas : un tirage y produirait un bruit différent à chaque
+     * pas, pour un coût proportionnel à la surface. Un champ aléatoire est une condition initiale.
+     */
+    var randomRefusal: String? = null
+
     private fun randValue(args: List<Value>): Value {
+        randomRefusal?.let { throw EvaluationException(it) }
         val random = simulator?.random ?: throw EvaluationException(
             "rand needs a simulation: there is no generator outside a run"
         )
@@ -1177,6 +1190,7 @@ fun validatePredicateFormula(formula: String, grainIds: Set<Int>? = null): Strin
  */
 fun validateNumericFormula(formula: String, grainIds: Set<Int>? = null): String? {
     formula.stateTestUsedName()?.let { return misplacedStateTest(it, "the formula of a field") }
+    if (formula.parseExpression().containsFunctionCall("rand")) return RANDOM_IN_FIELD
     runCatching { formula.parseExpression() }
         .getOrNull()?.reactiveAccessError("une formule de champ")?.let { return it }
     val error = validateFormula(formula, grainIds = grainIds)
@@ -1215,7 +1229,15 @@ class FormulaFieldEvaluator(
 
     override fun evaluateField(/*step: Int, position: Position, */current: Float): Float {
         evaluator.current = current.v
-        return evaluator.evaluate(expression).float
+        // refus à l'exécution, doublé d'un refus à la validation (validateFieldFormula). Le
+        // drapeau est rendu en sortie : l'évaluateur est partagé avec les comportements.
+        val previous = evaluator.randomRefusal
+        evaluator.randomRefusal = RANDOM_IN_FIELD
+        try {
+            return evaluator.evaluate(expression).float
+        } finally {
+            evaluator.randomRefusal = previous
+        }
     }
 
 }

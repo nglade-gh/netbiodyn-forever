@@ -93,6 +93,16 @@ class RandTest {
     }
 
     @Test
+    fun aFieldFormulaRefusesTheDraw() {
+        // refus à la validation : le message est visible dans l'éditeur
+        assertTrue(validateNumericFormula("rand()") != null, "un champ ne tire pas au hasard")
+        // et refus à l'exécution, pour un modèle déjà enregistré
+        assertFailsWith<EvaluationException> {
+            FormulaFieldEvaluator(Field(name = "temperature"), "rand()", evaluator()).evaluateField(0f)
+        }
+    }
+
+    @Test
     fun anUnknownDistributionOrTypeIsRefused() {
         val evaluator = evaluator()
         assertFailsWith<EvaluationException> { evaluator.draw("""rand("int", "cauchy", 1)""") }
