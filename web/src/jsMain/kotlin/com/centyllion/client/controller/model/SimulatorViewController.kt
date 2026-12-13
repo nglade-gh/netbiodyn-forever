@@ -401,12 +401,13 @@ class SimulatorViewController(
             is PropertyValue.Integer -> value.value.toDouble()
             is PropertyValue.Real -> value.value
             // propriété de texte : conversion par l'encodage choisi dans la barre d'affichage
-            // encodage « texte entier » : un texte qui n'est pas un nombre ne colore pas
-            // l'agent, plutôt que d'interrompre le dessin
+            // encodage « texte entier » sur un texte qui n'est pas un nombre : la valeur compte
+            // pour 0. Faire disparaître l'agent était pire que de le colorer au minimum : le
+            // choix d'un encodage ne doit jamais cacher des agents.
             is PropertyValue.Text -> try {
                 displayEncoding.applyTo(value.value)
             } catch (e: Throwable) {
-                null
+                0.0
             }
             else -> null
         }
