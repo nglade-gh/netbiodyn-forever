@@ -58,6 +58,17 @@ class PSystemTest {
         ),
     )
 
+    /** La validation de l'éditeur ne doit rien signaler : c'est elle qui affiche le message rouge. */
+    @Test
+    fun theRulesPassTheValidation() {
+        val model = model()
+        model.behaviours.forEach { behaviour ->
+            val problems = mutableListOf<Problem>()
+            behaviour.diagnose(model, com.centyllion.i18n.English, problems)
+            assertEquals(emptyList(), problems.map { it.message }, "règle « ${behaviour.name} » refusée")
+        }
+    }
+
     /**
      * Un incrément se termine quand `etat` passe à 1 : les valeurs relevées à ce moment-là sont
      * les nombres successifs, en binaire. Les mots intermédiaires ne sont pas des résultats.
