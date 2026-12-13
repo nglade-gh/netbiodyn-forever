@@ -41,6 +41,105 @@ sealed interface Value {
     }
 }
 
+/**
+ * Vecteur à deux ou trois composantes — ce que rend une propriété de type `vector2` ou `vector3`.
+ *
+ * Opérations : somme et différence de deux vecteurs de même dimension, produit par un scalaire
+ * dans les deux sens (`v * 2`, `2 * v`), division par un scalaire. Le produit scalaire et le
+ * produit vectoriel sont des fonctions (`dot`, `cross`) et non des opérateurs : `*` entre deux
+ * vecteurs est refusé, avec un message qui renvoie vers l'un ou l'autre.
+ */
+data class VectorValue(val components: List<Float>) : Value {
+
+    init {
+        require(components.size in 2..3) { "a vector has two or three components, got ${components.size}" }
+    }
+
+    override fun plus(other: Value): Value {
+        val o = same(other, "add")
+        return VectorValue(components.indices.map { components[it] + o[it] })
+    }
+
+    override fun minus(other: Value): Value {
+        val o = same(other, "subtract")
+        return VectorValue(components.indices.map { components[it] - o[it] })
+    }
+
+    override fun times(other: Value): Value = when (other) {
+        is IntegerValue -> VectorValue(components.map { it * other.value })
+        is FloatValue -> VectorValue(components.map { it * other.value })
+        is VectorValue -> throw EvaluationException(
+            "Can't multiply two vectors: use dot(a, b) for the scalar product or cross(a, b) " +
+                "for the vector product"
+        )
+
+        else -> throw EvaluationException("Can't multiply a vector and a $other")
+    }
+
+    override fun div(other: Value): Value = when (other) {
+        is IntegerValue -> VectorValue(components.map { it / other.value })
+        is FloatValue -> VectorValue(components.map { it / other.value })
+        else -> throw EvaluationException(
+            "Can't divide a vector by a $other: only a number, and a vector divided by a vector " +
+                "has no meaning"
+        )
+    }
+
+    override fun rem(other: Value): Value =
+        throw EvaluationException("Can't take the remainder of a vector")
+
+    override fun and(other: Value): Value =
+        throw EvaluationException("A vector is not a boolean: and applies to booleans")
+
+    override fun or(other: Value): Value =
+        throw EvaluationException("A vector is not a boolean: or applies to booleans")
+
+    override fun xor(other: Value): Value =
+        throw EvaluationException("A vector is not a boolean: xor applies to booleans")
+
+    /**
+     * Comparaison lexicographique : `==` et `!=` fonctionnent, l'ordre entre deux vecteurs n'a pas
+     * de sens physique mais ne peut pas être refusé, l'égalité passant par le même chemin.
+     */
+    override fun compareTo(other: Value): Int {
+        val o = same(other, "compare")
+        for (i in components.indices) {
+            val order = components[i].compareTo(o[i])
+            if (order != 0) return order
+        }
+        return 0
+    }
+
+    override fun not(): Value =
+        throw EvaluationException("A vector is not a boolean: not applies to booleans")
+
+    override fun pow(other: Value): Value =
+        throw EvaluationException("Can't raise a vector to a power")
+
+    /** `abs(v)` : la norme du vecteur. */
+    override fun abs(): Value =
+        kotlin.math.sqrt(components.sumOf { (it * it).toDouble() }).toFloat().v
+
+    override val int: Int get() = throw EvaluationException("A vector is not a number")
+    override val float: Float get() = throw EvaluationException("A vector is not a number")
+    override val boolean: Boolean get() = throw EvaluationException("A vector is not a boolean")
+
+    /** Les composantes séparées par des virgules, entre parenthèses : `(1.0, 2.0)`. */
+    override fun toString(): String = components.joinToString(", ", "(", ")")
+
+    private fun same(other: Value, operator: String): List<Float> {
+        if (other !is VectorValue) throw EvaluationException("Can't $operator a vector and a $other")
+        if (other.components.size != components.size) throw EvaluationException(
+            "Can't $operator a vector of ${components.size} components and one of " +
+                "${other.components.size}"
+        )
+        return other.components
+    }
+}
+
+/** Un vecteur littéral, utile aux tests et aux formules qui écrivent un déplacement fixe. */
+fun vectorOf(vararg components: Float) = VectorValue(components.toList())
+
 inline val Int.v get() = IntegerValue(this)
 inline val Float.v get() = FloatValue(this)
 inline val Boolean.v get() = BooleanValue(this)
@@ -53,6 +152,7 @@ value class IntegerValue(val value: Int): Value {
         is IntegerValue -> IntegerValue(value + other.value)
         is BooleanValue -> throw EvaluationException("Can't add boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun minus(other: Value): Value = when (other) {
@@ -60,9 +160,12 @@ value class IntegerValue(val value: Int): Value {
         is IntegerValue -> IntegerValue(value - other.value)
         is BooleanValue -> throw EvaluationException("Can't minus boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun times(other: Value): Value = when (other) {
+        // scalaire * vecteur : la multiplication d'un vecteur par un nombre, dans ce sens-ci
+        is VectorValue -> VectorValue(other.components.map { value * it })
         is FloatValue -> FloatValue(value * other.value)
         is IntegerValue -> IntegerValue(value * other.value)
         is BooleanValue -> throw EvaluationException("Can't times boolean to number")
@@ -74,6 +177,7 @@ value class IntegerValue(val value: Int): Value {
         is IntegerValue -> FloatValue(value.toFloat() / other.value)
         is BooleanValue -> throw EvaluationException("Can't div boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun rem(other: Value): Value = when (other) {
@@ -81,6 +185,7 @@ value class IntegerValue(val value: Int): Value {
         is IntegerValue -> IntegerValue(value % other.value)
         is BooleanValue -> throw EvaluationException("Can't rem boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun or(other: Value): Value =
@@ -97,6 +202,7 @@ value class IntegerValue(val value: Int): Value {
         is IntegerValue -> value.compareTo(other.value)
         is BooleanValue -> throw EvaluationException("Can't compare boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun not(): Value =
@@ -107,6 +213,7 @@ value class IntegerValue(val value: Int): Value {
         is IntegerValue -> value.toDouble().pow(other.value).roundToInt().v
         is BooleanValue -> throw EvaluationException("Can't power boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun abs(): Value = value.absoluteValue.v
@@ -131,6 +238,7 @@ value class FloatValue(val value: Float): Value {
         is IntegerValue -> FloatValue(value + other.value)
         is BooleanValue -> throw EvaluationException("Can't add boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun minus(other: Value): Value = when (other) {
@@ -138,9 +246,11 @@ value class FloatValue(val value: Float): Value {
         is IntegerValue -> FloatValue(value - other.value)
         is BooleanValue -> throw EvaluationException("Can't minus boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun times(other: Value): Value = when (other) {
+        is VectorValue -> VectorValue(other.components.map { value * it })
         is FloatValue -> FloatValue(value * other.value)
         is IntegerValue -> FloatValue(value * other.value)
         is BooleanValue -> throw EvaluationException("Can't times boolean to number")
@@ -152,6 +262,7 @@ value class FloatValue(val value: Float): Value {
         is IntegerValue -> FloatValue(value / other.value)
         is BooleanValue -> throw EvaluationException("Can't div boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun rem(other: Value): Value = when (other) {
@@ -159,6 +270,7 @@ value class FloatValue(val value: Float): Value {
         is IntegerValue -> FloatValue(value % other.value)
         is BooleanValue -> throw EvaluationException("Can't rem boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun or(other: Value): Value =
@@ -175,6 +287,7 @@ value class FloatValue(val value: Float): Value {
         is IntegerValue -> value.compareTo(other.value.toDouble())
         is BooleanValue -> throw EvaluationException("Can't compare boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun not(): Value =
@@ -185,6 +298,7 @@ value class FloatValue(val value: Float): Value {
         is IntegerValue -> FloatValue(value.pow(other.value))
         is BooleanValue -> throw EvaluationException("Can't power boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun abs(): Value = value.absoluteValue.v
@@ -377,6 +491,7 @@ value class StringValue(val value: String) : Value {
         is IntegerValue -> StringValue(value + other.value)
         is FloatValue -> StringValue(value + other.value)
         is BooleanValue -> StringValue(value + other.value)
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
 
     override fun minus(other: Value): Value = no("subtract")
@@ -416,6 +531,7 @@ private fun integerDivision(left: Value, right: Value): Value {
         is FloatValue -> value.value.toDouble()
         is BooleanValue -> throw EvaluationException("Can't divide boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
+    is VectorValue -> throw EvaluationException("a vector is not a number")
     }
     val divisor = number(right)
     if (divisor == 0.0) throw EvaluationException("Division by zero")

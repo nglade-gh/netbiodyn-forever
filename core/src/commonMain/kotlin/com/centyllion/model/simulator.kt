@@ -6,6 +6,7 @@ import com.centyllion.expression.BooleanValue
 import com.centyllion.expression.Expression
 import com.centyllion.expression.FloatValue
 import com.centyllion.expression.IntegerValue
+import com.centyllion.expression.VectorValue
 import com.centyllion.expression.StringValue
 import com.centyllion.expression.v
 import com.centyllion.i18n.Locale
@@ -1828,6 +1829,8 @@ class Simulator(
             is FloatValue -> PropertyValue.Real(value.value.toDouble())
             is BooleanValue -> PropertyValue.Bool(value.value)
             is StringValue -> PropertyValue.Text(value.value)
+            // un vecteur s'écrit dans une propriété vectorielle : set("v", product(1), get("v") * 2)
+            is VectorValue -> PropertyValue.Vector(value.components.map { it.toDouble() })
         }
 
     private fun Expression.evalInt(evaluator: NetbioDynEvaluator): Int =

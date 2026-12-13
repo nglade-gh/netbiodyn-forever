@@ -503,7 +503,9 @@ class NetbioDynEvaluator(
             is PropertyValue.Bool -> value.value.v
             is PropertyValue.Text -> StringValue(value.value)
             null -> Value.Zero
-            is PropertyValue.Vector -> Value.Zero
+            // une propriété vectorielle rend un vecteur, sur lequel dot, cross et le
+            // produit par un scalaire s'appliquent
+            is PropertyValue.Vector -> VectorValue(value.components.map { it.toFloat() })
         }
     }
 
