@@ -333,7 +333,14 @@ Voisin (C)   : C → C</code></pre>
     Un agent <code>A</code> se transforme en <code>B</code> en présence d'un catalyseur <code>C</code>.
   </p>
 
-  <h3>Le réactif « Any » (n'importe quel agent)</h3>
+  <p>
+    <strong>Formes courtes des adresses.</strong> <code>reactive(n)</code>, <code>product(n)</code>
+    et <code>created(n)</code> s'écrivent aussi <code>r(n)</code>, <code>p(n)</code> et
+    <code>c(n)</code>. Les deux formes sont équivalentes et se mélangent sans risque :
+    <code>copy("poids", r(2), p(1))</code> vaut <code>copy("poids", reactive(2), product(1))</code>.
+  </p>
+
+<h3>Le réactif « Any » (n'importe quel agent)</h3>
   <p>
     La colonne des <strong>réactifs</strong> d'une ligne de réaction propose, dans cet ordre :
     <code>aucun</code> (une case voisine vide, où le produit est alors créé),

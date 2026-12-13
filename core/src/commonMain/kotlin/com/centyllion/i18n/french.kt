@@ -191,6 +191,7 @@ object French: Locale {
         "v * 2, 2 * v, v + w, v - w" -> "Arithmétique des vecteurs : un vecteur multiplié par un nombre, additionné ou soustrait à un vecteur de même dimension. v * w est refusé : utilisez dot ou cross"
         "dot(a, b)" -> "Produit scalaire de deux vecteurs : a1*b1 + a2*b2 (+ a3*b3), un nombre"
         "cross(a, b)" -> "Produit vectoriel de deux vecteurs à trois composantes : (a2*b3-a3*b2, a3*b1-a1*b3, a1*b2-a2*b1)"
+        "r(n), p(n), c(n)" -> "Formes courtes : r(n) = reactive(n), p(n) = product(n), c(n) = created(n). get(« poids », r(2)), copy(« poids », r(2), p(1))"
         "Any" -> "Any"
         "asNumeric(text[, encoding]), as.numeric(…)" -> "Convertit un texte en nombre. Encodages : \"parse\" (le texte entier doit être un nombre, défaut), \"prefix\" (le nombre en tête, 0 sinon), \"hash\" (valeur déterministe dans [0, 1) : colorer les agents par une propriété de texte), \"length\" (nombre de caractères)"
         "text[i]" -> "i-ème caractère du texte, à partir de 1 ; hors bornes, texte vide. S'applique à toute expression de texte : get(\"code\", reactive(1))[2], subStr(…)[3]"

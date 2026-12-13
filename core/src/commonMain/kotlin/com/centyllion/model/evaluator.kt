@@ -87,7 +87,7 @@ class NetbioDynEvaluator(
     private val codeLetters = setOf("B", "M", "F", "L", "R", "U", "D", "N", "T")
 
     /** Adresses déclaratives, reconnues seulement comme argument de `get`. */
-    private val addressFunctions = setOf("reactive", "product", "created")
+    private val addressFunctions = setOf("reactive", "product", "created", "r", "p", "c")
 
     /** Names of variables provided by this evaluator (in addition to [variables]) */
     private val dynamicVariables = setOf("step", "x", "y", "z", "current")
@@ -192,7 +192,7 @@ class NetbioDynEvaluator(
         "onAgent" -> onAgent(args)
         "get" -> getProperty(args)
         "measure" -> measureValue(args)
-        "reactive", "product", "created" -> throw EvaluationException(
+        "reactive", "product", "created", "r", "p", "c" -> throw EvaluationException(
             "$name(n) is an address: write it inside get, set, copy, transfer, add or sub"
         )
         // state tests: 1 when the test holds, 0 otherwise. Only the condition of a simulation
@@ -486,7 +486,13 @@ class NetbioDynEvaluator(
      */
     private fun getWithAddress(node: FunctionCall): Value {
         val address = node.arguments[1] as FunctionCall
-        val kind = address.name.content
+        // r(n), p(n) et c(n) sont les formes courtes des trois adresses
+        val kind = when (val written = address.name.content) {
+            "r" -> "reactive"
+            "p" -> "product"
+            "c" -> "created"
+            else -> written
+        }
         if (kind != "reactive" && kind != "product" && kind != "created") return super.evaluate(node)
         if (kind != "reactive") throw EvaluationException(
             "get: a $kind is write-only — read a reactive instead, get(\"poids\", reactive(2))"

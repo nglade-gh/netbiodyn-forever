@@ -472,9 +472,15 @@ private enum class AddressRole { READ, WRITE }
  */
 private fun parseAddressText(name: String, label: String, text: String, role: AddressRole): PropertyAddress? {
     val trimmed = text.trim()
-    val call = Regex("""^(reactive|product|created)\s*\(\s*(\d+)\s*\)$""").find(trimmed)
+    val call = Regex("""^(reactive|product|created|r|p|c)\s*\(\s*(\d+)\s*\)$""").find(trimmed)
     if (call != null) {
-        val kind = call.groupValues[1]
+        // formes courtes : r(n) = reactive(n), p(n) = product(n), c(n) = created(n)
+        val kind = when (val written = call.groupValues[1]) {
+            "r" -> "reactive"
+            "p" -> "product"
+            "c" -> "created"
+            else -> written
+        }
         val index = call.groupValues[2].toInt()
         if (index < 1) throw IllegalArgumentException(
             "$name: $label uses $kind, numbered from 1, got $index"
