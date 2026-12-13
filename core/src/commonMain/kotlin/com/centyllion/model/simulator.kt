@@ -524,7 +524,7 @@ class Simulator(
         hiddenGrains = if (hidden) hiddenGrains + grainId else hiddenGrains - grainId
     }
 
-    /** Activation state at run time, initialised from the model and changed by Activate/Inactivate. */
+    /** Activation state at run time, initialised from the model and changed by Set(B, id, ON|OFF). */
     private val runtimeEnabled: BooleanArray by lazy { BooleanArray(allBehaviours.size) { allBehaviours[it].enabled } }
 
     /** Activation state at the start of the run, restored by [reset] (rewind). */
@@ -534,7 +534,7 @@ class Simulator(
     private fun activationSnapshot(): BooleanArray =
         initialEnabled ?: runtimeEnabled.copyOf().also { initialEnabled = it }
 
-    /** Run time activation of the simulation modifiers, changed by Use(id) / Unuse(id). */
+    /** Run time activation of the simulation modifiers, changed by Set(M, id, ON|OFF). */
     private val runtimeModifierEnabled: BooleanArray by lazy {
         BooleanArray(model.modifiers.size) { model.modifiers[it].enabled }
     }
@@ -557,7 +557,7 @@ class Simulator(
     var modifiersChanged: Boolean = false
         private set
 
-    /** True when Activate/Inactivate changed the runtime state since the last check. */
+    /** True when Set(B, id, ON|OFF) changed the runtime state since the last check. */
     var activationChanged: Boolean = false
         private set
 
@@ -861,7 +861,7 @@ class Simulator(
 
     /** Executes one step and returns the applied behaviours and the dead indexes. */
     fun oneStep(): Pair<Collection<ApplicableBehavior>, Collection<Int>> {
-        // the rewind state must be captured before any Activate/Inactivate/Use runs
+        // the rewind state must be captured before any Set(B|M, id, ON|OFF) runs
         activationSnapshot()
         modifierSnapshot()
         // The step is counted before anything is computed: the state this call leaves behind is
@@ -1520,7 +1520,7 @@ class Simulator(
         try {
             for (modifierIndex in model.modifiers.indices) {
                 val modifier = model.modifiers[modifierIndex]
-                // Use(id) / Unuse(id) drive this state; the model gives the initial value
+                // Set(M, id, ON|OFF) drives this state; the model gives the initial value
                 if (!runtimeModifierEnabled[modifierIndex]) continue
                 // probability drawn once per step, like the behaviour probabilities
                 if (modifier.probability < 1.0 && random.nextDouble(0) >= modifier.probability) continue

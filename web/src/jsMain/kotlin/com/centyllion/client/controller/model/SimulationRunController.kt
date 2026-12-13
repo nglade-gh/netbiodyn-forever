@@ -466,7 +466,7 @@ class SimulationRunController(
 
     private fun executeStep() {
         val (applied, dead) = simulator.oneStep()
-        // Activate/Inactivate change the run time state: the radios must follow
+        // Set(B, id, ON|OFF) change the run time state: the radios must follow
         if (simulator.activationChanged) {
             simulator.clearActivationChanged()
             syncActivationRadios(simulator)

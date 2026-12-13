@@ -77,7 +77,7 @@ class DisplayTutorial(
     )
 
     override val conclusion: List<BulmaElement> = listOf(
-        p(i18n("All of these settings are saved with the model. The activation state is also changed at run time by Activate/Inactivate (behaviours) and Use/Unuse (modifiers), and a rewind restores it as it was at the start of the run."))
+        p(i18n("All of these settings are saved with the model. The activation state is also changed at run time by Set (Set(B, id, ON|OFF) for a behaviour, Set(M, …) for a modifier), and a rewind restores it as it was at the start of the run."))
     )
 
     override val next: Tutorial<ShowPage>? = null

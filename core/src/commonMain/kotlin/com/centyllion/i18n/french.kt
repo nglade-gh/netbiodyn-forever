@@ -727,8 +727,8 @@ object French: Locale {
             "Gèle le champ id (OFF) : il garde ses valeurs et cesse de produire, de diffuser et de décroître ; ON le reprend là où il s'était arrêté, par exemple %0."
         "In the Actions field of the same modifier, write the two meta-actions, one per line:" ->
             "Dans le champ Actions du même modificateur, écrivez les deux méta-actions, une par ligne :"
-        "Set(M, 0, OFF) switches off the modifier 0 — this one — for the rest of the run. The type says what the switch acts on: M a modifier, B a behaviour, F a field. The old Use(id) and Unuse(id) still write the same thing for a modifier." ->
-            "Set(M, 0, OFF) éteint le modificateur 0 — celui-ci — pour le reste de l'exécution. Le type dit sur quoi porte l'interrupteur : M un modificateur, B un comportement, F un champ. Les anciennes formes Use(id) et Unuse(id) écrivent encore la même chose pour un modificateur."
+        "Set(M, 0, OFF) switches off the modifier 0 — this one — for the rest of the run. The type says what the switch acts on: M a modifier, B a behaviour, F a field." ->
+            "Set(M, 0, OFF) éteint le modificateur 0 — celui-ci — pour le reste de l'exécution. Le type dit sur quoi porte l'interrupteur : M un modificateur, B un comportement, F un champ."
         "1 when the behaviour id is active, 0 when it is inactive: usable in the condition and in the arguments, for instance %0." ->
             "Vaut 1 quand le comportement id est actif, 0 quand il est inactif : utilisable dans la condition et dans les arguments, par exemple %0."
         "1 when the simulation modifier id is active, 0 when it is inactive: usable in the condition and in the arguments, for instance %0." ->
