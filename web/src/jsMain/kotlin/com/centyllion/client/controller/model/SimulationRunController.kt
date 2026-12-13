@@ -13,6 +13,8 @@ import com.centyllion.client.journal.JournalPanel
 import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.client.toggleElementToFullScreen
+import com.centyllion.expression.NumericEncoding
+import com.centyllion.model.PropertyType
 import com.centyllion.model.GrainModel
 import com.centyllion.model.JournalLevel
 import com.centyllion.model.PARALLEL_UPDATE_PLAN
@@ -209,12 +211,54 @@ class SimulationRunController(
     private fun displayProperties(): List<String> =
         context.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct().sorted()
 
+    /** Type déclaré de [property], null si aucun type d'agent ne la déclare. */
+    private fun displayPropertyType(property: String?): PropertyType? {
+        if (property == null) return null
+        return context.grains.firstNotNullOfOrNull { grain ->
+            grain.properties.firstOrNull { it.name == property }?.type
+        }
+    }
+
     private fun chooseDisplayProperty(property: String?) {
         simulationViewController.displayProperty = property
         displayPropertyDropdown.text = property ?: page.i18n("None")
         // la case « Display others » n'a de sens qu'avec une propriété encodée
         displayOthersField.hidden = property == null
+        // une propriété de texte demande un encodage : la saturation n'encode qu'un nombre
+        val textual = displayPropertyType(property) == PropertyType.STRING
+        encodingControl.hidden = !textual
+        if (textual) chooseDisplayEncoding(NumericEncoding.Length)
     }
+
+    /** Libellé de l'encodage courant : c'est le texte affiché dans la liste. */
+    private fun encodingLabel(encoding: NumericEncoding): String = page.i18n(
+        when (encoding) {
+            NumericEncoding.Length -> "Text length"
+            NumericEncoding.Prefix -> "Leading number"
+            NumericEncoding.Hash -> "Hash, 0 to 1"
+            NumericEncoding.Parse -> "Whole text"
+        }
+    )
+
+    private fun chooseDisplayEncoding(encoding: NumericEncoding) {
+        simulationViewController.displayEncoding = encoding
+        displayEncodingController.text = encodingLabel(encoding)
+    }
+
+    /**
+     * Encodage d'une propriété de texte, à côté de la liste des propriétés : il n'apparaît que
+     * si la propriété choisie est de type chaîne, et vaut par défaut la longueur du texte.
+     */
+    val displayEncodingController: Dropdown = Dropdown(
+        text = page.i18n("Text length"), icon = Icon("font"), rounded = true
+    ) {
+        displayEncodingController.items = NumericEncoding.entries.map { encoding ->
+            DropdownSimpleItem(encodingLabel(encoding), Icon("font")) { chooseDisplayEncoding(encoding) }
+        }
+    }
+
+    /** Conteneur de la seconde liste : masqué tant que la propriété n'est pas un texte. */
+    val encodingControl: Control = Control(displayEncodingController).apply { hidden = true }
 
     val displayPropertyDropdown: Dropdown = Dropdown(
         text = page.i18n("None"), icon = Icon("palette"), rounded = true
@@ -239,7 +283,8 @@ class SimulationRunController(
      * du champ, donc visiblement décalé vers le haut).
      */
     val saturationField = BField(
-        Control(Value(page.i18n("Property"))), Control(displayPropertyDropdown), grouped = true
+        Control(Value(page.i18n("Property"))), Control(displayPropertyDropdown), encodingControl,
+        grouped = true
     ).apply {
         // styles en ligne : les règles de .field.is-grouped de Bulma passent au-dessus des
         // classes utilitaires, et le libellé restait collé en haut de la liste

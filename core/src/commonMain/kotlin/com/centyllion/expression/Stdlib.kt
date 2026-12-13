@@ -89,6 +89,34 @@ enum class NumericEncoding(val key: String) {
     }
 }
 
+/**
+ * Applique un [NumericEncoding] à un texte. C'est **la** conversion texte → nombre : la fonction
+ * `asNumeric` et l'affichage par saturation s'en servent tous les deux, si bien qu'un encodage ne
+ * peut pas diverger entre une formule et l'écran.
+ */
+fun NumericEncoding.applyTo(text: String): Double = when (this) {
+    NumericEncoding.Parse -> text.trim().toDoubleOrNull() ?: throw EvaluationException(
+        "asNumeric: « $text » is not a number (use \"prefix\" to read the leading number)"
+    )
+
+    NumericEncoding.Prefix -> {
+        val match = Regex("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)").find(text.trim())
+        match?.value?.toDoubleOrNull() ?: 0.0
+    }
+
+    // FNV-1a 32 bits, ramené dans [0, 1) : stable d'une exécution à l'autre
+    NumericEncoding.Hash -> {
+        var hash = 2166136261u
+        for (character in text) {
+            hash = hash xor character.code.toUInt()
+            hash *= 16777619u
+        }
+        hash.toDouble() / 4294967296.0
+    }
+
+    NumericEncoding.Length -> text.length.toDouble()
+}
+
 /** Texte d'un [Value], tel qu'il s'écrit dans une concaténation. */
 private fun Value.text(): String = when (this) {
     is StringValue -> value
@@ -190,28 +218,7 @@ fun MutableMap<String, (List<Value>) -> Value>.registerTextFunctions() {
             NumericEncoding.of(mode.value)
         } else NumericEncoding.Parse
 
-        when (encoding) {
-            NumericEncoding.Parse -> (text.trim().toDoubleOrNull() ?: throw EvaluationException(
-                "asNumeric: « $text » is not a number (use \"prefix\" to read the leading number)"
-            )).toFloat().v
-
-            NumericEncoding.Prefix -> {
-                val match = Regex("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)").find(text.trim())
-                (match?.value?.toDoubleOrNull() ?: 0.0).toFloat().v
-            }
-
-            // FNV-1a 32 bits, ramené dans [0, 1) : stable d'une exécution à l'autre
-            NumericEncoding.Hash -> {
-                var hash = 2166136261u
-                for (character in text) {
-                    hash = hash xor character.code.toUInt()
-                    hash *= 16777619u
-                }
-                (hash.toDouble() / 4294967296.0).toFloat().v
-            }
-
-            NumericEncoding.Length -> text.length.v
-        }
+        encoding.applyTo(text).toFloat().v
     }
     function("asNumeric", asNumeric)
     // R écrit as.numeric : le point est accepté dans les noms de fonction

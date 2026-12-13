@@ -4,6 +4,8 @@ import bulma.*
 import bulma.Field
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.SATURATION_BINS
+import com.centyllion.expression.NumericEncoding
+import com.centyllion.expression.applyTo
 import com.centyllion.client.controller.utils.saturateColor
 import com.centyllion.model.colorToRgb
 import com.centyllion.client.controller.utils.withTooltip
@@ -172,6 +174,20 @@ class SimulatorViewController(
             if (field != value) {
                 field = value
                 saturationCacheStep = -1
+                render()
+            }
+        }
+
+    /**
+     * Encodage appliqué quand la propriété encodée est de type texte : la saturation n'encode
+     * qu'un nombre, il faut donc convertir le texte. Défaut : la longueur de la chaîne.
+     */
+    var displayEncoding: NumericEncoding = NumericEncoding.Length
+        set(value) {
+            if (field != value) {
+                field = value
+                saturationCacheStep = -1
+                saturationPalette = IntArray(0)
                 render()
             }
         }
@@ -384,6 +400,8 @@ class SimulatorViewController(
         return when (val value = data.propertyValue(index, property)) {
             is PropertyValue.Integer -> value.value.toDouble()
             is PropertyValue.Real -> value.value
+            // propriété de texte : conversion par l'encodage choisi dans la barre d'affichage
+            is PropertyValue.Text -> displayEncoding.applyTo(value.value)
             else -> null
         }
     }

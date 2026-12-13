@@ -183,6 +183,10 @@ object French: Locale {
         "Agents %0 and %1 share no property of the same type: 'all properties' would do nothing" ->
             "Les agents %0 et %1 ne partagent aucune propriété du même type : « toutes les propriétés » ne ferait rien"
         "reactive %0" -> "réactif %0"
+        "Text length" -> "Taille du texte"
+        "Leading number" -> "Nombre en tête"
+        "Hash, 0 to 1" -> "Empreinte, 0 à 1"
+        "Whole text" -> "Texte entier"
         "Any" -> "Any"
         "asNumeric(text[, encoding]), as.numeric(…)" -> "Convertit un texte en nombre. Encodages : \"parse\" (le texte entier doit être un nombre, défaut), \"prefix\" (le nombre en tête, 0 sinon), \"hash\" (valeur déterministe dans [0, 1) : colorer les agents par une propriété de texte), \"length\" (nombre de caractères)"
         "text[i]" -> "i-ème caractère du texte, à partir de 1 ; hors bornes, texte vide. S'applique à toute expression de texte : get(\"code\", reactive(1))[2], subStr(…)[3]"

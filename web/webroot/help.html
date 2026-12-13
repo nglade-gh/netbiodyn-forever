@@ -1091,6 +1091,15 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     </tr>
   </table>
   <p>
+    <strong>Propriété de texte.</strong> La liste « Propriété » propose toutes les propriétés
+    déclarées, textes compris. Dès qu'une propriété de type <em>chaîne</em> est choisie, une
+    seconde liste apparaît à côté pour choisir l'encodage numérique :
+    <code>Taille du texte</code> (défaut), <code>Nombre en tête</code>,
+    <code>Empreinte, 0 à 1</code> et <code>Texte entier</code>. Ce sont exactement les encodages
+    de <code>asNumeric</code> (§4.7) : un même encodage se comporte de la même façon à l'écran et
+    dans une formule.
+  </p>
+  <p>
     <strong>Colorer des agents par un texte.</strong> L'affichage par saturation n'encode qu'une
     <em>propriété numérique</em>. Pour colorer selon une propriété de type chaîne, écrivez la
     valeur dans une propriété numérique avec l'encodage <code>"hash"</code> :
