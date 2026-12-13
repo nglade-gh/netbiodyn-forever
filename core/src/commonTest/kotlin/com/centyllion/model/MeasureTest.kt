@@ -71,16 +71,25 @@ class MeasureTest {
         assertEquals(2.0 / 25.0, measure.value(simulator, "densite"))
     }
 
+    /**
+     * Une formule lit le **dernier échantillon**, pas un calcul à la volée : avant le premier pas
+     * il n'y a pas d'observation, donc 0, et l'échantillon du pas 1 décrit la fin du pas 1.
+     */
     @Test
-    fun aFormulaReadsTheMeasure() {
+    fun aFormulaReadsTheLastSample() {
         val simulator = simulator()
         val evaluator = NetbioDynEvaluator(simulator)
         evaluator.x = 1.v
         evaluator.y = 1.v
         evaluator.z = 0.v
-        val count = evaluator.evaluate("""measure(0, "proies")""".parseExpression())
-        assertEquals(2f, count.float)
-        val outside = evaluator.evaluate("""measure("Bordure", "surface")""".parseExpression())
-        assertEquals(25f, outside.float, "la mesure se lit aussi par son nom")
+        assertEquals(0f, evaluator.evaluate("""measure(0, "proies")""".parseExpression()).float,
+            "aucun échantillon avant le premier pas")
+
+        simulator.oneStep()
+        assertEquals(1, simulator.measureSampleStep, "l'échantillon est estampillé du pas terminé")
+        assertEquals(2f, evaluator.evaluate("""measure(0, "proies")""".parseExpression()).float)
+        assertEquals(25f,
+            evaluator.evaluate("""measure("Bordure", "surface")""".parseExpression()).float,
+            "la mesure se lit aussi par son nom")
     }
 }
