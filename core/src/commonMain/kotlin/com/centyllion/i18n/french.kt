@@ -186,7 +186,7 @@ object French: Locale {
         "Text length" -> "Taille du texte"
         "Leading number" -> "Nombre en tête"
         "Hash, 0 to 1" -> "Empreinte, 0 à 1"
-        "Whole text" -> "Texte entier"
+        "Whole text (a number)" -> "Texte entier (un nombre)"
         "Any" -> "Any"
         "asNumeric(text[, encoding]), as.numeric(…)" -> "Convertit un texte en nombre. Encodages : \"parse\" (le texte entier doit être un nombre, défaut), \"prefix\" (le nombre en tête, 0 sinon), \"hash\" (valeur déterministe dans [0, 1) : colorer les agents par une propriété de texte), \"length\" (nombre de caractères)"
         "text[i]" -> "i-ème caractère du texte, à partir de 1 ; hors bornes, texte vide. S'applique à toute expression de texte : get(\"code\", reactive(1))[2], subStr(…)[3]"

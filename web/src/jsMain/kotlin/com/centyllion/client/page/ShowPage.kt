@@ -1,6 +1,7 @@
 package com.centyllion.client.page
 
 import bulma.*
+import kotlinx.browser.document
 import bulma.extension.Switch
 import com.centyllion.client.*
 import com.centyllion.client.controller.model.ModelController
@@ -42,6 +43,28 @@ private const val FILE_NAME_KEY = "saveFileName"
 private const val GALLERY_VIOLET = "#5b4bd6"
 
 class ShowPage(override val appContext: AppContext) : BulmaPage {
+
+    init {
+        /**
+         * Une liste de choix se referme dès qu'un de ses éléments est cliqué.
+         *
+         * Le clic sur un élément ne fermait pas la liste : elle restait ouverte devant la case
+         * suivante, et il fallait cliquer ailleurs pour la refermer. Un seul écouteur sur le
+         * document couvre les vingt-quatre listes de l'application, y compris celles des
+         * contrôleurs qui ne fermaient pas la leur.
+         */
+        document.addEventListener("click", { event ->
+            val target = event.target as? org.w3c.dom.Element
+            val item = target?.closest(".dropdown-item")
+            if (item != null) {
+                val menu = item.closest(".dropdown")
+                if (menu != null && menu.classList.contains("is-active")) {
+                    (menu.querySelector(".dropdown-trigger") as? org.w3c.dom.HTMLElement)?.click()
+                }
+            }
+        })
+    }
+
 
     private var tutorialLayer: TutorialLayer<ShowPage>? = null
 

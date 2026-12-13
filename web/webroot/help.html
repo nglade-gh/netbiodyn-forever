@@ -1100,6 +1100,15 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     dans une formule.
   </p>
   <p>
+    <strong>Texte entier (un nombre).</strong> Cet encodage ne convient qu'à une propriété de
+    texte qui contient <em>déjà</em> un nombre écrit en toutes lettres, par exemple
+    <code>"12.5"</code> : il lit le texte entier et donne sa valeur. C'est le seul encodage qui
+    rende le nombre lui-même ; les trois autres le résument (longueur, nombre de tête, empreinte).
+    Si le texte n'est pas un nombre, les agents qui le portent ne sont pas colorés — le dessin
+    n'est pas interrompu, et l'encodage <code>Nombre en tête</code> donne alors le nombre qui
+    commence le texte.
+  </p>
+  <p>
     <strong>Colorer des agents par un texte.</strong> L'affichage par saturation n'encode qu'une
     <em>propriété numérique</em>. Pour colorer selon une propriété de type chaîne, écrivez la
     valeur dans une propriété numérique avec l'encodage <code>"hash"</code> :

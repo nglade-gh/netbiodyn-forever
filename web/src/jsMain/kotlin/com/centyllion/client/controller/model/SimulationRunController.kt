@@ -236,7 +236,7 @@ class SimulationRunController(
             NumericEncoding.Length -> "Text length"
             NumericEncoding.Prefix -> "Leading number"
             NumericEncoding.Hash -> "Hash, 0 to 1"
-            NumericEncoding.Parse -> "Whole text"
+            NumericEncoding.Parse -> "Whole text (a number)"
         }
     )
 
