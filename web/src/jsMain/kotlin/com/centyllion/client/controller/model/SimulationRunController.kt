@@ -240,8 +240,14 @@ class SimulationRunController(
             NumericEncoding.Length -> "Text length"
             NumericEncoding.Prefix -> "Leading number"
             NumericEncoding.Hash -> "Hash, 0 to 1"
+            NumericEncoding.Whole -> "Whole text, as an integer"
             NumericEncoding.Parse -> "Whole text (a number)"
         }
+    )
+
+    /** Encodages offerts dans l'interface : les quatre qui marchent sur n'importe quel texte. */
+    private val displayEncodings = listOf(
+        NumericEncoding.Length, NumericEncoding.Prefix, NumericEncoding.Hash, NumericEncoding.Whole
     )
 
     private fun chooseDisplayEncoding(encoding: NumericEncoding) {
@@ -256,7 +262,7 @@ class SimulationRunController(
     val displayEncodingController: Dropdown = Dropdown(
         text = page.i18n("Text length"), icon = Icon("font"), rounded = true
     ) {
-        displayEncodingController.items = NumericEncoding.entries.map { encoding ->
+        displayEncodingController.items = displayEncodings.map { encoding ->
             DropdownSimpleItem(encodingLabel(encoding), Icon("font")) { chooseDisplayEncoding(encoding) }
         }
     }

@@ -1079,7 +1079,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
       <td><code>asNumeric(texte[, encodage])</code>, <code>as.numeric(…)</code></td>
       <td>Convertit un texte en nombre. Encodages : <code>"parse"</code> (le texte entier doit
         être un nombre, défaut), <code>"prefix"</code> (le nombre en tête, 0 sinon),
-        <code>"hash"</code> (valeur déterministe dans [0, 1)), <code>"length"</code> (longueur)</td>
+        <code>"hash"</code> (empreinte déterministe dans [0, 1)), <code>"whole"</code> (la même
+        empreinte, gardée entière), <code>"length"</code> (longueur)</td>
       <td><code>asNumeric("12.5")</code> → <code>12.5</code> ;
         <code>asNumeric("12abc", "prefix")</code> → <code>12</code></td>
     </tr>
@@ -1100,13 +1101,16 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     dans une formule.
   </p>
   <p>
-    <strong>Texte entier (un nombre).</strong> Cet encodage ne convient qu'à une propriété de
-    texte qui contient <em>déjà</em> un nombre écrit en toutes lettres, par exemple
-    <code>"12.5"</code> : il lit le texte entier et donne sa valeur. C'est le seul encodage qui
-    rende le nombre lui-même ; les trois autres le résument (longueur, nombre de tête, empreinte).
-    Si le texte n'est pas un nombre, sa valeur compte pour zéro : les agents restent affichés, à
-    la saturation minimale, au lieu de disparaître. Le choix d'un encodage ne doit jamais cacher
-    des agents ; <code>Nombre en tête</code> donne alors le nombre qui commence le texte.
+    <strong>Les quatre encodages.</strong> <code>Taille du texte</code> compte les caractères,
+    <code>Nombre en tête</code> lit le nombre qui commence le texte, <code>Empreinte, 0 à 1</code>
+    et <code>Texte entier, en entier</code> calculent une empreinte FNV-1a du texte — la première
+    ramenée dans [0, 1), la seconde gardée entière (0 à 4 294 967 295). Les deux empreintes
+    varient d'un texte à l'autre : deux codes différents donnent deux saturations, deux courbes
+    différentes. Aucune n'est une normalisation : la valeur est celle de la conversion.
+    <br>
+    <code>asNumeric(texte, "parse")</code> (§4.7) reste disponible dans une <em>formule</em> pour
+    lire un texte qui contient un nombre (« 12.5 » → 12.5) ; il n'est pas proposé dans ces deux
+    listes, parce qu'il ne donne rien d'exploitable sur un texte quelconque.
   </p>
   <p>
     <strong>Colorer des agents par un texte.</strong> L'affichage par saturation n'encode qu'une

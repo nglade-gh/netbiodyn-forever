@@ -79,12 +79,12 @@ fun MutableMap<String, (List<Value>) -> Value>.registerFunctions() {
  * - [Length] : longueur de la chaîne.
  */
 enum class NumericEncoding(val key: String) {
-    Parse("parse"), Prefix("prefix"), Hash("hash"), Length("length");
+    Parse("parse"), Prefix("prefix"), Hash("hash"), Whole("whole"), Length("length");
 
     companion object {
         fun of(key: String): NumericEncoding =
             entries.firstOrNull { it.key == key } ?: throw EvaluationException(
-                "asNumeric: unknown encoding « $key » (expected \"parse\", \"prefix\", \"hash\" or \"length\")"
+                "asNumeric: unknown encoding « $key » (expected \"parse\", \"prefix\", \"hash\", \"whole\" or \"length\")"
             )
     }
 }
@@ -112,6 +112,18 @@ fun NumericEncoding.applyTo(text: String): Double = when (this) {
             hash *= 16777619u
         }
         hash.toDouble() / 4294967296.0
+    }
+
+    // empreinte FNV-1a 32 bits **non normalisée** : un entier de 0 à 4 294 967 295. C'est
+    // l'encodage « texte entier » de l'affichage, qui doit varier d'un texte à l'autre sans être
+    // ramené dans [0, 1) comme « hash »
+    NumericEncoding.Whole -> {
+        var hash = 2166136261u
+        for (character in text) {
+            hash = hash xor character.code.toUInt()
+            hash *= 16777619u
+        }
+        hash.toDouble()
     }
 
     NumericEncoding.Length -> text.length.toDouble()

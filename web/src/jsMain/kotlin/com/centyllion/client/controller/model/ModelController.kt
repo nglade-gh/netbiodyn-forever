@@ -690,6 +690,7 @@ class ModelController(
             NumericEncoding.Length -> "Text length"
             NumericEncoding.Prefix -> "Leading number"
             NumericEncoding.Hash -> "Hash, 0 to 1"
+            NumericEncoding.Whole -> "Whole text, as an integer"
             NumericEncoding.Parse -> "Whole text (a number)"
         }
     )
@@ -708,10 +709,15 @@ class ModelController(
      * Choix de conversion des textes, à côté des séries de propriétés : il n'apparaît que si au
      * moins un type d'agent déclare une propriété de type chaîne.
      */
+    /** Encodages offerts dans l'interface : les quatre qui marchent sur n'importe quel texte. */
+    private val displayEncodings = listOf(
+        NumericEncoding.Length, NumericEncoding.Prefix, NumericEncoding.Hash, NumericEncoding.Whole
+    )
+
     val textEncodingDropdown: Dropdown = Dropdown(
         text = page.i18n("Text length"), icon = Icon("font"), rounded = true
     ) {
-        textEncodingDropdown.items = NumericEncoding.entries.map { encoding ->
+        textEncodingDropdown.items = displayEncodings.map { encoding ->
             DropdownSimpleItem(encodingLabel(encoding), Icon("font")) { chooseTextEncoding(encoding) }
         }
     }

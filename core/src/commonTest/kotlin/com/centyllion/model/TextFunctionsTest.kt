@@ -95,6 +95,16 @@ class TextFunctionsTest {
     }
 
     @Test
+    fun asNumericWholeKeepsTheHashAsAnInteger() {
+        val a = value("""asNumeric("abc", "whole")""").float
+        val again = value("""asNumeric("abc", "whole")""").float
+        val b = value("""asNumeric("abd", "whole")""").float
+        assertEquals(a, again, "l'empreinte entière doit être stable")
+        assertTrue(a > 1f, "l'empreinte entière n'est pas ramenée dans [0, 1] : $a")
+        assertTrue(a != b, "deux textes doivent donner deux empreintes différentes")
+    }
+
+    @Test
     fun asNumericLengthCountsCharacters() {
         assertEquals(3f, value("""asNumeric("abc", "length")""").float)
     }
