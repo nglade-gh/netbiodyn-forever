@@ -1132,6 +1132,32 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
 </section>
 
 <section id="exemples-complets">
+  <h3 id="rand">Tirages aléatoires : <code>rand</code></h3>
+  <p>
+    <code>rand</code> tire du <strong>flux de la case évaluée</strong> : chaque case possède sa
+    propre suite, amorcée par la graine de la simulation. Deux exécutions avec la même graine
+    donnent donc les mêmes valeurs, quel que soit l'ordre de parcours. Hors d'une case (condition
+    de modificateur), le tirage vient du flux global.
+  </p>
+  <ul>
+    <li><code>rand()</code> : uniforme dans [0,1) ; <code>rand(a, b)</code> : uniforme double dans [a,b] ;</li>
+    <li><code>rand("int", "uniform", 1, 6)</code> : entier, <strong>bornes incluses</strong> ;</li>
+    <li><code>rand("double", "gauss", moyenne, écart-type)</code> : gaussienne (Box–Muller) ;</li>
+    <li><code>rand("double", "exponential", taux)</code> : loi exponentielle, de moyenne 1/taux ;</li>
+    <li><code>rand("int", "poisson", moyenne)</code> : loi de Poisson ;</li>
+    <li><code>rand("bool", "binomial", p)</code> : Bernoulli ; <code>rand("int", "binomial", n, p)</code> : nombre de succès sur n essais ;</li>
+    <li><code>rand("string", s, "ACGT")</code> : chaîne de s symboles tirés uniformément dans l'alphabet.</li>
+  </ul>
+  <p>
+    Tous les types numériques s'obtiennent par ces tirages ; le type booléen n'est atteignable que
+    par la loi binomiale. Un tirage dans une <strong>condition</strong> rend le comportement
+    stochastique, et le nombre de tirages dépend alors du nombre de cases candidates. Une chaîne
+    de s symboles coûte s tirages : sur une grille de 2500 cases, une chaîne de 100 symboles en
+    coûte 250 000 par pas. <code>rand</code> est refusé dans une formule de champ et dans une
+    propriété de mesure : un champ aléatoire est une condition initiale, et une mesure ne doit pas
+    changer quand on la relit.
+  </p>
+
   <h2>5. Exemples complets</h2>
   <h3 id="exemple-vie">Automate cellulaire : jeu de la vie simplifié</h3>
   <p>Grains : <code>0</code> = mort, <code>1</code> = vivant.</p>

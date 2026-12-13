@@ -52,7 +52,7 @@ class NetbioDynEvaluator(
 
     /** Names of functions provided by this evaluator (in addition to [functions]) */
     private val dynamicFunctions = setOf(
-        "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent", "get", "measure"
+        "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent", "get", "measure", "rand"
     ) + neighbourSetFunctions
 
     /**
@@ -192,6 +192,7 @@ class NetbioDynEvaluator(
         "onAgent" -> onAgent(args)
         "get" -> getProperty(args)
         "measure" -> measureValue(args)
+        "rand" -> randValue(args)
         "reactive", "product", "created", "r", "p", "c" -> throw EvaluationException(
             "$name(n) is an address: write it inside get, set, copy, transfer, add or sub"
         )
@@ -412,6 +413,162 @@ class NetbioDynEvaluator(
      * pas. La conception (`MESURES.md` §8) prévoit un échantillon en fin de pas, donc un pas de
      * retard ; c'est ce qu'il faudra brancher ensuite, quand la structure sera arrêtée.
      */
+    /**
+     * `rand(...)` : tirage aléatoire, du flux de la case évaluée.
+     *
+     * Formes : `rand()` et `rand(a, b)` en uniforme double ; sinon
+     * `rand(type, loi, paramètres…)` avec type ∈ {int, uint, double, positiveDouble, bool, string}
+     * et loi ∈ {uniform, gauss, exponential, poisson, binomial}.
+     *
+     * Le flux est celui de la case : `SimulationRandom` donne à chaque case sa propre suite,
+     * amorcée par la graine, si bien qu'une même case tire les mêmes nombres quel que soit
+     * l'ordre de parcours. Une formule évaluée hors d'une case (condition de modificateur) tire du
+     * flux global.
+     */
+    private fun randValue(args: List<Value>): Value {
+        val random = simulator?.random ?: throw EvaluationException(
+            "rand needs a simulation: there is no generator outside a run"
+        )
+        // flux de la case en cours ; hors d'une case, le flux global
+        val cell = simulator?.let { sim ->
+            val simulation = sim.simulation
+            if (x.int in 0 until simulation.width && y.int in 0 until simulation.height)
+                simulation.toIndex(x.int, y.int)
+            else -1
+        } ?: -1
+        fun uniform(): Double = if (cell >= 0) random.nextDouble(cell) else random.nextDouble()
+
+        // formes courtes : rand() et rand(a, b)
+        if (args.isEmpty()) return uniform().toFloat().v
+        if (args.size == 2 && args.none { it is StringValue }) {
+            val a = args[0].float.toDouble()
+            val b = args[1].float.toDouble()
+            return (a + uniform() * (b - a)).toFloat().v
+        }
+
+        val type = (args.firstOrNull() as? StringValue)?.value ?: throw EvaluationException(
+            "rand: the first argument is a type name in quotes, rand(\"int\", \"poisson\", 4)"
+        )
+        val parameters = args.drop(2)
+        // chaîne : s symboles tirés uniformément dans l'alphabet
+        if (type == "string") {
+            // rand("string", s, alphabet) : la taille est le deuxième argument, l'alphabet le
+            // troisième — il n'y a pas de loi, la chaîne est uniforme
+            val size = args.getOrNull(1)?.let { if (it is StringValue) null else it.int }
+                ?: throw EvaluationException("rand(\"string\", s, alphabet): the size is a number")
+            val alphabet = (args.getOrNull(2) as? StringValue)?.value
+                ?: throw EvaluationException("rand(\"string\", s, \"ACGT\"): the alphabet is in quotes")
+            if (alphabet.isEmpty()) throw EvaluationException("rand: the alphabet is not empty")
+            if (size < 0) throw EvaluationException("rand: the string size is not negative")
+            return StringValue(buildString { repeat(size) { append(alphabet[(uniform() * alphabet.length).toInt().coerceIn(0, alphabet.length - 1)]) } })
+        }
+
+        val law = (args.getOrNull(1) as? StringValue)?.value ?: throw EvaluationException(
+            "rand: the second argument is a distribution name in quotes"
+        )
+        fun number(index: Int, name: String): Double {
+            val value = parameters.getOrNull(index) ?: throw EvaluationException(
+                "rand(\"$type\", \"$law\"): missing $name"
+            )
+            if (value is StringValue) throw EvaluationException("rand: $name must be a number")
+            return value.float.toDouble()
+        }
+
+        /** Tirage selon la loi, avant conversion de type. */
+        fun draw(): Double = when (law) {
+            "uniform" -> {
+                val a = number(0, "the lower bound")
+                val b = number(1, "the upper bound")
+                a + uniform() * (b - a)
+            }
+
+            "gauss" -> {
+                // Box–Muller : deux uniformes par tirage, le second est consommé pour que le
+                // nombre de tirages ne dépende pas du résultat
+                val mean = number(0, "the mean")
+                val deviation = number(1, "the standard deviation")
+                val first = uniform().coerceAtLeast(1e-12)
+                val second = uniform()
+                mean + deviation * kotlin.math.sqrt(-2.0 * kotlin.math.ln(first)) *
+                    kotlin.math.cos(2.0 * kotlin.math.PI * second)
+            }
+
+            "exponential" -> {
+                // le paramètre est le TAUX : la moyenne vaut 1 / lambda
+                val rate = number(0, "the rate")
+                if (rate <= 0.0) throw EvaluationException("rand: the exponential rate is positive")
+                -kotlin.math.ln(1.0 - uniform()) / rate
+            }
+
+            "poisson" -> {
+                val lambda = number(0, "the mean")
+                if (lambda < 0.0) throw EvaluationException("rand: the Poisson mean is not negative")
+                if (lambda == 0.0) 0.0
+                else if (lambda <= 30.0) {
+                    // Knuth : produit d'uniformes jusqu'au passage sous e^-lambda
+                    val limit = kotlin.math.exp(-lambda)
+                    var product = 1.0
+                    var count = 0
+                    do {
+                        count += 1
+                        product *= uniform()
+                    } while (product > limit)
+                    (count - 1).toDouble()
+                } else {
+                    // au-delà de 30, l'approximation normale, documentée
+                    val mean = lambda
+                    val deviation = kotlin.math.sqrt(lambda)
+                    val u1 = uniform().coerceAtLeast(1e-12)
+                    val u2 = uniform()
+                    val z = kotlin.math.sqrt(-2.0 * kotlin.math.ln(u1)) *
+                        kotlin.math.cos(2.0 * kotlin.math.PI * u2)
+                    kotlin.math.round(mean + deviation * z).coerceAtLeast(0.0)
+                }
+            }
+
+            "binomial" -> {
+                // booléen : B(p) est une Bernoulli ; entier : B(n, p) compte les succès
+                val first = number(0, "the probability or the number of trials")
+                if (type == "bool") {
+                    val probability = first.coerceIn(0.0, 1.0)
+                    if (uniform() < probability) 1.0 else 0.0
+                } else {
+                    val trials = kotlin.math.round(first).toInt()
+                    val probability = number(1, "the probability").coerceIn(0.0, 1.0)
+                    if (trials <= 0) 0.0
+                    else if (trials <= 200) {
+                        var successes = 0
+                        repeat(trials) { if (uniform() < probability) successes += 1 }
+                        successes.toDouble()
+                    } else {
+                        val mean = trials * probability
+                        val deviation = kotlin.math.sqrt(trials * probability * (1.0 - probability))
+                        val u1 = uniform().coerceAtLeast(1e-12)
+                        val u2 = uniform()
+                        val z = kotlin.math.sqrt(-2.0 * kotlin.math.ln(u1)) *
+                            kotlin.math.cos(2.0 * kotlin.math.PI * u2)
+                        kotlin.math.round(mean + deviation * z).coerceIn(0.0, trials.toDouble())
+                    }
+                }
+            }
+
+            else -> throw EvaluationException(
+                "rand: unknown distribution « $law » (uniform, gauss, exponential, poisson, binomial)"
+            )
+        }
+
+        val value = if (law == "binomial" && type == "bool") draw() else draw()
+        return when (type) {
+            "int" -> kotlin.math.round(value).toInt().v
+            "uint" -> kotlin.math.round(value).toInt().coerceAtLeast(0).v
+            "double", "positiveDouble" -> value.toFloat().v
+            "bool" -> (value != 0.0).v
+            else -> throw EvaluationException(
+                "rand: unknown type « $type » (int, uint, double, positiveDouble, bool, string)"
+            )
+        }
+    }
+
     private fun measureValue(args: List<Value>): Value {
         if (args.size != 2) throw EvaluationException(
             "measure expects a measure id and a property name, measure(0, \"proies\")"
