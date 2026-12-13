@@ -405,13 +405,22 @@ class NetbioDynEvaluator(
      * (case vide, agent qui ne déclare pas la propriété, réactif inconnu) vaut 0.
      */
     private fun getProperty(args: List<Value>): Value {
-        if (args.size != 2 && args.size != 3) throw EvaluationException(
-            "get expects a property, then a reactive (get(\"poids\", 2)) or two offsets " +
-                "(get(\"poids\", 1, 0)), got ${args.size} arguments"
+        if (args.size !in 1..3) throw EvaluationException(
+            "get expects a property (get(\"poids\") : the current cell), a reactive " +
+                "(get(\"poids\", 2)) or two offsets (get(\"poids\", 1, 0)), got ${args.size} arguments"
         )
         val sim = simulator ?: return Value.Zero
         val property = args[0]
         val cell = when (args.size) {
+            // un seul argument : la case courante, forme documentée dans l'aide
+            1 -> {
+                val simulation = sim.simulation
+                simulation.toIndex(
+                    wrapCoordinate(x.int, simulation.width),
+                    wrapCoordinate(y.int, simulation.height)
+                )
+            }
+
             2 -> {
                 if (reactiveCells.isEmpty()) throw EvaluationException(
                     "get(…, reactive): the reactives are only chosen while a behaviour runs; " +
