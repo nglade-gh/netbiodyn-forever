@@ -123,9 +123,13 @@ Ce qui change :
 Les actions de mesure sont les seules écritures autorisées sur une mesure. Ensemble minimal
 proposé :
 
-- `Track(agent, measure)` — inscrit un agent dans le suivi de la mesure ; `agent` désigne un agent
-  de la case courante, ou un agent capteur ;
-- `Untrack(agent, measure)` — le retire ;
+- `TrackCell(measure, x, y)` — suit une **case** : on enregistre à chaque pas l'occupant de cette
+  case, quel qu'il soit ;
+- `TrackCells(measure, {(x,y), …})` — suit une **liste de cases** ;
+- `TrackRegion(measure, forme)` — suit une **région** (rectangle, cercle, union de formes) : toutes
+  ses cases, à chaque pas ;
+- `TrackHere(measure)` — suit la case courante d'un agent (sonde mobile, capteur libre) ;
+- `Untrack(measure)` — arrête le suivi de la mesure ;
 - `TrackSensor(measure)` — suit la population du capteur (naissance, mort, déplacement, propriétés) ;
 - `ResetMeasure(measure)` — remet à zéro les accumulateurs et l'historique ;
 - `Accumulate(measure, "propriete", expression)` — ajoute une valeur à une propriété cumulative,
@@ -133,10 +137,35 @@ proposé :
 - `Snapshot(measure)` — force un échantillon hors cadence, par exemple juste avant une remise à
   zéro.
 
-Le suivi individuel exige une **identité d'agent**. Le document `TRACE_DONNEES.md` §5 propose une
-lignée (`id` + `parent`) portée par une propriété réservée. Sans elle, `Track(agent)` ne peut
-désigner qu'une case, et le suivi s'arrête au premier déplacement. C'est la dépendance la plus
-lourde de tout l'édifice : à trancher en premier.
+## 7bis. Deux modes de suivi, et le mode positionnel par défaut
+
+**Décision** : le suivi est **positionnel**. On n'enregistre pas des agents, on enregistre des
+**lieux** — une case, une liste de cases, une région — et, à chaque pas, l'occupant de chaque case
+du lieu, avec toutes ses propriétés.
+
+Ce que cela évite : aucune identité d'agent n'est nécessaire, donc aucune lignée à introduire dans
+le noyau, aucun identifiant à maintenir à travers déplacements, transformations et divisions.
+
+Ce que cela donne :
+
+- robuste — un agent qui meurt, se transforme ou est remplacé ne casse aucune série ;
+- exact pour les P-systems — une membrane **est** une région, le mot est la propriété de l'occupant,
+  et une division de membrane se lit comme deux régions filles ;
+- réversible — les coordonnées figurent dans la trace, l'analyse peut reconstruire des trajectoires
+  par recoupement spatio-temporel.
+
+Ce que cela coûte, et qu'il faudra écrire dans l'aide et dans la documentation du format :
+
+- une série décrit un **lieu**, pas un individu : un agent qui sort de la cible disparaît de la
+  série, un autre qui entre y apparaît ;
+- deux agents qui échangent leurs places sont indiscernables d'un pas à l'autre ;
+- une division dans la cible donne deux occupants : lisible, mais sans lien de parenté ;
+- reconstruire une trajectoire individuelle est une **heuristique** (continuité spatiale), à
+  documenter comme telle et à ne pas vendre comme un suivi d'agent.
+
+Un mode **individuel** reste possible plus tard, sans casser le mode positionnel : il ajouterait
+une colonne `agent` (vide ou `-1` en mode positionnel) et exigerait la lignée de
+`TRACE_DONNEES.md` §5. Il n'est pas au programme.
 
 ## 8. Ordre d'évaluation dans le pas
 
@@ -263,9 +292,15 @@ Erreurs à produire, chacune avec sa ligne et son remède :
 ## 16. Lien avec la trace
 
 Les mesures sont le **mécanisme de collecte** ; `TRACE_DONNEES.md` est le **format de sortie**. Une
-mesure qui suit des agents produit exactement les lignes de `trace.csv` ; ses propriétés agrégées
-produisent `measures.csv`. Le suivi individuel n'a donc pas à être réinventé dans l'export : il est
-déclaré comme une mesure, et l'export se contente de vider le tampon.
+mesure qui suit une case ou une région produit les lignes de `trace.csv`, avec une colonne de plus :
+la **cible** de suivi (un identifiant, dont la définition — liste de cases ou forme — est écrite
+dans `trace.json`). Une ligne par (pas, cible, case). Ses propriétés agrégées produisent
+`measures.csv`. Le suivi n'a donc pas à être réinventé dans l'export : il est déclaré comme une
+mesure, et l'export vide le tampon.
+
+Corollaire du mode positionnel : `trace.csv` n'a pas besoin de colonne `agent`/`parent`. La ligne
+porte `pas, cible, x, y, grain, age, propriete, type, valeur` — l'identité de l'agent n'y est
+jamais écrite, seulement ce qui occupait la case.
 
 ## 17. NISMA
 
@@ -287,8 +322,8 @@ fois la structure stabilisée, pas avant.
 
 ## 19. Questions ouvertes
 
-- **Lignée** : indispensable au suivi individuel — l'accepte-t-on comme préalable, et sous quelle
-  forme (propriété réservée, table parallèle) ?
+- **Lignée** : *tranché* — pas de lignée. Le suivi est positionnel (cases et régions), ce qui
+  supprime la dépendance. Reste ouvert : veut-on, plus tard, un mode individuel optionnel ?
 - **Décalage d'un pas** : mesure en fin de pas (proposé) ou en début de pas ? La seconde donne
   l'état d'entrée, la première l'état de sortie ; les deux se défendent, il faut choisir et le
   dire.
