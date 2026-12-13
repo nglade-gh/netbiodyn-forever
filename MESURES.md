@@ -10,6 +10,10 @@
 
 ## 1. Vocabulaire
 
+**Décision : « mesure » est l'élément de modèle, « capteur » est ce qu'elle observe.** Le mot
+« mesure » désigne donc la règle, jamais la cible ; l'interface, l'aide, le `.nbd2` et les
+messages d'erreur suivent cette règle sans exception.
+
 - **mesure** — élément de modèle, au même niveau qu'un comportement ou un modificateur. Elle
   possède un identifiant, un nom, un ou plusieurs **capteurs**, des **propriétés de mesure** et,
   si besoin, une **cadence**.
@@ -196,7 +200,7 @@ une colonne `agent` (vide ou `-1` en mode positionnel) et exigerait la lignée d
 
 Le point le plus délicat, et celui qui décidera de la validité des analyses.
 
-Proposition, en fin de pas :
+**Décision : échantillonnage en fin de pas**, un pas de retard assumé et documenté.
 
 1. les comportements d'agents s'appliquent sur l'état du pas (parallèle ou séquentiel, selon le
    plan du modèle) ;
@@ -383,9 +387,7 @@ fois la structure stabilisée, pas avant.
 
 - **Lignée** : *tranché* — pas de lignée. Le suivi est positionnel (cases et régions), ce qui
   supprime la dépendance. Reste ouvert : veut-on, plus tard, un mode individuel optionnel ?
-- **Décalage d'un pas** : mesure en fin de pas (proposé) ou en début de pas ? La seconde donne
-  l'état d'entrée, la première l'état de sortie ; les deux se défendent, il faut choisir et le
-  dire.
+- **Décalage d'un pas** : *tranché* — échantillonnage en fin de pas, un pas de retard documenté.
 - **Agents capteurs libres** : *tranché* — de vrais agents avec un indicateur `sensor`, inertes
   par défaut, et un indicateur `physical` viendra plus tard pour ceux qui doivent aussi être des
   objets. Reste ouvert : les comptages et les prédicats d'ensemble les voient-ils (§11) ?
@@ -400,5 +402,4 @@ fois la structure stabilisée, pas avant.
   courbe à une seule série.
 - **Flux entre capteurs** : `fluxBetween` demande deux capteurs et une orientation ; est-ce une
   propriété d'une mesure, ou une mesure à deux capteurs ?
-- **Nommage** : « mesure » pour l'élément et « capteur » pour la cible — ou l'inverse ? Le
-  vocabulaire doit être figé avant l'interface, il apparaîtra partout.
+- **Nommage** : *tranché* — « mesure » pour l'élément, « capteur » pour la cible.

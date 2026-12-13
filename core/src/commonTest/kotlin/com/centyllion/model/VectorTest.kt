@@ -75,6 +75,23 @@ class VectorTest {
     }
 
     @Test
+    fun theDotOperatorIsTheScalarProduct() {
+        assertEquals(0f, value("""get("u") . get("w")""").float)
+        assertEquals(1f, value("""get("u") . get("u")""").float)
+    }
+
+    @Test
+    fun theCaretOperatorIsTheVectorProduct() {
+        val product = value("""get("u") ^ get("w")""") as VectorValue
+        assertEquals(listOf(0f, 0f, 1f), product.components)
+    }
+
+    @Test
+    fun theDotOperatorRefusesNumbers() {
+        assertFailsWith<EvaluationException> { value("2 . 3") }
+    }
+
+    @Test
     fun multiplyingTwoVectorsIsRefusedWithTheRightRemedy() {
         val error = assertFailsWith<EvaluationException> { value("""get("u") * get("w")""") }
         assertTrue(

@@ -160,6 +160,9 @@ enum class BinaryOperator(val text: String) {
     Div("/"),
     DivInt("//"),
     Rem("%"),
+
+    /** `v . w` : produit scalaire de deux vecteurs. */
+    Dot("."),
     Or("||"),
     And("&&"),
     GreaterOrEqualThan(">="),

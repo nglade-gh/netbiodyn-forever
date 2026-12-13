@@ -113,8 +113,30 @@ data class VectorValue(val components: List<Float>) : Value {
     override fun not(): Value =
         throw EvaluationException("A vector is not a boolean: not applies to booleans")
 
-    override fun pow(other: Value): Value =
-        throw EvaluationException("Can't raise a vector to a power")
+    /**
+     * `v ^ w` : le produit vectoriel, sur deux vecteurs à trois composantes. La puissance d'un
+     * vecteur n'a pas d'autre sens, le refus le dit.
+     */
+    override fun pow(other: Value): Value {
+        if (other is VectorValue) {
+            if (components.size != 3 || other.components.size != 3) throw EvaluationException(
+                "v ^ w is the vector product: it needs two three-component vectors, got " +
+                    "${components.size} and ${other.components.size} components"
+            )
+            val a = components
+            val b = other.components
+            return VectorValue(
+                listOf(
+                    a[1] * b[2] - a[2] * b[1],
+                    a[2] * b[0] - a[0] * b[2],
+                    a[0] * b[1] - a[1] * b[0],
+                )
+            )
+        }
+        throw EvaluationException(
+            "Can't raise a vector to a power: v ^ w on two three-component vectors is the vector product"
+        )
+    }
 
     /** `abs(v)` : la norme du vecteur. */
     override fun abs(): Value =
@@ -430,6 +452,19 @@ open class Evaluator(
                     Div -> left / right
                     DivInt -> integerDivision(left, right)
                     Rem -> left % right
+                    // `v . w` : produit scalaire de deux vecteurs de même dimension
+                    Dot -> {
+                        if (left !is VectorValue || right !is VectorValue) throw EvaluationException(
+                            "v . w is the scalar product of two vectors"
+                        )
+                        if (left.components.size != right.components.size) throw EvaluationException(
+                            "v . w: a vector of ${left.components.size} components and one of " +
+                                "${right.components.size}"
+                        )
+                        left.components.indices
+                            .sumOf { (left.components[it] * right.components[it]).toDouble() }
+                            .toFloat().v
+                    }
                     Or -> left.or(right)
                     And -> left.and(right)
                     GreaterOrEqualThan -> BooleanValue(left >= right)

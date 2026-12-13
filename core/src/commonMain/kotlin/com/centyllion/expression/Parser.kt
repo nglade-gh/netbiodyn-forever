@@ -15,8 +15,9 @@ class Parser(
 
     val identifierFirstCharacters: Array<Char> = Lexer.lowercaseLetters + Lexer.uppercaseLetters + '_'
 
-    // le point est admis **dans** un nom (jamais en tête) : as.numeric, à la manière de R
-    val identifierCharacters: Array<Char> = Lexer.lowercaseLetters + Lexer.uppercaseLetters + Lexer.digits + '_' + '.'
+    // le point n'est pas un caractère de nom : c'est l'opérateur du produit scalaire (v . w).
+    // La seule exception est `as.numeric`, lue comme un seul nom (voir readIdentifier).
+    val identifierCharacters: Array<Char> = Lexer.lowercaseLetters + Lexer.uppercaseLetters + Lexer.digits + '_'
 
     private fun identifierPredicate(i: Int, c: Char) =
         (if (i <= 0) identifierFirstCharacters else identifierCharacters).any { it == c }
@@ -27,9 +28,17 @@ class Parser(
     /** Reads an identifier. If the identifier is not valid it creates an error. */
     fun readIdentifier(): IdentifierNode =
         lexer.position.let { position ->
-            lexer.tokenWith(predicate = ::identifierPredicate)
-                ?.let { IdentifierNode(position, lexer.clearPreviousEmptySpace(), it) }
+            val name = lexer.tokenWith(predicate = ::identifierPredicate)
+                ?.let { base ->
+                    // `as.numeric` est le seul nom qui porte un point : on l'assemble ici pour que
+                    // le point reste, partout ailleurs, l'opérateur du produit scalaire
+                    if (base == "as" && lexer.peekToken(".") != null) {
+                        lexer.token(".")
+                        base + "." + (lexer.tokenWith(predicate = ::identifierPredicate) ?: "")
+                    } else base
+                }
                 ?: parsingFailure("variable")
+            IdentifierNode(position, lexer.clearPreviousEmptySpace(), name)
         }
 
     /** Reads given token. If the token isn't found it creates an error. */
