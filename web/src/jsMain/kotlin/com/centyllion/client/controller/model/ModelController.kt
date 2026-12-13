@@ -954,10 +954,13 @@ class ModelController(
             val green = simulationController.simulationFrame.root.getBoundingClientRect()
             val blue = chartsFrame.root.getBoundingClientRect()
             val delta = green.bottom - blue.bottom
-            if (kotlin.math.abs(delta) >= 1.0) {
+            if (kotlin.math.abs(delta) >= 0.5) {
                 val current = chartsFrame.root.style.height.removeSuffix("px").toDoubleOrNull()
                     ?: blue.height
-                chartsFrame.root.style.setProperty("height", "${(current + delta).toInt()}px")
+                // arrondi et non troncature : un demi-pixel résiduel restait entre les deux cadres
+                chartsFrame.root.style.setProperty(
+                    "height", "${kotlin.math.round(current + delta).toInt()}px"
+                )
             }
         }
         resizeCharts()

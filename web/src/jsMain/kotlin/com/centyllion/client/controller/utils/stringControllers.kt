@@ -80,6 +80,10 @@ class EditableStringController(
     override val container: Field = Field(inputControl)
 
     init {
+        // A value field is a field: its box is slightly lighter than the panel around it,
+        // which is what tells a cell one can fill from a plain label.
+        installValueStyles()
+        input.root.classList.add(VALUE_CLASS)
         input.apply {
             root.onclick = { edit(true) }
             root.onkeyup = {
@@ -242,6 +246,36 @@ class EditableStringController(
 
 /** Marks the field that holds a formula area, so the stylesheet can recognise it. */
 private const val FORMULA_CLASS = "centy-formula"
+
+/** Marks an editable value field (value, predicate, formula, action…). */
+private const val VALUE_CLASS = "centy-value"
+
+/**
+ * Lighter box behind the editable values.
+ *
+ * The panel and the controls share the same background (#f2f1f7), and a static input has no box
+ * at all: a value looked exactly like the text around it until it was clicked. A slightly
+ * lighter grey, with the little padding a static input lacks, draws the field without adding a
+ * border.
+ */
+private fun installValueStyles() {
+    val id = "centy-value-style"
+    if (document.getElementById(id) != null) return
+    val style = document.createElement("style")
+    style.id = id
+    style.textContent = """
+        .input.$VALUE_CLASS, .textarea.$VALUE_CLASS {
+            background-color: #fbfaff;
+        }
+        .input.$VALUE_CLASS.is-static, .textarea.$VALUE_CLASS.is-static {
+            background-color: #fbfaff;
+            border-radius: 4px;
+            padding-left: 0.4rem;
+            padding-right: 0.4rem;
+        }
+    """.trimIndent()
+    document.head?.appendChild(style)
+}
 
 /**
  * In a horizontal field, Bulma splits the body into equal columns and spaces them: a formula
