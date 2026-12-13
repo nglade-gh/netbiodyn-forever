@@ -207,6 +207,10 @@ class SimulationRunController(
         )
     )
 
+    /** Vrai dès qu'un type d'agent déclare une propriété de type chaîne. */
+    val hasTextProperty: Boolean
+        get() = context.grains.any { grain -> grain.properties.any { it.type == PropertyType.STRING } }
+
     /** Propriétés déclarées par au moins un type d'agent, pour l'encodage d'affichage. */
     private fun displayProperties(): List<String> =
         context.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct().sorted()

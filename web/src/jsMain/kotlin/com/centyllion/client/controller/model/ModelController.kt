@@ -14,7 +14,12 @@ import com.centyllion.client.plotter.Plot
 import com.centyllion.client.plotter.PlotterController
 import com.centyllion.client.plotter.toRGB
 import com.centyllion.client.stringHref
+import com.centyllion.expression.NumericEncoding
+import com.centyllion.expression.applyTo
+import com.centyllion.model.PropertyType
+import com.centyllion.model.PropertyValue
 import com.centyllion.model.*
+import bulma.Field as BField
 import com.centyllion.model.Field
 import io.data2viz.geom.size
 import kotlinx.browser.window
@@ -49,6 +54,7 @@ class ModelController(
                 behavioursController.data = data.model.behaviours.filtered(searchController.data)
                 simulationController.context = data.model
 
+                updateTextEncodingVisibility()
                 grainChart.data = createGrainPlots()
                 fieldChart.data = createFieldPlots()
                 refreshPropertyPlots()
@@ -662,11 +668,67 @@ class ModelController(
         hidden = true
     }
 
+    /**
+     * Conversion appliquée aux propriétés de **texte** dans la courbe des propriétés : la courbe
+     * n'a que des nombres, il faut donc convertir. Valeurs **brutes** (pas de normalisation) :
+     * la longueur du texte, le nombre qui le commence, son empreinte dans [0, 1) ou sa valeur
+     * numérique quand le texte en est une.
+     */
+    var textEncoding: NumericEncoding = NumericEncoding.Length
+
+    /**
+     * Vrai dès qu'un type d'agent déclare une propriété de type chaîne. Le modèle interrogé est
+     * celui que la vue de simulation utilise : c'est le seul dont on sait qu'il est à jour au
+     * moment où l'en-tête des courbes est rafraîchi.
+     */
+    private fun hasTextProperties(): Boolean {
+        return simulationController.hasTextProperty
+    }
+
+    private fun encodingLabel(encoding: NumericEncoding): String = page.i18n(
+        when (encoding) {
+            NumericEncoding.Length -> "Text length"
+            NumericEncoding.Prefix -> "Leading number"
+            NumericEncoding.Hash -> "Hash, 0 to 1"
+            NumericEncoding.Parse -> "Whole text (a number)"
+        }
+    )
+
+    private fun chooseTextEncoding(encoding: NumericEncoding) {
+        textEncoding = encoding
+        textEncodingDropdown.text = encodingLabel(encoding)
+        // l'historique mêlerait deux conversions : on le vide, la courbe repart au pas courant
+        propertySumsHistory.clear()
+        propertyChart.reset()
+        propertyChart.push(0, propertyNames.map { 0.0 })
+        propertyChart.renderRequest()
+    }
+
+    /**
+     * Choix de conversion des textes, à côté des séries de propriétés : il n'apparaît que si au
+     * moins un type d'agent déclare une propriété de type chaîne.
+     */
+    val textEncodingDropdown: Dropdown = Dropdown(
+        text = page.i18n("Text length"), icon = Icon("font"), rounded = true
+    ) {
+        textEncodingDropdown.items = NumericEncoding.entries.map { encoding ->
+            DropdownSimpleItem(encodingLabel(encoding), Icon("font")) { chooseTextEncoding(encoding) }
+        }
+    }
+
+    /** Conteneur de la liste : masqué par son attribut `hidden`, comme la barre d'affichage. */
+    val textEncodingControl: Control = Control(textEncodingDropdown).apply { hidden = true }
+
+    /** La liste n'apparaît que si au moins un type d'agent déclare une propriété de type chaîne. */
+    private fun updateTextEncodingVisibility() {
+        textEncodingControl.hidden = !simulationController.hasTextProperty
+    }
+
     val chartsHeader = Level(
         center = listOf(
             Label(page.i18n("Grains")), exportGrainCsvButton,
             fieldsChartsHeader, exportFieldCsvButton,
-            propertiesChartsHeader, exportPropertyCsvButton
+            propertiesChartsHeader, textEncodingControl, exportPropertyCsvButton
         ),
         mobile = true
     )
@@ -710,6 +772,9 @@ class ModelController(
      * page est construite avant le chargement).
      */
     private fun refreshPropertyPlots() {
+        // la liste des séries vient d'être relue : c'est le bon moment pour décider si le choix
+        // de conversion des textes a lieu d'être affiché
+        updateTextEncodingVisibility()
         propertyNames = data.model.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + "age"
         propertySumsHistory.clear()
         propertyChart.data = createPropertyPlots()
@@ -723,6 +788,22 @@ class ModelController(
      * `age`. La lecture passe par les mêmes accesseurs que l'infobulle — `currentAgents`,
      * `propertyValue`, `ageAt` —, donc la courbe et la case survolée ne peuvent pas diverger.
      */
+    /**
+     * Valeur numérique d'une propriété pour la courbe : un texte est converti par [textEncoding],
+     * un texte qui n'est pas un nombre comptant pour zéro. Aucune normalisation : la courbe
+     * montre la valeur telle que la conversion la donne.
+     */
+    private fun propertyNumber(value: PropertyValue?): Double? = when (value) {
+        null -> null
+        is PropertyValue.Text -> try {
+            textEncoding.applyTo(value.value)
+        } catch (e: Throwable) {
+            0.0
+        }
+
+        else -> value.numberOrNull()
+    }
+
     private fun currentPropertySums(): Map<String, Double> {
         val sums = mutableMapOf<String, Double>()
         val names = propertyNames.filter { it != "age" }
@@ -733,7 +814,7 @@ class ModelController(
         for (index in agents.indices) {
             if (agents[index] < 0) continue
             for (name in names) {
-                val value = simulator.propertyValue(index, name)?.numberOrNull() ?: continue
+                val value = propertyNumber(simulator.propertyValue(index, name)) ?: continue
                 sums[name] = (sums[name] ?: 0.0) + value
             }
             sums["age"] = (sums["age"] ?: 0.0) + simulator.ageAt(index).coerceAtLeast(0)
@@ -919,6 +1000,7 @@ class ModelController(
     }
 
     override fun refresh() {
+        updateTextEncodingVisibility()
         // TODO refresh
         resizeCharts()
     }
