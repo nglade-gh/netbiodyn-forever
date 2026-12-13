@@ -539,7 +539,12 @@ class NetbioDynEvaluator(
                 }
             }
 
-            "binomial" -> {
+            // « bernoulli » est le nom exact de la binomiale à un essai, celui qu'appelle un
+            // booléen : les deux noms sont acceptés pour le type bool, et Bernoulli seule pour lui
+            "binomial", "bernoulli" -> {
+                if (law == "bernoulli" && type != "bool") throw EvaluationException(
+                    "rand: bernoulli gives a boolean, use rand(\"bool\", \"bernoulli\", p)"
+                )
                 // booléen : B(p) est une Bernoulli ; entier : B(n, p) compte les succès
                 val first = number(0, "the probability or the number of trials")
                 if (type == "bool") {
@@ -570,7 +575,7 @@ class NetbioDynEvaluator(
             )
         }
 
-        val value = if (law == "binomial" && type == "bool") draw() else draw()
+        val value = draw()
         return when (type) {
             "int" -> kotlin.math.round(value).toInt().v
             "uint" -> kotlin.math.round(value).toInt().coerceAtLeast(0).v

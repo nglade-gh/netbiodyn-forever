@@ -1145,7 +1145,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     <li><code>rand("double", "gauss", moyenne, écart-type)</code> : gaussienne (Box–Muller) ;</li>
     <li><code>rand("double", "exponential", taux)</code> : loi exponentielle, de moyenne 1/taux ;</li>
     <li><code>rand("int", "poisson", moyenne)</code> : loi de Poisson ;</li>
-    <li><code>rand("bool", "binomial", p)</code> : Bernoulli ; <code>rand("int", "binomial", n, p)</code> : nombre de succès sur n essais ;</li>
+    <li><code>rand("bool", "bernoulli", p)</code> ou <code>rand("bool", "binomial", p)</code> : Bernoulli (même loi, deux noms) ; <code>rand("int", "binomial", n, p)</code> : nombre de succès sur n essais ;</li>
     <li><code>rand("string", s, "ACGT")</code> : chaîne de s symboles tirés uniformément dans l'alphabet.</li>
   </ul>
   <p>

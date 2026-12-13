@@ -85,6 +85,14 @@ class RandTest {
     }
 
     @Test
+    fun bernoulliIsTheNameOfTheOneTrialBinomial() {
+        val evaluator = evaluator()
+        val trues = (1..2000).count { evaluator.draw("""rand("bool", "bernoulli", 0.3)""").boolean }
+        assertTrue(abs(trues / 2000.0 - 0.3) < 0.05, "proportion attendue 0,3, obtenue ${trues / 2000.0}")
+        assertFailsWith<EvaluationException> { evaluator.draw("""rand("int", "bernoulli", 0.3)""") }
+    }
+
+    @Test
     fun aStringIsDrawnFromTheAlphabet() {
         val evaluator = evaluator()
         val word = (evaluator.draw("""rand("string", 12, "ACGT")""") as StringValue).value
