@@ -1,0 +1,303 @@
+# Mesures et capteurs — document de travail
+
+**Statut** : conception, aucun code. Branche `mesure` de NetBioDyn_Forever et d'Endless_Bloom.
+**Objet** : introduire un troisième type d'élément de modèle, la **mesure**, qui observe des
+**capteurs** et récolte des données pour l'analyse — suivi d'agents individuels ou de collections.
+**Documents liés** : `TRACE_DONNEES.md` (format des données exportées), `PROJECT_DOCUMENTATION.md`
+(format `.nbd2`).
+
+---
+
+## 1. Vocabulaire
+
+- **mesure** — élément de modèle, au même niveau qu'un comportement ou un modificateur. Elle
+  possède un identifiant, un nom, un ou plusieurs **capteurs**, des **propriétés de mesure** et,
+  si besoin, une **cadence**.
+- **capteur** — ce que la mesure observe : une population d'agents sur grille propre, une ou
+  plusieurs zones géométriques, ou l'union des deux.
+- **propriété de mesure** — valeur calculée par une opération sur le capteur (compte, somme,
+  moyenne…) ; ce n'est pas une propriété d'agent, elle n'est stockée sur aucun agent.
+- **règle de capteur** — comportement appliqué aux agents d'une population de capteurs ; même
+  langage que les comportements d'agents, grille différente.
+- **prédicat de mesure** — condition portant sur la valeur d'une propriété de mesure.
+
+Trois sortes d'éléments, désormais :
+
+| Élément | Portée | Déclenchement | Écrit sur |
+|---|---|---|---|
+| comportement | une case, son voisinage | à chaque pas, par agent | agents, champs |
+| modificateur | la simulation entière | période ou condition globale | agents, champs, activation |
+| **mesure** | un capteur | cadence propre | **aucun agent** : elle lit et accumule |
+
+Une mesure ne modifie pas la simulation. C'est ce qui la distingue des deux autres : elle observe,
+elle n'agit pas. Si une mesure devait agir, ce serait une méta-action d'un modificateur.
+
+## 2. Les trois formes de capteur
+
+**a) Population sur grille propre.** La mesure possède sa propre grille (dimensions, parois) et
+ses propres types d'agents, hétérogènes : des agents capteurs avec leurs propriétés, leurs âges et
+leurs règles d'évolution. Ils ne collisionnent ni avec les agents du modèle, ni avec ceux d'une
+autre mesure : une grille courante par mesure.
+
+**b) Zones géométriques.** Un ensemble de formes — rectangles, cercles, et toute forme ajoutée plus
+tard — dont l'union définit la surface observée. Aucun agent n'y est créé : la zone lit les agents
+du modèle qui s'y trouvent.
+
+**c) Union des deux.** L'ensemble des formes **et** des agents capteurs libres, posés sur la
+grille principale. Ces agents marquent une position qu'on veut observer (une sonde mobile) ; il
+faut alors trancher leur statut : ils occupent une case, donc ils gênent — voir §11.
+
+Le capteur est donc une **surface de lecture**, pas un objet unique : c'est l'union des zones et
+des populations qui définit le domaine d'observation.
+
+## 3. Propriétés de mesure — les opérations
+
+Une propriété de mesure est définie par une opération et un domaine. Familles proposées :
+
+- **comptages** — `count(grain)`, `countType({grains})`, `population` (effectif du capteur),
+  `empty` (cases libres de la zone), `area` (surface en cases) ;
+- **agrégats sur une propriété d'agent** — `sum("masse")`, `mean("masse")`, `min`, `max`,
+  `variance` ; l'âge est une propriété comme les autres pour ces opérations ;
+- **agrégats spatiaux** — `density(grain)` (compte / surface), `coverage(grain)` (fraction de
+  cases occupées), `centroid(grain)` (position moyenne, deux composantes) ;
+- **suivi temporel** — `first("masse")`, `last("masse")`, `delta("masse")` (variation depuis
+  l'échantillon précédent), `cumulative("masse")` (somme depuis la remise à zéro) ;
+- **suivi individuel** — `of(agentId, "masse")` : la propriété d'un agent désigné, voir §7.
+
+Chaque propriété porte son **type** (`int`, `double`, vecteur), sa **cadence** et une éventuelle
+**fenêtre** (moyenne sur les `n` derniers pas). Une propriété de mesure est en lecture seule : une
+formule ne peut pas l'écrire, seule une action de mesure le peut (§7).
+
+## 4. Prédicats de mesure
+
+Comme les autres familles, ils s'écrivent là où ils ont un sens — et le tableau d'autorisation
+(§12) doit gagner deux colonnes : *prédicat de comportement* et *règle de capteur*.
+
+- `measure(0, "proies") >= 10` — valeur d'une propriété de mesure, par identifiant ;
+- `measure("Bordure", "densite") > 0.3` — par nom, pour un modèle lisible ;
+- `inSensor(0)` — la case courante appartient au capteur 0 (prédicat spatial, utilisable dans un
+  comportement d'agent : « appliquer cette règle seulement dans la zone ») ;
+- `sensorCount(0, 1)` — nombre d'agents de type 1 dans le capteur 0, sans passer par une
+  propriété déclarée ;
+- `sensorAge(0, 2)` — âge d'un agent capteur désigné ;
+- `tracked(0)` — un suivi est actif sur la mesure 0.
+
+Les prédicats de mesure sont **lisibles partout** : comportement, condition de modificateur,
+règle de capteur, et condition d'une autre mesure (pour un capteur conditionnel). Ils ne peuvent
+pas écrire : écrire une mesure demande une action de mesure.
+
+Point de sémantique à trancher : un prédicat compare toujours au **dernier échantillon** (§8), donc
+à l'état du pas précédent. C'est cohérent (une mesure ne peut pas dépendre de l'état qu'elle est en
+train de mesurer) mais doit être dit explicitement dans l'aide, sinon la première analyse sera
+fausse d'un pas.
+
+## 5. Accès depuis les comportements d'agents
+
+Un comportement d'agent peut lire une mesure de deux façons :
+
+- par un **prédicat de mesure** dans sa condition, ce qui suffit à moduler son application ;
+- par une **lecture de valeur** dans ses actions, pour l'écrire dans une propriété d'agent
+  (`set("densite_vue", 0, 0, measure(0, "densite"))`).
+
+C'est le cas d'usage central : « un agent qui se divise quand la densité locale dépasse un seuil »,
+« un agent qui change de comportement en entrant dans une zone ». Ces deux formes passent par le
+même accès en lecture, et n'exigent aucune modification du moteur de comportements : seule la
+table des fonctions disponibles change.
+
+## 6. Règles d'évolution des capteurs
+
+Les agents d'une population de capteurs sont des agents complets : types hétérogènes, propriétés,
+âge, règles. Ces règles sont les mêmes que celles des comportements (transformation, division,
+mort, déplacement, actions sur propriétés), appliquées **sur la grille du capteur**.
+
+Ce qui change :
+
+- les règles d'un capteur ne voient que **sa** grille (pas de `measure` récursive sur elle-même,
+  pas d'accès aux agents du modèle) ;
+- une règle de capteur peut lire les mesures du modèle — c'est ainsi qu'un capteur se déplace vers
+  une zone dense, ou se divise quand la valeur mesurée change ;
+- les agents capteurs n'apparaissent jamais dans `agents.csv`, ni sur la grille principale.
+
+## 7. Actions de mesure — le suivi
+
+Les actions de mesure sont les seules écritures autorisées sur une mesure. Ensemble minimal
+proposé :
+
+- `Track(agent, measure)` — inscrit un agent dans le suivi de la mesure ; `agent` désigne un agent
+  de la case courante, ou un agent capteur ;
+- `Untrack(agent, measure)` — le retire ;
+- `TrackSensor(measure)` — suit la population du capteur (naissance, mort, déplacement, propriétés) ;
+- `ResetMeasure(measure)` — remet à zéro les accumulateurs et l'historique ;
+- `Accumulate(measure, "propriete", expression)` — ajoute une valeur à une propriété cumulative,
+  pour les grandeurs qui ne se recalculent pas (flux, comptages d'événements) ;
+- `Snapshot(measure)` — force un échantillon hors cadence, par exemple juste avant une remise à
+  zéro.
+
+Le suivi individuel exige une **identité d'agent**. Le document `TRACE_DONNEES.md` §5 propose une
+lignée (`id` + `parent`) portée par une propriété réservée. Sans elle, `Track(agent)` ne peut
+désigner qu'une case, et le suivi s'arrête au premier déplacement. C'est la dépendance la plus
+lourde de tout l'édifice : à trancher en premier.
+
+## 8. Ordre d'évaluation dans le pas
+
+Le point le plus délicat, et celui qui décidera de la validité des analyses.
+
+Proposition, en fin de pas :
+
+1. les comportements d'agents s'appliquent sur l'état du pas (parallèle ou séquentiel, selon le
+   plan du modèle) ;
+2. les règles d'évolution des populations de capteurs s'appliquent sur leur propre grille ;
+3. les mesures **échantillonnent** l'état consolidé : comptages, agrégats, zones. L'échantillon
+   est estampillé du numéro du pas terminé ;
+4. les comportements du pas suivant lisent cet échantillon.
+
+Conséquences à assumer et à documenter :
+
+- une mesure a toujours **un pas de retard** sur l'état qu'elle décrit — c'est le prix de
+  l'absence de récursion, et c'est cohérent avec ce que fait un capteur réel ;
+- la cadence `k` conserve la date de l'échantillon : un prédicat compare au dernier échantillon
+  disponible, pas forcément au pas courant ;
+- en mise à jour parallèle, l'échantillon lit l'état consolidé, jamais le tampon interne.
+
+## 9. Échantillonnage, historique, volume
+
+Un échantillon coûte `nombre de propriétés de mesure` valeurs par pas — quelques dizaines
+d'octets, sans commune mesure avec la trace individuelle. On peut donc échantillonner à chaque pas
+par défaut, et garder un historique borné (fenêtre glissante de `N` pas) pour l'affichage et les
+fenêtres mobiles.
+
+Le volume devient un sujet seulement quand une mesure **suit des agents** : là, chaque agent suivi
+produit une ligne par pas, et c'est la trace de `TRACE_DONNEES.md`. La règle proposée : la mesure
+accumule en mémoire une fenêtre bornée, l'export écrit tout ou la fenêtre.
+
+## 10. Modèle de données `.nbd2` — proposition
+
+Nouvelle clé facultative à la racine du modèle, à côté de `grains`, `behaviours`, `fields` :
+
+```
+"measures": [
+  { "id": 0, "name": "Bordure", "kind": "zone", "cadence": 1,
+    "shapes": [ { "type": "rect", "x1": 0, "y1": 0, "x2": 9, "y2": 9 },
+                { "type": "circle", "x": 20, "y": 20, "radius": 5 } ],
+    "properties": [
+      { "name": "proies",       "operation": "count", "grain": 0 },
+      { "name": "masse_totale", "operation": "sum",   "property": "masse" },
+      { "name": "densite",      "operation": "density", "grain": 0 }
+    ] },
+  { "id": 1, "name": "Sonde", "kind": "population", "cadence": 1,
+    "grid": { "width": 20, "height": 20, "walls": "toric" },
+    "grains": [ { "name": "Capteur", "properties": [ … ] } ],
+    "rules":  [ { "name": "dérive", "mainReactiveId": 0, "mainProductId": 0, … } ],
+    "properties": [ { "name": "effectif", "operation": "population" } ] }
+]
+```
+
+Compatibilité : un fichier sans `measures` se charge exactement comme aujourd'hui. Les mesures ne
+touchent ni `grains`, ni `simulation.agents`, ni la taille de la grille principale.
+
+## 11. Grilles propres et agents capteurs libres
+
+- une grille par mesure de type population : mémoire `largeur × hauteur × 4 octets` pour les
+  agents, plus les propriétés — 20 × 20 coûte 1,6 Ko, une grille 200 × 200 coûte 160 Ko : à
+  documenter dans l'éditeur ;
+- parois de la grille du capteur : les mêmes modes que la grille principale (torique, fermée),
+  réglables par mesure ;
+- **agents capteurs libres** (posés sur la grille principale) : ils occupent une case. Trois
+  politiques possibles, à trancher : (a) ils sont traversables et n'entrent dans aucun comptage ;
+  (b) ils sont de vrais agents, avec type et propriétés, qui peuvent être déplacés ou tués ;
+  (c) ils sont invisibles aux comportements et servent seulement de marqueur. La proposition est
+  (b) avec un indicateur `sensor` dans le type de grain : c'est le plus simple à comprendre, et le
+  plus cohérent avec « agents hétérogènes ».
+
+## 12. Autorisations — où chaque chose s'écrit
+
+Le tableau §4.6 de l'aide gagne deux colonnes : *prédicat de mesure* et *règle de capteur*.
+
+| Famille | Comportement | Modificateur | Règle de capteur | Propriété de mesure |
+|---|---|---|---|---|
+| opérateurs, maths, textes, booléens | oui | oui | oui | oui |
+| `count`, `onAgent`, `has*`, `field`, `x`, `y`, `get`, `age` | oui | non | oui (grille du capteur) | non |
+| `agent(x, y)`, `ageAt`, `step`, `Is*`, `GetBoundary*` | oui | oui | oui | oui |
+| `measure(id, "prop")`, `inSensor(id)`, `sensorCount` | oui | oui | oui | **non** (pas de récursion) |
+| actions de mesure (`Track`, `ResetMeasure`, `Accumulate`) | non | oui | oui | non |
+
+Les mesures n'écrivent jamais sur les agents du modèle : une action de mesure qui tenterait un
+`set` sur un agent serait refusée à la validation, avec un message explicite.
+
+## 13. Interface
+
+- page **Modèle**, quatrième section « Mesures » à côté d'Agents, Comportements, Modificateurs ;
+- **éditeur de mesure** : identité (nom, cadence), choix du type de capteur, formes (liste de
+  rectangles et de cercles, avec un aperçu), grille et types d'agents pour une population,
+  table des propriétés de mesure (nom, opération, argument, type, fenêtre) ;
+- **superposition sur la grille de simulation** : les zones du capteur sélectionné apparaissent en
+  contour, les agents capteurs libres avec une pastille ; désactivable ;
+- **onglet de courbes « Mesures »** à côté d'Agents, Fields, Properties : une série par propriété
+  de mesure, plus l'export `measures.csv` ;
+- **panneau de suivi** : agents suivis, avec retrait, et un compteur de lignes collectées ;
+- aide : section dédiée, plus les aides contextuelles des trois nouveaux contextes (prédicat de
+  mesure, règle de capteur, propriété de mesure).
+
+## 14. Validation et messages
+
+Erreurs à produire, chacune avec sa ligne et son remède :
+
+- capteur de type population sans grille, ou grille vide ;
+- forme dégénérée (rectangle d'aire nulle, cercle de rayon nul) ;
+- opération inconnue, ou argument manquant (`sum` sans nom de propriété) ;
+- propriété d'agent citée qu'aucun grain du capteur ne déclare ;
+- `measure(id)` d'une mesure inexistante, ou mesure citée par elle-même (récursion) ;
+- action de mesure dans un contexte qui n'en accepte pas ;
+- suivi demandé sans lignée disponible (si la lignée reste optionnelle).
+
+## 15. Performance
+
+- zone : un masque de cases par mesure, recalculé seulement quand les formes changent ; les
+  comptages se font en un parcours des cases du masque ;
+- population : un parcours de la grille du capteur, O(n) ;
+- agrégats : incrémentaux quand c'est possible (somme et compte), recalculés pour `variance`,
+  `min`, `max` ;
+- plusieurs mesures sur la même grille : elles se partagent le parcours si leurs cadences
+  coïncident — optimisation à garder pour plus tard, à ne pas inscrire dans la conception.
+
+## 16. Lien avec la trace
+
+Les mesures sont le **mécanisme de collecte** ; `TRACE_DONNEES.md` est le **format de sortie**. Une
+mesure qui suit des agents produit exactement les lignes de `trace.csv` ; ses propriétés agrégées
+produisent `measures.csv`. Le suivi individuel n'a donc pas à être réinventé dans l'export : il est
+déclaré comme une mesure, et l'export se contente de vider le tampon.
+
+## 17. NISMA
+
+Le langage devra décrire les mesures (niveau naturel) et les recopier (niveau mécanique). Le
+compilateur ne les évalue pas — il recopie les expressions, comme pour les formules. À prévoir une
+fois la structure stabilisée, pas avant.
+
+## 18. Plan par étapes
+
+1. **Lignée** (noyau) — préalable au suivi ; voir `TRACE_DONNEES.md` §13.
+2. **Mesure de type zone**, propriétés `count`, `sum`, `mean`, échantillonnage en fin de pas,
+   accès en lecture depuis un comportement (`measure(0, "proies")`), sans interface : modèle écrit
+   à la main, deux tests (zone correcte, décalage d'un pas assumé).
+3. **Prédicats de mesure** et tableau d'autorisation ; aide contextuelle.
+4. **Éditeur de mesure** et superposition des zones.
+5. **Population de capteurs** : grille propre, types hétérogènes, règles d'évolution.
+6. **Actions de mesure** et suivi : `Track`, `ResetMeasure`, `Accumulate`, export `measures.csv`.
+7. **Onglet de courbes Mesures** et tutoriel.
+
+## 19. Questions ouvertes
+
+- **Lignée** : indispensable au suivi individuel — l'accepte-t-on comme préalable, et sous quelle
+  forme (propriété réservée, table parallèle) ?
+- **Décalage d'un pas** : mesure en fin de pas (proposé) ou en début de pas ? La seconde donne
+  l'état d'entrée, la première l'état de sortie ; les deux se défendent, il faut choisir et le
+  dire.
+- **Agents capteurs libres** : traversables, vrais agents, ou simples marqueurs (§11) ?
+- **Une mesure peut-elle en lire une autre** ? Utile (une mesure conditionnelle), dangereux
+  (récursion). Proposition : lecture autorisée, écriture et auto-référence interdites.
+- **Cadence** : par pas, par `k` pas, ou sur événement (`when measure(0,"x") change`) ?
+- **Propriétés de mesure dans les courbes** : une série par propriété, ou une série par mesure et
+  un sélecteur ?
+- **Fenêtre** : besoin réel d'une moyenne glissante côté moteur, ou laissée à l'analyse ?
+- **Nommage** : « mesure » pour l'élément et « capteur » pour la cible — ou l'inverse ? Le
+  vocabulaire doit être figé avant l'interface, il apparaîtra partout.
