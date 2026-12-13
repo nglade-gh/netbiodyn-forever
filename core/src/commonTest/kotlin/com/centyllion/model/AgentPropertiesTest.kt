@@ -477,11 +477,14 @@ class AgentPropertiesTest {
     }
 
     @Test
-    fun testStringValuesRefuseArithmetic() {
+    fun testStringValuesConcatenateButRefuseArithmetic() {
         val evaluator = NetbioDynEvaluator(null)
         assertEquals(com.centyllion.expression.StringValue("ab"), evaluator.evaluate("\"a\" + \"b\"".parseExpression()))
+        // « + » concatène dès qu'une chaîne est en jeu : « a » + 1 donne « a1 »
+        assertEquals(com.centyllion.expression.StringValue("a1"), evaluator.evaluate("\"a\" + 1".parseExpression()))
+        // les autres opérations restent refusées
         assertFailsWith<com.centyllion.expression.EvaluationException> {
-            evaluator.evaluate("\"a\" + 1".parseExpression())
+            evaluator.evaluate("\"a\" * 2".parseExpression())
         }
     }
 

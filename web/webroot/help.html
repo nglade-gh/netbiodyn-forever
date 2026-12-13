@@ -976,6 +976,12 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
       <td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td>
     </tr>
     <tr>
+      <td>Fonctions de texte et de booléens (<code>subStr</code>, <code>extract</code>, <code>insert</code>,
+        <code>length</code>, <code>texte[i]</code>, <code>add</code>, <code>asNumeric</code>,
+        <code>and</code>, <code>or</code>, <code>xor</code>, <code>not</code>)</td>
+      <td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td>
+    </tr>
+    <tr>
       <td><code>step</code></td>
       <td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td>
     </tr>
@@ -1028,6 +1034,71 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
     « oui (arguments) » signifie que la fonction se lit dans un argument d'action, par exemple
     <code>set("masse", product(1), count(0) * 0.5)</code>, sans pouvoir y écrire. Une fonction
     refusée l'est par l'analyseur, avec un message qui nomme la fonction et le contexte attendu.
+  </p>
+</section>
+
+<section id="textes">
+  <h2>4.7 Textes et booléens</h2>
+  <p>
+    Les propriétés de type chaîne se lisent avec <code>get</code>, comme les propriétés numériques.
+    Ce jeu de fonctions les manipule, et complète les opérateurs logiques. Elles s'écrivent
+    <strong>partout</strong> : prédicat et actions d'un comportement, condition et actions d'un
+    modificateur, formule de champ.
+  </p>
+  <table>
+    <tr><th>Écriture</th><th>Résultat</th><th>Exemple</th></tr>
+    <tr>
+      <td><code>texte + texte</code>, <code>add(a, b)</code></td>
+      <td>Concaténation dès qu'une chaîne est en jeu ; somme de deux nombres sinon</td>
+      <td><code>"a" + 1</code> → <code>"a1"</code></td>
+    </tr>
+    <tr>
+      <td><code>subStr(texte, début[, longueur])</code>, <code>extract(…)</code></td>
+      <td>Sous-chaîne. <code>début</code> compte à partir de <strong>1</strong>, comme en R ;
+        sans longueur, jusqu'à la fin. Les deux noms sont équivalents</td>
+      <td><code>subStr("abcdef", 2, 3)</code> → <code>"bcd"</code></td>
+    </tr>
+    <tr>
+      <td><code>insert(texte, position, ajout)</code></td>
+      <td>Insère <code>ajout</code> à <code>position</code>, à partir de 1</td>
+      <td><code>insert("abc", 2, "XY")</code> → <code>"aXYbc"</code></td>
+    </tr>
+    <tr>
+      <td><code>length(texte)</code></td>
+      <td>Nombre de caractères</td>
+      <td><code>length("abc")</code> → <code>3</code></td>
+    </tr>
+    <tr>
+      <td><code>texte[i]</code></td>
+      <td><code>i</code>-ème caractère, à partir de 1 ; hors bornes, chaîne vide. S'applique à
+        toute expression de texte</td>
+      <td><code>"abcdef"[2]</code> → <code>"b"</code> ;
+        <code>get("code", reactive(1))[3]</code></td>
+    </tr>
+    <tr>
+      <td><code>asNumeric(texte[, encodage])</code>, <code>as.numeric(…)</code></td>
+      <td>Convertit un texte en nombre. Encodages : <code>"parse"</code> (le texte entier doit
+        être un nombre, défaut), <code>"prefix"</code> (le nombre en tête, 0 sinon),
+        <code>"hash"</code> (valeur déterministe dans [0, 1)), <code>"length"</code> (longueur)</td>
+      <td><code>asNumeric("12.5")</code> → <code>12.5</code> ;
+        <code>asNumeric("12abc", "prefix")</code> → <code>12</code></td>
+    </tr>
+    <tr>
+      <td><code>and(a, b)</code>, <code>or(a, b)</code>, <code>xor(a, b)</code>, <code>not(a)</code></td>
+      <td>Opérations logiques sur des booléens. <code>&amp;&amp;</code> et <code>||</code> existent
+        comme opérateurs, <code>xor</code> non : c'est une fonction</td>
+      <td><code>xor(true, true)</code> → <code>false</code></td>
+    </tr>
+  </table>
+  <p>
+    <strong>Colorer des agents par un texte.</strong> L'affichage par saturation n'encode qu'une
+    <em>propriété numérique</em>. Pour colorer selon une propriété de type chaîne, écrivez la
+    valeur dans une propriété numérique avec l'encodage <code>"hash"</code> :
+  </p>
+  <pre><code>set("teinte", product(1), asNumeric(get("code", reactive(1)), "hash"))</code></pre>
+  <p>
+    L'empreinte est stable d'une exécution à l'autre : un même code donne toujours la même
+    couleur, et deux codes différents ont des teintes différentes.
   </p>
 </section>
 

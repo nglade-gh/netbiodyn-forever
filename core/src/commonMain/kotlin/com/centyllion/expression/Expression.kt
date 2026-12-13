@@ -154,7 +154,31 @@ private fun Parser.readExponent(): Expression {
  * The list is parsed wherever a value is expected, so that a misplaced one is reported by the
  * validators with a message naming the four set predicates instead of a generic parse error.
  */
-fun Parser.readTerminal(): Expression = when {
+/**
+ * `texte[i]` : le i-ème caractère, à partir de 1 (même convention que `subStr`).
+ *
+ * C'est du **sucre syntaxique** : le nœud produit est un appel ordinaire à `elementAt(texte, i)`,
+ * une fonction du catalogue. L'arbre et ses visiteurs ne changent donc pas, et la validation
+ * (arit-é, arité, arguments) s'applique comme pour n'importe quelle fonction.
+ */
+fun Parser.readTerminal(): Expression = readIndexedTerminal()
+
+private fun Parser.readIndexedTerminal(): Expression {
+    var node = readPlainTerminal()
+    while (lexer.peekToken("[")) {
+        val bracket = readToken("[")
+        val index = readExpression()
+        val close = readToken("]")
+        node = FunctionCall(
+            children = listOf(node, bracket, index, close),
+            name = IdentifierNode(node.position, "", "elementAt"),
+            arguments = listOf(node, index),
+        )
+    }
+    return node
+}
+
+private fun Parser.readPlainTerminal(): Expression = when {
     lexer.peekToken("(") -> buildNode(ParenthesisExpressionBuilder()) {
         add(readToken("("))
         child = readExpression()

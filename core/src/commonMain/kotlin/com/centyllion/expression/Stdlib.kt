@@ -68,4 +68,157 @@ fun MutableMap<String, (List<Value>) -> Value>.registerFunctions() {
     }
 }
 
-fun defaultFunctions() = buildMap { registerFunctions() }
+/**
+ * Encodage d'une chaîne en nombre, pour `asNumeric(texte, "encodage")`.
+ *
+ * - [Parse] : la chaîne entière est un nombre (`"12.5"` → 12,5) ; une chaîne qui n'en est pas un
+ *   est une erreur, pour ne pas masquer une faute de frappe ;
+ * - [Prefix] : le nombre en tête de chaîne (`"12abc"` → 12), 0 quand il n'y en a pas ;
+ * - [Hash] : empreinte déterministe ramenée dans [0, 1) — c'est l'encodage à utiliser pour
+ *   colorer des agents par une propriété de type chaîne (saturation) ;
+ * - [Length] : longueur de la chaîne.
+ */
+enum class NumericEncoding(val key: String) {
+    Parse("parse"), Prefix("prefix"), Hash("hash"), Length("length");
+
+    companion object {
+        fun of(key: String): NumericEncoding =
+            entries.firstOrNull { it.key == key } ?: throw EvaluationException(
+                "asNumeric: unknown encoding « $key » (expected \"parse\", \"prefix\", \"hash\" or \"length\")"
+            )
+    }
+}
+
+/** Texte d'un [Value], tel qu'il s'écrit dans une concaténation. */
+private fun Value.text(): String = when (this) {
+    is StringValue -> value
+    is IntegerValue -> value.toString()
+    is FloatValue -> value.toString()
+    is BooleanValue -> value.toString()
+}
+
+/** Entier demandé par une fonction de texte : refus explicite d'un nombre décimal. */
+private fun Value.wholeArgument(function: String, label: String): Int {
+    val amount = float
+    if (amount != floor(amount)) throw EvaluationException(
+        "$function: $label must be a whole number, got $amount"
+    )
+    return amount.toInt()
+}
+
+/** Fonctions de texte, de booléens et de conversion nombre ↔ chaîne. */
+fun MutableMap<String, (List<Value>) -> Value>.registerTextFunctions() {
+    // --- booléens : les opérateurs && et || existent, xor non
+    function("and") { values ->
+        require(values.size == 2) { "Function 'and' requires two parameters" }
+        (values[0].boolean && values[1].boolean).v
+    }
+
+    function("or") { values ->
+        require(values.size == 2) { "Function 'or' requires two parameters" }
+        (values[0].boolean || values[1].boolean).v
+    }
+
+    function("xor") { values ->
+        require(values.size == 2) { "Function 'xor' requires two parameters" }
+        (values[0].boolean xor values[1].boolean).v
+    }
+
+    unaryFunction("not") { (!it.boolean).v }
+
+    // --- chaînes : extraction, insertion, concaténation
+    val substring: (List<Value>) -> Value = { values ->
+        if (values.size < 2 || values.size > 3)
+            throw EvaluationException("subStr: expected subStr(text, start[, length])")
+        val text = values[0].text()
+        // 1-based comme R : subStr("abcdef", 2, 3) donne « bcd »
+        val start = values[1].wholeArgument("subStr", "start").coerceIn(1, text.length + 1)
+        val length = if (values.size == 3)
+            values[2].wholeArgument("subStr", "length").coerceAtLeast(0)
+        else text.length - start + 1
+        val from = start - 1
+        val to = (from + length).coerceAtMost(text.length)
+        StringValue(if (from >= text.length) "" else text.substring(from, to))
+    }
+    function("subStr", substring)
+    // même fonction sous le nom de R et de nombreux langages
+    function("extract", substring)
+
+    function("insert") { values ->
+        require(values.size == 3) { "Function 'insert' requires three parameters: insert(text, position, added)" }
+        val text = values[0].text()
+        val position = values[1].wholeArgument("insert", "position").coerceIn(1, text.length + 1)
+        StringValue(text.substring(0, position - 1) + values[2].text() + text.substring(position - 1))
+    }
+
+    /** `length(texte)` : nombre de caractères. */
+    unaryFunction("length") { it.text().length.v }
+
+    /**
+     * `texte[i]` : le i-ème caractère, à partir de 1. Hors bornes, la chaîne vide — une case
+     * manquante ne doit pas arrêter une simulation.
+     */
+    function("elementAt") { values ->
+        require(values.size == 2) { "Function 'elementAt' requires two parameters: text, index" }
+        val text = values[0].text()
+        val index = values[1].wholeArgument("elementAt", "index")
+        if (index < 1 || index > text.length) StringValue("") else StringValue(text[index - 1].toString())
+    }
+
+    /**
+     * `add(a, b)` : somme de deux nombres, concaténation dès qu'un opérande est une chaîne —
+     * même résultat que l'opérateur `+`, sous une forme fonctionnelle.
+     */
+    function("add") { values ->
+        require(values.size == 2) { "Function 'add' requires two parameters" }
+        val left = values[0]
+        val right = values[1]
+        if (left is StringValue || right is StringValue) StringValue(left.text() + right.text())
+        else left.plus(right)
+    }
+
+    // --- conversion chaîne -> nombre
+    val asNumeric: (List<Value>) -> Value = { values ->
+        if (values.isEmpty() || values.size > 2)
+            throw EvaluationException("asNumeric: expected asNumeric(text[, encoding])")
+        val text = values[0].text()
+        val encoding = if (values.size == 2) {
+            val mode = values[1]
+            if (mode !is StringValue) throw EvaluationException(
+                "asNumeric: encoding must be a string, e.g. asNumeric(code, \"hash\")"
+            )
+            NumericEncoding.of(mode.value)
+        } else NumericEncoding.Parse
+
+        when (encoding) {
+            NumericEncoding.Parse -> (text.trim().toDoubleOrNull() ?: throw EvaluationException(
+                "asNumeric: « $text » is not a number (use \"prefix\" to read the leading number)"
+            )).toFloat().v
+
+            NumericEncoding.Prefix -> {
+                val match = Regex("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)").find(text.trim())
+                (match?.value?.toDoubleOrNull() ?: 0.0).toFloat().v
+            }
+
+            // FNV-1a 32 bits, ramené dans [0, 1) : stable d'une exécution à l'autre
+            NumericEncoding.Hash -> {
+                var hash = 2166136261u
+                for (character in text) {
+                    hash = hash xor character.code.toUInt()
+                    hash *= 16777619u
+                }
+                (hash.toDouble() / 4294967296.0).toFloat().v
+            }
+
+            NumericEncoding.Length -> text.length.v
+        }
+    }
+    function("asNumeric", asNumeric)
+    // R écrit as.numeric : le point est accepté dans les noms de fonction
+    function("as.numeric", asNumeric)
+}
+
+fun defaultFunctions() = buildMap {
+    registerFunctions()
+    registerTextFunctions()
+}

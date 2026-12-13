@@ -17,6 +17,9 @@ sealed interface Value {
     fun and(other: Value): Value
     fun or(other: Value): Value
 
+    /** Ou exclusif : deux booléens, rien d'autre (ni nombre, ni chaîne). */
+    fun xor(other: Value): Value
+
     operator fun compareTo(other: Value): Int
 
     operator fun not(): Value
@@ -85,6 +88,9 @@ value class IntegerValue(val value: Int): Value {
 
     override fun and(other: Value): Value =
         throw EvaluationException("Can't and to a number")
+
+    override fun xor(other: Value): Value =
+        throw EvaluationException("Can't xor a number: xor applies to booleans")
 
     override fun compareTo(other: Value): Int = when (other) {
         is FloatValue -> value.toDouble().compareTo(other.value)
@@ -161,6 +167,9 @@ value class FloatValue(val value: Float): Value {
     override fun and(other: Value): Value =
         throw EvaluationException("Can't and to a number")
 
+    override fun xor(other: Value): Value =
+        throw EvaluationException("Can't xor a number: xor applies to booleans")
+
     override fun compareTo(other: Value): Int = when (other) {
         is FloatValue -> value.compareTo(other.value)
         is IntegerValue -> value.compareTo(other.value.toDouble())
@@ -214,6 +223,12 @@ value class BooleanValue(val value: Boolean): Value {
         is BooleanValue -> BooleanValue(value || other.value)
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
         else -> throw EvaluationException("Can't or of a number")
+    }
+
+    override fun xor(other: Value): Value = when (other) {
+        is BooleanValue -> BooleanValue(value xor other.value)
+        is StringValue -> throw EvaluationException("A string is not a boolean: xor applies to booleans")
+        else -> throw EvaluationException("Can't xor a number: xor applies to booleans")
     }
 
     override fun and(other: Value): Value = when(other) {
@@ -358,7 +373,10 @@ value class StringValue(val value: String) : Value {
 
     override fun plus(other: Value): Value = when (other) {
         is StringValue -> StringValue(value + other.value)
-        else -> no("add")
+        // un nombre ou un booléen s'écrit tel quel : « point » + 3 donne « point3 »
+        is IntegerValue -> StringValue(value + other.value)
+        is FloatValue -> StringValue(value + other.value)
+        is BooleanValue -> StringValue(value + other.value)
     }
 
     override fun minus(other: Value): Value = no("subtract")
@@ -367,6 +385,7 @@ value class StringValue(val value: String) : Value {
     override fun rem(other: Value): Value = no("take the remainder of")
     override fun and(other: Value): Value = no("combine")
     override fun or(other: Value): Value = no("combine")
+    override fun xor(other: Value): Value = no("combine")
     override fun pow(other: Value): Value = no("raise")
     override fun abs(): Value = no("take the absolute value of")
 

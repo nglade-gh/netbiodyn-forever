@@ -205,6 +205,13 @@ class FieldEditController (
                 helpLine("floor(x), ceil(x), round(x)", "Floor, ceil and round functions"),
                 helpLine("ln(x), log(x, base)", "Logarithmic functions"),
                 helpLine("min(a1, ..., an), max(a1, ..., an)", "Min and max functions"),
+                helpLine("+, add(a, b)", "Numbers: sum. As soon as a string is involved: concatenation — « a » + 1 gives « a1 », add(« a », 1) the same"),
+                helpLine("and(a, b), or(a, b), xor(a, b), not(a)", "Logical functions on booleans. The operators && and || exist, but not xor: xor(a, b) is the exclusive or"),
+                helpLine("subStr(text, start[, length]), extract(…)", "Extracts a substring. start is 1-based, as in R: subStr(\"abcdef\", 2, 3) gives « bcd »; without length, up to the end"),
+                helpLine("insert(text, position, added)", "Inserts added at position, 1-based: insert(\"abc\", 2, \"XY\") gives « aXYbc »"),
+                helpLine("length(text)", "Number of characters of the text"),
+                helpLine("text[i]", "i-th character of the text, 1-based; out of range gives an empty text. Works on any text expression: get(\"code\", reactive(1))[2], subStr(…)[3]"),
+                helpLine("asNumeric(text[, encoding]), as.numeric(…)", "Converts a text to a number. Encodings: \"parse\" (the whole text must be a number, default), \"prefix\" (the leading number, 0 when none), \"hash\" (deterministic value in [0, 1): colour agents by a text property), \"length\" (number of characters)"),
             ),
             fullWidth = true, striped = true
         )

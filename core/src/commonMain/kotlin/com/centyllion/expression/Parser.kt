@@ -15,7 +15,8 @@ class Parser(
 
     val identifierFirstCharacters: Array<Char> = Lexer.lowercaseLetters + Lexer.uppercaseLetters + '_'
 
-    val identifierCharacters: Array<Char> = Lexer.lowercaseLetters + Lexer.uppercaseLetters + Lexer.digits + '_'
+    // le point est admis **dans** un nom (jamais en tête) : as.numeric, à la manière de R
+    val identifierCharacters: Array<Char> = Lexer.lowercaseLetters + Lexer.uppercaseLetters + Lexer.digits + '_' + '.'
 
     private fun identifierPredicate(i: Int, c: Char) =
         (if (i <= 0) identifierFirstCharacters else identifierCharacters).any { it == c }
