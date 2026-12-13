@@ -32,6 +32,22 @@ Trois sortes d'éléments, désormais :
 Une mesure ne modifie pas la simulation. C'est ce qui la distingue des deux autres : elle observe,
 elle n'agit pas. Si une mesure devait agir, ce serait une méta-action d'un modificateur.
 
+**Aucune finalité n'est présupposée.** Les systèmes à membranes, les automates cellulaires, les
+systèmes multi-agents, l'écologie, l'épidémiologie posent des questions différentes mais
+demandent les mêmes primitives : *où*, *quoi*, *comment résumer*, *quand*. La mesure est définie
+par ces quatre axes, indépendamment du modèle qui l'utilise.
+
+| Axe | Ce qu'il décide | Exemples |
+|---|---|---|
+| **où** — portée | la surface observée | une case, une liste de cases, un rectangle, un cercle, une population d'agents sur grille propre, un capteur mobile |
+| **quoi** — objet | ce qu'on lit | présence et type, effectif, âge, une propriété d'agent (nombre, texte, vecteur, booléen), la valeur d'un champ |
+| **comment** — réduction | le résumé calculé | compte, somme, moyenne, écart-type, min, max, densité, centroïde, distribution, flux à travers une frontière |
+| **quand** — temps | l'échantillonnage | chaque pas, tous les *k* pas, sur événement, fenêtre glissante, cumul |
+
+Composer trois choix sur chaque axe suffit à couvrir l'immense majorité des questions
+quantitatives. Ce qui n'est pas une composition de ces axes — la périodicité d'un automate, un
+temps de première visite — relève de l'analyse après coup, pas du moteur.
+
 ## 2. Les trois formes de capteur
 
 **a) Population sur grille propre.** La mesure possède sa propre grille (dimensions, parois) et
@@ -62,6 +78,14 @@ Une propriété de mesure est définie par une opération et un domaine. Famille
   cases occupées), `centroid(grain)` (position moyenne, deux composantes) ;
 - **suivi temporel** — `first("masse")`, `last("masse")`, `delta("masse")` (variation depuis
   l'échantillon précédent), `cumulative("masse")` (somme depuis la remise à zéro) ;
+- **champs** — `fieldMean(id)`, `fieldMax(id)`, `fieldMin(id)`, `fieldSum(id)`,
+  `fieldAt(id, case)`, et le **flux** net d'un champ à travers la frontière du capteur, entrant et
+  sortant : une grandeur utile à tout modèle qui couple agents et diffusion, pas seulement aux
+  membranes ;
+- **distributions** — `histogram("masse", n)` : les effectifs par classe, pas seulement les
+  moments ; une moyenne cache deux populations, un histogramme les montre ;
+- **croisements** — entre deux capteurs : `fluxBetween(0, 1, grain)`, `distance(0, 1)`,
+  `contact(0, 1)` — ce qui traverse, ce qui sépare, ce qui touche ;
 - **suivi individuel** — `of(agentId, "masse")` : la propriété d'un agent désigné, voir §7.
 
 Chaque propriété porte son **type** (`int`, `double`, vecteur), sa **cadence** et une éventuelle
@@ -149,8 +173,9 @@ le noyau, aucun identifiant à maintenir à travers déplacements, transformatio
 Ce que cela donne :
 
 - robuste — un agent qui meurt, se transforme ou est remplacé ne casse aucune série ;
-- exact pour les P-systems — une membrane **est** une région, le mot est la propriété de l'occupant,
-  et une division de membrane se lit comme deux régions filles ;
+- indifférent au type de modèle — une région d'automate cellulaire, une zone de système
+  multi-agents, une maille d'écologie se suivent de la même façon ; une région qui se scinde en
+  deux se lit comme deux cibles ;
 - réversible — les coordonnées figurent dans la trace, l'analyse peut reconstruire des trajectoires
   par recoupement spatio-temporel.
 
@@ -350,7 +375,9 @@ fois la structure stabilisée, pas avant.
 4. **Éditeur de mesure** et superposition des zones.
 5. **Population de capteurs** : grille propre, types hétérogènes, règles d'évolution.
 6. **Actions de mesure** et suivi : `Track`, `ResetMeasure`, `Accumulate`, export `measures.csv`.
-7. **Onglet de courbes Mesures** et tutoriel.
+7. **Onglet de courbes Mesures**, et deux modèles de démonstration de natures différentes : un
+   automate cellulaire (densité et période d'un motif) et un système à membranes (le mot d'une
+   région) — pour vérifier que rien dans la mesure ne dépend d'une famille de modèles.
 
 ## 19. Questions ouvertes
 
@@ -368,5 +395,10 @@ fois la structure stabilisée, pas avant.
 - **Propriétés de mesure dans les courbes** : une série par propriété, ou une série par mesure et
   un sélecteur ?
 - **Fenêtre** : besoin réel d'une moyenne glissante côté moteur, ou laissée à l'analyse ?
+- **Distributions** : `histogram` fait-il partie du moteur (une propriété de mesure de type
+  vecteur) ou de l'analyse ? Le coût mémoire est faible, mais la sortie n'entre pas dans une
+  courbe à une seule série.
+- **Flux entre capteurs** : `fluxBetween` demande deux capteurs et une orientation ; est-ce une
+  propriété d'une mesure, ou une mesure à deux capteurs ?
 - **Nommage** : « mesure » pour l'élément et « capteur » pour la cible — ou l'inverse ? Le
   vocabulaire doit être figé avant l'interface, il apparaîtra partout.
