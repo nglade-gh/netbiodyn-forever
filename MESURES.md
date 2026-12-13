@@ -215,7 +215,7 @@ Nouvelle clé facultative à la racine du modèle, à côté de `grains`, `behav
     ] },
   { "id": 1, "name": "Sonde", "kind": "population", "cadence": 1,
     "grid": { "width": 20, "height": 20, "walls": "toric" },
-    "grains": [ { "name": "Capteur", "properties": [ … ] } ],
+    "grains": [ { "name": "Capteur", "sensor": true, "properties": [ … ] } ],
     "rules":  [ { "name": "dérive", "mainReactiveId": 0, "mainProductId": 0, … } ],
     "properties": [ { "name": "effectif", "operation": "population" } ] }
 ]
@@ -231,12 +231,44 @@ touchent ni `grains`, ni `simulation.agents`, ni la taille de la grille principa
   documenter dans l'éditeur ;
 - parois de la grille du capteur : les mêmes modes que la grille principale (torique, fermée),
   réglables par mesure ;
-- **agents capteurs libres** (posés sur la grille principale) : ils occupent une case. Trois
-  politiques possibles, à trancher : (a) ils sont traversables et n'entrent dans aucun comptage ;
-  (b) ils sont de vrais agents, avec type et propriétés, qui peuvent être déplacés ou tués ;
-  (c) ils sont invisibles aux comportements et servent seulement de marqueur. La proposition est
-  (b) avec un indicateur `sensor` dans le type de grain : c'est le plus simple à comprendre, et le
-  plus cohérent avec « agents hétérogènes ».
+### Agents capteurs libres — décision
+
+**Ce sont de vrais agents**, portant en plus un indicateur `sensor` sur leur type de grain. Ils
+occupent une case, ont un type, des propriétés, un âge, et peuvent être déplacés, transformés ou
+tués par un comportement : ce sont des agents ordinaires, à une différence près, l'indicateur.
+
+Ce que l'indicateur change :
+
+- le type est **proposé comme cible de suivi** (`TrackHere`, ou « les capteurs libres de type X »
+  dans la portée d'une mesure) ;
+- l'**éditeur le marque** visiblement, et le réserve aux mesures : on ne le confond pas avec un
+  agent du modèle ;
+- il est **inerte par défaut** — voir ci-dessous.
+
+### Inerte par défaut, et l'indicateur `physical` à venir
+
+Un capteur est une sonde : par défaut il n'agit pas sur la simulation. Concrètement, un grain
+`sensor: true` **n'a pas** de productions ni d'influences de champ, pas de probabilité de
+mouvement spontané, et ne modifie pas les parois. Il peut en revanche être déplacé, transformé ou
+détruit par un comportement — c'est ainsi qu'on fait une sonde mobile ou une sonde consommable.
+
+Plus tard, un indicateur **`physical`** pourra dire qu'un capteur est aussi un objet physique : il
+produit et subit les champs, il se déplace selon sa probabilité, il collisionne. Le couple donne
+trois états utiles : capteur pur (marqueur inerte), capteur physique (sonde qui est aussi un
+objet), agent ordinaire (`physical` implicite, hors capteurs).
+
+### La conséquence à surveiller : les comptages
+
+Puisqu'un capteur libre est un agent réel, il **compte** comme les autres : `count(type)`,
+`hasAnyOf`, `hasOnly`, `hasAllOf`, `hasExactly` le voient. C'est cohérent, mais c'est un piège
+silencieux : un marqueur posé dans un voisinage peut faire échouer un `hasOnly({0,1})` sans que
+l'auteur du modèle y pense.
+
+Trois issues, à trancher : (a) on assume et on le documente, en recommandant aux modèles de
+déclarer les types capteurs dans leurs `hasOnly` ; (b) les prédicats d'ensemble ignorent les
+capteurs, sauf s'ils sont nommés ; (c) l'éditeur avertit quand un modèle mêle capteurs et
+prédicats d'ensemble sur la même grille. La proposition est **(b) + (c)** : un capteur est un
+observateur, il ne devrait pas changer le résultat d'une condition qui ne le nomme pas.
 
 ## 12. Autorisations — où chaque chose s'écrit
 
@@ -327,7 +359,9 @@ fois la structure stabilisée, pas avant.
 - **Décalage d'un pas** : mesure en fin de pas (proposé) ou en début de pas ? La seconde donne
   l'état d'entrée, la première l'état de sortie ; les deux se défendent, il faut choisir et le
   dire.
-- **Agents capteurs libres** : traversables, vrais agents, ou simples marqueurs (§11) ?
+- **Agents capteurs libres** : *tranché* — de vrais agents avec un indicateur `sensor`, inertes
+  par défaut, et un indicateur `physical` viendra plus tard pour ceux qui doivent aussi être des
+  objets. Reste ouvert : les comptages et les prédicats d'ensemble les voient-ils (§11) ?
 - **Une mesure peut-elle en lire une autre** ? Utile (une mesure conditionnelle), dangereux
   (récursion). Proposition : lecture autorisée, écriture et auto-référence interdites.
 - **Cadence** : par pas, par `k` pas, ou sur événement (`when measure(0,"x") change`) ?
