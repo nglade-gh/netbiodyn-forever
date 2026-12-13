@@ -91,13 +91,38 @@ class AnyReactiveTest {
     }
 
     @Test
-    fun theWildcardIsRefusedAsTheMainReactive() {
+    fun theWildcardIsAcceptedAsTheMainReactive() {
         val model = model(Reaction(reactiveId = 1, productId = 1), mainReactiveId = ANY_AGENT, mainProductId = 0)
         val messages = messages(model.behaviours.first(), model)
         assertTrue(
-            messages.any { it.contains("never for its main reactive") },
-            "any agent is a reaction-line reactive only: $messages"
+            messages.none { it.contains("main reactive") },
+            "any agent is a valid main reactive: $messages"
         )
+    }
+
+    /** Un comportement dont le réactif principal est « Any » s'applique à tout agent. */
+    @Test
+    fun aWildcardMainReactiveAppliesToEverySpecies() {
+        val simulation = createSimulation(size = size) {
+            when (it) {
+                centre -> 0 // A
+                right -> 2 // C
+                else -> -1
+            }
+        }
+        val generic = GrainModel(
+            name = "generic",
+            grains = listOf(
+                Grain(id = 0, name = "A", movementProbability = 0.0),
+                Grain(id = 2, name = "C", movementProbability = 0.0),
+                Grain(id = 3, name = "D", movementProbability = 0.0),
+            ),
+            behaviours = listOf(Behaviour(name = "grow", mainReactiveId = ANY_AGENT, mainProductId = 3)),
+        )
+        val simulator = Simulator(generic, simulation)
+        simulator.oneStep()
+        assertEquals(3, simulator.agents[centre], "l'agent A est transformé : le comportement vise tout agent")
+        assertEquals(3, simulator.agents[right], "l'agent C aussi, sans le nommer")
     }
 
     @Test

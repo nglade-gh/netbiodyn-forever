@@ -675,6 +675,9 @@ data class Behaviour(
         // mainReactiveId == -1 means the cell must be empty (None -> something)
         if (mainReactiveId == -1) {
             if (grain != null) return false
+        } else if (mainReactiveId == ANY_AGENT) {
+            // « Any » : tout agent, quel que soit son type — mais pas une case vide
+            if (grain == null) return false
         } else {
             if (grain == null || mainReactiveId != grain.id) return false
         }

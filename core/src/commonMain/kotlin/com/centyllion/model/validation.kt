@@ -140,11 +140,10 @@ fun Behaviour.hasNoError(model: GrainModel, locale: Locale) =
     buildList { diagnose(model,locale, this) }.isEmpty()
 
 fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
-    if (mainReactiveId < -1) {
-        val message = if (mainReactiveId == ANY_AGENT)
-            "Any agent is only available for the reactions of a behaviour, never for its main reactive"
-        else "Behaviour must have a main reactive"
-        result.add(Problem(this, "Main Reactive", locale.i18n(message)))
+    // ANY_AGENT est accepté pour le réactif principal : le comportement s'applique alors à tout
+    // agent, quel que soit son type. Seuls les autres identifiants négatifs sont invalides.
+    if (mainReactiveId < -1 && mainReactiveId != ANY_AGENT) {
+        result.add(Problem(this, "Main Reactive", locale.i18n("Behaviour must have a main reactive")))
     }
 
     if (probability < 0.0 || probability > 1.0) {

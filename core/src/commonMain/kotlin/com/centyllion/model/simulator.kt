@@ -233,7 +233,9 @@ class ApplicableBehavior(
                 // un déplacement vide la case de départ : sans ce nettoyage, le prochain agent
                 // qui s'y installe hériterait des valeurs de l'occupant précédent
                 if (behaviour.mainProductId == -1) {
-                    simulator.resetPropertyValues(index, behaviour.mainReactiveId)
+                    // le type de la case, et non le sentinel : avec « any agent », l'agent
+                    // principal est le grain présent sur la case
+                    simulator.resetPropertyValues(index, simulator.idAtIndex(index))
                 }
             }
             simulator.transform(reactive.index, reactive.index, reaction.productId, newAge)
@@ -823,10 +825,22 @@ class Simulator(
      *  non-toric walls are still checked with `crossesBorder` where they matter. */
     private val neighbourIndex: IntArray = IntArray(simulation.dataSize * CellContext.DIRECTIONS.size)
 
+    /**
+     * Comportements dont le réactif principal est [ANY_AGENT] : ils s'appliquent à tout agent,
+     * quel que soit son type. Ils sont ajoutés à chaque case occupée, jamais aux cases vides —
+     * « any agent » désigne un agent, pas une case libre.
+     */
+    private val wildcardBehaviours: IntArray =
+        allBehaviours.indices.filter { allBehaviours[it].mainReactiveId == ANY_AGENT }.toIntArray()
+
     private val behaviourIndexes: Array<IntArray> =
         Array((model.grains.maxOfOrNull { it.id } ?: -1) + 2) { slot ->
             val grainId = slot - 1
-            allBehaviours.indices.filter { allBehaviours[it].mainReactiveId == grainId }.toIntArray()
+            val own = allBehaviours.indices.filter { allBehaviours[it].mainReactiveId == grainId }
+            // ordre d'indices croissant : deux exécutions du même modèle appliquent les
+            // comportements dans le même ordre
+            if (grainId < 0 || wildcardBehaviours.isEmpty()) own.sorted().toIntArray()
+            else (own + wildcardBehaviours.toList()).sorted().toIntArray()
         }
 
     init {

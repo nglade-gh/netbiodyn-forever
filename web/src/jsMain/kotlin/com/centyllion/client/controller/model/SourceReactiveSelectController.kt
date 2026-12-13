@@ -63,7 +63,7 @@ class SourceReactiveSelectController(
         if (index < 0) return page.i18n("none")
         val grainId = grainIdOf(index)
         // un agent « quelconque » n'a pas de type : il se nomme, au lieu de s'appeler « aucun »
-        if (grainId == ANY_AGENT) return page.i18n("any agent") + " [${index + 1}]"
+        if (grainId == ANY_AGENT) return page.i18n("Any") + " [${index + 1}]"
         val grain = context.second.grainForId(grainId)
         val name = grain?.let { it.label() } ?: page.i18n("none")
         return "$name [${index + 1}]"

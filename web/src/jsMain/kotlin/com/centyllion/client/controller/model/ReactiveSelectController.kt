@@ -53,7 +53,7 @@ class ReactiveSelectController(
     private fun grain(id: Int): Grain? = if (id < 0) null else context.firstOrNull { it.id == id }
 
     fun label(id: Int) = when (id) {
-        ANY_AGENT -> page.i18n("Any agent") + number()
+        ANY_AGENT -> page.i18n("Any") + number()
         else -> grain(id)?.label()?.plus(number()) ?: page.i18n("none")
     }
 

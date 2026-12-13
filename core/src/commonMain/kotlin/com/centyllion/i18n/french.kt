@@ -183,7 +183,7 @@ object French: Locale {
         "Agents %0 and %1 share no property of the same type: 'all properties' would do nothing" ->
             "Les agents %0 et %1 ne partagent aucune propriété du même type : « toutes les propriétés » ne ferait rien"
         "reactive %0" -> "réactif %0"
-        "Any agent" -> "N'importe quel agent"
+        "Any" -> "Any"
         "Any agent is only available for the reactions of a behaviour, never for its main reactive" -> "« N'importe quel agent » n'est disponible que pour les réactions d'un comportement, jamais pour son réactif principal"
         "Invalid id %0 for reactive %1: a reactive is a grain id, none (-1) or any agent (%2)" -> "Identifiant %0 invalide pour le réactif %1 : un réactif est un identifiant d'agent, aucun (-1) ou n'importe quel agent (%2)"
         "Any agent can only be a reactive of a reaction, never its product (reactive %0)" -> "« N'importe quel agent » ne peut être qu'un réactif de réaction, jamais son produit (réactif %0)"

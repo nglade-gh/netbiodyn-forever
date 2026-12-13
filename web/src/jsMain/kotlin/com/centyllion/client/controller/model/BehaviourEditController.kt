@@ -28,7 +28,7 @@ class BehaviourEditController(
             agePredicatesController.data = new.agePredicates
             formulaController.data = new.formula
             actionsController.data = new.actions
-            mainReactiveController.data = context.grainForId(new.mainReactiveId)
+            mainReactiveController.data = new.mainReactiveId
             mainDirection.context = null to context.grainForId(new.mainReactiveId)?.color
             mainProductController.data = context.grainForId(new.mainProductId)
             // le comportement courant est transmis : une ligne de réaction ajoutée doit
@@ -51,7 +51,7 @@ class BehaviourEditController(
 
     override var context: GrainModel by observable(model) { _, old, new ->
         if (old != new) {
-            mainReactiveController.data = context.grainForId(data.mainReactiveId)
+            mainReactiveController.data = data.mainReactiveId
             mainReactiveController.context = new.grains
             mainProductController.data = context.grainForId(data.mainProductId)
             mainProductController.context = new.grains
@@ -432,14 +432,16 @@ class BehaviourEditController(
      */
     val reactionsHelp = Section(
         p(page.i18n("Each line adds a neighbour to the behaviour: the reactive column names the neighbour cell to look at, the directions column the directions where it is looked for, and the product column the agent left in that cell.")),
-        p(page.i18n("The reactive column proposes, in this order: none (an empty neighbour cell, where the product is then created), Any agent (any occupied neighbour cell, whatever its agent, which the product replaces in place), then the agents of the model. The directions, the age source and the product never offer Any agent.")),
-        p(page.i18n("Any agent exists only on the reactive side: it names the neighbour to transform, so a single line covers every species. A product, on the contrary, is always one precise agent: 'any agent' would mean 'any of them at random', which has no meaning in a grid cell.")),
+        p(page.i18n("The reactive column proposes, in this order: none (an empty neighbour cell, where the product is then created), Any (any occupied neighbour cell, whatever its agent, which the product replaces in place), then the agents of the model. The main reactive accepts Any too: the behaviour then applies to every agent. The directions, the age source and the product never offer Any.")),
+        p(page.i18n("As the main reactive, Any means every agent: one definition covers all species, and the agent in the cell is the one transformed. As a reaction-line reactive, it names the neighbour to transform. None keeps its own meaning: an empty cell, for a generation. A product, on the contrary, is always one precise agent: Any would mean 'any of them at random', which has no meaning in a grid cell.")),
         p(page.i18n("Age inheritance is unchanged: the source column designates the main agent (1) or the neighbour of a reaction line (2 to N+1), whatever its agent. With Any agent, the inherited age is the one of the neighbour actually chosen.")),
     )
 
-    val mainReactiveController = GrainSelectController(
-        context.grainForId(data.mainReactiveId), context.grains, page, allowNone = true, numberLabel = 1
-    ) { _, new, _ -> this.data = this.data.copy(mainReactiveId = new?.id ?: -1) }
+    // le réactif principal accepte « Any » comme les lignes de réaction : le comportement
+    // s'applique alors à tout agent, quel que soit son type
+    val mainReactiveController = ReactiveSelectController(
+        data.mainReactiveId, context.grains, page, reactiveNumber = 1
+    ) { _, new, _ -> this.data = this.data.copy(mainReactiveId = new) }
 
     // le produit principal porte le numéro 1 : c'est celui de product(1) et la cible par défaut
     val mainProductController = GrainSelectController(
