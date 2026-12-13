@@ -904,6 +904,11 @@ data class GrainModel(
     val fields: List<Field> = emptyList(),
     /** Simulation modifiers, applied once per step outside any cell. */
     val modifiers: List<SimulationModifier> = emptyList(),
+    /**
+     * Mesures — capteurs et propriétés de mesure. Absent des fichiers écrits avant les mesures :
+     * un modèle sans `measures` se charge exactement comme avant.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val measures: List<Measure> = emptyList(),
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
 
