@@ -118,7 +118,7 @@ class ModifierEditController(
             ),
             fullWidth = true, striped = true
         ),
-        p("Autorisé ici : step, agent(x, y), ageAt(x, y), count(id, x, y), field(id, x, y), les huit tests d'état (Is*, GetBoundary*), les opérateurs et fonctions mathématiques."),
+        p("Autorisé ici : step, agent(x, y), ageAt(x, y), count(id, x, y), field(id, x, y), les huit tests d'état (Is*, GetBoundary*), les opérateurs et fonctions mathématiques, et les fonctions de texte et de booléens (subStr, extract, insert, length, texte[i], add, asNumeric, and, or, xor, not) — elles s'écrivent partout."),
         p("Les identifiants sont obligatoires : GetBoundaryType(ObjectType, id, Boundary) et GetBoundaryValue(Boundary, id) disent toujours de quel objet on lit la paroi — un type d'agent, un comportement ou un champ. Les formes courtes GetBoundaryType(F, L) et GetBoundaryValue(L), qui lisaient silencieusement l'élément 0, ne sont plus acceptées : elles cachaient l'objet testé."),
         p("Interdit ici : get(\"masse\", reactive(n)) et age(n) — il n'y a pas de case, donc pas de réactif ; x, y et z — mêmes raisons ; countEmpty(), onAgent() et les prédicats d'ensemble hasAnyOf/hasAllOf/hasOnly/hasExactly — ils décrivent un voisinage, qui n'existe qu'autour d'une case."),
         p(page.i18n("The tests whose name begins with Is are written here, in the condition of the modifier, and nowhere else: an actions formula refuses them, and so does the condition of a behaviour.")),
