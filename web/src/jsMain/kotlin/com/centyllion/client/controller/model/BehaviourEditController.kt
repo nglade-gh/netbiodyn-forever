@@ -412,7 +412,18 @@ class BehaviourEditController(
             )
         })),
         actionsController.container
-    ).apply { hidden = !expertMode }
+    ).apply {
+        hidden = !expertMode
+        // la liste d'actions touchait le bloc des réactions : on l'aère, et on écarte la zone de
+        // saisie du bouton d'aide
+        root.style.setProperty("margin-top", "1.1rem")
+        val bodies = root.querySelectorAll(".field-body")
+        for (i in 0 until bodies.length) {
+            (bodies.item(i) as? HTMLElement)?.style?.let { style ->
+                style.setProperty("gap", "0.5rem")
+            }
+        }
+    }
 
 
     /**
