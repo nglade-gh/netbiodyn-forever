@@ -626,6 +626,40 @@ ex. `{"left":false}`) est accepté, les parois absentes valant `true`. Le
 projet **NISMA** (C#) est aligné sur ce même contrat
 (`NISMA/PROJECT_DOCUMENTATION.md` §2.4).
 
+### 4.11 Mesures et capteurs (éditeur)
+
+Une **mesure** est un élément de modèle qui **observe** sans agir : elle lit un **capteur** (l'union
+de ses formes) et calcule des **propriétés de mesure** que les formules peuvent lire. Vocabulaire
+fixe : *mesure* = l'élément, *capteur* = la cible. Conception et décisions dans `MESURES.md`.
+
+- **Explorateur** : section **Mesures** (visible en **mode expert** seulement, le concept n'étant pas
+  encore validé), bouton `+`, ligne sélectionnable avec un résumé `2 formes · 2 propriétés · tous les
+  5 pas`, suppression par croix.
+- **Éditeur** : nom, identifiant, cadence, description ; section **Capteur** avec ajout de
+  **rectangle** et de **cercle**, coordonnées saisies et validées à la frappe, suppression par forme,
+  et un **aperçu** dessiné sur la grille réelle (les formes sont tracées géométriquement) ; section
+  **Propriétés de mesure** avec nom, opération (`count`, `density`, `sum`, `mean`, `min`, `max`,
+  `area`) et argument contextuel (type d'agent, ou propriété d'agent plus `age`) ; diagnostic du
+  modèle en bas, calculé par la même fonction que le tableau des problèmes ; aide contextuelle
+  complète.
+- **Noyau** : `Measure` est un `ModelElement` (identité stable par `uuid`) ; `GrainModel` gagne
+  `newMeasure/updateMeasure/dropMeasure/measureForId` ; le diagnostic couvre les mesures (forme
+  dégénérée, cadence nulle, argument manquant ou inexistant, nom en double).
+- **Échantillonnage** : en fin de pas, un pas de retard assumé ; la **cadence** est réellement
+  appliquée — une mesure de cadence `k` n'échantillonne que les pas multiples de `k` et conserve
+  valeur **et** date entre deux observations. `sum/mean/…` sur `age` fonctionne (l'âge n'ayant pas de
+  magasin de propriétés, il se lit par `ageAt`).
+- **Lecture** : `measure(id, "propriété")` ou `measure("nom", "propriété")`, dans une condition comme
+  dans une action ; 0 avant le premier échantillon.
+- **Fichier** : clé facultative `measures` (absente quand il n'y a aucune mesure) ; formes
+  discriminées par `"type": "rect" | "circle"`. Un `.nbd2` sans mesures se charge à l'identique.
+- **Pas encore là** : populations de capteurs (grille propre), suivi positionnel, onglet de courbes
+  « Mesures ».
+
+Six tests noyau verrouillent le tout (`MeasureTest`) : comptage/somme/moyenne/densité/surface dans une
+zone, agrégat d'âge, cadence, contrat de fichier (absence de clé + aller-retour des formes),
+diagnostic, et le délai d'un pas.
+
 ---
 
 ## 5. Structure du projet

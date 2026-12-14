@@ -34,6 +34,7 @@ private fun GrainModel.holds(element: ModelElement): Boolean = when (element) {
     is Grain -> grains.any { it.uuid == element.uuid }
     is Behaviour -> behaviours.any { it.uuid == element.uuid }
     is Field -> fields.any { it.uuid == element.uuid }
+    is Measure -> measures.any { it.uuid == element.uuid }
     else -> false
 }
 
@@ -52,6 +53,8 @@ class ModelController(
                 grainsController.data = data.model.grains.filtered(searchController.data)
                 behavioursController.context = data.model
                 behavioursController.data = data.model.behaviours.filtered(searchController.data)
+                measuresController.context = data.model
+                measuresController.data = data.model.measures
                 simulationController.context = data.model
 
                 updateTextEncodingVisibility()
@@ -118,6 +121,7 @@ class ModelController(
     private fun applyExpertMode(value: Boolean) {
         refreshFieldPanels()
         showModifiers(value)
+        showMeasures(value)
         when (val c = editorController) {
             is BehaviourEditController -> c.expertMode = value
             is GrainEditController -> c.expertMode = value
@@ -230,6 +234,17 @@ class ModelController(
                     if (kept != null && selected?.uuid != kept.uuid) selected = kept
                 }
 
+                is Measure -> MeasureEditController(
+                    newSelection, data.model, page,
+                    // the preview shows the real grid: its size follows the simulation settings
+                    gridSize = { data.simulation.width to data.simulation.height }
+                ) { _, new, _ ->
+                    // the identifier belongs to the model: the editor never writes it back
+                    val current = data.model.measures.firstOrNull { it.uuid == new.uuid }
+                    val merged = if (current != null) new.copy(id = current.id) else new
+                    data = data.copy(model = data.model.updateMeasure(current ?: new, merged))
+                }
+
                 else -> null
               }
             } catch (e: Throwable) {
@@ -249,6 +264,7 @@ class ModelController(
             grainsController.updateSelection(newSelection)
             behavioursController.updateSelection(newSelection)
             modifiersController.updateSelection(newSelection)
+            measuresController.updateSelection(newSelection)
 
             // update simulation selected grain
             if (newSelection is Grain) {
@@ -283,6 +299,8 @@ class ModelController(
         is Field -> fieldIcon
         is Grain -> grainIcon
         is Behaviour -> behaviourIcon
+        is SimulationModifier -> "sliders-h"
+        is Measure -> "crosshairs"
         else -> ""
     }
 
@@ -299,6 +317,7 @@ class ModelController(
         fieldsController.data = data.model.fields.filtered(filter)
         grainsController.data = data.model.grains.filtered(filter)
         behavioursController.data = data.model.behaviours.filtered(filter)
+        measuresController.data = data.model.measures.filtered(filter)
     }
 
     val addFieldButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
@@ -447,14 +466,53 @@ class ModelController(
     // same section header as the grains, the fields and the behaviours (collapsible chevron)
     val modifiersHeader = sectionHeader("sliders-h", "Simulation modifiers", modifiersController, addModifierButton)
 
+    val addMeasureButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
+        val measure = data.model.newMeasure(page.i18n("Measure"))
+        this.data = data.addMeasure(measure)
+        selected = measure
+        editionTabPages.selectedPage = editionItem
+    }
+
+    /**
+     * Mesures : un capteur et des propriétés de mesure. Même rangement que les modificateurs —
+     * section pliable, ligne sélectionnable, éditeur à droite.
+     */
+    val measuresController:
+        MultipleController<Measure, GrainModel, Columns, Column, Controller<Measure, GrainModel, Column>> =
+        columnsController(
+            initialList = data.model.measures,
+            initialContext = data.model,
+            onClick = { measure, _ -> selected = measure }
+        ) { measure, previous ->
+            previous ?: MeasureDisplayController(page, measure, data.model).wrap { controller ->
+                controller.onDelete = {
+                    data = data.dropMeasure(controller.data)
+                    selected = null
+                }
+                Column(controller.container, size = ColumnSize.Full)
+            }
+        }
+
+    val measuresHeader = sectionHeader("crosshairs", "Measures", measuresController, addMeasureButton)
+
     // the modifiers only make sense in expert mode
     private fun showModifiers(visible: Boolean) {
         modifiersHeader.hidden = !visible
         modifiersController.hidden = !visible
     }
 
+    /**
+     * Les mesures ne sont pas encore un concept validé : comme les modificateurs, elles
+     * n'apparaissent qu'en mode expert, pour ne pas alourdir le modèle d'un débutant.
+     */
+    private fun showMeasures(visible: Boolean) {
+        measuresHeader.hidden = !visible
+        measuresController.hidden = !visible
+    }
+
     init {
         showModifiers(expertMode)
+        showMeasures(expertMode)
     }
 
     val grainsHeader = sectionHeader(grainIcon, "Grains", grainsController, addGrainButton)
@@ -471,6 +529,8 @@ class ModelController(
         behavioursController,
         modifiersHeader,
         modifiersController,
+        measuresHeader,
+        measuresController,
         problemsMessage,
         size = ColumnSize.S3
     ).apply {

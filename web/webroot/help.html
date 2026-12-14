@@ -172,6 +172,7 @@ tr:hover td { background: var(--panel-2); }
   <a href="#captures">9. Captures et dossier de travail</a>
   <a href="#records" class="sub">9.6 Réglages d'enregistrement</a>
   <a href="#journal">10. Le journal de la simulation</a>
+  <a href="#mesures">11. Mesures et capteurs</a>
 </nav>
 
 <main>
@@ -1677,6 +1678,128 @@ avert	5	Le modèle a mis la simulation en pause pendant 2 s (modificateur). La c
     </p>
   </div>
   </section>
+
+<section id="mesures">
+  <h2>11. Mesures et capteurs</h2>
+  <p>
+    Une <b>mesure</b> est un élément de modèle, au même niveau qu'un agent, un comportement ou un
+    modificateur. Elle <b>observe</b> et n'agit jamais : elle ne modifie ni les agents, ni les
+    champs, ni les parois. C'est ce qui la distingue des deux autres éléments actifs.
+  </p>
+  <p>
+    Le vocabulaire est fixe dans toute l'application, dans l'aide et dans le fichier :
+    <b>mesure</b> est l'élément (la règle), <b>capteur</b> est ce qu'elle observe (la cible).
+  </p>
+  <p>
+    La section <b>Mesures</b> de l'explorateur n'apparaît qu'en <b>mode expert</b> : le concept est
+    encore en cours de validation. Le bouton <b>+</b> crée une mesure et ouvre son éditeur.
+  </p>
+
+  <h3>11.1 Le capteur : une surface de lecture</h3>
+  <p>
+    Le capteur d'une mesure est l'<b>union</b> de ses formes, exprimées en cases de la grille
+    principale :
+  </p>
+  <ul>
+    <li><b>Rectangle</b> — deux coins <code>(x₁, y₁)</code> et <code>(x₂, y₂)</code>, coins inclus,
+      dans n'importe quel ordre ;</li>
+    <li><b>Cercle</b> — un centre <code>(x, y)</code> et un rayon en cases, rayon ≥ 1 ;</li>
+    <li>plusieurs formes s'ajoutent : une case est dans le capteur dès qu'elle appartient à l'une
+      d'elles.</li>
+  </ul>
+  <p>
+    L'<b>aperçu</b>, sous la liste des formes, dessine le capteur sur la grille réelle : il montre
+    d'un coup d'œil une forme hors de la grille ou un rayon nul avant de lancer une simulation.
+    Une mesure <b>sans forme</b> n'observe aucune case ; le tableau des problèmes le signale comme un
+    avertissement, et ses propriétés valent 0.
+  </p>
+
+  <h3>11.2 Les propriétés de mesure</h3>
+  <p>
+    Une propriété de mesure est un <b>nom</b> et une <b>opération</b>, avec son argument. C'est la
+    valeur qu'une formule lira ensuite.
+  </p>
+  <table>
+    <thead><tr><th>Opération</th><th>Argument</th><th>Valeur</th></tr></thead>
+    <tbody>
+      <tr><td><code>count</code></td><td>un type d'agent</td><td>nombre d'agents de ce type dans le capteur</td></tr>
+      <tr><td><code>density</code></td><td>un type d'agent</td><td>ce nombre divisé par le nombre de cases du capteur</td></tr>
+      <tr><td><code>sum</code>, <code>mean</code>, <code>min</code>, <code>max</code></td>
+        <td>une propriété d'agent</td>
+        <td>agrégat de cette propriété sur les agents du capteur ; sans agent, la valeur n'existe pas (0 dans une formule)</td></tr>
+      <tr><td><code>area</code></td><td>aucun</td><td>nombre de cases du capteur — le dénominateur d'une densité</td></tr>
+    </tbody>
+  </table>
+  <p>
+    L'<b>âge</b> est une propriété d'agent comme les autres pour les agrégats : <code>mean</code> sur
+    <code>age</code> donne l'âge moyen des agents du capteur. Une propriété de mesure est en
+    <b>lecture seule</b> : aucune formule ne peut l'écrire.
+  </p>
+
+  <h3>11.3 La cadence, et l'échantillonnage en fin de pas</h3>
+  <p>
+    Les propriétés sont échantillonnées <b>en fin de pas</b>, une fois l'état du pas consolidé. Une
+    formule lit le <b>dernier échantillon</b> : elle décrit donc l'état de la fin du pas précédent.
+    Un comportement du pas <code>n</code> voit la mesure du pas <code>n-1</code>. Ce décalage est
+    voulu : c'est ce qui empêche une mesure de dépendre de l'état qu'elle est en train de mesurer.
+  </p>
+  <p>
+    La <b>cadence</b> est le nombre de pas entre deux observations (1 = à chaque pas). Une mesure de
+    cadence <code>k</code> n'échantillonne que les pas multiples de <code>k</code> ; entre deux
+    observations elle conserve sa <b>valeur et sa date</b> : une propriété de cadence 3 mise à jour au
+    pas 3 vaut encore la valeur du pas 3 aux pas 4 et 5.
+  </p>
+
+  <h3>11.4 Lire une mesure dans une formule</h3>
+  <pre><code>measure(0, "proies")            // par identifiant
+measure("Bordure", "densite")   // par nom de mesure</code></pre>
+  <p>
+    La fonction est disponible dans les conditions et les actions des comportements et des
+    modificateurs. Avant le premier échantillon, la valeur est <b>0</b> : il n'y a pas encore
+    d'observation, et 0 est le seul choix qui ne mente pas. Une mesure peut aussi s'écrire dans une
+    condition pour moduler un comportement : <code>measure(0, "densite") &gt; 0.3</code>.
+  </p>
+
+  <h3>11.5 Ce que le diagnostic signale</h3>
+  <ul>
+    <li>mesure sans nom, ou nom utilisé deux fois (la lecture par nom serait ambiguë) ;</li>
+    <li>capteur sans forme (avertissement : la mesure n'observe rien) ;</li>
+    <li>cercle de rayon nul ou négatif ;</li>
+    <li>cadence inférieure à 1 ;</li>
+    <li><code>count</code>/<code>density</code> sans type d'agent, ou type d'agent inexistant ;</li>
+    <li><code>sum</code>/<code>mean</code>/<code>min</code>/<code>max</code> sans nom de propriété,
+      ou propriété qu'aucun type d'agent ne déclare ;</li>
+    <li>propriété de mesure sans nom, ou déclarée deux fois.</li>
+  </ul>
+  <p>
+    Aucune de ces erreurs n'empêche le chargement du modèle : la valeur fautive vaut simplement 0 à
+    l'exécution. C'est pourquoi elles doivent être dites — une courbe plate passerait sinon pour un
+    résultat.
+  </p>
+
+  <h3>11.6 Format de fichier</h3>
+  <p>
+    Les mesures s'écrivent dans une clé facultative <code>measures</code> du modèle. Un fichier sans
+    mesures se charge exactement comme avant, et un modèle sans mesure n'écrit pas la clé :
+  </p>
+  <pre><code>"measures": [
+  { "id": 0, "name": "Bordure", "cadence": 1,
+    "shapes": [ { "type": "rect", "x1": 0, "y1": 0, "x2": 49, "y2": 9 },
+                { "type": "circle", "cx": 50, "cy": 50, "radius": 3 } ],
+    "properties": [ { "name": "proies",  "operation": "count",   "grain": 0 },
+                    { "name": "masse",   "operation": "sum",     "property": "masse" },
+                    { "name": "densite", "operation": "density", "grain": 0 } ] }
+]</code></pre>
+
+  <h3>11.7 Ce qui n'existe pas encore</h3>
+  <p>
+    Les <b>populations de capteurs</b> (grille propre, types d'agents et règles propres), le
+    <b>suivi positionnel</b> (enregistrer à chaque pas l'occupant d'une case ou d'une région) et
+    l'<b>onglet de courbes « Mesures »</b> viendront ensuite. Aujourd'hui une mesure ne lit que
+    l'union de formes géométriques sur la grille principale, et ses valeurs ne sont visibles que par
+    une formule.
+  </p>
+</section>
 
 </main>
 </body>

@@ -2,8 +2,15 @@ package com.centyllion.model
 
 import com.centyllion.expression.parseExpression
 import com.centyllion.expression.v
+import com.centyllion.i18n.English
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Essai — une mesure de type zone : comptage, somme, densité, surface, et lecture depuis une
@@ -21,6 +28,7 @@ class MeasureTest {
             MeasureProperty("masse_moy", MeasureOperation.MEAN, property = "masse"),
             MeasureProperty("densite", MeasureOperation.DENSITY, grain = 0),
             MeasureProperty("surface", MeasureOperation.AREA),
+            MeasureProperty("age_somme", MeasureOperation.SUM, property = "age"),
         ),
     )
 
@@ -72,6 +80,20 @@ class MeasureTest {
     }
 
     /**
+     * L'âge est une propriété comme les autres pour les agrégats, alors qu'il n'a pas de magasin
+     * de propriétés : il se lit par `ageAt`, sinon `sum("age")` rendrait toujours null.
+     */
+    @Test
+    fun theZoneAggregatesTheAgeLikeAnyOtherProperty() {
+        val simulator = simulator()
+        val measure = simulator.model.measures.first()
+        assertEquals(0.0, measure.value(simulator, "age_somme"), "âge initial nul, deux proies")
+
+        simulator.oneStep()
+        assertEquals(2.0, measure.value(simulator, "age_somme"), "un pas : deux proies d'âge 1")
+    }
+
+    /**
      * Une formule lit le **dernier échantillon**, pas un calcul à la volée : avant le premier pas
      * il n'y a pas d'observation, donc 0, et l'échantillon du pas 1 décrit la fin du pas 1.
      */
@@ -91,5 +113,135 @@ class MeasureTest {
         assertEquals(25f,
             evaluator.evaluate("""measure("Bordure", "surface")""".parseExpression()).float,
             "la mesure se lit aussi par son nom")
+    }
+
+    /**
+     * Une cadence de `k` pas ne recalcule la mesure qu'aux pas multiples de `k` : entre deux
+     * échantillons, la valeur **et** la date restent celles du dernier échantillon (MESURES.md §8).
+     * Le test change la masse à la main entre deux pas : si la valeur suivait l'état courant, elle
+     * bougerait à chaque pas.
+     */
+    @Test
+    fun aCadenceKeepsTheLastSampleBetweenTwoObservations() {
+        val slow = zone().copy(cadence = 2)
+        val grain = Grain(
+            id = 0, name = "Proie", movementProbability = 0.0,
+            properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "10")),
+        )
+        val model = GrainModel(name = "cadence", grains = listOf(grain), measures = listOf(slow))
+        val simulation = createSimulation(size = 10) { index -> if (index == 11) 0 else -1 }
+        val simulator = Simulator(model, simulation)
+        simulator.setPropertyValue(11, "masse", PropertyValue.Real(10.0))
+
+        simulator.oneStep()
+        assertEquals(-1, simulator.measureSampleStep, "pas encore d'observation")
+        assertNull(simulator.measureSample(0, "masse"), "aucun échantillon : la mesure vaut 0 dans une formule")
+
+        simulator.setPropertyValue(11, "masse", PropertyValue.Real(50.0))
+        simulator.oneStep()
+        assertEquals(2, simulator.measureSampleStep)
+        assertEquals(50.0, simulator.measureSample(0, "masse"))
+
+        simulator.setPropertyValue(11, "masse", PropertyValue.Real(100.0))
+        simulator.oneStep()
+        assertEquals(2, simulator.measureSampleStep, "le pas 3 n'échantillonne pas : la date ne bouge pas")
+        assertEquals(50.0, simulator.measureSample(0, "masse"), "la valeur du pas 2 est conservée")
+
+        simulator.oneStep()
+        assertEquals(4, simulator.measureSampleStep)
+        assertEquals(100.0, simulator.measureSample(0, "masse"))
+    }
+
+    /** Les mesures sont des éléments de modèle : identité stable, ajout, mise à jour, retrait. */
+    @Test
+    fun aMeasureIsAnElementOfTheModel() {
+        val model = GrainModel(name = "m", grains = listOf(Grain(id = 0, name = "Proie")))
+        val measure = model.newMeasure()
+        assertEquals("Measure", measure.name, "nom libre proposé")
+        assertEquals(0, measure.id)
+
+        val added = model.copy(measures = model.measures + measure)
+        val second = added.newMeasure()
+        assertEquals(1, second.id, "l'identifiant libre suit les mesures existantes")
+        assertEquals("Measure 1", second.name)
+
+        val renamed = measure.copy(name = "Bordure")
+        val updated = added.updateMeasure(measure, renamed)
+        assertEquals(1, updated.measures.size)
+        assertEquals("Bordure", updated.measures.first().name)
+        assertEquals(measure.uuid, updated.measures.first().uuid, "l'identité survit à la mise à jour")
+
+        assertEquals(emptyList(), updated.dropMeasure(renamed).measures.map { it.name })
+    }
+
+    /**
+     * Contrat de fichier : un modèle sans mesure n'écrit pas la clé `measures` (rétrocompatibilité
+     * avec les `.nbd2` antérieurs), et une mesure écrite se relit à l'identique — formes comprises,
+     * avec leur discriminant `type`.
+     */
+    @Test
+    fun measuresAreWrittenOnlyWhenTheyExistAndRoundTrip() {
+        val json = Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            coerceInputValues = true
+        }
+        val withoutMeasures = GrainModel(name = "vide", grains = listOf(Grain(id = 0, name = "Proie")))
+        val encoded = json.encodeToJsonElement(GrainModel.serializer(), withoutMeasures).jsonObject
+        assertNull(encoded["measures"], "un modèle sans mesure ne doit pas écrire la clé")
+
+        val model = withoutMeasures.copy(measures = listOf(
+            zone().copy(shapes = listOf(
+                MeasureShape.Rect(0, 0, 4, 4),
+                MeasureShape.Circle(cx = 20, cy = 20, radius = 5),
+            ))
+        ))
+        val element = json.encodeToJsonElement(GrainModel.serializer(), model)
+        val shapes = element.jsonObject["measures"]!!.jsonArray[0].jsonObject["shapes"]!!.jsonArray
+        assertEquals("rect", shapes[0].jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals("circle", shapes[1].jsonObject["type"]!!.jsonPrimitive.content)
+
+        val loaded = json.decodeFromString(GrainModel.serializer(), element.toString())
+        assertEquals(model.measures.first().shapes, loaded.measures.first().shapes)
+        assertEquals(model.measures.first().properties, loaded.measures.first().properties)
+        assertEquals(model.measures.first().cadence, loaded.measures.first().cadence)
+    }
+
+    /**
+     * Le diagnostic signale ce qui produirait une courbe plate sans rien dire : une forme qui
+     * n'observe aucune case, une propriété sans argument, un agent ou une propriété d'agent
+     * inexistants. Une mesure neuve, sans forme, n'est qu'un avertissement.
+     */
+    @Test
+    fun theDiagnosticReportsTheMeasuresThatCannotMeasure() {
+        val grain = Grain(
+            id = 0, name = "Proie",
+            properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "10")),
+        )
+        val empty = Measure(id = 0, name = "Vide")
+        val broken = Measure(
+            id = 1, name = "Cassée",
+            shapes = listOf(MeasureShape.Circle(cx = 2, cy = 2, radius = 0)),
+            properties = listOf(
+                MeasureProperty("sans_grain", MeasureOperation.COUNT),
+                MeasureProperty("sans_propriete", MeasureOperation.SUM),
+                MeasureProperty("inconnue", MeasureOperation.MEAN, property = "masse_absente"),
+            ),
+            cadence = 0,
+        )
+        val model = GrainModel(name = "d", grains = listOf(grain), measures = listOf(empty, broken))
+        val problems = model.diagnose(English)
+
+        val emptyProblems = problems.filter { it.source === empty }
+        assertEquals(1, emptyProblems.size, "une seule remarque : pas de forme")
+        assertTrue(emptyProblems.first().warning, "une mesure sans forme est un avertissement")
+
+        val messages = problems.filter { it.source === broken }.map { it.message }
+        assertTrue(messages.any { it.contains("radius") && it.contains("at least 1") }, "cercle de rayon nul")
+        assertTrue(messages.any { it.contains("needs an agent type") }, "count sans type d'agent")
+        assertTrue(messages.any { it.contains("needs an agent property name") }, "sum sans propriété")
+        assertTrue(messages.any { it.contains("does not exist") || it.contains("declares the property") },
+            "propriété d'agent inconnue")
+        assertTrue(messages.any { it.contains("cadence must be at least") }, "cadence nulle")
     }
 }

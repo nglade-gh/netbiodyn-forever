@@ -1,6 +1,8 @@
 # Mesures et capteurs — document de travail
 
-**Statut** : conception, aucun code. Branche `mesure` de NetBioDyn_Forever et d'Endless_Bloom.
+**Statut** : noyau et **éditeur de mesure** livrés sur la branche `mesure` de NetBioDyn_Forever et
+d'Endless_Bloom (création, formes, propriétés, aperçu, diagnostic, aide) ; pas encore de courbes ni de
+capteurs de population. Rien n'est allé sur `main` : le concept n'est pas validé.
 **Objet** : introduire un troisième type d'élément de modèle, la **mesure**, qui observe des
 **capteurs** et récolte des données pour l'analyse — suivi d'agents individuels ou de collections.
 **Documents liés** : `TRACE_DONNEES.md` (format des données exportées), `PROJECT_DOCUMENTATION.md`
@@ -374,9 +376,10 @@ fois la structure stabilisée, pas avant.
 1. **Lignée** (noyau) — préalable au suivi ; voir `TRACE_DONNEES.md` §13.
 2. **Mesure de type zone**, propriétés `count`, `sum`, `mean`, échantillonnage en fin de pas,
    accès en lecture depuis un comportement (`measure(0, "proies")`), sans interface : modèle écrit
-   à la main, deux tests (zone correcte, décalage d'un pas assumé).
+   à la main, deux tests (zone correcte, décalage d'un pas assumé). — *fait*
 3. **Prédicats de mesure** et tableau d'autorisation ; aide contextuelle.
-4. **Éditeur de mesure** et superposition des zones.
+4. **Éditeur de mesure** et superposition des zones. — *fait pour l'éditeur* (formes, propriétés,
+   cadence, aperçu) ; la superposition sur la grille de simulation reste à faire.
 5. **Population de capteurs** : grille propre, types hétérogènes, règles d'évolution.
 6. **Actions de mesure** et suivi : `Track`, `ResetMeasure`, `Accumulate`, export `measures.csv`.
 7. **Onglet de courbes Mesures**, et deux modèles de démonstration de natures différentes : un

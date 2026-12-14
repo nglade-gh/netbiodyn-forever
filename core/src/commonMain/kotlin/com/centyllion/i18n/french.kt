@@ -1088,6 +1088,57 @@ object French: Locale {
         "Draw a line" -> "Dessiner une ligne"
         "Spray agents at random" -> "Vaporiser des agents au hasard"
         "Erase agents" -> "Effacer les agents"
+
+        // Mesures et capteurs — vocabulaire de MESURES.md : « mesure » = element, « capteur » = cible
+        "Measures" -> "Mesures"
+        "Measure" -> "Mesure"
+        "Measure property" -> "Propriété de mesure"
+        "Measure properties" -> "Propriétés de mesure"
+        "Add a measure property" -> "Ajouter une propriété de mesure"
+        "Sensor" -> "Capteur"
+        "Cadence" -> "Cadence"
+        "Rectangle" -> "Rectangle"
+        "Circle" -> "Cercle"
+        "Radius" -> "Rayon"
+        "count" -> "compte"
+        "density" -> "densité"
+        "sum" -> "somme"
+        "mean" -> "moyenne"
+        "minimum" -> "minimum"
+        "maximum" -> "maximum"
+        "area" -> "surface"
+        "%0 shapes" -> "%0 formes"
+        "%0 shape" -> "%0 forme"
+        "%0 properties" -> "%0 propriétés"
+        "%0 property" -> "%0 propriété"
+        "every %0 steps" -> "tous les %0 pas"
+        "No agent type" -> "Aucun type d'agent"
+        "No agent property" -> "Aucune propriété d'agent"
+        "Operations" -> "Opérations"
+        "When the values are read" -> "Quand les valeurs sont lues"
+        "Not available yet" -> "Pas encore disponible"
+        "An integer is expected" -> "Un entier est attendu"
+        "The cadence must be at least one step" -> "La cadence vaut au moins un pas"
+        "Preview on the %0 × %1 grid" -> "Aperçu sur la grille %0 × %1"
+
+        // diagnostics des mesures
+        "A measure has no name" -> "Une mesure n'a pas de nom"
+        "The measure name '%0' is used twice: measure(id, \"name\") would be ambiguous" ->
+            "Le nom de mesure '%0' est utilisé deux fois : measure(id, \"nom\") serait ambigu"
+        "The measure '%0' observes nothing: add a rectangle or a circle" ->
+            "La mesure '%0' n'observe aucune case : ajoutez un rectangle ou un cercle"
+        "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1" ->
+            "Un cercle de rayon %0 en (%1, %2) n'observe aucune case : le rayon vaut au moins 1"
+        "The cadence must be at least one step, not %0" -> "La cadence vaut au moins un pas, pas %0"
+        "A measure property has no name" -> "Une propriété de mesure n'a pas de nom"
+        "The measure declares the property '%0' twice" -> "La mesure déclare deux fois la propriété '%0'"
+        "The property '%0' needs an agent type" -> "La propriété '%0' a besoin d'un type d'agent"
+        "The property '%0' cites the agent type %1, which does not exist" ->
+            "La propriété '%0' cite le type d'agent %1, qui n'existe pas"
+        "The property '%0' needs an agent property name" ->
+            "La propriété '%0' a besoin du nom d'une propriété d'agent"
+        "No agent type declares the property '%0', read by the measure property '%1'" ->
+            "Aucun type d'agent ne déclare la propriété '%0', lue par la propriété de mesure '%1'"
         else -> null
     }
 }

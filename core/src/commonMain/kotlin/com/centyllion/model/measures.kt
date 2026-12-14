@@ -1,16 +1,21 @@
 package com.centyllion.model
 
+import com.benasher44.uuid.Uuid
+import com.benasher44.uuid.uuid4
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonClassDiscriminator
 
 /**
- * **Essai** — première proposition de code pour les mesures. Voir `MESURES.md` pour la conception.
+ * Mesures — voir `MESURES.md` pour la conception.
  *
- * Ce fichier ne contient que le cœur : une mesure de type **zone**, ses formes, ses propriétés de
- * mesure, et le calcul de leurs valeurs sur un état de simulation. Rien n'est encore branché sur
- * l'échantillonnage en fin de pas, sur l'interface, ni sur les capteurs de type population : la
- * valeur est calculée **à la demande**, sur l'état courant.
+ * Le cœur : une mesure de type **zone**, ses formes, ses propriétés de mesure, et le calcul de
+ * leurs valeurs sur un état de simulation. L'échantillonnage a lieu en fin de pas
+ * (`Simulator.sampleMeasures`), l'évaluateur les lit par `measure(id, "propriété")` et l'éditeur les
+ * crée. Les capteurs de type population (grille propre, règles propres) ne sont pas encore là : une
+ * mesure n'observe pour l'instant que l'union de ses formes.
  */
 
 /** Une forme d'un capteur de zone. L'union des formes est le domaine observé. */
@@ -78,18 +83,27 @@ data class MeasureProperty(
 /**
  * Une mesure : un identifiant, un nom, les formes de son capteur, ses propriétés.
  *
- * Dans cet essai la mesure ne connaît qu'un capteur de zone, et sa [cadence] n'est pas encore
- * utilisée : la valeur est calculée au moment où une formule l'appelle.
+ * C'est un **élément de modèle** au même niveau qu'un agent, un comportement ou un modificateur :
+ * il a une identité stable ([uuid]) qui permet à l'explorateur de le sélectionner et à l'éditeur de
+ * le retrouver sans confondre deux mesures de même nom.
+ *
+ * Dans cet état la mesure ne connaît qu'un capteur de zone.
  */
 @Serializable
 data class Measure(
     val id: Int = 0,
-    val name: String = "",
+    override val name: String = "",
     val shapes: List<MeasureShape> = emptyList(),
     val properties: List<MeasureProperty> = emptyList(),
-    /** Pas entre deux échantillons ; 1 = chaque pas. Non utilisé dans cet essai. */
+    /** Pas entre deux échantillons ; 1 = chaque pas. Un pas non échantillonné garde la valeur et
+     *  la date du dernier échantillon (MESURES.md §8). */
     val cadence: Int = 1,
-) {
+    @EncodeDefault(EncodeDefault.Mode.NEVER) override val description: String = "",
+    @Transient override val uuid: Uuid = uuid4(),
+) : ModelElement {
+
+    /** Nom affiché dans l'explorateur : le nom, ou à défaut le numéro. */
+    val label: String get() = name.ifBlank { "Measure $id" }
 
     /** Vrai quand la case (x, y) est dans le capteur — l'union des formes. */
     fun contains(x: Int, y: Int): Boolean = shapes.any { it.contains(x, y) }
@@ -124,6 +138,8 @@ data class Measure(
                 val values = cells(simulator).mapNotNull { cell ->
                     val grain = simulator.model.grainForId(simulator.agents[cell]) ?: return@mapNotNull null
                     if (grain.property(name) == null) return@mapNotNull null
+                    // l'âge n'a pas de magasin de propriétés : il se lit par ageAt, comme partout
+                    if (name == AGE_PROPERTY) return@mapNotNull simulator.ageAt(cell).toDouble()
                     (simulator.propertyValue(cell, name) as? PropertyValue.Real)?.value
                         ?: (simulator.propertyValue(cell, name) as? PropertyValue.Integer)?.value?.toDouble()
                 }

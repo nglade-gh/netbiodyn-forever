@@ -932,11 +932,23 @@ class Simulator(
      */
     private var measureSamples: Map<String, Double> = emptyMap()
 
-    /** Numéro du pas de l'échantillon courant, `-1` avant le premier. */
+    /**
+     * Numéro du pas de l'échantillon courant, `-1` avant le premier.
+     *
+     * Avec une cadence par mesure, c'est le dernier pas où **au moins une** mesure a échantillonné ;
+     * une mesure de cadence `k` garde sa valeur et sa date jusqu'au pas suivant multiple de `k`
+     * (MESURES.md §8).
+     */
     var measureSampleStep: Int = -1
         private set
 
-    /** Recalcule toutes les propriétés de mesure sur l'état consolidé du pas. */
+    /**
+     * Recalcule les propriétés de mesure sur l'état consolidé du pas.
+     *
+     * Une mesure de cadence `k` n'échantillonne que les pas multiples de `k` : les autres pas
+     * recopient son dernier échantillon, valeur **et** date. Les clés des propriétés supprimées
+     * disparaissent d'elles-mêmes, puisque la table est reconstruite à chaque pas.
+     */
     private fun sampleMeasures() {
         if (model.measures.isEmpty()) {
             measureSamples = emptyMap()
@@ -944,14 +956,19 @@ class Simulator(
             return
         }
         val samples = mutableMapOf<String, Double>()
+        var sampled = false
         for (measure in model.measures) {
+            val cadence = measure.cadence.coerceAtLeast(1)
+            val due = cadence == 1 || step % cadence == 0
+            if (due) sampled = true
             for (property in measure.properties) {
-                val value = measure.value(this, property.name) ?: continue
-                samples[measure.id.toString() + "/" + property.name] = value
+                val key = measure.id.toString() + "/" + property.name
+                val value = if (due) measure.value(this, property.name) else measureSamples[key]
+                if (value != null) samples[key] = value
             }
         }
         measureSamples = samples
-        measureSampleStep = step
+        if (sampled) measureSampleStep = step
     }
 
     /** Valeur du dernier échantillon d'une propriété de mesure, null s'il n'y en a pas. */
