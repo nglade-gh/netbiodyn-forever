@@ -1037,32 +1037,28 @@ class ModelController(
         chartsToolsRow.root.style.setProperty(
             "height", "${kotlin.math.max(34.0, greenTop - chartsBaseTop!!).toInt()}px"
         )
-        // deux passes : la première pose une hauteur approchante, la seconde recolle le bas
-        repeat(2) {
-            val green = simulationController.simulationFrame.root.getBoundingClientRect()
-            val blue = chartsFrame.root.getBoundingClientRect()
-            val delta = green.bottom - blue.bottom
-            if (kotlin.math.abs(delta) >= 0.5) {
-                val current = chartsFrame.root.style.height.removeSuffix("px").toDoubleOrNull()
-                    ?: blue.height
-                // arrondi et non troncature : un demi-pixel résiduel restait entre les deux cadres
-                chartsFrame.root.style.setProperty(
-                    "height", "${kotlin.math.round(current + delta).toInt()}px"
-                )
-            }
-        }
+        // Le bas du cadre bleu n'est plus asservi à celui du cadre vert : il se termine sous la
+        // courbe et ses sélecteurs. On efface donc toute hauteur imposée par une version
+        // précédente, pour que le cadre reprenne la hauteur de son contenu.
+        if (chartsFrame.root.style.height.isNotEmpty()) chartsFrame.root.style.removeProperty("height")
         resizeCharts()
     }
 
+    /**
+     * Hauteur de la zone des courbes (barre d'onglets comprise), en pixels.
+     *
+     * Le cadre bleu ne suit plus le bas du cadre de simulation : les courbes d'agents, de champs
+     * et de propriétés n'ont pas besoin d'être plus hautes, et un cadre qui descendait jusqu'en
+     * bas de la grille laissait un grand vide sous la légende. Le cadre s'arrête donc sous la
+     * courbe et ses sélecteurs ; seule la zone d'édition occupe la place restante.
+     */
+    private val chartsContentHeight = 330.0
+
     fun resizeCharts() {
-        val gridHeight = simulationController.simulationViewController.gridPixelHeight
-        if (gridHeight < 120) return
+        if (simulationController.simulationViewController.gridPixelHeight < 40) return
         val bar = ((chartsTabBar.root.querySelector(".tabs") ?: chartsTabBar.root) as HTMLElement).offsetHeight
-        // le cadre est calé sur la simulation : sa hauteur fait foi quand elle est connue
-        val frameHeight = chartsFrame.root.clientHeight.toDouble()
-        val base = if (frameHeight > 120) frameHeight else gridHeight.toDouble()
-        val target = base - bar - 8.0
-        // la zone des onglets elle-même a la hauteur restante : la barre + la zone = la grille
+        val target = chartsContentHeight - bar - 8.0
+        // la barre et la zone des onglets font ensemble la hauteur de contenu choisie
         chartsTabs.root.style.setProperty("height", "${target.coerceAtLeast(120.0).toInt()}px")
         chartsTabs.root.style.setProperty("overflow", "hidden")
         listOf(grainChart, fieldChart).forEach { chart ->
