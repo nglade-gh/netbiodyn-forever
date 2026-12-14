@@ -730,11 +730,54 @@ class ModelController(
         textEncodingControl.hidden = !simulationController.hasTextProperty
     }
 
+    /**
+     * Hauteur du tracé lui-même (le canevas de la courbe), en pixels, légende non comprise.
+     *
+     * Le cadre bleu ne suit plus le bas du cadre de simulation : il s'arrête sous la courbe et sa
+     * légende, et seule cette hauteur de tracé décide de sa taille. Elle est réglable dans la
+     * liste déroulante de l'en-tête et conservée dans le navigateur, pas dans le modèle : c'est
+     * une préférence de lecture, elle ne doit pas voyager avec un `.nbd2`.
+     */
+    private var chartsPlotHeight: Int = readChartsPlotHeight()
+
+    /** Hauteurs offertes dans la liste déroulante. */
+    private val chartsPlotHeights = listOf(250, 300, 400, 500, 600, 800)
+
+    private companion object {
+        /** Clé de la hauteur de tracé dans le stockage local du navigateur. */
+        const val CHARTS_PLOT_HEIGHT_KEY = "centyllion.charts.plotHeight"
+        const val CHARTS_PLOT_HEIGHT_DEFAULT = 400
+
+        fun readChartsPlotHeight(): Int =
+            window.localStorage.getItem(CHARTS_PLOT_HEIGHT_KEY)?.toIntOrNull()
+                ?.coerceIn(200, 900) ?: CHARTS_PLOT_HEIGHT_DEFAULT
+    }
+
+    private fun chooseChartsPlotHeight(height: Int) {
+        chartsPlotHeight = height.coerceIn(200, 900)
+        chartsPlotHeightDropdown.text = "$chartsPlotHeight px"
+        window.localStorage.setItem(CHARTS_PLOT_HEIGHT_KEY, chartsPlotHeight.toString())
+        resizeCharts()
+    }
+
+    /** Hauteur du tracé, à côté des séries de propriétés. */
+    val chartsPlotHeightDropdown: Dropdown = Dropdown(
+        text = "$chartsPlotHeight px", icon = Icon("arrows-alt-v"), rounded = true
+    ) {
+        chartsPlotHeightDropdown.items = chartsPlotHeights.map { height ->
+            DropdownSimpleItem("$height px", Icon("arrows-alt-v")) { chooseChartsPlotHeight(height) }
+        }
+    }
+
+    /** Conteneur de la liste, comme les autres commandes de l'en-tête. */
+    val chartsPlotHeightControl: Control = Control(chartsPlotHeightDropdown)
+
     val chartsHeader = Level(
         center = listOf(
             Label(page.i18n("Grains")), exportGrainCsvButton,
             fieldsChartsHeader, exportFieldCsvButton,
-            propertiesChartsHeader, textEncodingControl, exportPropertyCsvButton
+            propertiesChartsHeader, textEncodingControl, exportPropertyCsvButton,
+            chartsPlotHeightControl
         ),
         mobile = true
     )
@@ -1044,41 +1087,26 @@ class ModelController(
         resizeCharts()
     }
 
-    /**
-     * Hauteur de la zone des courbes (barre d'onglets comprise), en pixels.
-     *
-     * Le cadre bleu ne suit plus le bas du cadre de simulation : les courbes d'agents, de champs
-     * et de propriétés n'ont pas besoin d'être plus hautes, et un cadre qui descendait jusqu'en
-     * bas de la grille laissait un grand vide sous la légende. Le cadre s'arrête donc sous la
-     * courbe et ses sélecteurs ; seule la zone d'édition occupe la place restante.
-     */
-    private val chartsContentHeight = 330.0
-
     fun resizeCharts() {
         if (simulationController.simulationViewController.gridPixelHeight < 40) return
-        val bar = ((chartsTabBar.root.querySelector(".tabs") ?: chartsTabBar.root) as HTMLElement).offsetHeight
-        val target = chartsContentHeight - bar - 8.0
-        // la barre et la zone des onglets font ensemble la hauteur de contenu choisie
-        chartsTabs.root.style.setProperty("height", "${target.coerceAtLeast(120.0).toInt()}px")
         chartsTabs.root.style.setProperty("overflow", "hidden")
-        listOf(grainChart, fieldChart).forEach { chart ->
+        val charts = listOf(grainChart, fieldChart)
+        val plot = chartsPlotHeight.toDouble()
+        // la légende et les sélecteurs ne dépendent pas de la hauteur du tracé : on les mesure
+        // avant de fixer la hauteur de la zone, sinon le bas de la légende est rogné
+        var legend = 80.0
+        charts.forEach { chart ->
+            val canvas = chart.root.querySelector("canvas") as? HTMLElement
+            if (canvas != null && canvas.offsetHeight > 0) {
+                legend = kotlin.math.max(legend, (chart.root.offsetHeight - canvas.offsetHeight).toDouble())
+            }
+        }
+        chartsTabs.root.style.setProperty("height", "${(plot + legend + 6).toInt()}px")
+        charts.forEach { chart ->
             val parent = chart.root.parentElement
             if (parent is HTMLElement) {
                 val w = parent.offsetWidth - 30.0
-                val canvas = chart.root.querySelector("canvas") as? HTMLElement
-                val extra = if (canvas != null && canvas.offsetHeight > 0)
-                    (chart.root.offsetHeight - canvas.offsetHeight).toDouble() else 80.0
-                val h = target - extra
-                if (w > 0 && h > 60) {
-                    chart.size = size(w, h)
-                    // la légende (les sélecteurs d'agents ou de champs) doit tenir dans le cadre :
-                    // si elle dépasse, la courbe perd exactement ce qui manque
-                    val frameBottom = chartsFrame.root.getBoundingClientRect().bottom
-                    val chartBottom = chart.root.getBoundingClientRect().bottom
-                    val visible = chart.root.getBoundingClientRect().top < frameBottom
-                    val overflow = if (visible) chartBottom - (frameBottom - 10.0) else 0.0
-                    if (overflow > 2.0) chart.size = size(w, h - overflow)
-                }
+                if (w > 0) chart.size = size(w, plot)
             }
         }
     }
