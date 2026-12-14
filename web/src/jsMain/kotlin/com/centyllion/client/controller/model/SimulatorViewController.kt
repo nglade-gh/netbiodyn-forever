@@ -297,10 +297,12 @@ class SimulatorViewController(
         cssHeight = max(1.0, cellsH * fitCell)
 
         display.style.width = "${cssWidth.roundToInt()}px"
-        // la hauteur suit la largeur : si le conteneur limite la largeur du canvas, l'image reste
-        // carrée au lieu d'être écrasée horizontalement (le pointage des cases en dépendait)
+        // La hauteur suit la largeur, mais le rapport est celui de la **grille**, pas 1:1 : une
+        // grille 100 × 10 s'affiche à plat, avec des cases carrées, au lieu d'être étirée dans un
+        // carré. Le pointage des cases suppose des cases carrées : c'est ici que la cohérence
+        // entre le dessin, le CSS et la conversion écran → case est établie.
         display.style.height = "auto"
-        display.style.setProperty("aspect-ratio", "1 / 1")
+        display.style.setProperty("aspect-ratio", "$cellsW / $cellsH")
 
         // backing store in device pixels: the canvas is then displayed 1:1, no resampling
         val ratio = window.devicePixelRatio.takeIf { it > 0.0 } ?: 1.0
