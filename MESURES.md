@@ -385,6 +385,8 @@ fois la structure stabilisée, pas avant.
 7. **Onglet de courbes Mesures**, et deux modèles de démonstration de natures différentes : un
    automate cellulaire (densité et période d'un motif) et un système à membranes (le mot d'une
    région) — pour vérifier que rien dans la mesure ne dépend d'une famille de modèles.
+   — *l'onglet est fait* (une série par propriété, export `measures.csv`) ; les deux modèles de
+   démonstration restent à écrire.
 
 ## 19. Questions ouvertes
 

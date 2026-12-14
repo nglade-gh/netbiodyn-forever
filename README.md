@@ -651,10 +651,14 @@ fixe : *mesure* = l'élément, *capteur* = la cible. Conception et décisions da
   magasin de propriétés, il se lit par `ageAt`).
 - **Lecture** : `measure(id, "propriété")` ou `measure("nom", "propriété")`, dans une condition comme
   dans une action ; 0 avant le premier échantillon.
+- **Onglet de courbes « Mesures »** : une série par propriété, nommée `Mesure.propriété`, alimentée
+  par le **dernier échantillon** — donc par ce qu'une formule lit (0 avant le premier échantillon,
+  escalier si la cadence est > 1). Export `measures.csv` (colonne `step` + une colonne par
+  propriété). Sans mesure, l'onglet affiche une explication et l'export disparaît.
 - **Fichier** : clé facultative `measures` (absente quand il n'y a aucune mesure) ; formes
   discriminées par `"type": "rect" | "circle"`. Un `.nbd2` sans mesures se charge à l'identique.
-- **Pas encore là** : populations de capteurs (grille propre), suivi positionnel, onglet de courbes
-  « Mesures ».
+- **Pas encore là** : populations de capteurs (grille propre), suivi positionnel, superposition des
+  zones sur la grille de simulation.
 
 Six tests noyau verrouillent le tout (`MeasureTest`) : comptage/somme/moyenne/densité/surface dans une
 zone, agrégat d'âge, cadence, contrat de fichier (absence de clé + aller-retour des formes),

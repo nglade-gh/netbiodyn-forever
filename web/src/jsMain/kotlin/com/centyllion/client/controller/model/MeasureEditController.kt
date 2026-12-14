@@ -142,18 +142,23 @@ class MeasureEditController(
 
     private fun shapeRow(index: Int, shape: MeasureShape): BulmaElement {
         val icon = Icon(if (shape is MeasureShape.Circle) "circle" else "square")
+        // chaque saisie relit la forme **courante** dans le modèle : deux champs de la même ligne
+        // édités l'un après l'autre ne doivent pas se défaire mutuellement (la ligne n'est pas
+        // reconstruite à chaque frappe)
         val fields: List<BField> = when (shape) {
             is MeasureShape.Rect -> listOf(
-                intField(shape.x1, "x₁") { replaceShape(index, shape.copy(x1 = it)) },
-                intField(shape.y1, "y₁") { replaceShape(index, shape.copy(y1 = it)) },
-                intField(shape.x2, "x₂") { replaceShape(index, shape.copy(x2 = it)) },
-                intField(shape.y2, "y₂") { replaceShape(index, shape.copy(y2 = it)) },
+                intField(shape.x1, "x₁") { value -> editShape(index) { current -> (current as MeasureShape.Rect).copy(x1 = value) } },
+                intField(shape.y1, "y₁") { value -> editShape(index) { current -> (current as MeasureShape.Rect).copy(y1 = value) } },
+                intField(shape.x2, "x₂") { value -> editShape(index) { current -> (current as MeasureShape.Rect).copy(x2 = value) } },
+                intField(shape.y2, "y₂") { value -> editShape(index) { current -> (current as MeasureShape.Rect).copy(y2 = value) } },
             ).map { it.container }
 
             is MeasureShape.Circle -> listOf(
-                intField(shape.cx, "x") { replaceShape(index, shape.copy(cx = it)) },
-                intField(shape.cy, "y") { replaceShape(index, shape.copy(cy = it)) },
-                intField(shape.radius, page.i18n("Radius")) { replaceShape(index, shape.copy(radius = it)) },
+                intField(shape.cx, "x") { value -> editShape(index) { current -> (current as MeasureShape.Circle).copy(cx = value) } },
+                intField(shape.cy, "y") { value -> editShape(index) { current -> (current as MeasureShape.Circle).copy(cy = value) } },
+                intField(shape.radius, page.i18n("Radius")) { value ->
+                    editShape(index) { current -> (current as MeasureShape.Circle).copy(radius = value) }
+                },
             ).map { it.container }
         }
         val delete = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
@@ -168,11 +173,16 @@ class MeasureEditController(
         )
     }
 
-    private fun replaceShape(index: Int, shape: MeasureShape) {
+    /**
+     * Applique [transform] à la forme [index] **telle qu'elle est dans le modèle**, et non telle
+     * qu'elle était à la construction de la ligne.
+     */
+    private fun editShape(index: Int, transform: (MeasureShape) -> MeasureShape) {
         val shapes = data.shapes.toMutableList()
-        if (index !in shapes.indices) return
-        if (shapes[index] == shape) return
-        shapes[index] = shape
+        val current = shapes.getOrNull(index) ?: return
+        val updated = transform(current)
+        if (updated == current) return
+        shapes[index] = updated
         update(data.copy(shapes = shapes))
     }
 
@@ -205,7 +215,7 @@ class MeasureEditController(
 
     private fun propertyRow(index: Int, property: MeasureProperty): BulmaElement {
         val name = EditableStringController(property.name, page.i18n("Name"), columns = 12) { _, new, _ ->
-            replaceProperty(index, property.copy(name = new))
+            editProperty(index) { it.copy(name = new) }
         }
         name.readOnly = readOnly
 
@@ -216,27 +226,28 @@ class MeasureEditController(
             rounded = true
         ) { _: Event, selected: List<Option> ->
             val chosen = MeasureOperation.entries.firstOrNull { it.name == selected.firstOrNull()?.value }
-                ?: property.operation
-            if (chosen != property.operation) {
+            val current = data.properties.getOrNull(index)
+            if (chosen != null && current != null && chosen != current.operation) {
                 // l'argument change de nature : la propriété repart avec un argument valide pour
                 // la nouvelle opération, et la ligne est reconstruite avec le bon contrôle
-                val changed = when (chosen) {
-                    MeasureOperation.AREA ->
-                        property.copy(operation = chosen, grain = null, property = null)
+                editProperty(index, renderProperties = true) {
+                    when (chosen) {
+                        MeasureOperation.AREA ->
+                            it.copy(operation = chosen, grain = null, property = null)
 
-                    MeasureOperation.COUNT, MeasureOperation.DENSITY -> property.copy(
-                        operation = chosen,
-                        grain = property.grain ?: context.grains.firstOrNull()?.id,
-                        property = null
-                    )
+                        MeasureOperation.COUNT, MeasureOperation.DENSITY -> it.copy(
+                            operation = chosen,
+                            grain = it.grain ?: context.grains.firstOrNull()?.id,
+                            property = null
+                        )
 
-                    else -> property.copy(
-                        operation = chosen,
-                        grain = null,
-                        property = property.property ?: agentPropertyNames().firstOrNull()
-                    )
+                        else -> it.copy(
+                            operation = chosen,
+                            grain = null,
+                            property = it.property ?: agentPropertyNames().firstOrNull()
+                        )
+                    }
                 }
-                replaceProperty(index, changed, renderProperties = true)
             }
         }
         operation.disabled = readOnly
@@ -247,11 +258,11 @@ class MeasureEditController(
             })
 
             MeasureOperation.COUNT, MeasureOperation.DENSITY -> grainSelect(property) { grain ->
-                replaceProperty(index, property.copy(grain = grain))
+                editProperty(index) { it.copy(grain = grain) }
             }
 
             else -> agentPropertySelect(property) { name ->
-                replaceProperty(index, property.copy(property = name))
+                editProperty(index) { it.copy(property = name) }
             }
         }
 
@@ -320,11 +331,19 @@ class MeasureEditController(
     private fun agentPropertyNames(): List<String> =
         (context.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + AGE_PROPERTY).distinct()
 
-    private fun replaceProperty(index: Int, property: MeasureProperty, renderProperties: Boolean = false) {
+    /**
+     * Applique [transform] à la propriété [index] **telle qu'elle est dans le modèle**.
+     *
+     * La ligne n'est reconstruite qu'à l'ajout, à la suppression et au changement d'opération :
+     * lire l'instance capturée à la construction ferait perdre la saisie précédente de la même
+     * ligne (renommer puis changer d'argument ramènerait l'ancien nom).
+     */
+    private fun editProperty(index: Int, renderProperties: Boolean = false, transform: (MeasureProperty) -> MeasureProperty) {
         val properties = data.properties.toMutableList()
-        if (index !in properties.indices) return
-        if (properties[index] == property) return
-        properties[index] = property
+        val current = properties.getOrNull(index) ?: return
+        val updated = transform(current)
+        if (updated == current) return
+        properties[index] = updated
         update(data.copy(properties = properties), renderProperties = renderProperties)
     }
 

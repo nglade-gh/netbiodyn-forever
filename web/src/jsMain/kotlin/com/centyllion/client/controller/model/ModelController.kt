@@ -61,6 +61,7 @@ class ModelController(
                 grainChart.data = createGrainPlots()
                 fieldChart.data = createFieldPlots()
                 refreshPropertyPlots()
+                syncMeasureSeries()
                 refreshFieldPanels()
 
                 // handles problems display
@@ -555,6 +556,7 @@ class ModelController(
             fieldChart.renderRequest()
 
             pushPropertySums(simulator.step)
+            pushMeasureValues(simulator.step)
 
             refreshCounts()
         },
@@ -574,6 +576,12 @@ class ModelController(
             propertySumsHistory.clear()
             propertyChart.reset()
             pushPropertySums(0)
+
+            // la courbe des mesures repart aussi du pas 0 ; les séries suivent le modèle courant
+            measureHistory.clear()
+            measureChart.reset()
+            syncMeasureSeries()
+            pushMeasureValues(0)
         },
         onUpdate = { old, new, _ -> if (old != new) data = data.copy(simulation = new) }
     )
@@ -728,6 +736,30 @@ class ModelController(
         hidden = true
     }
 
+    /** Titre du groupe « Mesures » dans l'en-tête des courbes, masqué sans mesure. */
+    val measuresChartsHeader = Label(page.i18n("Measures")).apply {
+        hidden = true
+    }
+
+    /**
+     * Export des propriétés de mesure : une colonne par propriété, nommée `Mesure.propriété` — la
+     * même étiquette que la légende de la courbe, pour qu'un CSV se relise sans se demander quelle
+     * série il contient. Même règle de séparateur que les autres exports.
+     */
+    var exportMeasureCsvButton = iconButton(Icon("file-csv"), ElementColor.Info, true) {
+        exportMeasuresCsv(recordingSettings.csvSeparator)
+    }.apply {
+        hidden = true
+    }
+
+    private fun exportMeasuresCsv(separator: CsvSeparator) {
+        val header = csvLine(listOf("step") + measureSeries.map { it.label() }, separator)
+        val content = measureHistory.joinToString("\n") { (step, values) ->
+            csvLine(listOf("$step") + values.map { "$it" }, separator)
+        }
+        download("measures.csv", stringHref("$header\n$content"))
+    }
+
     /**
      * Conversion appliquée aux propriétés de **texte** dans la courbe des propriétés : la courbe
      * n'a que des nombres, il faut donc convertir. Valeurs **brutes** (pas de normalisation) :
@@ -837,6 +869,7 @@ class ModelController(
             Label(page.i18n("Grains")), exportGrainCsvButton,
             fieldsChartsHeader, exportFieldCsvButton,
             propertiesChartsHeader, textEncodingControl, exportPropertyCsvButton,
+            measuresChartsHeader, exportMeasureCsvButton,
             chartsPlotHeightControl
         ),
         mobile = true
@@ -951,6 +984,78 @@ class ModelController(
         propertyChart.renderRequest()
     }
 
+    /**
+     * Une série de l'onglet « Mesures » : la propriété [property] de la mesure [measure].
+     *
+     * L'étiquette `Mesure.propriété` est la même dans la légende, l'infobulle et l'export
+     * `measures.csv` : un fichier se relit sans se demander de quelle mesure vient la colonne.
+     */
+    private data class MeasureSeries(val measure: Measure, val property: MeasureProperty) {
+        fun label(): String = "${measure.label}.${property.name}"
+    }
+
+    /** Séries courantes de la courbe des mesures, dans l'ordre du modèle. */
+    private var measureSeries: List<MeasureSeries> = emptyList()
+
+    /** Historique des valeurs échantillonnées, dans l'ordre de [measureSeries] : courbe et export. */
+    private val measureHistory = mutableListOf<Pair<Int, List<Double>>>()
+
+    private fun createMeasurePlots(): List<Plot> = measureSeries.mapIndexed { index, series ->
+        Plot(
+            label = series.label(),
+            stroke = propertyPalette[index % propertyPalette.size].toRGB(),
+        )
+    }
+
+    /**
+     * Relit les séries du modèle. Un chargement remplit le modèle sur place, l'observateur ne voit
+     * donc pas toujours un nouveau modèle : la liste est comparée à chaque pas, et refaite si les
+     * mesures ou leurs propriétés ont changé (sinon la courbe garderait des séries disparues).
+     *
+     * Les séries changent → l'historique est jeté (les anciens points n'ont pas le bon nombre de
+     * valeurs) ; la visibilité de l'onglet suit, elle, l'état réel des séries à chaque appel.
+     */
+    private fun syncMeasureSeries() {
+        val series = data.model.measures.flatMap { measure ->
+            measure.properties.map { property -> MeasureSeries(measure, property) }
+        }
+        if (series.map { it.label() } != measureSeries.map { it.label() }) {
+            measureSeries = series
+            measureHistory.clear()
+            measureChart.data = createMeasurePlots()
+        }
+        refreshMeasureVisibility()
+    }
+
+    /** L'onglet, son titre et son export n'ont de sens que si le modèle déclare une mesure. */
+    private fun refreshMeasureVisibility() {
+        val empty = measureSeries.isEmpty()
+        measureChart.hidden = empty
+        noMeasureMessage.hidden = !empty
+        measuresChartsHeader.hidden = empty
+        exportMeasureCsvButton.hidden = empty
+    }
+
+    /**
+     * Valeurs échantillonnées des propriétés de mesure au pas [step].
+     *
+     * La courbe lit `measureSample`, c'est-à-dire **exactement ce qu'une formule lit** : une
+     * propriété sans échantillon (avant le premier pas, ou un agrégat sans agent) vaut 0 comme dans
+     * une formule, et une cadence de `k` pas donne un escalier — la valeur est conservée entre deux
+     * observations.
+     */
+    private fun pushMeasureValues(step: Int) {
+        syncMeasureSeries()
+        if (measureSeries.isEmpty()) return
+        val values = measureSeries.map { series ->
+            simulationController.simulator.measureSample(series.measure.id, series.property.name) ?: 0.0
+        }
+        if (measureHistory.lastOrNull()?.first == step) measureHistory.removeAt(measureHistory.lastIndex)
+        measureHistory.add(step to values)
+        measureChart.push(step, values)
+        measureChart.renderRequest()
+    }
+
     val grainChart: PlotterController = PlotterController(
         page.i18n("Grains"), page.i18n("Step"),
         createGrainPlots(), size(window.innerWidth/4.0, window.innerHeight * if (data.model.fields.isEmpty()) 0.8 else 0.4),
@@ -972,14 +1077,40 @@ class ModelController(
         push(0, propertyNames.map { 0.0 })
     }
 
+    /**
+     * Courbe des mesures : une série par propriété de mesure, alimentée par le **dernier
+     * échantillon**, donc par ce que les formules lisent. Sans mesure, l'onglet affiche une
+     * explication plutôt qu'un cadre vide qui ressemblerait à une panne.
+     */
+    val measureChart: PlotterController = PlotterController(
+        page.i18n("Measures"), page.i18n("Step"),
+        createMeasurePlots(), size(window.innerWidth/4.0, window.innerHeight/3.0)
+    )
+
+    private val noMeasureMessage = SubTitle(
+        page.i18n("No measure: create one in the Measures section of the model")
+    ).apply {
+        root.classList.add("has-text-centered", "has-text-grey")
+        hidden = data.model.measures.isNotEmpty()
+    }
+
+    init {
+        // état initial de l'onglet : la courbe s'il y a des mesures, l'explication sinon
+        measureChart.hidden = data.model.measures.isEmpty()
+    }
+
     private fun applyPlotWindow(checked: Boolean, sizeValue: Int) {
         plotWindowMode = checked
         plotWindowSize = sizeValue
         val w = if (checked) sizeValue else 0
         grainChart.window = w
         fieldChart.window = w
+        propertyChart.window = w
+        measureChart.window = w
         grainChart.renderRequest()
         fieldChart.renderRequest()
+        propertyChart.renderRequest()
+        measureChart.renderRequest()
     }
 
     /** Barre d'onglets de la zone de droite : un onglet par type d'objet suivi. */
@@ -994,6 +1125,7 @@ class ModelController(
         TabPage(TabItem(page.i18n("Agents"), "users"), grainChart.container),
         TabPage(TabItem(page.i18n("Fields"), "seedling"), fieldChart.container),
         TabPage(TabItem(page.i18n("Properties"), "chart-area"), propertyChart.container),
+        TabPage(TabItem(page.i18n("Measures"), "crosshairs"), Div(measureChart.container, noMeasureMessage)),
         tabs = chartsTabBar
     )
 
@@ -1150,7 +1282,7 @@ class ModelController(
     fun resizeCharts() {
         if (simulationController.simulationViewController.gridPixelHeight < 40) return
         chartsTabs.root.style.setProperty("overflow", "hidden")
-        val charts = listOf(grainChart, fieldChart)
+        val charts = listOf(grainChart, fieldChart, measureChart)
         val plot = chartsPlotHeight.toDouble()
         // la légende et les sélecteurs ne dépendent pas de la hauteur du tracé : on les mesure
         // avant de fixer la hauteur de la zone, sinon le bas de la légende est rogné

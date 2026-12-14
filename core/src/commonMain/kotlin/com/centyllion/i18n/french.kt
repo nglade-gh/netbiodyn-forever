@@ -1095,6 +1095,8 @@ object French: Locale {
         "Measure property" -> "Propriété de mesure"
         "Measure properties" -> "Propriétés de mesure"
         "Add a measure property" -> "Ajouter une propriété de mesure"
+        "No measure: create one in the Measures section of the model" ->
+            "Aucune mesure : créez-en une dans la section Mesures du modèle"
         "Sensor" -> "Capteur"
         "Cadence" -> "Cadence"
         "Rectangle" -> "Rectangle"

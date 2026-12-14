@@ -1791,13 +1791,37 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
                     { "name": "densite", "operation": "density", "grain": 0 } ] }
 ]</code></pre>
 
-  <h3>11.7 Ce qui n'existe pas encore</h3>
+  <h3>11.7 L'onglet de courbes « Mesures »</h3>
   <p>
-    Les <b>populations de capteurs</b> (grille propre, types d'agents et règles propres), le
-    <b>suivi positionnel</b> (enregistrer à chaque pas l'occupant d'une case ou d'une région) et
-    l'<b>onglet de courbes « Mesures »</b> viendront ensuite. Aujourd'hui une mesure ne lit que
-    l'union de formes géométriques sur la grille principale, et ses valeurs ne sont visibles que par
-    une formule.
+    À côté des onglets Agents, Champs et Propriétés, l'onglet <b>Mesures</b> trace une série par
+    propriété de mesure, nommée <code>Mesure.propriété</code> — le même nom que la colonne du fichier
+    exporté. La courbe se coche et se décoche dans sa légende, comme les autres.
+  </p>
+  <p>
+    La série trace <b>exactement ce qu'une formule lit</b> : le dernier échantillon. Trois
+    conséquences visibles, toutes voulues :
+  </p>
+  <ul>
+    <li>avant le premier échantillon, et pour un agrégat sans agent, la valeur est 0 — comme dans
+      une formule ;</li>
+    <li>une cadence de <code>k</code> pas donne un <b>escalier</b> : la valeur est conservée entre
+      deux observations ;</li>
+    <li>un décalage d'un pas reste visible : le point du pas <code>n</code> décrit la fin du pas
+      <code>n</code>.</li>
+  </ul>
+  <p>
+    Le bouton <b>CSV</b> du groupe « Mesures », dans l'en-tête des courbes, exporte
+    <code>measures.csv</code> : une colonne <code>step</code>, puis une colonne par propriété, avec
+    le séparateur choisi dans l'onglet Enregistrements. Sans mesure, l'onglet affiche une explication
+    au lieu d'un cadre vide, et le bouton d'export n'apparaît pas.
+  </p>
+
+  <h3>11.8 Ce qui n'existe pas encore</h3>
+  <p>
+    Les <b>populations de capteurs</b> (grille propre, types d'agents et règles propres) et le
+    <b>suivi positionnel</b> (enregistrer à chaque pas l'occupant d'une case ou d'une région)
+    viendront ensuite, ainsi que la superposition des zones sur la grille de simulation. Aujourd'hui
+    une mesure ne lit que l'union de formes géométriques sur la grille principale.
   </p>
 </section>
 
