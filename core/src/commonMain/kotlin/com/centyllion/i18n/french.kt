@@ -1097,6 +1097,10 @@ object French: Locale {
         "Add a measure property" -> "Ajouter une propriété de mesure"
         "No measure: create one in the Measures section of the model" ->
             "Aucune mesure : créez-en une dans la section Mesures du modèle"
+        "No field in the model: create one in the Fields section" ->
+            "Aucun champ dans le modèle : créez-en un dans la section Champs"
+        "Export the values of the displayed curves (CSV)" ->
+            "Exporter les valeurs des courbes affichées (CSV)"
         "Sensor" -> "Capteur"
         "Cadence" -> "Cadence"
         "Rectangle" -> "Rectangle"

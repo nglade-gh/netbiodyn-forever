@@ -1588,7 +1588,7 @@ Actions   : Capture()
   </ul>
   <p>Les deux modes réutilisent le <b>même rendu</b> : le tampon d'un pixel par cellule et les couches de champs de l'écran, agrandis à la taille demandée. Une capture et l'écran ne peuvent donc pas se contredire sur une couleur. Le curseur de qualité n'agit que sur l'encodage JPEG : à 0,50 et à 1,00, l'image a exactement les mêmes dimensions, seul le poids du fichier change (souvent d'un facteur dix).</p>
 
-  <p><b>Séparateur de colonnes CSV</b> : <b>tabulation</b> (par défaut), <b>virgule</b>, <b>point-virgule</b> ou <b>espace</b>. Il est écrit entre les colonnes des <b>deux</b> exports de courbes, <code>agents.csv</code> et <code>fields.csv</code>, en-tête compris :</p>
+  <p><b>Séparateur de colonnes CSV</b> : <b>tabulation</b> (par défaut), <b>virgule</b>, <b>point-virgule</b> ou <b>espace</b>. Il est écrit entre les colonnes du CSV exporté depuis le cadre des courbes — <code>agents.csv</code>, <code>fields.csv</code>, <code>properties.csv</code> ou <code>measures.csv</code> selon la courbe affichée —, en-tête compris :</p>
   <pre><code>step&lt;TAB&gt;A&lt;TAB&gt;B   (tabulation : &lt;TAB&gt; est une tabulation)
 step,A,B          (virgule)
 step;A;B          (point-virgule)</code></pre>
@@ -1793,9 +1793,10 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
 
   <h3>11.7 L'onglet de courbes « Mesures »</h3>
   <p>
-    À côté des onglets Agents, Champs et Propriétés, l'onglet <b>Mesures</b> trace une série par
-    propriété de mesure, nommée <code>Mesure.propriété</code> — le même nom que la colonne du fichier
-    exporté. La courbe se coche et se décoche dans sa légende, comme les autres.
+    La liste déroulante de l'en-tête des courbes (Agents, Champs, Propriétés, Mesures) affiche la
+    courbe <b>Mesures</b> : une série par propriété de mesure, nommée <code>Mesure.propriété</code> —
+    le même nom que la colonne du fichier exporté. La courbe se coche et se décoche dans sa légende,
+    comme les autres.
   </p>
   <p>
     La série trace <b>exactement ce qu'une formule lit</b> : le dernier échantillon. Trois
@@ -1810,10 +1811,16 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       <code>n</code>.</li>
   </ul>
   <p>
-    Le bouton <b>CSV</b> du groupe « Mesures », dans l'en-tête des courbes, exporte
-    <code>measures.csv</code> : une colonne <code>step</code>, puis une colonne par propriété, avec
-    le séparateur choisi dans l'onglet Enregistrements. Sans mesure, l'onglet affiche une explication
-    au lieu d'un cadre vide, et le bouton d'export n'apparaît pas.
+    Le bouton <b>CSV</b> de l'en-tête exporte la courbe affichée : <code>measures.csv</code> ici, une
+    colonne <code>step</code> puis une colonne par propriété, avec le séparateur choisi dans l'onglet
+    Enregistrements. Sans mesure, la page affiche une explication au lieu d'un cadre vide.
+  </p>
+
+  <p>
+    L'en-tête du cadre des courbes porte une seule liste déroulante — Agents, Champs, Propriétés,
+    Mesures — qui choisit la courbe affichée, un seul bouton <b>CSV</b> qui exporte les valeurs de
+    cette courbe, la conversion des textes (propriétés seulement) et la hauteur du tracé. Les onglets
+    ont disparu : à quatre ils débordaient de la colonne et poussaient la légende hors du cadre.
   </p>
 
   <h3>11.8 Ce qui n'existe pas encore</h3>
