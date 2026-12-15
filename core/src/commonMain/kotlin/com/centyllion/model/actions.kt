@@ -24,10 +24,15 @@ enum class ActivationTarget(val code: String, val numericCode: Int) {
      * A measure: `S`. Turning it off stops its sampling; its mask stays editable, so a running
      * simulation can draw the mask of a measure that does not sample yet (MESURES.md §20).
      */
-    Sensor("S", 3);
+    Sensor("S", 3),
+
+    /**
+     * A geometry: `G`. Turning it off returns its cells to the domain (GEOMETRY.md §1).
+     */
+    Geometry("G", 4);
 
     companion object {
-        /** Target written in a formula (`B`, `M`, `F` or `S`), or null when the code is unknown. */
+        /** Target written in a formula (`B`, `M`, `F`, `S` or `G`), or null when the code is unknown. */
         fun fromCode(code: String): ActivationTarget? = entries.firstOrNull { it.code == code }
 
         /** Target read from the numeric type argument of [IsActive] (`B` = 0, `M` = 1, `F` = 2). */
@@ -714,11 +719,11 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
         // identifier is evaluated. The type comes first, then the id, then the switch.
         if (name == "Set") {
             if (argTexts.size != 3) throw IllegalArgumentException(
-                "Set expects 3 arguments — a type (B, M, F or S), an identifier and ON or OFF — got ${argTexts.size}"
+                "Set expects 3 arguments — a type (B, M, F, S or G), an identifier and ON or OFF — got ${argTexts.size}"
             )
             val code = argTexts[0].trim()
             val target = ActivationTarget.fromCode(code) ?: throw IllegalArgumentException(
-                "Set expects a type among B (behaviour), M (modifier), F (field), S (sensor), got '$code'"
+                "Set expects a type among B (behaviour), M (modifier), F (field), S (sensor), G (geometry), got '$code'"
             )
             val switch = argTexts[2].trim()
             if (!switch.equals("ON", true) && !switch.equals("OFF", true)) throw IllegalArgumentException(
