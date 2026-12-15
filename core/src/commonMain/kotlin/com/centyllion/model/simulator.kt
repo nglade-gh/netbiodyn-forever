@@ -303,6 +303,12 @@ class Simulator(
     /** Boundaries actives, dans l'ordre de priorité : géométries, puis leurs boundaries. */
     private val geometryBoundaries = ArrayList<Boundary>()
 
+    /** Identifiant de la géométrie qui porte chaque boundary de [geometryBoundaries]. */
+    private val geometryBoundaryOwner = ArrayList<Int>()
+
+    /** Surcharges de champ posées par `SetBoundary(G, …)` : (boundary, champ) → (mode, valeur). */
+    private val geometryFieldOverrides = mutableMapOf<Pair<Int, Int>, Pair<BoundaryFieldMode, Double>>()
+
     /** Index de la boundary effective par case ; -1 hors frontière (GEOMETRY.md §3). */
     private var cellBoundary = IntArray(0)
 
@@ -358,9 +364,13 @@ class Simulator(
 
     private fun rebuildGeometry() {
         geometryBoundaries.clear()
+        geometryBoundaryOwner.clear()
         model.geometries.forEachIndexed { index, geometry ->
             val active = runtimeGeometryEnabled.getOrNull(index) ?: geometry.enabled
-            if (active) geometryBoundaries.addAll(geometry.boundaries)
+            if (active) for (boundary in geometry.boundaries) {
+                geometryBoundaries.add(boundary)
+                geometryBoundaryOwner.add(geometry.id)
+            }
         }
         cellBoundary = IntArray(simulation.dataSize) { -1 }
         val width = simulation.width
@@ -385,7 +395,9 @@ class Simulator(
     fun boundaryFieldState(cell: Int, fieldId: Int): Pair<BoundaryFieldMode, Double>? {
         if (cell !in cellBoundary.indices) return null
         val index = cellBoundary[cell]
-        return if (index < 0) null else geometryBoundaries[index].fieldState(fieldId)
+        if (index < 0) return null
+        geometryFieldOverrides[index to fieldId]?.let { return it }
+        return geometryBoundaries[index].fieldState(fieldId)
     }
 
     /** Retire les agents posés sur une case-frontière (grille initiale, GEOMETRY.md §3). */
@@ -1825,7 +1837,8 @@ class Simulator(
         geometrySnapshot().copyInto(runtimeGeometryEnabled)
         // the masks come back to the design: what the modifiers drew is rewound with the step
         seedSensorMasks()
-        // géométries : table recalculée (enabled revient au modèle) et cases-frontières vidées
+        // géométries : surcharges oubliées, table recalculée (enabled revient au modèle)
+        geometryFieldOverrides.clear()
         rebuildGeometry()
         // every field is live again after a rewind
         inactiveFields = emptySet()
@@ -2248,6 +2261,17 @@ class Simulator(
                         }
                     }
 
+                    is Action.SetGeometryBoundary -> {
+                        val geometryId = action.geometry.evalInt(evaluator)
+                        val fieldId = action.field.evalInt(evaluator)
+                        val value = action.value?.evalFloat(evaluator)?.toDouble() ?: 0.0
+                        for (index in geometryBoundaries.indices) {
+                            if (geometryBoundaryOwner[index] == geometryId) {
+                                geometryFieldOverrides[index to fieldId] = action.mode to value
+                            }
+                        }
+                    }
+
                     is Action.AsAgent -> {
                         val grain = action.grain.evalInt(evaluator)
                         if (grainForId(grain) == null) continue
@@ -2641,7 +2665,7 @@ class Simulator(
                     is Action.DrawLine, is Action.Grid, Action.Capture,
                     is Action.Within, is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
                     is Action.SensorDrawLine, is Action.SensorEraseRect, is Action.SensorEraseCircle,
-                    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste -> {
+                    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste, is Action.SetGeometryBoundary -> {
                         /* meta-actions: they belong to the simulation modifiers */
                     }
 

@@ -73,4 +73,33 @@ class GeometryTest {
         assertTrue(simulator.boundaryBlocked(7, 0), "défaut : imperméable")
         assertEquals(BoundaryFieldMode.NEUMANN, simulator.boundaryFieldState(7, 0)!!.first)
     }
+
+    @Test
+    fun aModifierTurnsAGeometryOffAndChangesAFieldState() {
+        assertNull(validateModifierActions("Set(G, 0, OFF)"))
+        assertNull(validateModifierActions("SetBoundary(G, 0, 1, D, 0.5)"))
+        val geometry = Geometry(
+            id = 0, name = "G",
+            boundaries = listOf(Boundary(shapes = listOf(MeasureShape.Point(2, 1)))),
+        )
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+            modifiers = listOf(
+                SimulationModifier(id = 0, name = "m", formula = "step == 1", actions = "SetBoundary(G, 0, 0, D, 0.5)", probability = 1.0),
+                SimulationModifier(id = 1, name = "off", formula = "step == 2", actions = "Set(G, 0, OFF)", probability = 1.0),
+            ),
+            geometries = listOf(geometry),
+        )
+        val simulator = Simulator(model, createSimulation(size = 5) { -1 })
+        assertTrue(simulator.isGeometryActive(0))
+        assertEquals(BoundaryFieldMode.NEUMANN, simulator.boundaryFieldState(7, 0)!!.first)
+        simulator.oneStep()
+        assertEquals(BoundaryFieldMode.DIRICHLET to 0.5, simulator.boundaryFieldState(7, 0))
+        simulator.oneStep()
+        assertFalse(simulator.isGeometryActive(0), "la géométrie est éteinte au pas 2")
+        assertFalse(simulator.isBoundaryCell(7), "ses cases reviennent au domaine")
+        simulator.reset()
+        assertTrue(simulator.isGeometryActive(0))
+        assertTrue(simulator.isBoundaryCell(7))
+    }
 }
