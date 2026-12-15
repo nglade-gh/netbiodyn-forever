@@ -51,4 +51,26 @@ class GeometryTest {
         assertEquals(model.geometries.single().boundaries, loaded.geometries.single().boundaries,
             "aller-retour des boundaries (l'uuid est transient, donc recréé)")
     }
+
+    @Test
+    fun aBoundaryCellIsOutsideTheDomain() {
+        val geometry = Geometry(
+            id = 0, name = "G",
+            boundaries = listOf(Boundary(shapes = listOf(MeasureShape.Point(2, 1)))),
+        )
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+            geometries = listOf(geometry),
+        )
+        val simulation = createSimulation(size = 5) { index ->
+            when (index) { 7 -> 0 /* (2,1) sur la frontière */; 8 -> 0 /* (3,1) */; else -> -1 }
+        }
+        val simulator = Simulator(model, simulation)
+        assertTrue(simulator.hasGeometry)
+        assertTrue(simulator.isBoundaryCell(7))
+        assertEquals(-1, simulator.agents[7], "un agent initial sur une case-frontière est retiré")
+        assertEquals(0, simulator.agents[8], "son voisin reste en place")
+        assertTrue(simulator.boundaryBlocked(7, 0), "défaut : imperméable")
+        assertEquals(BoundaryFieldMode.NEUMANN, simulator.boundaryFieldState(7, 0)!!.first)
+    }
 }

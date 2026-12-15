@@ -300,10 +300,18 @@ class Simulator(
     /** Masques d'exécution des mesures, par identité d'élément (MESURES.md §20). */
     private val sensorMasks = mutableMapOf<Uuid, SensorMask>()
 
+    /** Boundaries actives, dans l'ordre de priorité : géométries, puis leurs boundaries. */
+    private val geometryBoundaries = ArrayList<Boundary>()
+
+    /** Index de la boundary effective par case ; -1 hors frontière (GEOMETRY.md §3). */
+    private var cellBoundary = IntArray(0)
+
     init {
         // la grille de départ : chaque agent reçoit les valeurs par défaut des propriétés de son type
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
         seedSensorMasks()
+        rebuildGeometry()
+        clearBoundaryCells()
     }
 
     // ---------------------------------------------------------------- masques des mesures
@@ -325,6 +333,49 @@ class Simulator(
     private fun seedSensorMasks() {
         sensorMasks.clear()
         for (measure in model.measures) sensorMask(measure)
+    }
+
+    // ------------------------------------------------------------- géométries (GEOMETRY.md)
+
+    /** Vrai quand le modèle porte au moins une case-frontière : les boucles prennent le chemin court sinon. */
+    val hasGeometry: Boolean get() = cellBoundary.any { it >= 0 }
+
+    private fun rebuildGeometry() {
+        geometryBoundaries.clear()
+        for (geometry in model.geometries) if (geometry.enabled) geometryBoundaries.addAll(geometry.boundaries)
+        cellBoundary = IntArray(simulation.dataSize) { -1 }
+        val width = simulation.width
+        val height = simulation.height
+        geometryBoundaries.forEachIndexed { index, boundary ->
+            val mask = boundary.designMask(width, height)
+            for (cell in mask.indices) if (mask[cell]) cellBoundary[cell] = index
+        }
+    }
+
+    /** Une case-frontière est hors du domaine : aucun agent ne s'y tient. */
+    fun isBoundaryCell(cell: Int): Boolean = cell in cellBoundary.indices && cellBoundary[cell] >= 0
+
+    /** Vrai quand le type d'agent [grainId] est bloqué sur la case [cell] (case-frontière seulement). */
+    fun boundaryBlocked(cell: Int, grainId: Int): Boolean {
+        if (cell !in cellBoundary.indices) return false
+        val index = cellBoundary[cell]
+        return index >= 0 && geometryBoundaries[index].agentBlocked(grainId)
+    }
+
+    /** État du champ [fieldId] sur la case [cell] : null si la case n'est pas une frontière. */
+    fun boundaryFieldState(cell: Int, fieldId: Int): Pair<BoundaryFieldMode, Double>? {
+        if (cell !in cellBoundary.indices) return null
+        val index = cellBoundary[cell]
+        return if (index < 0) null else geometryBoundaries[index].fieldState(fieldId)
+    }
+
+    /** Retire les agents posés sur une case-frontière (grille initiale, GEOMETRY.md §3). */
+    private fun clearBoundaryCells() {
+        if (!hasGeometry) return
+        for (cell in agents.indices) if (cellBoundary[cell] >= 0) {
+            agents[cell] = -1
+            ages[cell] = -1
+        }
     }
 
     // ------------------------------------------- sélection et presse-papiers des scripts
@@ -1730,6 +1781,8 @@ class Simulator(
         measureSnapshot().copyInto(runtimeMeasureEnabled)
         // the masks come back to the design: what the modifiers drew is rewound with the step
         seedSensorMasks()
+        // géométries : table recalculée (enabled revient au modèle) et cases-frontières vidées
+        rebuildGeometry()
         // every field is live again after a rewind
         inactiveFields = emptySet()
         activationChanged = true
@@ -1745,6 +1798,7 @@ class Simulator(
             ages[i] = if (agents[i] != -1) model.initialAgeOf(agents[i]) else -1
             fields.forEach { it.value[i] = minField }
         }
+        clearBoundaryCells()
         // les propriétés reprennent les valeurs par défaut des agents de la grille de départ
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
         // Also reset the parallel buffers so they don't hold stale state
