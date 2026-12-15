@@ -1,5 +1,6 @@
 package com.centyllion.model
 
+import com.centyllion.i18n.English
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -101,5 +102,35 @@ class GeometryTest {
         simulator.reset()
         assertTrue(simulator.isGeometryActive(0))
         assertTrue(simulator.isBoundaryCell(7))
+    }
+
+    @Test
+    fun theDiagnosticReportsWhatAGeometryCannotDo() {
+        val empty = Geometry(id = 0, name = "Vide")
+        val broken = Geometry(
+            id = 1, name = "Cassée",
+            boundaries = listOf(
+                Boundary(shapes = emptyList()),
+                Boundary(
+                    shapes = listOf(MeasureShape.Circle(2, 2, 0)),
+                    targets = listOf(
+                        BoundaryTarget.Agent(grain = 7),
+                        BoundaryTarget.Field(field = 7, mode = BoundaryFieldMode.DIRICHLET),
+                    ),
+                ),
+            ),
+        )
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie")), fields = emptyList(),
+            geometries = listOf(empty, broken),
+        )
+        val problems = model.diagnose(English)
+        assertTrue(problems.any { it.source === empty && it.warning }, "géométrie sans boundary : avertissement")
+        val messages = problems.filter { it.source === broken }.map { it.message }
+        assertTrue(messages.any { it.contains("boundary") && it.contains("no cell") }, "boundary sans forme")
+        assertTrue(messages.any { it.contains("radius") }, "cercle dégénéré")
+        assertTrue(messages.any { it.contains("agent type 7") }, "type d'agent inexistant")
+        assertTrue(messages.any { it.contains("field 7") }, "champ inexistant")
+        assertTrue(messages.any { it.contains("Dirichlet") && it.contains("value") }, "D sans valeur")
     }
 }

@@ -65,6 +65,7 @@ fun GrainModel.diagnose(locale: Locale): List<Problem> = buildList {
     fields.forEach { it.diagnose(this@diagnose, locale, this) }
     modifiers.forEach { it.diagnose(locale, this) }
     measures.forEach { it.diagnose(this@diagnose, locale, this) }
+    geometries.forEach { it.diagnose(this@diagnose, locale, this) }
 }
 
 /**
@@ -186,6 +187,61 @@ fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Prob
 
 fun Grain.hasNoError(model: GrainModel, locale: Locale) =
     buildList { diagnose(model,locale, this) }.isEmpty()
+
+/**
+ * Ce que le diagnostic dit d'une géométrie : boundaries vides ou dégénérées, cibles qui citent
+ * un agent ou un champ inexistant, mode D sans valeur, valeur sans D (GEOMETRY.md §7).
+ */
+fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+    if (name.isBlank()) {
+        result.add(Problem(this, "Name", locale.i18n("A geometry has no name")))
+    }
+    if (boundaries.isEmpty()) {
+        result.add(
+            Problem(this, "Boundaries", locale.i18n("The geometry '%0' has no boundary", label), warning = true)
+        )
+    }
+    boundaries.forEach { boundary ->
+        val label = boundary.name.ifBlank { "?" }
+        if (boundary.shapes.isEmpty()) {
+            result.add(
+                Problem(
+                    this, "Boundaries",
+                    locale.i18n("The boundary '%0' observes no cell", label), warning = true
+                )
+            )
+        }
+        boundary.shapes.forEach { shape ->
+            when (shape) {
+                is MeasureShape.Circle -> if (shape.radius < 1) result.add(
+                    Problem(this, "Boundaries", locale.i18n("A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1", shape.radius, shape.cx, shape.cy))
+                )
+                is MeasureShape.Stencil -> if (parseStencil(shape.text) is StencilParse.Rejected) result.add(
+                    Problem(this, "Boundaries", locale.i18n("The stencil placed at (%0, %1) cannot be read", shape.x, shape.y))
+                )
+                else -> Unit
+            }
+        }
+        boundary.targets.forEach { target ->
+            when (target) {
+                is BoundaryTarget.Agent -> if (target.grain != null && model.grainForId(target.grain) == null) result.add(
+                    Problem(this, "Targets", locale.i18n("The geometry cites the agent type %0, which does not exist", target.grain))
+                )
+                is BoundaryTarget.Field -> {
+                    if (target.field != null && model.fields.none { it.id == target.field }) result.add(
+                        Problem(this, "Targets", locale.i18n("The geometry cites the field %0, which does not exist", target.field))
+                    )
+                    if (target.mode == BoundaryFieldMode.DIRICHLET && target.value == null) result.add(
+                        Problem(this, "Targets", locale.i18n("A Dirichlet boundary on a field needs a value"))
+                    )
+                    if (target.mode != BoundaryFieldMode.DIRICHLET && target.value != null) result.add(
+                        Problem(this, "Targets", locale.i18n("A value only makes sense for a Dirichlet boundary"))
+                    )
+                }
+            }
+        }
+    }
+}
 
 fun Grain.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
     if (halfLife < 0) {
