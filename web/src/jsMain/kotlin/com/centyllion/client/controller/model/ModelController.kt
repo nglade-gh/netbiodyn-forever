@@ -55,6 +55,8 @@ class ModelController(
                 behavioursController.data = data.model.behaviours.filtered(searchController.data)
                 measuresController.context = data.model
                 measuresController.data = data.model.measures
+                geometriesController.context = data.model
+                geometriesController.data = data.model.geometries
                 simulationController.context = data.model
 
                 updateTextEncodingVisibility()
@@ -224,6 +226,8 @@ class ModelController(
                     if (kept != null && selected?.uuid != kept.uuid) selected = kept
                 }
 
+                is Geometry -> null
+
                 is Measure -> MeasureEditController(
                     newSelection, data.model, page,
                     // the preview shows the real grid: its size follows the simulation settings
@@ -255,6 +259,7 @@ class ModelController(
             behavioursController.updateSelection(newSelection)
             modifiersController.updateSelection(newSelection)
             measuresController.updateSelection(newSelection)
+            geometriesController.updateSelection(newSelection)
 
             // update simulation selected grain
             if (newSelection is Grain) {
@@ -485,6 +490,32 @@ class ModelController(
 
     val measuresHeader = sectionHeader("crosshairs", "Sensors", measuresController, addMeasureButton)
 
+    val addGeometryButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
+        val geometry = data.model.newGeometry(page.i18n("Geometry"))
+        this.data = data.addGeometry(geometry)
+        selected = geometry
+        editionTabPages.selectedPage = editionItem
+    }
+
+    /** Géométries : visibles en mode normal comme en mode expert (GEOMETRY.md §6). */
+    val geometriesController:
+        MultipleController<Geometry, GrainModel, Columns, Column, Controller<Geometry, GrainModel, Column>> =
+        columnsController(
+            initialList = data.model.geometries,
+            initialContext = data.model,
+            onClick = { geometry, _ -> selected = geometry }
+        ) { geometry, previous ->
+            previous ?: GeometryDisplayController(page, geometry, data.model).wrap { controller ->
+                controller.onDelete = {
+                    data = data.dropGeometry(controller.data)
+                    selected = null
+                }
+                Column(controller.container, size = ColumnSize.Full)
+            }
+        }
+
+    val geometriesHeader = sectionHeader("vector-square", "Geometries", geometriesController, addGeometryButton)
+
     // the modifiers only make sense in expert mode
     private fun showModifiers(visible: Boolean) {
         modifiersHeader.hidden = !visible
@@ -519,6 +550,8 @@ class ModelController(
         behavioursController,
         measuresHeader,
         measuresController,
+        geometriesHeader,
+        geometriesController,
         modifiersHeader,
         modifiersController,
         problemsMessage,

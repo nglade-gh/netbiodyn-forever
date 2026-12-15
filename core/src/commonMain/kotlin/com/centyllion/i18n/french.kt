@@ -1148,6 +1148,12 @@ object French: Locale {
         "The stencil placed at (%0, %1) cannot be read" ->
             "Le stencil posé en (%0, %1) est illisible"
         "A geometry has no name" -> "Une géométrie n'a pas de nom"
+        "Geometry" -> "Géométrie"
+        "Geometries" -> "Géométries"
+        "%0 boundary" -> "%0 frontière"
+        "%0 boundaries" -> "%0 frontières"
+        "%0 target" -> "%0 cible"
+        "%0 targets" -> "%0 cibles"
         "The geometry '%0' has no boundary" -> "La géométrie '%0' n'a pas de boundary"
         "The boundary '%0' observes no cell" -> "La boundary '%0' n'observe aucune case"
         "The geometry cites the agent type %0, which does not exist" -> "La géométrie cite le type d'agent %0, qui n'existe pas"
