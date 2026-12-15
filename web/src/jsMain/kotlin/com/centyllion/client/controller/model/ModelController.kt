@@ -226,7 +226,14 @@ class ModelController(
                     if (kept != null && selected?.uuid != kept.uuid) selected = kept
                 }
 
-                is Geometry -> null
+                is Geometry -> GeometryEditController(
+                    newSelection, data.model, page,
+                    gridSize = { data.simulation.width to data.simulation.height }
+                ) { _, new, _ ->
+                    val current = data.model.geometries.firstOrNull { it.uuid == new.uuid }
+                    val merged = if (current != null) new.copy(id = current.id) else new
+                    data = data.copy(model = data.model.updateGeometry(current ?: new, merged))
+                }
 
                 is Measure -> MeasureEditController(
                     newSelection, data.model, page,
