@@ -1914,6 +1914,38 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </p>
 </section>
 
+<section id="geometries">
+  <h2>12. Géométries — frontières intérieures et conditions aux limites</h2>
+  <p>
+    Une <b>géométrie</b> est un élément de modèle (section <b>Géométries</b> de l'explorateur, visible
+    en mode normal comme en mode expert) composé de <b>boundaries</b> éditables. Chaque boundary est
+    un <b>masque de cases</b> — mêmes formes que les mesures (point, ligne, stencil, rectangle, cercle,
+    Add/Sub, ordre) — et une <b>table de cibles</b> : les cases qu'elle couvre sortent du domaine.
+  </p>
+  <ul>
+    <li><b>Agents</b> : une cible <code>agent</code> nomme un type et dit s'il passe (<i>Open</i>) ou
+      s'il est bloqué (<i>Closed</i>). Sans cible correspondante, le type est bloqué ; aucune case de
+      boundary ne porte jamais d'agent (les agents posés dessus au départ sont retirés, avec un
+      avertissement au diagnostic).</li>
+    <li><b>Champs</b> : une cible <code>field</code> nomme un champ (ou tous) et son état — <code>N</code>
+      (aucun flux, défaut), <code>T</code> (transparent : le champ traverse) ou <code>D</code> avec une
+      valeur (la case est un ghost maintenu à cette valeur).</li>
+    <li><b>Priorité</b> : si deux boundaries couvrent une même case, la dernière de la liste l'emporte
+      (boundaries dans l'ordre, géométries dans l'ordre) ; le diagnostic signale l'incohérence locale.</li>
+  </ul>
+  <p>
+    <b>Modificateurs</b> : <code>Set(G, id, ON|OFF)</code> allume ou éteint une géométrie (éteinte, ses
+    cases reviennent au domaine) ; <code>IsActive(G, id)</code> lit son état ;
+    <code>SetBoundary(G, id, champ, N|T|D[, valeur])</code> change l'état d'un champ pour toutes les
+    boundaries de la géométrie (effacé au rewind).
+  </p>
+  <p>
+    <b>Superposition</b> : la liste <b>Géométrie</b> de la barre d'affichage de la simulation teinte en
+    orange les cases-frontières de la géométrie choisie. <b>Fichier</b> : clé facultative
+    <code>geometries</code>, absente si vide.
+  </p>
+</section>
+
 </main>
 </body>
 </html>

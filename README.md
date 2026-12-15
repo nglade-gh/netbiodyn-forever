@@ -951,3 +951,12 @@ Le script `Centyllion/sync_from_chouette.sh` passe l'option **explicitement** su
 `git fetch`, donc il fonctionne même sur une machine où le réglage local n'a pas été
 posé. Un `git fetch` tapé à la main en bénéficie en revanche seulement si la clé est
 configurée.
+
+### 4.12 Géométries (frontières intérieures)
+
+Un élément de modèle **Géométrie** (section « Géométries », visible en mode normal) contient des
+**boundaries** éditables : un masque de cases (`MeasureShape` réutilisé, Add/Sub, ordre) + une table
+de cibles (agent ouvert/fermé, champ N/T/D + valeur) ; par défaut imperméable des deux côtés. Les
+cases-frontières sont hors du domaine (pas d'agent, flux de champ coupé ou valeur imposée).
+`Set(G, id, ON|OFF)`, `IsActive(G, id)`, `SetBoundary(G, id, champ, Mode[, valeur])` dans les
+modificateurs ; superposition par la liste « Géométrie » ; clé `geometries`. Voir `GEOMETRY.md`.

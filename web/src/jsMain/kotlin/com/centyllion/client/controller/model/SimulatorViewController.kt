@@ -7,6 +7,7 @@ import com.centyllion.client.controller.utils.SATURATION_BINS
 import com.centyllion.expression.NumericEncoding
 import com.centyllion.expression.applyTo
 import com.centyllion.client.controller.utils.saturateColor
+import com.centyllion.model.Geometry
 import com.centyllion.model.CellRect
 import com.centyllion.model.GridClipboard
 import com.centyllion.model.Measure
@@ -177,6 +178,15 @@ class SimulatorViewController(
             if (field != value) {
                 field = value
                 saturationCacheStep = -1
+                render()
+            }
+        }
+
+    /** Géométrie dont les cases-frontières sont superposées (teinte orange), null pour aucune. */
+    var displayedGeometry: Geometry? = null
+        set(value) {
+            if (field != value) {
+                field = value
                 render()
             }
         }
@@ -395,6 +405,17 @@ class SimulatorViewController(
                 pixels[p] = r.toByte()
                 pixels[p + 1] = g.toByte()
                 pixels[p + 2] = b.toByte()
+            }
+        }
+
+        // superposition des cases-frontières d'une géométrie : teinte orange translucide
+        if (displayedGeometry != null) {
+            for (cell in 0 until count) {
+                if (!data.isBoundaryCell(cell)) continue
+                val p = cell * 4
+                pixels[p] = ((pixels[p].toInt() and 0xff) * 55 / 100 + 235 * 45 / 100).toByte()
+                pixels[p + 1] = ((pixels[p + 1].toInt() and 0xff) * 55 / 100 + 140 * 45 / 100).toByte()
+                pixels[p + 2] = ((pixels[p + 2].toInt() and 0xff) * 55 / 100 + 30 * 45 / 100).toByte()
             }
         }
 
