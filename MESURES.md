@@ -458,7 +458,7 @@ les mêmes dans les deux mondes : le monde dit seulement de quel type est l'iden
 | `DrawLine` | `DrawLine(grain, x1, y1, x2, y2)` | `DrawLine(id, x1, y1, x2, y2)` |
 | `EraseRect`, `EraseCircle` | `([grain,] …)` | idem ; sans id : toutes les mesures |
 | `Erase` | `Erase(grain)` | `Erase(id)` vide le masque de la mesure |
-| `Paste`, `PasteAndFlush` | `(x, y, overwrite)` | `(id, x, y, overwrite)` — la cible est nécessaire : une case de capteur n'a pas de type |
+| `Paste`, `PasteAndFlush` | `(x, y, overwrite)` | `(id, x, y, overwrite)` — `id` = identifiant de la mesure cible : une case de capteur n'a pas de type, la cible ne peut pas venir du presse-papiers |
 | `Select`, `Copy`, `Cut`, `Unselect`, `EraseSelection`, `FlushSelection`, `Rotate`, `FlipX`, `FlipY`, `AllowToricSelection`, `AllowOverwriting` | inchangés | inchangés (sans id) |
 | `Add(id, N)`, `Show`, `Hide` | oui | refusés |
 | `Set(S\|B\|M\|F, id, ON\|OFF)` | oui | oui (sa lettre dit ce qu'il vise) |
