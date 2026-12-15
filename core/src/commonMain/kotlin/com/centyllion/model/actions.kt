@@ -300,6 +300,56 @@ sealed class Action {
      * selection and the clipboard.
      */
     data class Grid(val call: GridCommandCall) : Action()
+
+    /** Un groupe en portée capteur (`Within(S, { … })`) ou agent (`Within(A, { … })`). */
+    data class Within(val sensor: Boolean, val actions: List<Action>) : Action()
+
+    /** Colle le presse-papiers en agents du type donné : `AsAgent(1, Paste(x, y, true))`. */
+    data class AsAgent(val grain: Expression, val actions: List<Action>) : Action()
+
+    /** `AddRect(sensor, N, x1, y1, x2, y2[, fill])` en portée capteur : N capteurs tirés au hasard. */
+    data class SensorAddRect(
+        val sensor: Expression, val count: Expression,
+        val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
+        val fill: Boolean = true
+    ) : Action()
+
+    /** `AddCircle(sensor, N, x, y, r[, fill])` en portée capteur. */
+    data class SensorAddCircle(
+        val sensor: Expression, val count: Expression,
+        val x: Expression, val y: Expression, val radius: Expression,
+        val fill: Boolean = true
+    ) : Action()
+
+    /** `DrawLine(sensor, x1, y1, x2, y2)` en portée capteur. */
+    data class SensorDrawLine(
+        val sensor: Expression,
+        val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression
+    ) : Action()
+
+    /** `EraseRect([sensor,] x1, y1, x2, y2[, fill])` : sans id, toutes les mesures. */
+    data class SensorEraseRect(
+        val sensor: Expression?, val x1: Expression, val y1: Expression,
+        val x2: Expression, val y2: Expression, val fill: Boolean = true
+    ) : Action()
+
+    /** `EraseCircle([sensor,] x, y, r[, fill])` : sans id, toutes les mesures. */
+    data class SensorEraseCircle(
+        val sensor: Expression?, val x: Expression, val y: Expression, val radius: Expression,
+        val fill: Boolean = true
+    ) : Action()
+
+    /** `Erase(sensor)` : vide le masque d'une mesure. */
+    data class SensorErase(val sensor: Expression) : Action()
+
+    /** Commande de grille en portée capteur (Select, Copy, Cut, EraseSelection, FlushSelection, Unselect). */
+    data class SensorGrid(val call: GridCommandCall) : Action()
+
+    /** `Paste(sensor, x, y, overwrite)` en portée capteur ; `flush` pour `PasteAndFlush`. */
+    data class SensorPaste(
+        val sensor: Expression, val x: Expression, val y: Expression, val overwrite: Boolean,
+        val flush: Boolean = false
+    ) : Action()
 }
 
 /** True for the actions that act on the simulation as a whole rather than on one cell. */
@@ -309,7 +359,10 @@ fun isMetaAction(action: Action): Boolean = when (action) {
     is Action.AddMany, is Action.AddRect, is Action.AddCircle,
     is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
     is Action.EraseGrain, is Action.SetActivation,
-    is Action.DrawLine, is Action.Grid, is Action.SetBoundary -> true
+    is Action.DrawLine, is Action.Grid, is Action.SetBoundary,
+    is Action.Within, is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
+    is Action.SensorDrawLine, is Action.SensorEraseRect, is Action.SensorEraseCircle,
+    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste -> true
     else -> false
 }
 
@@ -386,7 +439,7 @@ private const val availableActions =
 private const val availableGridCommands =
     "Show, Hide, Select, Cut, Copy, EraseSelection, Paste, FlushSelection, Unselect, PasteAndFlush, Rotate, FlipX, FlipY, AllowToricSelection, AllowOverwriting"
 
-private val actionCallPattern = Regex("""^(\w+)\s*\((.*)\)$""")
+private val actionCallPattern = Regex("""(?s)^(\w+)\s*\((.*)\)$""")
 
 /**
  * `Add(0, 1, 0) Remove(1, 0, 0)`: a call closed at depth 0, then a name with no separator.
@@ -590,7 +643,7 @@ fun parsePropertyAction(name: String, argsText: String): Action {
     return Action.Property(operation, property, from, to)
 }
 
-fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
+fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = false): List<Action> {
     val trimmed = trim()
     if (trimmed.isEmpty()) return emptyList()
 
@@ -614,6 +667,11 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
         if (name in stateTestFunctions) {
             throw IllegalArgumentException(misplacedStateTest(name, "an action formula"))
         }
+        // portées : Within(S, { … }) / Within(A, { … }) et la conversion AsAgent(type, Paste(…))
+        if (name == "Within") return@map parseWithin(argsText, allowMeta)
+        if (name == "AsAgent") return@map parseAsAgent(argsText, allowMeta)
+        // la portée capteur a ses propres verbes : l'identifiant y désigne une mesure
+        if (sensorScope) return@map parseSensorAction(name, argsText, allowMeta)
         val gridCall = parseGridCommandCall(name, argsText)
         if (gridCall != null) {
             if (!allowMeta) {
@@ -827,6 +885,154 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
             )
         }
         parsed
+    }.flatMap { action -> if (action is Action.Within) action.actions else listOf(action) }
+}
+
+/** Une expression numérique d'argument, avec les contrôles communs (nombre, pas de test d'état). */
+private fun numberExpression(owner: String, text: String): Expression {
+    val expr = try {
+        text.trim().parseExpression()
+    } catch (e: Exception) {
+        throw IllegalArgumentException("Invalid argument '$text' in $owner: ${e.message}")
+    }
+    if (expr.inferType() != ExprType.Number) {
+        throw IllegalArgumentException("Argument '$text' of $owner must be a number")
+    }
+    expr.stateTestName()?.let { throw IllegalArgumentException(misplacedStateTest(it, "an action formula")) }
+    return expr
+}
+
+/** `Within(S, { … })` ou `Within(A, { … })` : la portée dit le type de l'identifiant. */
+private fun parseWithin(argsText: String, allowMeta: Boolean): Action.Within {
+    if (!allowMeta) throw IllegalArgumentException(
+        "Within is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+    )
+    val args = if (argsText.isEmpty()) emptyList() else splitTopLevelArguments(argsText)
+    if (args.size != 2) throw IllegalArgumentException(
+        "Within expects two arguments — a world (S for sensors, A for agents) and a group in " +
+            "braces: Within(S, { ... }) — got ${args.size}"
+    )
+    val world = args[0].trim()
+    val sensor = when (world.uppercase()) {
+        "S" -> true
+        "A" -> false
+        else -> throw IllegalArgumentException("Within expects S (sensors) or A (agents) as its first argument, got '$world'")
+    }
+    val body = args[1].trim()
+    if (!body.startsWith("{") || !body.endsWith("}")) throw IllegalArgumentException(
+        "Within expects its commands in braces: Within($world, { ... }), got '$body'"
+    )
+    val actions = body.substring(1, body.length - 1).parseActionFormula(allowMeta, sensorScope = sensor)
+    return Action.Within(sensor, actions)
+}
+
+/** `AsAgent(grain, Paste(x, y, overwrite))` : le presse-papiers collé en agents du type donné. */
+private fun parseAsAgent(argsText: String, allowMeta: Boolean): Action.AsAgent {
+    if (!allowMeta) throw IllegalArgumentException(
+        "AsAgent is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+    )
+    val args = if (argsText.isEmpty()) emptyList() else splitTopLevelArguments(argsText)
+    if (args.size != 2) throw IllegalArgumentException(
+        "AsAgent expects two arguments — an agent type and Paste(x, y, overwrite): " +
+            "AsAgent(1, Paste(50, 50, true)) — got ${args.size}"
+    )
+    val grain = numberExpression("AsAgent", args[0])
+    val body = args[1].trim()
+    val inner = body.parseActionFormula(allowMeta, sensorScope = false)
+    val call = (inner.singleOrNull() as? Action.Grid)?.call
+    if (call == null || call.name !in setOf("Paste", "PasteAndFlush")) {
+        throw IllegalArgumentException("AsAgent expects Paste(x, y, overwrite) as its command, got '$body'")
+    }
+    return Action.AsAgent(grain, inner)
+}
+
+private val sensorGridNames = setOf("Select", "Cut", "Copy", "EraseSelection", "FlushSelection", "Unselect")
+private val sensorShapeNames = setOf("AddRect", "AddCircle", "EraseRect", "EraseCircle")
+
+/**
+ * Les verbes d'un capteur : les mêmes noms que dans le monde des agents, mais l'identifiant en
+ * premier argument est celui de la mesure (MESURES.md §20).
+ */
+private fun parseSensorAction(name: String, argsText: String, allowMeta: Boolean): Action {
+    if (!allowMeta) throw IllegalArgumentException(
+        "$name is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+    )
+    val rawArgs = if (argsText.isEmpty()) emptyList() else splitTopLevelArguments(argsText)
+    if (name in sensorGridNames) {
+        val call = parseGridCommandCall(name, argsText)
+            ?: throw IllegalArgumentException("$name is not a grid command")
+        return Action.SensorGrid(call)
+    }
+    if (name == "Paste" || name == "PasteAndFlush") {
+        if (rawArgs.size != 4) throw IllegalArgumentException(
+            "$name in a sensor scope expects 4 arguments — (sensor, x, y, overwrite) — got ${rawArgs.size}"
+        )
+        val overwrite = when (rawArgs[3].trim().lowercase()) {
+            "true" -> true
+            "false" -> false
+            else -> throw IllegalArgumentException(
+                "Argument '${rawArgs[3]}' of $name must be a boolean: write true or false"
+            )
+        }
+        return Action.SensorPaste(
+            numberExpression(name, rawArgs[0]), numberExpression(name, rawArgs[1]),
+            numberExpression(name, rawArgs[2]), overwrite, flush = name == "PasteAndFlush"
+        )
+    }
+    var args = rawArgs
+    var fill = true
+    if (name in sensorShapeNames) {
+        val last = args.lastOrNull()?.trim()?.lowercase()
+        if (last == "true" || last == "false") {
+            fill = last == "true"
+            args = args.dropLast(1)
+        }
+    }
+    val exprs = args.map { numberExpression(name, it) }
+    return when (name) {
+        "AddRect" -> {
+            if (exprs.size != 6) throw IllegalArgumentException(
+                "AddRect in a sensor scope expects 6 arguments — (sensor, N, x1, y1, x2, y2) — got ${exprs.size}"
+            )
+            Action.SensorAddRect(exprs[0], exprs[1], exprs[2], exprs[3], exprs[4], exprs[5], fill)
+        }
+        "AddCircle" -> {
+            if (exprs.size != 5) throw IllegalArgumentException(
+                "AddCircle in a sensor scope expects 5 arguments — (sensor, N, x, y, r) — got ${exprs.size}"
+            )
+            Action.SensorAddCircle(exprs[0], exprs[1], exprs[2], exprs[3], exprs[4], fill)
+        }
+        "DrawLine" -> {
+            if (exprs.size != 5) throw IllegalArgumentException(
+                "DrawLine in a sensor scope expects 5 arguments — (sensor, x1, y1, x2, y2) — got ${exprs.size}"
+            )
+            Action.SensorDrawLine(exprs[0], exprs[1], exprs[2], exprs[3], exprs[4])
+        }
+        "EraseRect" -> when (exprs.size) {
+            4 -> Action.SensorEraseRect(null, exprs[0], exprs[1], exprs[2], exprs[3], fill)
+            5 -> Action.SensorEraseRect(exprs[0], exprs[1], exprs[2], exprs[3], exprs[4], fill)
+            else -> throw IllegalArgumentException(
+                "EraseRect in a sensor scope expects 4 or 5 arguments — ([sensor,] x1, y1, x2, y2) — got ${exprs.size}"
+            )
+        }
+        "EraseCircle" -> when (exprs.size) {
+            3 -> Action.SensorEraseCircle(null, exprs[0], exprs[1], exprs[2], fill)
+            4 -> Action.SensorEraseCircle(exprs[0], exprs[1], exprs[2], exprs[3], fill)
+            else -> throw IllegalArgumentException(
+                "EraseCircle in a sensor scope expects 3 or 4 arguments — ([sensor,] x, y, r) — got ${exprs.size}"
+            )
+        }
+        "Erase" -> {
+            if (exprs.size != 1) throw IllegalArgumentException(
+                "Erase in a sensor scope expects 1 argument — (sensor) — got ${exprs.size}"
+            )
+            Action.SensorErase(exprs[0])
+        }
+        else -> throw IllegalArgumentException(
+            "$name does not act on a sensor: inside Within(S, { ... }) write a drawing verb " +
+                "(AddRect(sensor, N, x1, y1, x2, y2[, fill]), AddCircle, DrawLine, EraseRect, " +
+                "EraseCircle, Erase) or a grid command (Select, Copy, Cut, Paste(sensor, x, y, overwrite), ...)"
+        )
     }
 }
 

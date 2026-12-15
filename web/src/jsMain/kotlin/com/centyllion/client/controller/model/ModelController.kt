@@ -457,7 +457,7 @@ class ModelController(
     val modifiersHeader = sectionHeader("sliders-h", "Simulation modifiers", modifiersController, addModifierButton)
 
     val addMeasureButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
-        val measure = data.model.newMeasure(page.i18n("Measure"))
+        val measure = data.model.newMeasure(page.i18n("Sensor"))
         this.data = data.addMeasure(measure)
         selected = measure
         editionTabPages.selectedPage = editionItem
@@ -483,7 +483,7 @@ class ModelController(
             }
         }
 
-    val measuresHeader = sectionHeader("crosshairs", "Measures", measuresController, addMeasureButton)
+    val measuresHeader = sectionHeader("crosshairs", "Sensors", measuresController, addMeasureButton)
 
     // the modifiers only make sense in expert mode
     private fun showModifiers(visible: Boolean) {
@@ -689,7 +689,7 @@ class ModelController(
         AGENTS("Agents", "users"),
         FIELDS("Fields", "seedling"),
         PROPERTIES("Properties", "chart-area"),
-        MEASURES("Measures", "crosshairs"),
+        MEASURES("Sensors", "crosshairs"),
     }
 
     /** Courbe affichée. La sélection passe par [selectChart], jamais par affectation directe. */
@@ -1137,12 +1137,12 @@ class ModelController(
      * explication plutôt qu'un cadre vide qui ressemblerait à une panne.
      */
     val measureChart: PlotterController = PlotterController(
-        page.i18n("Measures"), page.i18n("Step"),
+        page.i18n("Sensors"), page.i18n("Step"),
         createMeasurePlots(), size(window.innerWidth/4.0, window.innerHeight/3.0)
     )
 
     private val noMeasureMessage = SubTitle(
-        page.i18n("No measure: create one in the Measures section of the model")
+        page.i18n("No sensor: create one in the Sensors section of the model")
     ).apply {
         root.classList.add("has-text-centered", "has-text-grey")
         hidden = data.model.measures.isNotEmpty()
@@ -1187,7 +1187,7 @@ class ModelController(
     val grainChartItem = TabPage(TabItem(page.i18n("Agents"), "users"), grainChart.container)
     val fieldChartItem = TabPage(TabItem(page.i18n("Fields"), "seedling"), Div(fieldChart.container, noFieldMessage))
     val propertyChartItem = TabPage(TabItem(page.i18n("Properties"), "chart-area"), propertyChart.container)
-    val measureChartItem = TabPage(TabItem(page.i18n("Measures"), "crosshairs"), Div(measureChart.container, noMeasureMessage))
+    val measureChartItem = TabPage(TabItem(page.i18n("Sensors"), "crosshairs"), Div(measureChart.container, noMeasureMessage))
     val chartsTabs = TabPages(
         grainChartItem, fieldChartItem, propertyChartItem, measureChartItem,
         tabs = chartsTabBar

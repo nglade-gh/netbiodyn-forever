@@ -157,13 +157,13 @@ class MeasureTest {
     fun aMeasureIsAnElementOfTheModel() {
         val model = GrainModel(name = "m", grains = listOf(Grain(id = 0, name = "Proie")))
         val measure = model.newMeasure()
-        assertEquals("Measure", measure.name, "nom libre proposé")
+        assertEquals("Sensor", measure.name, "nom libre proposé")
         assertEquals(0, measure.id)
 
         val added = model.copy(measures = model.measures + measure)
         val second = added.newMeasure()
         assertEquals(1, second.id, "l'identifiant libre suit les mesures existantes")
-        assertEquals("Measure 1", second.name)
+        assertEquals("Sensor 1", second.name)
 
         val renamed = measure.copy(name = "Bordure")
         val updated = added.updateMeasure(measure, renamed)

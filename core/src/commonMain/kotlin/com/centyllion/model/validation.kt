@@ -77,7 +77,7 @@ fun GrainModel.diagnose(locale: Locale): List<Problem> = buildList {
  */
 fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
     if (name.isBlank()) {
-        result.add(Problem(this, "Name", locale.i18n("A measure has no name")))
+        result.add(Problem(this, "Name", locale.i18n("A sensor has no name")))
     }
 
     if (model.measures.count { it.name == name && name.isNotBlank() } > 1) {
@@ -85,7 +85,7 @@ fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Prob
             Problem(
                 this, "Name",
                 locale.i18n(
-                    "The measure name '%0' is used twice: measure(id, \"name\") would be ambiguous", name
+                    "The sensor name '%0' is used twice: measure(id, \"name\") would be ambiguous", name
                 )
             )
         )
@@ -95,7 +95,7 @@ fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Prob
         result.add(
             Problem(
                 this, "Shapes",
-                locale.i18n("The measure '%0' observes nothing: add a shape", label),
+                locale.i18n("The sensor '%0' observes nothing: add a shape", label),
                 warning = true
             )
         )
@@ -137,12 +137,12 @@ fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Prob
         val label = property.name.ifBlank { "?" }
         when {
             property.name.isBlank() -> result.add(
-                Problem(this, "Properties", locale.i18n("A measure property has no name"))
+                Problem(this, "Properties", locale.i18n("A sensor property has no name"))
             )
             !names.add(property.name) -> result.add(
                 Problem(
                     this, "Properties",
-                    locale.i18n("The measure declares the property '%0' twice", property.name)
+                    locale.i18n("The sensor declares the property '%0' twice", property.name)
                 )
             )
             property.operation == MeasureOperation.COUNT || property.operation == MeasureOperation.DENSITY -> {

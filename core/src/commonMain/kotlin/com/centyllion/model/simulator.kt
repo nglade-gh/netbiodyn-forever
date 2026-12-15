@@ -327,6 +327,199 @@ class Simulator(
         for (measure in model.measures) sensorMask(measure)
     }
 
+    // ------------------------------------------- sélection et presse-papiers des scripts
+
+    /**
+     * Sélection et presse-papiers tenus par les modificateurs (MESURES.md §20). Un seul rectangle
+     * et un seul presse-papiers pour les deux mondes : `Copy` dans l'un se colle dans l'autre.
+     * La vue publie sa propre sélection et son propre presse-papiers ici, pour qu'un modificateur
+     * les voie.
+     */
+    var scriptSelection: CellRect? = null
+    var scriptClipboard: GridClipboard? = null
+
+    private fun scriptRect(x1: Int, y1: Int, x2: Int, y2: Int): CellRect {
+        val left = minOf(x1, x2).coerceIn(0, maxOf(0, simulation.width - 1))
+        val right = maxOf(x1, x2).coerceIn(0, maxOf(0, simulation.width - 1))
+        val top = minOf(y1, y2).coerceIn(0, maxOf(0, simulation.height - 1))
+        val bottom = maxOf(y1, y2).coerceIn(0, maxOf(0, simulation.height - 1))
+        return CellRect(left, top, right - left + 1, bottom - top + 1)
+    }
+
+    /** Copie les agents visibles de [rect] : identifiant de grain, -1 pour une case vide ou masquée. */
+    private fun copyAgents(rect: CellRect?): GridClipboard? {
+        val r = rect ?: return null
+        val cells = IntArray(r.width * r.height) { -1 }
+        for (row in 0 until r.height) for (column in 0 until r.width) {
+            val x = r.x + column
+            val y = r.y + row
+            if (x !in 0 until simulation.width || y !in 0 until simulation.height) continue
+            val id = agents[y * simulation.width + x]
+            if (id >= 0 && isGrainVisible(id)) cells[row * r.width + column] = id
+        }
+        return GridClipboard(r.width, r.height, cells)
+    }
+
+    private fun eraseAgents(rect: CellRect?) {
+        val r = rect ?: return
+        for (row in 0 until r.height) for (column in 0 until r.width) {
+            val x = r.x + column
+            val y = r.y + row
+            if (x !in 0 until simulation.width || y !in 0 until simulation.height) continue
+            val slot = y * simulation.width + x
+            if (agents[slot] >= 0 && isGrainVisible(agents[slot])) {
+                agents[slot] = -1
+                ages[slot] = -1
+            }
+        }
+    }
+
+    /**
+     * Colle [clip] en (x, y) ; [forcedGrain] impose le type des agents collés (AsAgent), sinon
+     * chaque case garde l'identifiant qu'elle porte. `overwrite` efface les cases vides du
+     * presse-papiers et remplace les agents en place.
+     */
+    private fun pasteAgents(clip: GridClipboard?, x: Int, y: Int, overwrite: Boolean, forcedGrain: Int = -1) {
+        val c = clip ?: return
+        for (row in 0 until c.height) for (column in 0 until c.width) {
+            val gx = x + column
+            val gy = y + row
+            if (gx !in 0 until simulation.width || gy !in 0 until simulation.height) continue
+            val slot = gy * simulation.width + gx
+            val id = c.cells[row * c.width + column]
+            if (id < 0) {
+                if (overwrite) {
+                    agents[slot] = -1
+                    ages[slot] = -1
+                }
+                continue
+            }
+            if (agents[slot] >= 0 && !overwrite) continue
+            val grainId = if (forcedGrain >= 0) forcedGrain else id
+            if (grainForId(grainId) == null) continue
+            agents[slot] = grainId
+            ages[slot] = 0
+            resetPropertyValues(slot, grainId)
+        }
+    }
+
+    /** Les commandes de grille vues par un modificateur s'appliquent aussi dans le noyau. */
+    private fun applyCoreGridCommand(command: GridCommand) {
+        when (command) {
+            is GridCommand.Select -> scriptSelection = scriptRect(command.x1, command.y1, command.x2, command.y2)
+            GridCommand.Copy -> scriptClipboard = copyAgents(scriptSelection)
+            GridCommand.Cut -> {
+                scriptClipboard = copyAgents(scriptSelection)
+                eraseAgents(scriptSelection)
+            }
+            GridCommand.EraseSelection -> eraseAgents(scriptSelection)
+            is GridCommand.Paste -> pasteAgents(scriptClipboard, command.x, command.y, command.overwrite)
+            is GridCommand.PasteAndFlush -> {
+                pasteAgents(scriptClipboard, command.x, command.y, command.overwrite)
+                scriptClipboard = null
+                scriptSelection = null
+            }
+            GridCommand.FlushSelection -> {
+                scriptClipboard = null
+                scriptSelection = null
+            }
+            GridCommand.Unselect -> scriptSelection = null
+            is GridCommand.AllowToricSelection -> toricSelectionOn = command.enabled
+            is GridCommand.AllowOverwriting -> overwritingOn = command.enabled
+            is GridCommand.Hide -> setGrainHidden(command.grainId, true)
+            is GridCommand.Show -> setGrainHidden(command.grainId, false)
+            else -> Unit // Rotate/FlipX/FlipY : la vue les applique au presse-papiers
+        }
+        if (command.dropsSelection) scriptSelection = null
+    }
+
+    // ------------------------------------------------------- commandes sur les capteurs
+
+    private fun sensorMaskFor(id: Int): SensorMask? =
+        model.measures.firstOrNull { it.id == id }?.let { sensorMask(it) }
+
+    private fun allSensorMasks(): List<SensorMask> = model.measures.map { sensorMask(it) }
+
+    /** `AddRect(sensor, N, x1, y1, x2, y2[, fill])` : N capteurs tirés au hasard dans la forme. */
+    private fun sensorAddRect(sensorId: Int, count: Int, x1: Int, y1: Int, x2: Int, y2: Int, fill: Boolean) {
+        val mask = sensorMaskFor(sensorId) ?: return
+        val candidates = ArrayList<Int>()
+        forEachShapeCell(rectangleRows(x1, y1, x2, y2, fill)) { slot -> if (!mask.contains(slot)) candidates.add(slot) }
+        repeat(minOf(count, candidates.size)) {
+            val slot = candidates.removeAt(random.nextInt(0, candidates.size))
+            mask.set(slot, true)
+        }
+    }
+
+    private fun sensorAddCircle(sensorId: Int, count: Int, x: Int, y: Int, radius: Int, fill: Boolean) {
+        val mask = sensorMaskFor(sensorId) ?: return
+        val candidates = ArrayList<Int>()
+        forEachShapeCell(circleRows(x, y, radius, fill)) { slot -> if (!mask.contains(slot)) candidates.add(slot) }
+        repeat(minOf(count, candidates.size)) {
+            val slot = candidates.removeAt(random.nextInt(0, candidates.size))
+            mask.set(slot, true)
+        }
+    }
+
+    private fun sensorDrawLine(sensorId: Int, x1: Int, y1: Int, x2: Int, y2: Int) {
+        val mask = sensorMaskFor(sensorId) ?: return
+        MeasureShape.Line(x1, y1, x2 - x1, y2 - y1)
+            .forEachCell(simulation.width, simulation.height) { slot -> mask.set(slot, true) }
+    }
+
+    private fun sensorEraseRect(sensorId: Int?, x1: Int, y1: Int, x2: Int, y2: Int, fill: Boolean) {
+        val masks = if (sensorId == null) allSensorMasks() else listOfNotNull(sensorMaskFor(sensorId))
+        if (masks.isEmpty()) return
+        forEachShapeCell(rectangleRows(x1, y1, x2, y2, fill)) { slot -> masks.forEach { it.set(slot, false) } }
+    }
+
+    private fun sensorEraseCircle(sensorId: Int?, x: Int, y: Int, radius: Int, fill: Boolean) {
+        val masks = if (sensorId == null) allSensorMasks() else listOfNotNull(sensorMaskFor(sensorId))
+        if (masks.isEmpty()) return
+        forEachShapeCell(circleRows(x, y, radius, fill)) { slot -> masks.forEach { it.set(slot, false) } }
+    }
+
+    /** Copie la sélection en portée capteur : 1 pour une case captée par une mesure, -1 sinon. */
+    private fun sensorCopyFromSelection(): GridClipboard? {
+        val r = scriptSelection ?: return null
+        val masks = allSensorMasks()
+        val cells = IntArray(r.width * r.height) { -1 }
+        for (row in 0 until r.height) for (column in 0 until r.width) {
+            val x = r.x + column
+            val y = r.y + row
+            if (x !in 0 until simulation.width || y !in 0 until simulation.height) continue
+            val slot = y * simulation.width + x
+            if (masks.any { it.contains(slot) }) cells[row * r.width + column] = 1
+        }
+        return GridClipboard(r.width, r.height, cells)
+    }
+
+    private fun sensorClearSelection() {
+        val r = scriptSelection ?: return
+        val masks = allSensorMasks()
+        for (row in 0 until r.height) for (column in 0 until r.width) {
+            val x = r.x + column
+            val y = r.y + row
+            if (x !in 0 until simulation.width || y !in 0 until simulation.height) continue
+            val slot = y * simulation.width + x
+            masks.forEach { it.set(slot, false) }
+        }
+    }
+
+    /** `Paste(sensor, x, y, overwrite)` : les cases pleines du presse-papiers deviennent capteurs. */
+    private fun sensorPaste(sensorId: Int, x: Int, y: Int, overwrite: Boolean) {
+        val mask = sensorMaskFor(sensorId) ?: return
+        val clip = scriptClipboard ?: return
+        for (row in 0 until clip.height) for (column in 0 until clip.width) {
+            val gx = x + column
+            val gy = y + row
+            if (gx !in 0 until simulation.width || gy !in 0 until simulation.height) continue
+            val slot = gy * simulation.width + gx
+            if (clip.cells[row * clip.width + column] >= 0) mask.set(slot, true)
+            else if (overwrite) mask.set(slot, false)
+        }
+    }
+
     /**
      * Réglages d'affichage de la vue (grille visible, couleur de fond, saturation minimale) :
      * ils n'influencent pas le moteur, et les modifier ne doit pas reconstruire le simulateur —
@@ -1742,7 +1935,10 @@ class Simulator(
                     it is Action.DrawLine || it is Action.SetBoundary ||
                     // a grid command changes the view (selection, clipboard, visibility): the
                     // run loop must then call the view, which drains the queue
-                    it is Action.Grid
+                    it is Action.Grid || it is Action.SensorAddRect || it is Action.SensorAddCircle ||
+                    it is Action.SensorDrawLine || it is Action.SensorEraseRect ||
+                    it is Action.SensorEraseCircle || it is Action.SensorErase ||
+                    it is Action.SensorGrid || it is Action.SensorPaste || it is Action.AsAgent
             }
         ) modifiersChanged = true
         for (action in actions) {
@@ -1886,17 +2082,92 @@ class Simulator(
 
                     is Action.Grid -> {
                         val command = action.call.resolve(evaluator)
-                        // the switches and the visibility are view state mirrored here: the
-                        // command updates the mirror now (so a later modifier of the same step
-                        // sees it) and the view when it drains the queue
-                        when (command) {
-                            is GridCommand.AllowToricSelection -> toricSelectionOn = command.enabled
-                            is GridCommand.AllowOverwriting -> overwritingOn = command.enabled
-                            is GridCommand.Hide -> setGrainHidden(command.grainId, true)
-                            is GridCommand.Show -> setGrainHidden(command.grainId, false)
-                            else -> { /* selection and clipboard: the view is the only owner */ }
-                        }
+                        // la sélection et le presse-papiers sont tenus par le noyau depuis que
+                        // les modificateurs y dessinent : la commande s'applique ici, tout de
+                        // suite (Select puis Copy puis Paste dans une même ligne), et la vue la
+                        // rejoue seulement pour son état d'affichage
+                        applyCoreGridCommand(command)
                         gridCommands.add(command)
+                    }
+
+                    is Action.SensorAddRect -> sensorAddRect(
+                        action.sensor.evalInt(evaluator), action.count.evalInt(evaluator),
+                        action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                        action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
+                    )
+
+                    is Action.SensorAddCircle -> sensorAddCircle(
+                        action.sensor.evalInt(evaluator), action.count.evalInt(evaluator),
+                        action.x.evalInt(evaluator), action.y.evalInt(evaluator),
+                        action.radius.evalInt(evaluator), action.fill
+                    )
+
+                    is Action.SensorDrawLine -> sensorDrawLine(
+                        action.sensor.evalInt(evaluator), action.x1.evalInt(evaluator),
+                        action.y1.evalInt(evaluator), action.x2.evalInt(evaluator), action.y2.evalInt(evaluator)
+                    )
+
+                    is Action.SensorEraseRect -> sensorEraseRect(
+                        action.sensor?.evalInt(evaluator), action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                        action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
+                    )
+
+                    is Action.SensorEraseCircle -> sensorEraseCircle(
+                        action.sensor?.evalInt(evaluator), action.x.evalInt(evaluator),
+                        action.y.evalInt(evaluator), action.radius.evalInt(evaluator), action.fill
+                    )
+
+                    is Action.SensorErase -> sensorMaskFor(action.sensor.evalInt(evaluator))?.clear()
+
+                    is Action.SensorGrid -> {
+                        val command = action.call.resolve(evaluator)
+                        when (command) {
+                            is GridCommand.Select -> scriptSelection = scriptRect(command.x1, command.y1, command.x2, command.y2)
+                            GridCommand.Copy -> scriptClipboard = sensorCopyFromSelection()
+                            GridCommand.Cut -> {
+                                scriptClipboard = sensorCopyFromSelection()
+                                sensorClearSelection()
+                            }
+                            GridCommand.EraseSelection -> sensorClearSelection()
+                            GridCommand.FlushSelection -> {
+                                scriptClipboard = null
+                                scriptSelection = null
+                            }
+                            GridCommand.Unselect -> scriptSelection = null
+                            else -> Unit
+                        }
+                        if (command.dropsSelection) scriptSelection = null
+                    }
+
+                    is Action.SensorPaste -> {
+                        sensorPaste(
+                            action.sensor.evalInt(evaluator), action.x.evalInt(evaluator),
+                            action.y.evalInt(evaluator), action.overwrite
+                        )
+                        if (action.flush) {
+                            scriptClipboard = null
+                            scriptSelection = null
+                        }
+                    }
+
+                    is Action.AsAgent -> {
+                        val grain = action.grain.evalInt(evaluator)
+                        if (grainForId(grain) == null) continue
+                        for (inner in action.actions) {
+                            if (inner !is Action.Grid) continue
+                            val command = inner.call.resolve(evaluator)
+                            when (command) {
+                                is GridCommand.Paste -> pasteAgents(
+                                    scriptClipboard, command.x, command.y, command.overwrite, forcedGrain = grain
+                                )
+                                is GridCommand.PasteAndFlush -> {
+                                    pasteAgents(scriptClipboard, command.x, command.y, command.overwrite, forcedGrain = grain)
+                                    scriptClipboard = null
+                                    scriptSelection = null
+                                }
+                                else -> Unit
+                            }
+                        }
                     }
 
                     // a cell action cannot appear in a modifier: nothing ran, nothing is logged
@@ -2268,7 +2539,10 @@ class Simulator(
                         action.targetId.evalInt(evaluator), ActivationTarget.Behaviour, action.on
                     )
 
-                    is Action.DrawLine, is Action.Grid, Action.Capture -> {
+                    is Action.DrawLine, is Action.Grid, Action.Capture,
+                    is Action.Within, is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
+                    is Action.SensorDrawLine, is Action.SensorEraseRect, is Action.SensorEraseCircle,
+                    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste -> {
                         /* meta-actions: they belong to the simulation modifiers */
                     }
 

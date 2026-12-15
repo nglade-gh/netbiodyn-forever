@@ -1107,12 +1107,12 @@ data class GrainModel(
 
     fun measureForId(id: Int) = measures.find { it.id == id }
 
-    fun availableMeasureName(prefix: String = "Measure"): String =
+    fun availableMeasureName(prefix: String = "Sensor"): String =
         availableName(measures.map(Measure::name), prefix)
 
     fun availableMeasureId(): Int = availableId(measures.map(Measure::id))
 
-    fun newMeasure(prefix: String = "Measure") =
+    fun newMeasure(prefix: String = "Sensor") =
         Measure(id = availableMeasureId(), name = availableMeasureName(prefix))
 
     fun measureIndex(measure: Measure) = measures.identityFirstIndexOf(measure)

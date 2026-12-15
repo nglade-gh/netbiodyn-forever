@@ -285,7 +285,7 @@ data class Measure(
 ) : ModelElement {
 
     /** Nom affiché dans l'explorateur : le nom, ou à défaut le numéro. */
-    val label: String get() = name.ifBlank { "Measure $id" }
+    val label: String get() = name.ifBlank { "Sensor $id" }
 
     // --------------------------------------------------------------- masque de design
 

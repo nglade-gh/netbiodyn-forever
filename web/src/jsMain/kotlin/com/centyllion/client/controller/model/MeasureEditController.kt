@@ -389,7 +389,7 @@ class MeasureEditController(
     private val propertiesRows = Div()
 
     private val addPropertyButton = Button(
-        page.i18n("Add a measure property"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
+        page.i18n("Add a sensor property"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) {
         val property = MeasureProperty(
             name = freePropertyName(),
@@ -649,9 +649,9 @@ class MeasureEditController(
         p("Une mesure observe un capteur et conserve ses valeurs ; elle n'agit jamais sur la simulation."),
         Table(
             body = listOf(
-                helpLine(page.i18n("Measure"), "L'élément de modèle édité ici : un nom, une cadence, un capteur et des propriétés de mesure"),
-                helpLine(page.i18n("Sensor"), "Le masque : les cases captées par les formes, repliées dans l'ordre de la liste — une forme en mode retrait retire ce que les formes précédentes ont posé"),
-                helpLine(page.i18n("Measure property"), "Une valeur calculée sur le capteur : compte, densité, somme, moyenne, minimum, maximum, surface"),
+                helpLine(page.i18n("Sensor"), "L'élément de modèle édité ici : un nom, une cadence, un capteur et des propriétés de mesure"),
+                helpLine(page.i18n("Mask"), "Le masque : les cases captées par les formes, repliées dans l'ordre de la liste — une forme en mode retrait retire ce que les formes précédentes ont posé"),
+                helpLine(page.i18n("Sensor property"), "Une valeur calculée sur le capteur : compte, densité, somme, moyenne, minimum, maximum, surface"),
                 helpLine(page.i18n("Cadence"), "Nombre de pas entre deux observations ; 1 = à chaque pas"),
             ),
             fullWidth = true, striped = true
@@ -687,7 +687,7 @@ class MeasureEditController(
     )
 
     private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {
-        page.modalDialog(page.i18n("Measures"), listOf(help), Button(page.i18n("Close"), color = ElementColor.Primary) {})
+        page.modalDialog(page.i18n("Sensors"), listOf(help), Button(page.i18n("Close"), color = ElementColor.Primary) {})
     }
 
     // ------------------------------------------------------------------ diagnostic
@@ -704,13 +704,13 @@ class MeasureEditController(
     // ------------------------------------------------------------------ montage
 
     private val sensorHeader = Level(
-        left = listOf(SubTitle(page.i18n("Sensor"))),
+        left = listOf(SubTitle(page.i18n("Mask"))),
         right = listOf(helpButton(), addPointButton, addLineButton, addStencilButton, addRectButton, addCircleButton),
         mobile = true
     )
 
     private val propertiesHeader = Level(
-        left = listOf(SubTitle(page.i18n("Measure properties"))),
+        left = listOf(SubTitle(page.i18n("Sensor properties"))),
         right = listOf(addPropertyButton),
         mobile = true
     )
@@ -722,7 +722,7 @@ class MeasureEditController(
     }
 
     override val container = editorBox(
-        page.i18n("Measure"), "crosshairs",
+        page.i18n("Sensor"), "crosshairs",
         HorizontalField(
             Label(page.i18n("Name")),
             nameController.container,

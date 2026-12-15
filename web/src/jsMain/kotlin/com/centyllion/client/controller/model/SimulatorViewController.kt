@@ -7,6 +7,8 @@ import com.centyllion.client.controller.utils.SATURATION_BINS
 import com.centyllion.expression.NumericEncoding
 import com.centyllion.expression.applyTo
 import com.centyllion.client.controller.utils.saturateColor
+import com.centyllion.model.CellRect
+import com.centyllion.model.GridClipboard
 import com.centyllion.model.Measure
 import com.centyllion.model.colorToRgb
 import com.centyllion.client.controller.utils.withTooltip
@@ -957,16 +959,16 @@ class SimulatorViewController(
     // ---------------------------------------------------- selection & clipboard
 
     /**
-     * Rectangle in cells. A selection only remembers its coordinates: the agents are read
-     * again at copy time, so it stays valid while the simulation runs.
+     * Frozen selection, null when nothing is selected. Survives the simulation steps.
+     *
+     * La sélection est publiée dans le simulateur (`scriptSelection`) : c'est celle que lisent
+     * les modificateurs, et celle que le noyau change quand une commande de grille s'exécute.
      */
-    private data class CellRect(val x: Int, val y: Int, val width: Int, val height: Int) {
-        fun contains(column: Int, row: Int) =
-            column >= x && column < x + width && row >= y && row < y + height
-    }
-
-    /** Frozen selection, null when nothing is selected. Survives the simulation steps. */
     private var selection: CellRect? = null
+        set(value) {
+            field = value
+            data.scriptSelection = value
+        }
 
     /** True while Shift + left button drags a new rectangle. */
     private var selecting = false
@@ -1162,6 +1164,7 @@ class SimulatorViewController(
      */
     fun flushClipboard() {
         clipboard = null
+        publishClipboard()
         clipboardPasted = false
         anchor = null
         refreshEditButtons()
@@ -1317,6 +1320,24 @@ class SimulatorViewController(
         ctx.restore()
     }
 
+    /** Publie le presse-papiers de la vue dans le simulateur : les modificateurs le lisent. */
+    private fun publishClipboard() {
+        val cells = clipboard
+        data.scriptClipboard = if (cells == null) null else GridClipboard(clipboardWidth, clipboardHeight, cells.copyOf())
+    }
+
+    /** Adopte la sélection et le presse-papiers que le noyau vient de changer. */
+    private fun adoptScriptState() {
+        selection = data.scriptSelection
+        val script = data.scriptClipboard
+        clipboard = script?.cells
+        clipboardWidth = script?.width ?: 0
+        clipboardHeight = script?.height ?: 0
+        clipboardPasted = false
+        anchor = null
+        refreshEditButtons()
+    }
+
     /** Copies the selection: visible agent ids, -1 for empty and for masked agents. */
     fun copySelection(): Boolean {
         val rect = selection ?: return false
@@ -1335,6 +1356,7 @@ class SimulatorViewController(
         clipboard = cells
         clipboardWidth = rect.width
         clipboardHeight = rect.height
+        publishClipboard()
         // a fresh extraction waits for its paste: the preview must float again
         clipboardPasted = false
         // a new extraction cannot be anchored where the previous one was
@@ -1373,6 +1395,7 @@ class SimulatorViewController(
         clipboard = pattern.cells.toIntArray()
         clipboardWidth = pattern.width
         clipboardHeight = pattern.height
+        publishClipboard()
         // a fresh extraction waits for its paste: the preview must float again, as after a Copy
         clipboardPasted = false
         anchor = null
@@ -1473,6 +1496,7 @@ class SimulatorViewController(
         clipboard = rotated
         clipboardWidth = sourceHeight
         clipboardHeight = sourceWidth
+        publishClipboard()
         refreshEditButtons()
         render()
         return true
@@ -1490,6 +1514,7 @@ class SimulatorViewController(
             }
         }
         clipboard = flipped
+        publishClipboard()
         refreshEditButtons()
         render()
         return true
@@ -1507,6 +1532,7 @@ class SimulatorViewController(
             }
         }
         clipboard = flipped
+        publishClipboard()
         refreshEditButtons()
         render()
         return true
@@ -2135,19 +2161,12 @@ class SimulatorViewController(
         if (commands.isEmpty()) return
         for (command in commands) {
             when (command) {
-                is GridCommand.Select -> selectRect(command.x1, command.y1, command.x2, command.y2)
-                GridCommand.Cut -> cutSelection()
-                GridCommand.Copy -> copySelection()
-                GridCommand.EraseSelection -> eraseSelection()
-                is GridCommand.Paste -> pasteAt(command.x, command.y, command.overwrite)
-                GridCommand.FlushSelection -> flushClipboard()
-                // nothing else to do: the rectangle is the only effect (see dropsSelection below)
-                GridCommand.Unselect -> Unit
-                is GridCommand.PasteAndFlush -> {
-                    // paste first, empty the memory after: the paste needs its clipboard
-                    pasteAt(command.x, command.y, command.overwrite)
-                    flushClipboard()
-                }
+                // la sélection et le presse-papiers sont tenus par le noyau depuis que les
+                // modificateurs y dessinent : ces commandes ont déjà été exécutées, la vue se
+                // contente d'adopter l'état qui en résulte
+                is GridCommand.Select, GridCommand.Cut, GridCommand.Copy, GridCommand.EraseSelection,
+                is GridCommand.Paste, GridCommand.FlushSelection, GridCommand.Unselect,
+                is GridCommand.PasteAndFlush -> Unit
                 // a quarter turn is the only transformation offered by the toolbar: N of them
                 is GridCommand.Rotate -> repeat(command.quarterTurns) { rotateClipboard() }
                 GridCommand.FlipX -> flipClipboardHorizontal()
@@ -2158,15 +2177,8 @@ class SimulatorViewController(
                 is GridCommand.AllowToricSelection -> setToricSwitch(command.enabled)
                 is GridCommand.AllowOverwriting -> setOverwriteSwitch(command.enabled)
             }
-            // a command that ends an operation (Unselect, EraseSelection, FlushSelection,
-            // PasteAndFlush) also drops the selection rectangle, exactly like Unselect(): the
-            // work above runs first, so both effects hold together and only the rectangle goes
-            if (command.dropsSelection) clearSelection()
         }
-        // the commands may have changed the hidden ids: keep the mirror the core reads up to date
-        pushEditionState()
-        refreshEditButtons()
-        render()
+        adoptScriptState()
     }
 
     /** Shows or hides the agents of type [grainId], like the "Show ?" switch of the explorer. */

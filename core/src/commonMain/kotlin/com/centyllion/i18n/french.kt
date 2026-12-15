@@ -1090,12 +1090,12 @@ object French: Locale {
         "Erase agents" -> "Effacer les agents"
 
         // Mesures et capteurs — vocabulaire de MESURES.md : « mesure » = element, « capteur » = cible
-        "Measures" -> "Mesures"
-        "Measure" -> "Mesure"
-        "Measure property" -> "Propriété de mesure"
-        "Measure properties" -> "Propriétés de mesure"
-        "Add a measure property" -> "Ajouter une propriété de mesure"
-        "No measure: create one in the Measures section of the model" ->
+        "Sensors" -> "Mesures"
+        "Sensor" -> "Mesure"
+        "Sensor property" -> "Propriété de mesure"
+        "Sensor properties" -> "Propriétés de mesure"
+        "Add a sensor property" -> "Ajouter une propriété de mesure"
+        "No sensor: create one in the Sensors section of the model" ->
             "Aucune mesure : créez-en une dans la section Mesures du modèle"
         "No field in the model: create one in the Fields section" ->
             "Aucun champ dans le modèle : créez-en un dans la section Champs"
@@ -1140,18 +1140,18 @@ object French: Locale {
         "Preview on the %0 × %1 grid" -> "Aperçu sur la grille %0 × %1"
 
         // diagnostics des mesures
-        "A measure has no name" -> "Une mesure n'a pas de nom"
-        "The measure name '%0' is used twice: measure(id, \"name\") would be ambiguous" ->
+        "A sensor has no name" -> "Une mesure n'a pas de nom"
+        "The sensor name '%0' is used twice: measure(id, \"name\") would be ambiguous" ->
             "Le nom de mesure '%0' est utilisé deux fois : measure(id, \"nom\") serait ambigu"
-        "The measure '%0' observes nothing: add a shape" ->
+        "The sensor '%0' observes nothing: add a shape" ->
             "La mesure '%0' n'observe aucune case : ajoutez une forme"
         "The stencil placed at (%0, %1) cannot be read" ->
             "Le stencil posé en (%0, %1) est illisible"
         "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1" ->
             "Un cercle de rayon %0 en (%1, %2) n'observe aucune case : le rayon vaut au moins 1"
         "The cadence must be at least one step, not %0" -> "La cadence vaut au moins un pas, pas %0"
-        "A measure property has no name" -> "Une propriété de mesure n'a pas de nom"
-        "The measure declares the property '%0' twice" -> "La mesure déclare deux fois la propriété '%0'"
+        "A sensor property has no name" -> "Une propriété de mesure n'a pas de nom"
+        "The sensor declares the property '%0' twice" -> "La mesure déclare deux fois la propriété '%0'"
         "The property '%0' needs an agent type" -> "La propriété '%0' a besoin d'un type d'agent"
         "The property '%0' cites the agent type %1, which does not exist" ->
             "La propriété '%0' cite le type d'agent %1, qui n'existe pas"
