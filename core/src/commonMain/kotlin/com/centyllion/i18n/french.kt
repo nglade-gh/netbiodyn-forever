@@ -1106,6 +1106,18 @@ object French: Locale {
         "Rectangle" -> "Rectangle"
         "Circle" -> "Cercle"
         "Radius" -> "Rayon"
+        "Mask" -> "Masque"
+        "Point" -> "Point"
+        "Line" -> "Ligne"
+        "Shape" -> "Forme"
+        "Shapes" -> "Formes"
+        "Add mode" -> "Mode ajout"
+        "Sub mode" -> "Mode retrait"
+        "Move up" -> "Monter"
+        "Move down" -> "Descendre"
+        "Stencil text" -> "Texte du stencil"
+        "x, y: position; w, h: width, height; r: radius" ->
+            "x, y : position ; w, h : largeur, hauteur ; r : rayon"
         "count" -> "compte"
         "density" -> "densité"
         "sum" -> "somme"
@@ -1131,8 +1143,10 @@ object French: Locale {
         "A measure has no name" -> "Une mesure n'a pas de nom"
         "The measure name '%0' is used twice: measure(id, \"name\") would be ambiguous" ->
             "Le nom de mesure '%0' est utilisé deux fois : measure(id, \"nom\") serait ambigu"
-        "The measure '%0' observes nothing: add a rectangle or a circle" ->
-            "La mesure '%0' n'observe aucune case : ajoutez un rectangle ou un cercle"
+        "The measure '%0' observes nothing: add a shape" ->
+            "La mesure '%0' n'observe aucune case : ajoutez une forme"
+        "The stencil placed at (%0, %1) cannot be read" ->
+            "Le stencil posé en (%0, %1) est illisible"
         "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1" ->
             "Un cercle de rayon %0 en (%1, %2) n'observe aucune case : le rayon vaut au moins 1"
         "The cadence must be at least one step, not %0" -> "La cadence vaut au moins un pas, pas %0"

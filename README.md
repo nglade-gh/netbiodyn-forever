@@ -684,6 +684,23 @@ CentyllionExtend/
 └── web/webroot/    # Ressources web statiques (index.html, css)
 ```
 
+
+**Capteur-masque (décisions du 15 décembre 2026, `MESURES.md` §20)**
+
+- **Formes** : point, ligne (`x, y, w, h` signés), stencil (texte `.cells`/RLE/matrice posé en
+  `x, y`), rectangle (`x, y, w, h`) et cercle (`x, y, r`) ; chacune en mode **Add** ou **Sub**,
+  l'ordre de la liste décidant de l'effet (boutons monter/descendre). Le masque est le repli
+  ordonné des formes ; l'aperçu le dessine case par case.
+- **Masque d'exécution** : `Simulator` garde un `SensorMask` par mesure (cases vraies = capteurs
+  élémentaires), initialisé depuis le design et **restauré par `reset()`** (rewind). Les propriétés
+  lisent ce masque en O(nombre de capteurs) au lieu de balayer la grille par propriété.
+- **`enabled` + `Set(S, id, ON|OFF)` / `IsActive(S, id)`** : éteinte, la mesure n'échantillonne
+  plus mais garde son masque éditable — une simulation peut servir de stencil.
+- **Superposition** : liste **Masque** dans la barre d'affichage (à côté de *Propriété*), elle teinte
+  le masque courant d'une mesure sur la grille (le masque d'exécution, pas le design).
+- Pas encore là : les commandes qui dessinent depuis un modificateur (`Within(S, { … })`,
+  `AsAgent(…)`), les populations de capteurs et le suivi positionnel.
+
 ### Modules
 
 | Module | Cible | Usage |

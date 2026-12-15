@@ -95,23 +95,34 @@ fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Prob
         result.add(
             Problem(
                 this, "Shapes",
-                locale.i18n("The measure '%0' observes nothing: add a rectangle or a circle", label),
+                locale.i18n("The measure '%0' observes nothing: add a shape", label),
                 warning = true
             )
         )
     }
 
     shapes.forEach { shape ->
-        if (shape is MeasureShape.Circle && shape.radius < 1) {
-            result.add(
-                Problem(
-                    this, "Shapes",
-                    locale.i18n(
-                        "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1",
-                        shape.radius, shape.cx, shape.cy
+        when (shape) {
+            is MeasureShape.Circle -> if (shape.radius < 1) {
+                result.add(
+                    Problem(
+                        this, "Shapes",
+                        locale.i18n(
+                            "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1",
+                            shape.radius, shape.cx, shape.cy
+                        )
                     )
                 )
-            )
+            }
+            is MeasureShape.Stencil -> if (parseStencil(shape.text) is StencilParse.Rejected) {
+                result.add(
+                    Problem(
+                        this, "Shapes",
+                        locale.i18n("The stencil placed at (%0, %1) cannot be read", shape.x, shape.y)
+                    )
+                )
+            }
+            else -> Unit
         }
     }
 

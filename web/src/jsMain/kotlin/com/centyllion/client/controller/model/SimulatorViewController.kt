@@ -7,6 +7,7 @@ import com.centyllion.client.controller.utils.SATURATION_BINS
 import com.centyllion.expression.NumericEncoding
 import com.centyllion.expression.applyTo
 import com.centyllion.client.controller.utils.saturateColor
+import com.centyllion.model.Measure
 import com.centyllion.model.colorToRgb
 import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
@@ -174,6 +175,15 @@ class SimulatorViewController(
             if (field != value) {
                 field = value
                 saturationCacheStep = -1
+                render()
+            }
+        }
+
+    /** Mesure dont le masque courant est superposé à la grille, null pour aucune. */
+    var displayedMeasure: Measure? = null
+        set(value) {
+            if (field != value) {
+                field = value
                 render()
             }
         }
@@ -368,6 +378,22 @@ class SimulatorViewController(
             pixels[p + 1] = ((color ushr 8) and 0xff).toByte()
             pixels[p + 2] = ((color ushr 16) and 0xff).toByte()
             pixels[p + 3] = 0xff.toByte()
+        }
+
+        // superposition du masque d'une mesure : une teinte bleue translucide sur ses capteurs
+        // élémentaires — le masque **courant**, celui que les modificateurs peuvent avoir édité
+        val mask = displayedMeasure?.let { data.sensorMask(it) }
+        if (mask != null) {
+            for (cell in mask.cells) {
+                if (cell !in 0 until count) continue
+                val p = cell * 4
+                val r = (pixels[p].toInt() and 0xff) * 55 / 100 + 50 * 45 / 100
+                val g = (pixels[p + 1].toInt() and 0xff) * 55 / 100 + 115 * 45 / 100
+                val b = (pixels[p + 2].toInt() and 0xff) * 55 / 100 + 220 * 45 / 100
+                pixels[p] = r.toByte()
+                pixels[p + 1] = g.toByte()
+                pixels[p + 2] = b.toByte()
+            }
         }
 
         ctx.putImageData(img, 0.0, 0.0)

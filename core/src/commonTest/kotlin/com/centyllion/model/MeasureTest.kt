@@ -244,4 +244,84 @@ class MeasureTest {
             "propriété d'agent inconnue")
         assertTrue(messages.any { it.contains("cadence must be at least") }, "cadence nulle")
     }
+
+    /**
+     * Le masque d'une mesure est un repli ordonné : une forme Sub retire ce que les formes
+     * précédentes ont posé, et l'ordre de la liste compte (MESURES.md §20).
+     */
+    @Test
+    fun aShapeAddsOrRemovesItsCellsInOrder() {
+        val add = MeasureShape.Rect(0, 0, 4, 4)
+        val sub = MeasureShape.Rect(1, 1, 2, 2, mode = MeasureShapeMode.SUB)
+        val punched = zone().copy(shapes = listOf(add, sub))
+        val reversed = zone().copy(shapes = listOf(sub, add))
+        assertEquals(21.0, punched.value(simulatorWith(punched), "surface"), "25 cases moins les 4 retirées")
+        assertEquals(25.0, reversed.value(simulatorWith(reversed), "surface"),
+            "en ordre inverse, le retrait précède l'ajout et ne retire rien")
+    }
+
+    /** Point, ligne et stencil composent le masque comme le rectangle et le cercle. */
+    @Test
+    fun aPointALineAndAStencilCoverTheirCells() {
+        val point = Measure(id = 0, name = "p", shapes = listOf(MeasureShape.Point(3, 3)), properties = listOf(MeasureProperty("s", MeasureOperation.AREA)))
+        assertEquals(1.0, point.value(simulatorWith(point), "s"))
+
+        val line = point.copy(shapes = listOf(MeasureShape.Line(0, 0, 4, 0)))
+        assertEquals(5.0, line.value(simulatorWith(line), "s"), "cinq cases de (0,0) à (4,0)")
+
+        val stencil = point.copy(shapes = listOf(MeasureShape.Stencil(0, 0, "O.\n.O")))
+        assertEquals(2.0, stencil.value(simulatorWith(stencil), "s"), "deux cases pleines du motif")
+    }
+
+    private fun simulatorWith(measure: Measure): Simulator = Simulator(
+        GrainModel(name = "masques", grains = listOf(Grain(id = 0, name = "Proie")), measures = listOf(measure)),
+        createSimulation(size = 10) { -1 }
+    )
+
+    /**
+     * Le masque d'exécution est un état du simulateur : un modificateur le modifie, et le rewind
+     * le ramène au design (MESURES.md §20).
+     */
+    @Test
+    fun theRuntimeMaskCanBeEditedAndComesBackAtRewind() {
+        val simulator = simulator()
+        val measure = simulator.model.measures.first()
+        assertEquals(2.0, measure.value(simulator, "proies"))
+
+        simulator.sensorMask(measure).set(88, true)
+        assertEquals(3.0, measure.value(simulator, "proies"), "la case (8, 8) captée voit sa proie")
+
+        simulator.reset()
+        assertEquals(2.0, measure.value(simulator, "proies"), "le rewind ramène le masque au design")
+    }
+
+    /**
+     * `Set(S, id, OFF)` arrête l'échantillonnage sans figer le masque : la mesure garde son dernier
+     * échantillon et reste éditable — la simulation peut servir de stencil (MESURES.md §20).
+     */
+    @Test
+    fun aDisabledSensorStopsSamplingButKeepsItsMaskEditable() {
+        val grain = Grain(id = 0, name = "Proie", movementProbability = 0.0)
+        val modifier = SimulationModifier(id = 0, name = "éteint", formula = "", actions = "Set(S, 0, OFF)")
+        val model = GrainModel(
+            name = "éteinte", grains = listOf(grain), modifiers = listOf(modifier),
+            measures = listOf(zone()),
+        )
+        val simulation = createSimulation(size = 10) { index -> if (index == 11) 0 else -1 }
+        val simulator = Simulator(model, simulation)
+
+        simulator.oneStep()
+        assertTrue(!simulator.isMeasureActive(0), "la mesure est éteinte dès le premier pas")
+        assertNull(simulator.measureSample(0, "proies"), "éteinte : aucun échantillon")
+
+        val measure = simulator.model.measures.first()
+        // la case (8, 8) est hors du rectangle : la capturer étend le masque, même éteinte
+        simulator.sensorMask(measure).set(88, true)
+        assertTrue(simulator.sensorMask(measure).contains(88), "le masque reste éditable")
+        assertEquals(26, simulator.sensorMask(measure).count, "25 cases du design plus celle-ci")
+
+        simulator.reset()
+        assertTrue(simulator.isMeasureActive(0), "le rewind rallume ce que le modèle allumait")
+        assertEquals(25, simulator.sensorMask(measure).count, "et ramène le masque au design")
+    }
 }

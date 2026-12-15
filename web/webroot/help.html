@@ -1695,23 +1695,34 @@ avert	5	Le modèle a mis la simulation en pause pendant 2 s (modificateur). La c
     encore en cours de validation. Le bouton <b>+</b> crée une mesure et ouvre son éditeur.
   </p>
 
-  <h3>11.1 Le capteur : une surface de lecture</h3>
+  <h3>11.1 Le capteur : un masque de cases</h3>
   <p>
-    Le capteur d'une mesure est l'<b>union</b> de ses formes, exprimées en cases de la grille
-    principale :
+    Le capteur d'une mesure est un <b>masque</b> : chaque case de la grille principale porte un
+    <b>capteur élémentaire</b> (vraie) ou non (fausse). Le masque est la composition ordonnée des
+    formes de la liste, de la première à la dernière :
   </p>
   <ul>
-    <li><b>Rectangle</b> — deux coins <code>(x₁, y₁)</code> et <code>(x₂, y₂)</code>, coins inclus,
-      dans n'importe quel ordre ;</li>
-    <li><b>Cercle</b> — un centre <code>(x, y)</code> et un rayon en cases, rayon ≥ 1 ;</li>
-    <li>plusieurs formes s'ajoutent : une case est dans le capteur dès qu'elle appartient à l'une
-      d'elles.</li>
+    <li><b>Point</b> — une case <code>(x, y)</code> ;</li>
+    <li><b>Ligne</b> — de <code>(x, y)</code> à <code>(x + w, y + h)</code>, <code>w</code> et
+      <code>h</code> signés (le déplacement jusqu'à l'autre extrémité) ;</li>
+    <li><b>Stencil</b> — un motif (texte <code>.cells</code>, RLE ou matrice) posé en
+      <code>(x, y)</code> : ses cases pleines sont captées, quel que soit le type de grain qui y figure ;</li>
+    <li><b>Rectangle</b> — coin haut-gauche <code>(x, y)</code>, largeur <code>w</code> et hauteur
+      <code>h</code> en cases ;</li>
+    <li><b>Cercle</b> — centre <code>(x, y)</code> et rayon <code>r</code> en cases, rayon ≥ 1.</li>
   </ul>
   <p>
-    L'<b>aperçu</b>, sous la liste des formes, dessine le capteur sur la grille réelle : il montre
-    d'un coup d'œil une forme hors de la grille ou un rayon nul avant de lancer une simulation.
-    Une mesure <b>sans forme</b> n'observe aucune case ; le tableau des problèmes le signale comme un
-    avertissement, et ses propriétés valent 0.
+    Chaque forme est en mode <b>ajout</b> (Add mode) ou <b>retrait</b> (Sub mode) : l'ajout pose ses
+    cases, le retrait les retire. <b>L'ordre de la liste compte</b> — les boutons monter et descendre
+    le changent : un retrait placé avant une forme d'ajout ne retire rien de ce que celle-ci pose
+    ensuite. L'<b>aperçu</b>, sous la liste, dessine ce masque case par case sur la grille réelle.
+  </p>
+  <p>
+    À l'exécution, le simulateur garde une copie du masque — le <b>masque d'exécution</b> —
+    initialisé depuis les formes et ramené au design par un rewind (<i>Rewind</i>, <i>Restart</i>).
+    C'est ce masque, et non les formes, que lisent les propriétés. Une mesure <b>sans forme</b>
+    n'observe aucune case ; le tableau des problèmes le signale comme un avertissement, et ses
+    propriétés valent 0.
   </p>
 
   <h3>11.2 Les propriétés de mesure</h3>
@@ -1750,6 +1761,14 @@ avert	5	Le modèle a mis la simulation en pause pendant 2 s (modificateur). La c
     pas 3 vaut encore la valeur du pas 3 aux pas 4 et 5.
   </p>
 
+  <p>
+    Une mesure peut être éteinte ou rallumée par un modificateur : <code>Set(S, id, OFF)</code> et
+    <code>Set(S, id, ON)</code>, lues par <code>IsActive(S, id)</code>. Éteinte, la mesure cesse
+    d'être échantillonnée et garde son dernier échantillon ; son <b>masque reste éditable</b>. Une
+    simulation peut ainsi servir de stencil : elle dessine le masque d'une mesure éteinte, qu'on
+    rallume ensuite.
+  </p>
+
   <h3>11.4 Lire une mesure dans une formule</h3>
   <pre><code>measure(0, "proies")            // par identifiant
 measure("Bordure", "densite")   // par nom de mesure</code></pre>
@@ -1780,12 +1799,17 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   <h3>11.6 Format de fichier</h3>
   <p>
     Les mesures s'écrivent dans une clé facultative <code>measures</code> du modèle. Un fichier sans
-    mesures se charge exactement comme avant, et un modèle sans mesure n'écrit pas la clé :
+    mesures se charge exactement comme avant, et un modèle sans mesure n'écrit pas la clé.
+    <code>"mode"</code> vaut <code>"add"</code> (absent) ou <code>"sub"</code> ; <code>"enabled": false</code>
+    éteint la mesure au départ (absent = active) :
   </p>
   <pre><code>"measures": [
   { "id": 0, "name": "Bordure", "cadence": 1,
     "shapes": [ { "type": "rect", "x1": 0, "y1": 0, "x2": 49, "y2": 9 },
-                { "type": "circle", "cx": 50, "cy": 50, "radius": 3 } ],
+                { "type": "circle", "cx": 50, "cy": 50, "radius": 3, "mode": "sub" },
+                { "type": "point", "x": 10, "y": 10 },
+                { "type": "line", "x": 0, "y": 20, "w": 30, "h": 5 },
+                { "type": "stencil", "x": 5, "y": 5, "text": "O.O" } ],
     "properties": [ { "name": "proies",  "operation": "count",   "grain": 0 },
                     { "name": "masse",   "operation": "sum",     "property": "masse" },
                     { "name": "densite", "operation": "density", "grain": 0 } ] }
@@ -1823,12 +1847,17 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     ont disparu : à quatre ils débordaient de la colonne et poussaient la légende hors du cadre.
   </p>
 
-  <h3>11.8 Ce qui n'existe pas encore</h3>
+  <h3>11.8 Superposition du masque, et ce qui n'existe pas encore</h3>
   <p>
-    Les <b>populations de capteurs</b> (grille propre, types d'agents et règles propres) et le
-    <b>suivi positionnel</b> (enregistrer à chaque pas l'occupant d'une case ou d'une région)
-    viendront ensuite, ainsi que la superposition des zones sur la grille de simulation. Aujourd'hui
-    une mesure ne lit que l'union de formes géométriques sur la grille principale.
+    Dans la barre d'affichage de la simulation, la liste <b>Masque</b> (à côté de <i>Propriété</i>)
+    superpose le <b>masque courant</b> d'une mesure à la grille : ses capteurs élémentaires sont
+    teintés en bleu translucide. C'est le masque d'exécution, donc celui qu'un modificateur peut
+    avoir édité — l'aperçu de l'éditeur montre, lui, le design.
+  </p>
+  <p>
+    Ne sont pas encore là : les commandes qui dessinent dans un masque depuis un modificateur
+    (<code>Within(S, { ... })</code>, <code>AsAgent(...)</code>), les <b>populations de capteurs</b>
+    (grille propre, types d'agents et règles propres) et le <b>suivi positionnel</b>.
   </p>
 </section>
 
