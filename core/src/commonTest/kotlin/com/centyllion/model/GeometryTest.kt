@@ -1,0 +1,54 @@
+package com.centyllion.model
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Géométries : masques des boundaries, table de cibles, contrat de fichier (GEOMETRY.md). */
+class GeometryTest {
+
+    private val wall = Boundary(
+        name = "cloison",
+        shapes = listOf(MeasureShape.Line(3, 0, 0, 4)),
+        targets = listOf(
+            BoundaryTarget.Agent(grain = 0, open = true),
+            BoundaryTarget.Field(field = 1, mode = BoundaryFieldMode.DIRICHLET, value = 0.5),
+        ),
+    )
+
+    @Test
+    fun aBoundaryFoldsItsShapesIntoAMask() {
+        assertTrue(wall.designMask(5, 5).count { it } == 5, "une ligne de cinq cases")
+    }
+
+    @Test
+    fun theTargetTableSaysWhoIsBlockedAndHowAFieldSeesTheWall() {
+        assertFalse(wall.agentBlocked(0), "le type 0 est ouvert")
+        assertTrue(wall.agentBlocked(1), "sans cible, un type est bloqué")
+        assertEquals(BoundaryFieldMode.DIRICHLET to 0.5, wall.fieldState(1))
+        assertEquals(BoundaryFieldMode.NEUMANN to 0.0, wall.fieldState(0), "champ non nommé : Neumann")
+    }
+
+    @Test
+    fun aGeometryIsAnOptionalKeyOfTheModel() {
+        val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
+        val grain = Grain(id = 0, name = "Proie")
+        val bare = GrainModel(name = "vide", grains = listOf(grain))
+        val encodedBare = json.encodeToJsonElement(GrainModel.serializer(), bare).jsonObject
+        assertNull(encodedBare["geometries"], "sans géométrie, pas de clé")
+
+        val model = bare.copy(geometries = listOf(Geometry(id = 0, name = "Membrane", boundaries = listOf(wall))))
+        val element = json.encodeToJsonElement(GrainModel.serializer(), model)
+        val boundaries = element.jsonObject["geometries"]!!.jsonArray[0].jsonObject["boundaries"]!!.jsonArray
+        assertEquals(1, boundaries.size)
+        val loaded = json.decodeFromString(GrainModel.serializer(), element.toString())
+        assertEquals("Membrane", loaded.geometries.single().name)
+        assertEquals(model.geometries.single().boundaries, loaded.geometries.single().boundaries,
+            "aller-retour des boundaries (l'uuid est transient, donc recréé)")
+    }
+}

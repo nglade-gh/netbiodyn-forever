@@ -909,6 +909,11 @@ data class GrainModel(
      * un modèle sans `measures` se charge exactement comme avant.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val measures: List<Measure> = emptyList(),
+    /**
+     * Géométries — boundaries et conditions aux limites intérieures. Absent des fichiers écrits
+     * avant les géométries : un modèle sans `geometries` se charge exactement comme avant.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val geometries: List<Geometry> = emptyList(),
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
 
