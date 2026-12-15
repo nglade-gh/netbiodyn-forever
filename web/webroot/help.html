@@ -1298,7 +1298,8 @@ Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) 
     <li><code>FlushSelection()</code> — vide la <em>mémoire</em> : la sélection copiée ou coupée est oubliée, il n'y a plus rien à coller. La grille n'est pas modifiée, et le rectangle de sélection est lâché lui aussi.</li>
     <li><code>Unselect()</code> — lâche le rectangle de sélection, et rien d'autre : ni la grille ni la mémoire ne changent. L'action « Déselectionner » existe donc déjà, dans la barre d'édition (bouton, Ctrl+Maj+S, clic droit dans la sélection) comme dans les formules.</li>
   </ul>
-  <p><code>Copy()</code> et <code>Cut()</code> remplissent la mémoire, <code>Paste(x, y, overwrite)</code> la colle, <code>PasteAndFlush(x, y, overwrite)</code> colle puis vide la mémoire et lâche le rectangle de sélection. <code>Select(x1, y1, x2, y2)</code> définit la zone, <code>Rotate(N)</code>, <code>FlipX()</code> et <code>FlipY()</code> transforment la mémoire, <code>Show(id)</code> et <code>Hide(id)</code> changent la visibilité des agents.</p>
+  <p><code>Copy()</code> et <code>Cut()</code> remplissent la mémoire, <code>Paste(x, y, overwrite)</code> la colle, <code>PasteAndFlush(x, y, overwrite)</code> colle puis vide la mémoire et lâche le rectangle de sélection. <code>Select(x1, y1, x2, y2)</code> définit la zone, <code>Rotate(N)</code>, <code>FlipX()</code> et <code>FlipY()</code> transforment la mémoire, <code>Show(id)</code> et <code>Hide(id)</code> changent la visibilité des agents. Ces commandes s'exécutent pendant la phase des modificateurs, dans l'ordre de la formule.</p>
+  <p>Le même vocabulaire sert à dessiner dans le masque d'une mesure, avec <code>Within(S, { ... })</code> : voir §11.9.</p>
 
   <h3>7.1 Les interrupteurs de la barre d'édition</h3>
   <p>Deux commandes agissent sur les interrupteurs « Torique ? » et « Écraser ? » de la barre d'édition, exactement comme un clic sur l'interrupteur : le widget change d'état, et le choix vaut pour les collages suivants.</p>
@@ -1856,9 +1857,60 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     avoir édité — l'aperçu de l'éditeur montre, lui, le design.
   </p>
   <p>
-    Ne sont pas encore là : les commandes qui dessinent dans un masque depuis un modificateur
-    (<code>Within(S, { ... })</code>, <code>AsAgent(...)</code>), les <b>populations de capteurs</b>
-    (grille propre, types d'agents et règles propres) et le <b>suivi positionnel</b>.
+    Ne sont pas encore là : les <b>populations de capteurs</b> (grille propre, types d'agents et
+    règles propres) et le <b>suivi positionnel</b>.
+  </p>
+
+  <h3>11.9 Dessiner le masque depuis un modificateur</h3>
+  <p>
+    Les commandes qui dessinent dans un masque s'écrivent dans les actions d'un
+    <b>modificateur de simulation</b> (mode expert), jamais dans la mesure. Dans un modificateur,
+    le monde par défaut reste celui des <b>agents</b> : l'identifiant en premier argument d'un verbe
+    est un type d'agent. <code>Within(S, { ... })</code> passe ses commandes dans le monde des
+    <b>capteurs</b> : le type de cet identifiant devient celui d'une <b>mesure</b>.
+    <code>Within(A, { ... })</code> explicite le monde des agents.
+  </p>
+  <table>
+    <thead><tr><th>Commande</th><th>Dans <code>Within(S, { ... })</code></th></tr></thead>
+    <tbody>
+      <tr><td><code>AddRect(id, N, x1, y1, x2, y2[, fill])</code></td>
+        <td>Tire au hasard <b>N</b> capteurs élémentaires parmi les cases encore libres du rectangle
+          de la mesure <code>id</code> ; <code>fill</code> faux : le bord seul</td></tr>
+      <tr><td><code>AddCircle(id, N, x, y, r[, fill])</code></td><td>Idem dans le disque</td></tr>
+      <tr><td><code>DrawLine(id, x1, y1, x2, y2)</code></td><td>Trace une ligne de capteurs</td></tr>
+      <tr><td><code>EraseRect([id,] x1, y1, x2, y2[, fill])</code>, <code>EraseCircle</code></td>
+        <td>Gomme une zone du masque ; sans identifiant : toutes les mesures</td></tr>
+      <tr><td><code>Erase(id)</code></td><td>Vide le masque de la mesure <code>id</code></td></tr>
+      <tr><td><code>Paste(id, x, y, overwrite)</code>, <code>PasteAndFlush(id, x, y, overwrite)</code></td>
+        <td>Colle les cases du presse-papiers dans le masque de la mesure <code>id</code> : une case
+          non vide devient un capteur, une case vide l'efface si <code>overwrite</code> est vrai</td></tr>
+      <tr><td><code>Select</code>, <code>Copy</code>, <code>Cut</code>, <code>EraseSelection</code>,
+        <code>FlushSelection</code>, <code>Unselect</code></td>
+        <td>Sans identifiant, comme dans le monde des agents : ils portent sur la sélection et le
+          presse-papiers courants</td></tr>
+      <tr><td><code>AsAgent(type, Paste(x, y, overwrite))</code></td>
+        <td>Hors portée capteur : colle le presse-papiers en agents du type donné — par exemple des
+          capteurs copiés dans une mesure</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <b>Un seul presse-papiers</b> pour les deux mondes :
+    <code>Select(0, 0, 20, 20); Copy()</code> copie les agents (ou les capteurs, dans
+    <code>Within(S, { ... })</code>), et <code>Within(S, { Paste(0, 10, 10, true) })</code> les colle
+    en capteurs de la mesure 0. <code>Cut()</code> retire les agents de la grille avant le collage.
+    Une mesure éteinte reste une cible de collage : <code>Set(S, id, ON|OFF)</code> n'arrête que
+    l'échantillonnage.
+  </p>
+  <p>
+    Les commandes d'un modificateur s'exécutent <b>pendant la phase des modificateurs</b>, dans
+    l'ordre de la formule : <code>Select</code>, <code>Copy</code> et <code>Paste</code> d'une même
+    formule voient leurs effets l'un l'autre, et l'échantillon de fin de pas voit le masque tel
+    qu'il vient d'être édité. La liste <b>Masque</b> de la barre d'affichage de la simulation montre
+    ce masque courant.
+  </p>
+  <p>
+    <code>Rotate</code>, <code>FlipX</code> et <code>FlipY</code> transforment le presse-papiers dans
+    la vue ; en portée capteur ils sont refusés pour l'instant.
   </p>
 </section>
 

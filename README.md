@@ -698,8 +698,12 @@ CentyllionExtend/
   plus mais garde son masque éditable — une simulation peut servir de stencil.
 - **Superposition** : liste **Masque** dans la barre d'affichage (à côté de *Propriété*), elle teinte
   le masque courant d'une mesure sur la grille (le masque d'exécution, pas le design).
-- Pas encore là : les commandes qui dessinent depuis un modificateur (`Within(S, { … })`,
-  `AsAgent(…)`), les populations de capteurs et le suivi positionnel.
+- **Modificateurs** : `Within(S, { … })` / `Within(A, { … })` pour passer dans le monde des
+  capteurs (l'identifiant y est celui de la mesure), verbes de dessin homonymes (`AddRect(id, N, …)`
+  tire N capteurs au hasard, `DrawLine`, `EraseRect/Circle/Erase`), `Paste(id, x, y, overwrite)`,
+  `AsAgent(type, Paste(…))`, un seul presse-papiers partagé ; les commandes s'exécutent dans le
+  noyau pendant la phase des modificateurs.
+- Pas encore là : les populations de capteurs et le suivi positionnel.
 
 ### Modules
 
