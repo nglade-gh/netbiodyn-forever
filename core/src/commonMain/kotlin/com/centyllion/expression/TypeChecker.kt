@@ -59,7 +59,8 @@ fun Expression.inferType(): ExprType = when (this) {
         BinaryOperator.LesserOrEqualThan, BinaryOperator.LesserThan,
         BinaryOperator.Equal, BinaryOperator.NotEqual -> ExprType.Boolean
         BinaryOperator.Plus, BinaryOperator.Minus, BinaryOperator.Times,
-        BinaryOperator.Div, BinaryOperator.DivInt, BinaryOperator.Rem -> ExprType.Number
+        BinaryOperator.Div, BinaryOperator.DivInt, BinaryOperator.Rem,
+        BinaryOperator.Dot -> ExprType.Number
     }
     is ExponentExpression -> ExprType.Number
     // the activation tests return a truth value: they can be used directly as predicates

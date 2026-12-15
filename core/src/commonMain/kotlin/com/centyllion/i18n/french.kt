@@ -188,6 +188,13 @@ object French: Locale {
         "Hash, 0 to 1" -> "Empreinte, 0 à 1"
         "Whole text, as an integer" -> "Texte entier, en entier"
         "Whole text (a number)" -> "Texte entier (un nombre)"
+        "v * 2, 2 * v, v + w, v - w" -> "Arithmétique des vecteurs : un vecteur multiplié par un nombre, additionné ou soustrait à un vecteur de même dimension. v * w est refusé : utilisez dot ou cross"
+        "dot(a, b)" -> "Produit scalaire de deux vecteurs : a1*b1 + a2*b2 (+ a3*b3), un nombre"
+        "cross(a, b)" -> "Produit vectoriel de deux vecteurs à trois composantes : (a2*b3-a3*b2, a3*b1-a1*b3, a1*b2-a2*b1)"
+        "r(n), p(n), c(n)" -> "Formes courtes : r(n) = reactive(n), p(n) = product(n), c(n) = created(n). get(« poids », r(2)), copy(« poids », r(2), p(1))"
+        "rand()" -> " \"Tirage uniforme dans [0,1) ; rand(a,b) dans [a,b] ; rand(\"int\",\"uniform\",1,6) bornes incluses"
+        "rand(type, law, …)" -> " \"Tirage : loi = uniform, gauss(moyenne,écart-type), exponential(taux), poisson(moyenne), binomial(p) ou binomial(n,p) ; type = int, uint, double, positiveDouble, bool, string"
+        "rand(\"string\", s, \"ACGT\")" -> " \"Chaîne de s symboles tirés uniformément dans l'alphabet"
         "Any" -> "Any"
         "asNumeric(text[, encoding]), as.numeric(…)" -> "Convertit un texte en nombre. Encodages : \"parse\" (le texte entier doit être un nombre, défaut), \"prefix\" (le nombre en tête, 0 sinon), \"hash\" (valeur déterministe dans [0, 1) : colorer les agents par une propriété de texte), \"length\" (nombre de caractères)"
         "text[i]" -> "i-ème caractère du texte, à partir de 1 ; hors bornes, texte vide. S'applique à toute expression de texte : get(\"code\", reactive(1))[2], subStr(…)[3]"
@@ -1081,6 +1088,77 @@ object French: Locale {
         "Draw a line" -> "Dessiner une ligne"
         "Spray agents at random" -> "Vaporiser des agents au hasard"
         "Erase agents" -> "Effacer les agents"
+
+        // Mesures et capteurs — vocabulaire de MESURES.md : « mesure » = element, « capteur » = cible
+        "Sensors" -> "Mesures"
+        "Sensor" -> "Mesure"
+        "Sensor property" -> "Propriété de mesure"
+        "Sensor properties" -> "Propriétés de mesure"
+        "Add a sensor property" -> "Ajouter une propriété de mesure"
+        "No sensor: create one in the Sensors section of the model" ->
+            "Aucune mesure : créez-en une dans la section Mesures du modèle"
+        "No field in the model: create one in the Fields section" ->
+            "Aucun champ dans le modèle : créez-en un dans la section Champs"
+        "Export the values of the displayed curves (CSV)" ->
+            "Exporter les valeurs des courbes affichées (CSV)"
+        "Sensor" -> "Capteur"
+        "Cadence" -> "Cadence"
+        "Rectangle" -> "Rectangle"
+        "Circle" -> "Cercle"
+        "Radius" -> "Rayon"
+        "Mask" -> "Masque"
+        "Point" -> "Point"
+        "Line" -> "Ligne"
+        "Shape" -> "Forme"
+        "Shapes" -> "Formes"
+        "Add mode" -> "Mode ajout"
+        "Sub mode" -> "Mode retrait"
+        "Move up" -> "Monter"
+        "Move down" -> "Descendre"
+        "Stencil text" -> "Texte du stencil"
+        "x, y: position; w, h: width, height; r: radius" ->
+            "x, y : position ; w, h : largeur, hauteur ; r : rayon"
+        "count" -> "compte"
+        "density" -> "densité"
+        "sum" -> "somme"
+        "mean" -> "moyenne"
+        "minimum" -> "minimum"
+        "maximum" -> "maximum"
+        "area" -> "surface"
+        "%0 shapes" -> "%0 formes"
+        "%0 shape" -> "%0 forme"
+        "%0 properties" -> "%0 propriétés"
+        "%0 property" -> "%0 propriété"
+        "every %0 steps" -> "tous les %0 pas"
+        "No agent type" -> "Aucun type d'agent"
+        "No agent property" -> "Aucune propriété d'agent"
+        "Operations" -> "Opérations"
+        "When the values are read" -> "Quand les valeurs sont lues"
+        "Not available yet" -> "Pas encore disponible"
+        "An integer is expected" -> "Un entier est attendu"
+        "The cadence must be at least one step" -> "La cadence vaut au moins un pas"
+        "Preview on the %0 × %1 grid" -> "Aperçu sur la grille %0 × %1"
+
+        // diagnostics des mesures
+        "A sensor has no name" -> "Une mesure n'a pas de nom"
+        "The sensor name '%0' is used twice: measure(id, \"name\") would be ambiguous" ->
+            "Le nom de mesure '%0' est utilisé deux fois : measure(id, \"nom\") serait ambigu"
+        "The sensor '%0' observes nothing: add a shape" ->
+            "La mesure '%0' n'observe aucune case : ajoutez une forme"
+        "The stencil placed at (%0, %1) cannot be read" ->
+            "Le stencil posé en (%0, %1) est illisible"
+        "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1" ->
+            "Un cercle de rayon %0 en (%1, %2) n'observe aucune case : le rayon vaut au moins 1"
+        "The cadence must be at least one step, not %0" -> "La cadence vaut au moins un pas, pas %0"
+        "A sensor property has no name" -> "Une propriété de mesure n'a pas de nom"
+        "The sensor declares the property '%0' twice" -> "La mesure déclare deux fois la propriété '%0'"
+        "The property '%0' needs an agent type" -> "La propriété '%0' a besoin d'un type d'agent"
+        "The property '%0' cites the agent type %1, which does not exist" ->
+            "La propriété '%0' cite le type d'agent %1, qui n'existe pas"
+        "The property '%0' needs an agent property name" ->
+            "La propriété '%0' a besoin du nom d'une propriété d'agent"
+        "No agent type declares the property '%0', read by the measure property '%1'" ->
+            "Aucun type d'agent ne déclare la propriété '%0', lue par la propriété de mesure '%1'"
         else -> null
     }
 }

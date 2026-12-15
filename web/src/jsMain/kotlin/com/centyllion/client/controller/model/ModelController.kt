@@ -34,6 +34,7 @@ private fun GrainModel.holds(element: ModelElement): Boolean = when (element) {
     is Grain -> grains.any { it.uuid == element.uuid }
     is Behaviour -> behaviours.any { it.uuid == element.uuid }
     is Field -> fields.any { it.uuid == element.uuid }
+    is Measure -> measures.any { it.uuid == element.uuid }
     else -> false
 }
 
@@ -52,12 +53,15 @@ class ModelController(
                 grainsController.data = data.model.grains.filtered(searchController.data)
                 behavioursController.context = data.model
                 behavioursController.data = data.model.behaviours.filtered(searchController.data)
+                measuresController.context = data.model
+                measuresController.data = data.model.measures
                 simulationController.context = data.model
 
                 updateTextEncodingVisibility()
                 grainChart.data = createGrainPlots()
                 fieldChart.data = createFieldPlots()
                 refreshPropertyPlots()
+                syncMeasureSeries()
                 refreshFieldPanels()
 
                 // handles problems display
@@ -118,6 +122,7 @@ class ModelController(
     private fun applyExpertMode(value: Boolean) {
         refreshFieldPanels()
         showModifiers(value)
+        showMeasures(true)
         when (val c = editorController) {
             is BehaviourEditController -> c.expertMode = value
             is GrainEditController -> c.expertMode = value
@@ -158,23 +163,12 @@ class ModelController(
      * height when the field chart is shown.
      */
     private fun refreshFieldPanels() {
+        // la page « Champs » montre la courbe, ou une explication quand le modèle n'a aucun champ
         val visible = data.model.fields.isNotEmpty()
-        fieldsChartsHeader.hidden = !visible
-        exportFieldCsvButton.hidden = !visible
         fieldChart.hidden = !visible
-
-        // both charts share the available height when the field chart is shown;
-        // the grain chart keeps the whole height otherwise. The parent width is
-        // not reliable before the first layout, so size from the window here and
-        // let resizeCharts() refine it on later layouts.
-        val ratio = if (visible) 0.4 else 0.8
-        val width = window.innerWidth / 4.0
-        grainChart.size = size(width, window.innerHeight * ratio)
-        fieldChart.size = size(width, window.innerHeight * ratio)
-        grainChart.renderRequest()
-        fieldChart.renderRequest()
-
-        resizeCharts()
+        noFieldMessage.hidden = visible
+        // différé : ce panneau est aussi rafraîchi avant que le cadre des courbes existe
+        window.setTimeout({ alignChartsFrame() }, 0)
     }
 
     override var readOnly: Boolean
@@ -230,6 +224,17 @@ class ModelController(
                     if (kept != null && selected?.uuid != kept.uuid) selected = kept
                 }
 
+                is Measure -> MeasureEditController(
+                    newSelection, data.model, page,
+                    // the preview shows the real grid: its size follows the simulation settings
+                    gridSize = { data.simulation.width to data.simulation.height }
+                ) { _, new, _ ->
+                    // the identifier belongs to the model: the editor never writes it back
+                    val current = data.model.measures.firstOrNull { it.uuid == new.uuid }
+                    val merged = if (current != null) new.copy(id = current.id) else new
+                    data = data.copy(model = data.model.updateMeasure(current ?: new, merged))
+                }
+
                 else -> null
               }
             } catch (e: Throwable) {
@@ -249,6 +254,7 @@ class ModelController(
             grainsController.updateSelection(newSelection)
             behavioursController.updateSelection(newSelection)
             modifiersController.updateSelection(newSelection)
+            measuresController.updateSelection(newSelection)
 
             // update simulation selected grain
             if (newSelection is Grain) {
@@ -283,6 +289,8 @@ class ModelController(
         is Field -> fieldIcon
         is Grain -> grainIcon
         is Behaviour -> behaviourIcon
+        is SimulationModifier -> "sliders-h"
+        is Measure -> "crosshairs"
         else -> ""
     }
 
@@ -299,6 +307,7 @@ class ModelController(
         fieldsController.data = data.model.fields.filtered(filter)
         grainsController.data = data.model.grains.filtered(filter)
         behavioursController.data = data.model.behaviours.filtered(filter)
+        measuresController.data = data.model.measures.filtered(filter)
     }
 
     val addFieldButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
@@ -447,14 +456,53 @@ class ModelController(
     // same section header as the grains, the fields and the behaviours (collapsible chevron)
     val modifiersHeader = sectionHeader("sliders-h", "Simulation modifiers", modifiersController, addModifierButton)
 
+    val addMeasureButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
+        val measure = data.model.newMeasure(page.i18n("Sensor"))
+        this.data = data.addMeasure(measure)
+        selected = measure
+        editionTabPages.selectedPage = editionItem
+    }
+
+    /**
+     * Mesures : un capteur et des propriétés de mesure. Même rangement que les modificateurs —
+     * section pliable, ligne sélectionnable, éditeur à droite.
+     */
+    val measuresController:
+        MultipleController<Measure, GrainModel, Columns, Column, Controller<Measure, GrainModel, Column>> =
+        columnsController(
+            initialList = data.model.measures,
+            initialContext = data.model,
+            onClick = { measure, _ -> selected = measure }
+        ) { measure, previous ->
+            previous ?: MeasureDisplayController(page, measure, data.model).wrap { controller ->
+                controller.onDelete = {
+                    data = data.dropMeasure(controller.data)
+                    selected = null
+                }
+                Column(controller.container, size = ColumnSize.Full)
+            }
+        }
+
+    val measuresHeader = sectionHeader("crosshairs", "Sensors", measuresController, addMeasureButton)
+
     // the modifiers only make sense in expert mode
     private fun showModifiers(visible: Boolean) {
         modifiersHeader.hidden = !visible
         modifiersController.hidden = !visible
     }
 
+    /**
+     * Les mesures sont un concept accessible en mode normal (les modificateurs, eux, restent
+     * réservés au mode expert) : la section est toujours visible.
+     */
+    private fun showMeasures(visible: Boolean) {
+        measuresHeader.hidden = !visible
+        measuresController.hidden = !visible
+    }
+
     init {
         showModifiers(expertMode)
+        showMeasures(true)
     }
 
     val grainsHeader = sectionHeader(grainIcon, "Grains", grainsController, addGrainButton)
@@ -469,6 +517,8 @@ class ModelController(
         fieldsController,
         behavioursHeader,
         behavioursController,
+        measuresHeader,
+        measuresController,
         modifiersHeader,
         modifiersController,
         problemsMessage,
@@ -495,6 +545,7 @@ class ModelController(
             fieldChart.renderRequest()
 
             pushPropertySums(simulator.step)
+            pushMeasureValues(simulator.step)
 
             refreshCounts()
         },
@@ -514,6 +565,12 @@ class ModelController(
             propertySumsHistory.clear()
             propertyChart.reset()
             pushPropertySums(0)
+
+            // la courbe des mesures repart aussi du pas 0 ; les séries suivent le modèle courant
+            measureHistory.clear()
+            measureChart.reset()
+            syncMeasureSeries()
+            pushMeasureValues(0)
         },
         onUpdate = { old, new, _ -> if (old != new) data = data.copy(simulation = new) }
     )
@@ -620,10 +677,84 @@ class ModelController(
         size = ColumnSize.S6
     )
 
-    var exportGrainCsvButton = iconButton(Icon("file-csv"), ElementColor.Info, true) {
+    /**
+     * Les quatre courbes suivies, choisies dans une seule liste déroulante.
+     *
+     * Un onglet par courbe obligeait à afficher quatre titres, quatre boutons d'export et autant de
+     * groupes dans l'en-tête : dans la colonne des courbes, cela débordait et poussait la légende
+     * hors du cadre. Une seule liste remplace la barre d'onglets, et un seul bouton exporte les
+     * valeurs de la courbe affichée.
+     */
+    private enum class ChartKind(val title: String, val icon: String) {
+        AGENTS("Agents", "users"),
+        FIELDS("Fields", "seedling"),
+        PROPERTIES("Properties", "chart-area"),
+        MEASURES("Sensors", "crosshairs"),
+    }
+
+    /** Courbe affichée. La sélection passe par [selectChart], jamais par affectation directe. */
+    private var currentChart: ChartKind = ChartKind.AGENTS
+
+    private fun pageOf(kind: ChartKind): TabPage = when (kind) {
+        ChartKind.AGENTS -> grainChartItem
+        ChartKind.FIELDS -> fieldChartItem
+        ChartKind.PROPERTIES -> propertyChartItem
+        ChartKind.MEASURES -> measureChartItem
+    }
+
+    private fun plotterOf(kind: ChartKind): PlotterController = when (kind) {
+        ChartKind.AGENTS -> grainChart
+        ChartKind.FIELDS -> fieldChart
+        ChartKind.PROPERTIES -> propertyChart
+        ChartKind.MEASURES -> measureChart
+    }
+
+    /** Bascule d'une courbe à l'autre : la page, le texte de la liste, puis la mise en page. */
+    private fun selectChart(kind: ChartKind) {
+        currentChart = kind
+        chartsSelectorDropdown.text = page.i18n(kind.title)
+        chartsTabs.selectedPage = pageOf(kind)
+        updateTextEncodingVisibility()
+        // la page vient d'être affichée : sa légende n'est mesurable qu'au tour suivant
+        window.setTimeout({ alignChartsFrame() }, 80)
+    }
+
+    private val chartKinds = ChartKind.entries
+
+    val chartsSelectorDropdown: Dropdown = Dropdown(
+        text = page.i18n(ChartKind.AGENTS.title), icon = Icon(ChartKind.AGENTS.icon), rounded = true
+    ) {
+        chartsSelectorDropdown.items = chartKinds.map { kind ->
+            DropdownSimpleItem(page.i18n(kind.title), Icon(kind.icon)) { selectChart(kind) }
+        }
+    }
+
+    /** Le choix de la courbe affichée, à la place de la barre d'onglets. */
+    val chartsSelectorControl: Control = Control(chartsSelectorDropdown)
+
+    /**
+     * Un seul export : celui de la courbe affichée. Chaque famille garde son fichier et ses
+     * colonnes (`agents.csv`, `fields.csv`, `properties.csv`, `measures.csv`) ; c'est le bouton qui
+     * change de cible, pas le format.
+     */
+    var exportChartsCsvButton = iconButton(Icon("file-csv"), ElementColor.Info, true) {
+        exportCurrentChart(recordingSettings.csvSeparator)
+    }.apply {
+        root.setAttribute("title", page.i18n("Export the values of the displayed curves (CSV)"))
+    }
+
+    private fun exportCurrentChart(separator: CsvSeparator) {
+        when (currentChart) {
+            ChartKind.AGENTS -> exportAgentsCsv(separator)
+            ChartKind.FIELDS -> exportFieldsCsv(separator)
+            ChartKind.PROPERTIES -> exportPropertiesCsv(separator)
+            ChartKind.MEASURES -> exportMeasuresCsv(separator)
+        }
+    }
+
+    private fun exportAgentsCsv(separator: CsvSeparator) {
         // the separator chosen in the Records tab is written between the columns, and a name that
         // holds it is quoted, so the header always has one column per agent type
-        val separator = recordingSettings.csvSeparator
         val header = csvLine(
             listOf("step") + data.model.grains.map { it.name.ifBlank { "${it.id}" } }, separator
         )
@@ -634,28 +765,8 @@ class ModelController(
         download("agents.csv", stringHref("$header\n$content"))
     }
 
-    val fieldsChartsHeader = Label(page.i18n("Fields")).apply {
-        hidden = true
-    }
-
-    val propertiesChartsHeader = Label(page.i18n("Properties"))
-
-    /**
-     * Export de la somme des propriétés par pas : une colonne par propriété cochable de l'onglet,
-     * même règle de séparateur que les deux autres exports.
-     */
-    var exportPropertyCsvButton = iconButton(Icon("file-csv"), ElementColor.Info, true) {
-        val separator = recordingSettings.csvSeparator
-        val header = csvLine(listOf("step") + propertyNames, separator)
-        val content = propertySumsHistory.joinToString("\n") { (step, values) ->
-            csvLine(listOf("$step") + values.map { "$it" }, separator)
-        }
-        download("properties.csv", stringHref("$header\n$content"))
-    }
-
-    var exportFieldCsvButton = iconButton(Icon("file-csv"), ElementColor.Info, true) {
+    private fun exportFieldsCsv(separator: CsvSeparator) {
         // same rule as the agents: the separator of the Records tab, and quoted names
-        val separator = recordingSettings.csvSeparator
         val header = csvLine(
             listOf("step") + data.model.fields.map { it.name.ifBlank { "${it.id}" } }, separator
         )
@@ -664,8 +775,31 @@ class ModelController(
             csvLine(listOf("$step") + amounts.map { "$it" }, separator)
         }
         download("fields.csv", stringHref("$header\n$content"))
-    }.apply {
-        hidden = true
+    }
+
+    /**
+     * Export de la somme des propriétés par pas : une colonne par propriété de la courbe, même règle
+     * de séparateur que les autres exports.
+     */
+    private fun exportPropertiesCsv(separator: CsvSeparator) {
+        val header = csvLine(listOf("step") + propertyNames, separator)
+        val content = propertySumsHistory.joinToString("\n") { (step, values) ->
+            csvLine(listOf("$step") + values.map { "$it" }, separator)
+        }
+        download("properties.csv", stringHref("$header\n$content"))
+    }
+
+    /**
+     * Export des propriétés de mesure : une colonne par propriété, nommée `Mesure.propriété` — la
+     * même étiquette que la légende de la courbe, pour qu'un CSV se relise sans se demander quelle
+     * série il contient.
+     */
+    private fun exportMeasuresCsv(separator: CsvSeparator) {
+        val header = csvLine(listOf("step") + measureSeries.map { it.label() }, separator)
+        val content = measureHistory.joinToString("\n") { (step, values) ->
+            csvLine(listOf("$step") + values.map { "$it" }, separator)
+        }
+        download("measures.csv", stringHref("$header\n$content"))
     }
 
     /**
@@ -725,19 +859,77 @@ class ModelController(
     /** Conteneur de la liste : masqué par son attribut `hidden`, comme la barre d'affichage. */
     val textEncodingControl: Control = Control(textEncodingDropdown).apply { hidden = true }
 
-    /** La liste n'apparaît que si au moins un type d'agent déclare une propriété de type chaîne. */
+    /** La liste n'apparaît que pour la courbe des propriétés et si un texte y est suivi. */
     private fun updateTextEncodingVisibility() {
-        textEncodingControl.hidden = !simulationController.hasTextProperty
+        textEncodingControl.hidden =
+            currentChart != ChartKind.PROPERTIES || !simulationController.hasTextProperty
     }
 
-    val chartsHeader = Level(
-        center = listOf(
-            Label(page.i18n("Grains")), exportGrainCsvButton,
-            fieldsChartsHeader, exportFieldCsvButton,
-            propertiesChartsHeader, textEncodingControl, exportPropertyCsvButton
-        ),
-        mobile = true
-    )
+    /**
+     * Hauteur du tracé lui-même (le canevas de la courbe), en pixels, légende non comprise.
+     *
+     * Le cadre bleu ne suit plus le bas du cadre de simulation : il s'arrête sous la courbe et sa
+     * légende, et seule cette hauteur de tracé décide de sa taille. Elle est réglable dans la
+     * liste déroulante de l'en-tête et conservée dans le navigateur, pas dans le modèle : c'est
+     * une préférence de lecture, elle ne doit pas voyager avec un `.nbd2`.
+     */
+    private var chartsPlotHeight: Int = readChartsPlotHeight()
+
+    /** Hauteurs offertes dans la liste déroulante. */
+    private val chartsPlotHeights = listOf(250, 300, 400, 500, 600, 800)
+
+    private companion object {
+        /** Clé de la hauteur de tracé dans le stockage local du navigateur. */
+        const val CHARTS_PLOT_HEIGHT_KEY = "centyllion.charts.plotHeight"
+        const val CHARTS_PLOT_HEIGHT_DEFAULT = 400
+
+        /** Hauteur de la zone des courbes quand la page affichée n'a qu'un message. */
+        const val EMPTY_CHART_HEIGHT = 120.0
+
+        fun readChartsPlotHeight(): Int =
+            window.localStorage.getItem(CHARTS_PLOT_HEIGHT_KEY)?.toIntOrNull()
+                ?.coerceIn(200, 900) ?: CHARTS_PLOT_HEIGHT_DEFAULT
+    }
+
+    private fun chooseChartsPlotHeight(height: Int) {
+        chartsPlotHeight = height.coerceIn(200, 900)
+        chartsPlotHeightDropdown.text = "$chartsPlotHeight px"
+        window.localStorage.setItem(CHARTS_PLOT_HEIGHT_KEY, chartsPlotHeight.toString())
+        resizeCharts()
+    }
+
+    /** Hauteur du tracé, à côté des séries de propriétés. */
+    val chartsPlotHeightDropdown: Dropdown = Dropdown(
+        text = "$chartsPlotHeight px", icon = Icon("arrows-alt-v"), rounded = true
+    ) {
+        chartsPlotHeightDropdown.items = chartsPlotHeights.map { height ->
+            DropdownSimpleItem("$height px", Icon("arrows-alt-v")) { chooseChartsPlotHeight(height) }
+        }
+    }
+
+    /** Conteneur de la liste, comme les autres commandes de l'en-tête. */
+    val chartsPlotHeightControl: Control = Control(chartsPlotHeightDropdown)
+
+    /**
+     * En-tête des courbes : le choix de la courbe, l'export de la courbe affichée, la conversion
+     * des textes et la hauteur du tracé.
+     *
+     * Une rangée `flex` qui **passe à la ligne** plutôt qu'un `Level` : dans la colonne des courbes
+     * (un quart de la largeur), un `Level` centré rognait le dernier contrôle — la hauteur
+     * n'affichait plus que « 4 » au lieu de « 400 px ».
+     */
+    val chartsHeader = Div(
+        chartsSelectorControl,
+        exportChartsCsvButton,
+        textEncodingControl,
+        chartsPlotHeightControl
+    ).apply {
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("flex-wrap", "wrap")
+        root.style.setProperty("align-items", "center")
+        root.style.setProperty("gap", "0.4rem")
+        root.style.setProperty("margin-bottom", "0.35rem")
+    }
 
     private fun createGrainPlots(): List<Plot> = data.model.grains.map {
         Plot(
@@ -848,6 +1040,76 @@ class ModelController(
         propertyChart.renderRequest()
     }
 
+    /**
+     * Une série de l'onglet « Mesures » : la propriété [property] de la mesure [measure].
+     *
+     * L'étiquette `Mesure.propriété` est la même dans la légende, l'infobulle et l'export
+     * `measures.csv` : un fichier se relit sans se demander de quelle mesure vient la colonne.
+     */
+    private data class MeasureSeries(val measure: Measure, val property: MeasureProperty) {
+        fun label(): String = "${measure.label}.${property.name}"
+    }
+
+    /** Séries courantes de la courbe des mesures, dans l'ordre du modèle. */
+    private var measureSeries: List<MeasureSeries> = emptyList()
+
+    /** Historique des valeurs échantillonnées, dans l'ordre de [measureSeries] : courbe et export. */
+    private val measureHistory = mutableListOf<Pair<Int, List<Double>>>()
+
+    private fun createMeasurePlots(): List<Plot> = measureSeries.mapIndexed { index, series ->
+        Plot(
+            label = series.label(),
+            stroke = propertyPalette[index % propertyPalette.size].toRGB(),
+        )
+    }
+
+    /**
+     * Relit les séries du modèle. Un chargement remplit le modèle sur place, l'observateur ne voit
+     * donc pas toujours un nouveau modèle : la liste est comparée à chaque pas, et refaite si les
+     * mesures ou leurs propriétés ont changé (sinon la courbe garderait des séries disparues).
+     *
+     * Les séries changent → l'historique est jeté (les anciens points n'ont pas le bon nombre de
+     * valeurs) ; la visibilité de l'onglet suit, elle, l'état réel des séries à chaque appel.
+     */
+    private fun syncMeasureSeries() {
+        val series = data.model.measures.flatMap { measure ->
+            measure.properties.map { property -> MeasureSeries(measure, property) }
+        }
+        if (series.map { it.label() } != measureSeries.map { it.label() }) {
+            measureSeries = series
+            measureHistory.clear()
+            measureChart.data = createMeasurePlots()
+        }
+        refreshMeasureVisibility()
+    }
+
+    /** L'onglet, son titre et son export n'ont de sens que si le modèle déclare une mesure. */
+    private fun refreshMeasureVisibility() {
+        val empty = measureSeries.isEmpty()
+        measureChart.hidden = empty
+        noMeasureMessage.hidden = !empty
+    }
+
+    /**
+     * Valeurs échantillonnées des propriétés de mesure au pas [step].
+     *
+     * La courbe lit `measureSample`, c'est-à-dire **exactement ce qu'une formule lit** : une
+     * propriété sans échantillon (avant le premier pas, ou un agrégat sans agent) vaut 0 comme dans
+     * une formule, et une cadence de `k` pas donne un escalier — la valeur est conservée entre deux
+     * observations.
+     */
+    private fun pushMeasureValues(step: Int) {
+        syncMeasureSeries()
+        if (measureSeries.isEmpty()) return
+        val values = measureSeries.map { series ->
+            simulationController.simulator.measureSample(series.measure.id, series.property.name) ?: 0.0
+        }
+        if (measureHistory.lastOrNull()?.first == step) measureHistory.removeAt(measureHistory.lastIndex)
+        measureHistory.add(step to values)
+        measureChart.push(step, values)
+        measureChart.renderRequest()
+    }
+
     val grainChart: PlotterController = PlotterController(
         page.i18n("Grains"), page.i18n("Step"),
         createGrainPlots(), size(window.innerWidth/4.0, window.innerHeight * if (data.model.fields.isEmpty()) 0.8 else 0.4),
@@ -869,28 +1131,65 @@ class ModelController(
         push(0, propertyNames.map { 0.0 })
     }
 
+    /**
+     * Courbe des mesures : une série par propriété de mesure, alimentée par le **dernier
+     * échantillon**, donc par ce que les formules lisent. Sans mesure, l'onglet affiche une
+     * explication plutôt qu'un cadre vide qui ressemblerait à une panne.
+     */
+    val measureChart: PlotterController = PlotterController(
+        page.i18n("Sensors"), page.i18n("Step"),
+        createMeasurePlots(), size(window.innerWidth/4.0, window.innerHeight/3.0)
+    )
+
+    private val noMeasureMessage = SubTitle(
+        page.i18n("No sensor: create one in the Sensors section of the model")
+    ).apply {
+        root.classList.add("has-text-centered", "has-text-grey")
+        hidden = data.model.measures.isNotEmpty()
+    }
+
+    init {
+        // état initial de l'onglet : la courbe s'il y a des mesures, l'explication sinon
+        measureChart.hidden = data.model.measures.isEmpty()
+    }
+
     private fun applyPlotWindow(checked: Boolean, sizeValue: Int) {
         plotWindowMode = checked
         plotWindowSize = sizeValue
         val w = if (checked) sizeValue else 0
         grainChart.window = w
         fieldChart.window = w
+        propertyChart.window = w
+        measureChart.window = w
         grainChart.renderRequest()
         fieldChart.renderRequest()
+        propertyChart.renderRequest()
+        measureChart.renderRequest()
     }
 
-    /** Barre d'onglets de la zone de droite : un onglet par type d'objet suivi. */
-    private val chartsTabBar = Tabs(boxed = true)
+    /** Barre d'onglets de la zone de droite : masquée, le choix se fait dans la liste déroulante. */
+    private val chartsTabBar = Tabs(boxed = true).apply { hidden = true }
+
+    /** Message de la page « Champs » quand le modèle n'en déclare aucun. */
+    private val noFieldMessage = SubTitle(
+        page.i18n("No field in the model: create one in the Fields section")
+    ).apply {
+        root.classList.add("has-text-centered", "has-text-grey")
+        hidden = data.model.fields.isNotEmpty()
+    }
 
     /**
-     * Zone de droite : au lieu d'empiler les deux courbes, un onglet par type d'objet. Chaque
-     * onglet porte sa courbe *et* sa légende (les séries que l'on coche) ; la zone fait la
-     * hauteur de la grille.
+     * Zone de droite : une page par courbe, avec sa légende (les séries que l'on coche). Une seule
+     * page est affichée, choisie dans la liste déroulante de l'en-tête ; la barre d'onglets existe
+     * encore pour porter les pages, mais elle est masquée — à quatre onglets elle débordait de la
+     * colonne et poussait la légende hors du cadre.
      */
+    val grainChartItem = TabPage(TabItem(page.i18n("Agents"), "users"), grainChart.container)
+    val fieldChartItem = TabPage(TabItem(page.i18n("Fields"), "seedling"), Div(fieldChart.container, noFieldMessage))
+    val propertyChartItem = TabPage(TabItem(page.i18n("Properties"), "chart-area"), propertyChart.container)
+    val measureChartItem = TabPage(TabItem(page.i18n("Sensors"), "crosshairs"), Div(measureChart.container, noMeasureMessage))
     val chartsTabs = TabPages(
-        TabPage(TabItem(page.i18n("Agents"), "users"), grainChart.container),
-        TabPage(TabItem(page.i18n("Fields"), "seedling"), fieldChart.container),
-        TabPage(TabItem(page.i18n("Properties"), "chart-area"), propertyChart.container),
+        grainChartItem, fieldChartItem, propertyChartItem, measureChartItem,
         tabs = chartsTabBar
     )
 
@@ -938,7 +1237,7 @@ class ModelController(
         // s'empilent) et les courbes prennent la hauteur de la grille
         window.setTimeout({
             try {
-            ((chartsTabBar.root.querySelector("li a")) as? HTMLElement)?.click()
+            selectChart(ChartKind.AGENTS)
             // annuler, rétablir et le mode expert, au-dessus du cadre des courbes
             (page as? com.centyllion.client.page.ShowPage)?.let { show ->
                 chartsToolsRow.root.appendChild(show.undoButton.root)
@@ -950,7 +1249,6 @@ class ModelController(
             }
             alignChartsFrame()
         }, 250)
-        chartsTabBar.root.addEventListener("click", { window.setTimeout({ alignChartsFrame() }, 80) })
         // la grille change de hauteur avec la fenêtre : les courbes suivent
         window.addEventListener("resize", { window.setTimeout({ alignChartsFrame() }, 120) })
     }
@@ -1037,54 +1335,35 @@ class ModelController(
         chartsToolsRow.root.style.setProperty(
             "height", "${kotlin.math.max(34.0, greenTop - chartsBaseTop!!).toInt()}px"
         )
-        // deux passes : la première pose une hauteur approchante, la seconde recolle le bas
-        repeat(2) {
-            val green = simulationController.simulationFrame.root.getBoundingClientRect()
-            val blue = chartsFrame.root.getBoundingClientRect()
-            val delta = green.bottom - blue.bottom
-            if (kotlin.math.abs(delta) >= 0.5) {
-                val current = chartsFrame.root.style.height.removeSuffix("px").toDoubleOrNull()
-                    ?: blue.height
-                // arrondi et non troncature : un demi-pixel résiduel restait entre les deux cadres
-                chartsFrame.root.style.setProperty(
-                    "height", "${kotlin.math.round(current + delta).toInt()}px"
-                )
-            }
-        }
+        // Le bas du cadre bleu n'est plus asservi à celui du cadre vert : il se termine sous la
+        // courbe et ses sélecteurs. On efface donc toute hauteur imposée par une version
+        // précédente, pour que le cadre reprenne la hauteur de son contenu.
+        if (chartsFrame.root.style.height.isNotEmpty()) chartsFrame.root.style.removeProperty("height")
         resizeCharts()
     }
 
     fun resizeCharts() {
-        val gridHeight = simulationController.simulationViewController.gridPixelHeight
-        if (gridHeight < 120) return
-        val bar = ((chartsTabBar.root.querySelector(".tabs") ?: chartsTabBar.root) as HTMLElement).offsetHeight
-        // le cadre est calé sur la simulation : sa hauteur fait foi quand elle est connue
-        val frameHeight = chartsFrame.root.clientHeight.toDouble()
-        val base = if (frameHeight > 120) frameHeight else gridHeight.toDouble()
-        val target = base - bar - 8.0
-        // la zone des onglets elle-même a la hauteur restante : la barre + la zone = la grille
-        chartsTabs.root.style.setProperty("height", "${target.coerceAtLeast(120.0).toInt()}px")
+        if (simulationController.simulationViewController.gridPixelHeight < 40) return
         chartsTabs.root.style.setProperty("overflow", "hidden")
-        listOf(grainChart, fieldChart).forEach { chart ->
-            val parent = chart.root.parentElement
-            if (parent is HTMLElement) {
-                val w = parent.offsetWidth - 30.0
-                val canvas = chart.root.querySelector("canvas") as? HTMLElement
-                val extra = if (canvas != null && canvas.offsetHeight > 0)
-                    (chart.root.offsetHeight - canvas.offsetHeight).toDouble() else 80.0
-                val h = target - extra
-                if (w > 0 && h > 60) {
-                    chart.size = size(w, h)
-                    // la légende (les sélecteurs d'agents ou de champs) doit tenir dans le cadre :
-                    // si elle dépasse, la courbe perd exactement ce qui manque
-                    val frameBottom = chartsFrame.root.getBoundingClientRect().bottom
-                    val chartBottom = chart.root.getBoundingClientRect().bottom
-                    val visible = chart.root.getBoundingClientRect().top < frameBottom
-                    val overflow = if (visible) chartBottom - (frameBottom - 10.0) else 0.0
-                    if (overflow > 2.0) chart.size = size(w, h - overflow)
-                }
-            }
+        val plot = chartsPlotHeight.toDouble()
+        val chart = plotterOf(currentChart)
+
+        // la largeur vient de la colonne qui contient la page, la hauteur du tracé est choisie
+        val parent = chart.root.parentElement
+        if (parent is HTMLElement) {
+            val w = parent.offsetWidth - 30.0
+            if (w > 0) chart.size = size(w, plot)
         }
+
+        // La hauteur du cadre suit la légende de la courbe **affichée** : une courbe à douze séries
+        // demande deux ou trois rangées de sélecteurs. Mesurer les quatre courbes donnait la plus
+        // grande légende à toutes, et mesurer aucune rognait le bas de celle qui est à l'écran.
+        val canvas = chart.root.querySelector("canvas") as? HTMLElement
+        val shown = canvas != null && canvas.offsetHeight > 0
+        val legend = if (shown) kotlin.math.max(80.0, (chart.root.offsetHeight - canvas!!.offsetHeight).toDouble()) else 0.0
+        // une page sans courbe n'affiche qu'un message : inutile de réserver la place d'un tracé
+        val height = if (shown) plot + legend + 6 else EMPTY_CHART_HEIGHT
+        chartsTabs.root.style.setProperty("height", "${height.toInt()}px")
     }
 
 }

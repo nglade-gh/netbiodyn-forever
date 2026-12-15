@@ -7,6 +7,10 @@ interface FieldEvaluator {
     fun evaluateField(current: Float): Float
 }
 
+/** Refus de `rand` dans une formule de champ, partagé par la validation et l'exécution. */
+const val RANDOM_IN_FIELD =
+    "rand is not allowed in a field formula: a field is computed for every cell at every step, so a draw would give a different noise each step — set a random initial condition instead"
+
 class NetbioDynEvaluator(
     val simulator: Simulator?,
     variables: Map<String, Value> = defaultConstants(),
@@ -52,7 +56,7 @@ class NetbioDynEvaluator(
 
     /** Names of functions provided by this evaluator (in addition to [functions]) */
     private val dynamicFunctions = setOf(
-        "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent", "get"
+        "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent", "get", "measure", "rand"
     ) + neighbourSetFunctions
 
     /**
@@ -84,10 +88,10 @@ class NetbioDynEvaluator(
         }
 
     /** Codes en lettres des tests d'état et des parois (type, côté, mode). */
-    private val codeLetters = setOf("B", "M", "F", "L", "R", "U", "D", "N", "T")
+    private val codeLetters = setOf("B", "M", "F", "S", "L", "R", "U", "D", "N", "T")
 
     /** Adresses déclaratives, reconnues seulement comme argument de `get`. */
-    private val addressFunctions = setOf("reactive", "product", "created")
+    private val addressFunctions = setOf("reactive", "product", "created", "r", "p", "c")
 
     /** Names of variables provided by this evaluator (in addition to [variables]) */
     private val dynamicVariables = setOf("step", "x", "y", "z", "current")
@@ -123,6 +127,7 @@ class NetbioDynEvaluator(
         "B" -> ActivationTarget.Behaviour.numericCode.v
         "M" -> ActivationTarget.Modifier.numericCode.v
         "F" -> ActivationTarget.Field.numericCode.v
+        "S" -> ActivationTarget.Sensor.numericCode.v
         else -> super.variable(name)
     }
 
@@ -191,7 +196,9 @@ class NetbioDynEvaluator(
         "countEmpty" -> emptyCount.v
         "onAgent" -> onAgent(args)
         "get" -> getProperty(args)
-        "reactive", "product", "created" -> throw EvaluationException(
+        "measure" -> measureValue(args)
+        "rand" -> randValue(args)
+        "reactive", "product", "created", "r", "p", "c" -> throw EvaluationException(
             "$name(n) is an address: write it inside get, set, copy, transfer, add or sub"
         )
         // state tests: 1 when the test holds, 0 otherwise. Only the condition of a simulation
@@ -282,6 +289,7 @@ class NetbioDynEvaluator(
                     ActivationTarget.Behaviour -> (sim != null && sim.isRuntimeEnabled(id)).v
                     ActivationTarget.Modifier -> (sim != null && sim.isModifierUsed(id)).v
                     ActivationTarget.Field -> (sim != null && sim.isFieldActive(id)).v
+                    ActivationTarget.Sensor -> (sim != null && sim.isMeasureActive(id)).v
                 }
             }
             "IsBehaviourActive" -> {
@@ -367,10 +375,10 @@ class NetbioDynEvaluator(
     private fun activationTargetArgument(name: String, args: List<Value>): ActivationTarget {
         val value = args[0]
         if (value is BooleanValue) throw EvaluationException(
-            "$name expects the type first — $name(B, 2), $name(M, 0), $name(F, 0) — not a boolean"
+            "$name expects the type first — $name(B, 2), $name(M, 0), $name(F, 0), $name(S, 0) — not a boolean"
         )
         return ActivationTarget.fromNumeric(value.int) ?: throw EvaluationException(
-            "$name expects the type first — B (behaviour), M (modifier) or F (field) — then the " +
+            "$name expects the type first — B (behaviour), M (modifier), F (field) or S (sensor) — then the " +
                 "identifier, for instance $name(B, 2); got the number ${value.int} as its type"
         )
     }
@@ -404,6 +412,204 @@ class NetbioDynEvaluator(
      * `age` est la propriété intégrée : elle se lit dans le tableau des âges. Une valeur absente
      * (case vide, agent qui ne déclare pas la propriété, réactif inconnu) vaut 0.
      */
+    /**
+     * `measure(0, "proies")` : valeur d'une propriété de mesure sur l'état **courant**.
+     *
+     * Essai : la valeur est calculée au moment de l'appel, sans échantillonnage ni décalage d'un
+     * pas. La conception (`MESURES.md` §8) prévoit un échantillon en fin de pas, donc un pas de
+     * retard ; c'est ce qu'il faudra brancher ensuite, quand la structure sera arrêtée.
+     */
+    /**
+     * `rand(...)` : tirage aléatoire, du flux de la case évaluée.
+     *
+     * Formes : `rand()` et `rand(a, b)` en uniforme double ; sinon
+     * `rand(type, loi, paramètres…)` avec type ∈ {int, uint, double, positiveDouble, bool, string}
+     * et loi ∈ {uniform, gauss, exponential, poisson, binomial}.
+     *
+     * Le flux est celui de la case : `SimulationRandom` donne à chaque case sa propre suite,
+     * amorcée par la graine, si bien qu'une même case tire les mêmes nombres quel que soit
+     * l'ordre de parcours. Une formule évaluée hors d'une case (condition de modificateur) tire du
+     * flux global.
+     */
+    /**
+     * Message de refus de `rand` dans le contexte courant, nul quand le tirage est permis.
+     *
+     * Un champ est évalué par case et par pas : un tirage y produirait un bruit différent à chaque
+     * pas, pour un coût proportionnel à la surface. Un champ aléatoire est une condition initiale.
+     */
+    var randomRefusal: String? = null
+
+    private fun randValue(args: List<Value>): Value {
+        randomRefusal?.let { throw EvaluationException(it) }
+        val random = simulator?.random ?: throw EvaluationException(
+            "rand needs a simulation: there is no generator outside a run"
+        )
+        // flux de la case en cours ; hors d'une case, le flux global
+        val cell = simulator?.let { sim ->
+            val simulation = sim.simulation
+            if (x.int in 0 until simulation.width && y.int in 0 until simulation.height)
+                simulation.toIndex(x.int, y.int)
+            else -1
+        } ?: -1
+        fun uniform(): Double = if (cell >= 0) random.nextDouble(cell) else random.nextDouble()
+
+        // formes courtes : rand() et rand(a, b)
+        if (args.isEmpty()) return uniform().toFloat().v
+        if (args.size == 2 && args.none { it is StringValue }) {
+            val a = args[0].float.toDouble()
+            val b = args[1].float.toDouble()
+            return (a + uniform() * (b - a)).toFloat().v
+        }
+
+        val type = (args.firstOrNull() as? StringValue)?.value ?: throw EvaluationException(
+            "rand: the first argument is a type name in quotes, rand(\"int\", \"poisson\", 4)"
+        )
+        val parameters = args.drop(2)
+        // chaîne : s symboles tirés uniformément dans l'alphabet
+        if (type == "string") {
+            // rand("string", s, alphabet) : la taille est le deuxième argument, l'alphabet le
+            // troisième — il n'y a pas de loi, la chaîne est uniforme
+            val size = args.getOrNull(1)?.let { if (it is StringValue) null else it.int }
+                ?: throw EvaluationException("rand(\"string\", s, alphabet): the size is a number")
+            val alphabet = (args.getOrNull(2) as? StringValue)?.value
+                ?: throw EvaluationException("rand(\"string\", s, \"ACGT\"): the alphabet is in quotes")
+            if (alphabet.isEmpty()) throw EvaluationException("rand: the alphabet is not empty")
+            if (size < 0) throw EvaluationException("rand: the string size is not negative")
+            return StringValue(buildString { repeat(size) { append(alphabet[(uniform() * alphabet.length).toInt().coerceIn(0, alphabet.length - 1)]) } })
+        }
+
+        val law = (args.getOrNull(1) as? StringValue)?.value ?: throw EvaluationException(
+            "rand: the second argument is a distribution name in quotes"
+        )
+        fun number(index: Int, name: String): Double {
+            val value = parameters.getOrNull(index) ?: throw EvaluationException(
+                "rand(\"$type\", \"$law\"): missing $name"
+            )
+            if (value is StringValue) throw EvaluationException("rand: $name must be a number")
+            return value.float.toDouble()
+        }
+
+        /** Tirage selon la loi, avant conversion de type. */
+        fun draw(): Double = when (law) {
+            "uniform" -> {
+                val a = number(0, "the lower bound")
+                val b = number(1, "the upper bound")
+                a + uniform() * (b - a)
+            }
+
+            "gauss" -> {
+                // Box–Muller : deux uniformes par tirage, le second est consommé pour que le
+                // nombre de tirages ne dépende pas du résultat
+                val mean = number(0, "the mean")
+                val deviation = number(1, "the standard deviation")
+                val first = uniform().coerceAtLeast(1e-12)
+                val second = uniform()
+                mean + deviation * kotlin.math.sqrt(-2.0 * kotlin.math.ln(first)) *
+                    kotlin.math.cos(2.0 * kotlin.math.PI * second)
+            }
+
+            "exponential" -> {
+                // le paramètre est le TAUX : la moyenne vaut 1 / lambda
+                val rate = number(0, "the rate")
+                if (rate <= 0.0) throw EvaluationException("rand: the exponential rate is positive")
+                -kotlin.math.ln(1.0 - uniform()) / rate
+            }
+
+            "poisson" -> {
+                val lambda = number(0, "the mean")
+                if (lambda < 0.0) throw EvaluationException("rand: the Poisson mean is not negative")
+                if (lambda == 0.0) 0.0
+                else if (lambda <= 30.0) {
+                    // Knuth : produit d'uniformes jusqu'au passage sous e^-lambda
+                    val limit = kotlin.math.exp(-lambda)
+                    var product = 1.0
+                    var count = 0
+                    do {
+                        count += 1
+                        product *= uniform()
+                    } while (product > limit)
+                    (count - 1).toDouble()
+                } else {
+                    // au-delà de 30, l'approximation normale, documentée
+                    val mean = lambda
+                    val deviation = kotlin.math.sqrt(lambda)
+                    val u1 = uniform().coerceAtLeast(1e-12)
+                    val u2 = uniform()
+                    val z = kotlin.math.sqrt(-2.0 * kotlin.math.ln(u1)) *
+                        kotlin.math.cos(2.0 * kotlin.math.PI * u2)
+                    kotlin.math.round(mean + deviation * z).coerceAtLeast(0.0)
+                }
+            }
+
+            // « bernoulli » est le nom exact de la binomiale à un essai, celui qu'appelle un
+            // booléen : les deux noms sont acceptés pour le type bool, et Bernoulli seule pour lui
+            "binomial", "bernoulli" -> {
+                if (law == "bernoulli" && type != "bool") throw EvaluationException(
+                    "rand: bernoulli gives a boolean, use rand(\"bool\", \"bernoulli\", p)"
+                )
+                // booléen : B(p) est une Bernoulli ; entier : B(n, p) compte les succès
+                val first = number(0, "the probability or the number of trials")
+                if (type == "bool") {
+                    val probability = first.coerceIn(0.0, 1.0)
+                    if (uniform() < probability) 1.0 else 0.0
+                } else {
+                    val trials = kotlin.math.round(first).toInt()
+                    val probability = number(1, "the probability").coerceIn(0.0, 1.0)
+                    if (trials <= 0) 0.0
+                    else if (trials <= 200) {
+                        var successes = 0
+                        repeat(trials) { if (uniform() < probability) successes += 1 }
+                        successes.toDouble()
+                    } else {
+                        val mean = trials * probability
+                        val deviation = kotlin.math.sqrt(trials * probability * (1.0 - probability))
+                        val u1 = uniform().coerceAtLeast(1e-12)
+                        val u2 = uniform()
+                        val z = kotlin.math.sqrt(-2.0 * kotlin.math.ln(u1)) *
+                            kotlin.math.cos(2.0 * kotlin.math.PI * u2)
+                        kotlin.math.round(mean + deviation * z).coerceIn(0.0, trials.toDouble())
+                    }
+                }
+            }
+
+            else -> throw EvaluationException(
+                "rand: unknown distribution « $law » (uniform, gauss, exponential, poisson, binomial)"
+            )
+        }
+
+        val value = draw()
+        return when (type) {
+            "int" -> kotlin.math.round(value).toInt().v
+            "uint" -> kotlin.math.round(value).toInt().coerceAtLeast(0).v
+            "double", "positiveDouble" -> value.toFloat().v
+            "bool" -> (value != 0.0).v
+            else -> throw EvaluationException(
+                "rand: unknown type « $type » (int, uint, double, positiveDouble, bool, string)"
+            )
+        }
+    }
+
+    private fun measureValue(args: List<Value>): Value {
+        if (args.size != 2) throw EvaluationException(
+            "measure expects a measure id and a property name, measure(0, \"proies\")"
+        )
+        val sim = simulator ?: return Value.Zero
+        val id = when (val first = args[0]) {
+            is IntegerValue -> first.value
+            is StringValue -> sim.model.measures.firstOrNull { it.name == first.value }?.id ?: return Value.Zero
+            else -> throw EvaluationException("measure: the first argument is an id or a name")
+        }
+        val property = when (val second = args[1]) {
+            is StringValue -> second.value
+            else -> throw EvaluationException("measure: the second argument is a property name, in quotes")
+        }
+        val measure = sim.model.measures.firstOrNull { it.id == id } ?: return Value.Zero
+        // lecture du **dernier échantillon** (fin de pas précédent), jamais un calcul à la volée :
+        // deux lecteurs du même pas voient la même valeur, quel que soit l'ordre d'exécution
+        val value = sim.measureSample(measure.id, property) ?: return Value.Zero
+        return value.toFloat().v
+    }
+
     private fun getProperty(args: List<Value>): Value {
         if (args.size !in 1..3) throw EvaluationException(
             "get expects a property (get(\"poids\") : the current cell), a reactive " +
@@ -459,7 +665,13 @@ class NetbioDynEvaluator(
      */
     private fun getWithAddress(node: FunctionCall): Value {
         val address = node.arguments[1] as FunctionCall
-        val kind = address.name.content
+        // r(n), p(n) et c(n) sont les formes courtes des trois adresses
+        val kind = when (val written = address.name.content) {
+            "r" -> "reactive"
+            "p" -> "product"
+            "c" -> "created"
+            else -> written
+        }
         if (kind != "reactive" && kind != "product" && kind != "created") return super.evaluate(node)
         if (kind != "reactive") throw EvaluationException(
             "get: a $kind is write-only — read a reactive instead, get(\"poids\", reactive(2))"
@@ -503,7 +715,9 @@ class NetbioDynEvaluator(
             is PropertyValue.Bool -> value.value.v
             is PropertyValue.Text -> StringValue(value.value)
             null -> Value.Zero
-            is PropertyValue.Vector -> Value.Zero
+            // une propriété vectorielle rend un vecteur, sur lequel dot, cross et le
+            // produit par un scalaire s'appliquent
+            is PropertyValue.Vector -> VectorValue(value.components.map { it.toFloat() })
         }
     }
 
@@ -983,6 +1197,7 @@ fun validatePredicateFormula(formula: String, grainIds: Set<Int>? = null): Strin
  */
 fun validateNumericFormula(formula: String, grainIds: Set<Int>? = null): String? {
     formula.stateTestUsedName()?.let { return misplacedStateTest(it, "the formula of a field") }
+    if (formula.parseExpression().containsFunctionCall("rand")) return RANDOM_IN_FIELD
     runCatching { formula.parseExpression() }
         .getOrNull()?.reactiveAccessError("une formule de champ")?.let { return it }
     val error = validateFormula(formula, grainIds = grainIds)
@@ -1021,7 +1236,15 @@ class FormulaFieldEvaluator(
 
     override fun evaluateField(/*step: Int, position: Position, */current: Float): Float {
         evaluator.current = current.v
-        return evaluator.evaluate(expression).float
+        // refus à l'exécution, doublé d'un refus à la validation (validateFieldFormula). Le
+        // drapeau est rendu en sortie : l'évaluateur est partagé avec les comportements.
+        val previous = evaluator.randomRefusal
+        evaluator.randomRefusal = RANDOM_IN_FIELD
+        try {
+            return evaluator.evaluate(expression).float
+        } finally {
+            evaluator.randomRefusal = previous
+        }
     }
 
 }

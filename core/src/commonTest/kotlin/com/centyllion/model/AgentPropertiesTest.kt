@@ -477,6 +477,20 @@ class AgentPropertiesTest {
     }
 
     @Test
+    fun theShortAddressFormsAreTheSameAddresses() {
+        // r(n) = reactive(n), p(n) = product(n), c(n) = created(n)
+        val copy = """copy("poids", r(2), p(1))""".parseActionFormula().single() as Action.Property
+        assertEquals(PropertyAddress.Reactive(2), copy.from)
+        assertEquals(PropertyAddress.Product(1), copy.to)
+        val written = """set("poids", c(1), 5)""".parseActionFormula().single() as Action.PropertySet
+        assertEquals(PropertyAddress.Created(1), written.address)
+        // les formes longues restent acceptées, et donnent exactement la même chose
+        val long = """copy("poids", reactive(2), product(1))""".parseActionFormula().single() as Action.Property
+        assertEquals(long.from, copy.from)
+        assertEquals(long.to, copy.to)
+    }
+
+    @Test
     fun testStringValuesConcatenateButRefuseArithmetic() {
         val evaluator = NetbioDynEvaluator(null)
         assertEquals(com.centyllion.expression.StringValue("ab"), evaluator.evaluate("\"a\" + \"b\"".parseExpression()))

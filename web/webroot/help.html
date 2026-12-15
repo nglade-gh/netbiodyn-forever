@@ -172,6 +172,7 @@ tr:hover td { background: var(--panel-2); }
   <a href="#captures">9. Captures et dossier de travail</a>
   <a href="#records" class="sub">9.6 Réglages d'enregistrement</a>
   <a href="#journal">10. Le journal de la simulation</a>
+  <a href="#mesures">11. Mesures et capteurs</a>
 </nav>
 
 <main>
@@ -333,7 +334,14 @@ Voisin (C)   : C → C</code></pre>
     Un agent <code>A</code> se transforme en <code>B</code> en présence d'un catalyseur <code>C</code>.
   </p>
 
-  <h3>Le réactif « Any » (n'importe quel agent)</h3>
+  <p>
+    <strong>Formes courtes des adresses.</strong> <code>reactive(n)</code>, <code>product(n)</code>
+    et <code>created(n)</code> s'écrivent aussi <code>r(n)</code>, <code>p(n)</code> et
+    <code>c(n)</code>. Les deux formes sont équivalentes et se mélangent sans risque :
+    <code>copy("poids", r(2), p(1))</code> vaut <code>copy("poids", reactive(2), product(1))</code>.
+  </p>
+
+<h3>Le réactif « Any » (n'importe quel agent)</h3>
   <p>
     La colonne des <strong>réactifs</strong> d'une ligne de réaction propose, dans cet ordre :
     <code>aucun</code> (une case voisine vide, où le produit est alors créé),
@@ -1125,6 +1133,34 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
 </section>
 
 <section id="exemples-complets">
+  <h3 id="rand">Tirages aléatoires : <code>rand</code></h3>
+  <p>
+    <code>rand</code> tire du <strong>flux de la case évaluée</strong> : chaque case possède sa
+    propre suite, amorcée par la graine de la simulation. Deux exécutions avec la même graine
+    donnent donc les mêmes valeurs, quel que soit l'ordre de parcours. Hors d'une case (condition
+    de modificateur), le tirage vient du flux global.
+  </p>
+  <ul>
+    <li><code>rand()</code> : uniforme dans [0,1) ; <code>rand(a, b)</code> : uniforme double dans [a,b] ;</li>
+    <li><code>rand("int", "uniform", 1, 6)</code> : entier, <strong>bornes incluses</strong> ;</li>
+    <li><code>rand("double", "gauss", moyenne, écart-type)</code> : gaussienne (Box–Muller) ;</li>
+    <li><code>rand("double", "exponential", taux)</code> : loi exponentielle, de moyenne 1/taux ;</li>
+    <li><code>rand("int", "poisson", moyenne)</code> : loi de Poisson ;</li>
+    <li><code>rand("bool", "bernoulli", p)</code> ou <code>rand("bool", "binomial", p)</code> : Bernoulli (même loi, deux noms) ; <code>rand("int", "binomial", n, p)</code> : nombre de succès sur n essais ;</li>
+    <li><code>rand("string", s, "ACGT")</code> : chaîne de s symboles tirés uniformément dans l'alphabet.</li>
+  </ul>
+  <p>
+    Tous les types numériques s'obtiennent par ces tirages ; le type booléen n'est atteignable que
+    par la loi binomiale. Un tirage dans une <strong>condition</strong> rend le comportement
+    stochastique, et le nombre de tirages dépend alors du nombre de cases candidates. Une chaîne
+    de s symboles coûte s tirages : sur une grille de 2500 cases, une chaîne de 100 symboles en
+    coûte 250 000 par pas. <code>rand</code> est <strong>refusé dans une formule de champ</strong> :
+    un champ est calculé pour chaque case à chaque pas, un tirage y produirait un bruit différent
+    d'un pas à l'autre pour un coût proportionnel à la surface — un champ aléatoire est une
+    <em>condition initiale</em>, pas un terme de la dynamique. Les propriétés de mesure n'ont pas
+    encore de formule ; le refus y sera posé avec les prédicats de mesure.
+  </p>
+
   <h2>5. Exemples complets</h2>
   <h3 id="exemple-vie">Automate cellulaire : jeu de la vie simplifié</h3>
   <p>Grains : <code>0</code> = mort, <code>1</code> = vivant.</p>
@@ -1262,7 +1298,8 @@ Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) 
     <li><code>FlushSelection()</code> — vide la <em>mémoire</em> : la sélection copiée ou coupée est oubliée, il n'y a plus rien à coller. La grille n'est pas modifiée, et le rectangle de sélection est lâché lui aussi.</li>
     <li><code>Unselect()</code> — lâche le rectangle de sélection, et rien d'autre : ni la grille ni la mémoire ne changent. L'action « Déselectionner » existe donc déjà, dans la barre d'édition (bouton, Ctrl+Maj+S, clic droit dans la sélection) comme dans les formules.</li>
   </ul>
-  <p><code>Copy()</code> et <code>Cut()</code> remplissent la mémoire, <code>Paste(x, y, overwrite)</code> la colle, <code>PasteAndFlush(x, y, overwrite)</code> colle puis vide la mémoire et lâche le rectangle de sélection. <code>Select(x1, y1, x2, y2)</code> définit la zone, <code>Rotate(N)</code>, <code>FlipX()</code> et <code>FlipY()</code> transforment la mémoire, <code>Show(id)</code> et <code>Hide(id)</code> changent la visibilité des agents.</p>
+  <p><code>Copy()</code> et <code>Cut()</code> remplissent la mémoire, <code>Paste(x, y, overwrite)</code> la colle, <code>PasteAndFlush(x, y, overwrite)</code> colle puis vide la mémoire et lâche le rectangle de sélection. <code>Select(x1, y1, x2, y2)</code> définit la zone, <code>Rotate(N)</code>, <code>FlipX()</code> et <code>FlipY()</code> transforment la mémoire, <code>Show(id)</code> et <code>Hide(id)</code> changent la visibilité des agents. Ces commandes s'exécutent pendant la phase des modificateurs, dans l'ordre de la formule.</p>
+  <p>Le même vocabulaire sert à dessiner dans le masque d'une mesure, avec <code>Within(S, { ... })</code> : voir §11.9.</p>
 
   <h3>7.1 Les interrupteurs de la barre d'édition</h3>
   <p>Deux commandes agissent sur les interrupteurs « Torique ? » et « Écraser ? » de la barre d'édition, exactement comme un clic sur l'interrupteur : le widget change d'état, et le choix vaut pour les collages suivants.</p>
@@ -1552,7 +1589,7 @@ Actions   : Capture()
   </ul>
   <p>Les deux modes réutilisent le <b>même rendu</b> : le tampon d'un pixel par cellule et les couches de champs de l'écran, agrandis à la taille demandée. Une capture et l'écran ne peuvent donc pas se contredire sur une couleur. Le curseur de qualité n'agit que sur l'encodage JPEG : à 0,50 et à 1,00, l'image a exactement les mêmes dimensions, seul le poids du fichier change (souvent d'un facteur dix).</p>
 
-  <p><b>Séparateur de colonnes CSV</b> : <b>tabulation</b> (par défaut), <b>virgule</b>, <b>point-virgule</b> ou <b>espace</b>. Il est écrit entre les colonnes des <b>deux</b> exports de courbes, <code>agents.csv</code> et <code>fields.csv</code>, en-tête compris :</p>
+  <p><b>Séparateur de colonnes CSV</b> : <b>tabulation</b> (par défaut), <b>virgule</b>, <b>point-virgule</b> ou <b>espace</b>. Il est écrit entre les colonnes du CSV exporté depuis le cadre des courbes — <code>agents.csv</code>, <code>fields.csv</code>, <code>properties.csv</code> ou <code>measures.csv</code> selon la courbe affichée —, en-tête compris :</p>
   <pre><code>step&lt;TAB&gt;A&lt;TAB&gt;B   (tabulation : &lt;TAB&gt; est une tabulation)
 step,A,B          (virgule)
 step;A;B          (point-virgule)</code></pre>
@@ -1642,6 +1679,240 @@ avert	5	Le modèle a mis la simulation en pause pendant 2 s (modificateur). La c
     </p>
   </div>
   </section>
+
+<section id="mesures">
+  <h2>11. Mesures et capteurs</h2>
+  <p>
+    Une <b>mesure</b> est un élément de modèle, au même niveau qu'un agent, un comportement ou un
+    modificateur. Elle <b>observe</b> et n'agit jamais : elle ne modifie ni les agents, ni les
+    champs, ni les parois. C'est ce qui la distingue des deux autres éléments actifs.
+  </p>
+  <p>
+    Le vocabulaire est fixe dans toute l'application, dans l'aide et dans le fichier :
+    <b>mesure</b> est l'élément (la règle), <b>capteur</b> est ce qu'elle observe (la cible).
+  </p>
+  <p>
+    La section <b>Mesures</b> de l'explorateur est visible en <b>mode normal</b> comme en mode expert
+    (les modificateurs, eux, restent en mode expert). Le bouton <b>+</b> crée une mesure et ouvre
+    son éditeur.
+  </p>
+
+  <h3>11.1 Le capteur : un masque de cases</h3>
+  <p>
+    Le capteur d'une mesure est un <b>masque</b> : chaque case de la grille principale porte un
+    <b>capteur élémentaire</b> (vraie) ou non (fausse). Le masque est la composition ordonnée des
+    formes de la liste, de la première à la dernière :
+  </p>
+  <ul>
+    <li><b>Point</b> — une case <code>(x, y)</code> ;</li>
+    <li><b>Ligne</b> — de <code>(x, y)</code> à <code>(x + w, y + h)</code>, <code>w</code> et
+      <code>h</code> signés (le déplacement jusqu'à l'autre extrémité) ;</li>
+    <li><b>Stencil</b> — un motif (texte <code>.cells</code>, RLE ou matrice) posé en
+      <code>(x, y)</code> : ses cases pleines sont captées, quel que soit le type de grain qui y figure ;</li>
+    <li><b>Rectangle</b> — coin haut-gauche <code>(x, y)</code>, largeur <code>w</code> et hauteur
+      <code>h</code> en cases ;</li>
+    <li><b>Cercle</b> — centre <code>(x, y)</code> et rayon <code>r</code> en cases, rayon ≥ 1.</li>
+  </ul>
+  <p>
+    Chaque forme est en mode <b>ajout</b> (Add mode) ou <b>retrait</b> (Sub mode) : l'ajout pose ses
+    cases, le retrait les retire. <b>L'ordre de la liste compte</b> — les boutons monter et descendre
+    le changent : un retrait placé avant une forme d'ajout ne retire rien de ce que celle-ci pose
+    ensuite. L'<b>aperçu</b>, sous la liste, dessine ce masque case par case sur la grille réelle.
+  </p>
+  <p>
+    À l'exécution, le simulateur garde une copie du masque — le <b>masque d'exécution</b> —
+    initialisé depuis les formes et ramené au design par un rewind (<i>Rewind</i>, <i>Restart</i>).
+    C'est ce masque, et non les formes, que lisent les propriétés. Une mesure <b>sans forme</b>
+    n'observe aucune case ; le tableau des problèmes le signale comme un avertissement, et ses
+    propriétés valent 0.
+  </p>
+
+  <h3>11.2 Les propriétés de mesure</h3>
+  <p>
+    Une propriété de mesure est un <b>nom</b> et une <b>opération</b>, avec son argument. C'est la
+    valeur qu'une formule lira ensuite.
+  </p>
+  <table>
+    <thead><tr><th>Opération</th><th>Argument</th><th>Valeur</th></tr></thead>
+    <tbody>
+      <tr><td><code>count</code></td><td>un type d'agent</td><td>nombre d'agents de ce type dans le capteur</td></tr>
+      <tr><td><code>density</code></td><td>un type d'agent</td><td>ce nombre divisé par le nombre de cases du capteur</td></tr>
+      <tr><td><code>sum</code>, <code>mean</code>, <code>min</code>, <code>max</code></td>
+        <td>une propriété d'agent</td>
+        <td>agrégat de cette propriété sur les agents du capteur ; sans agent, la valeur n'existe pas (0 dans une formule)</td></tr>
+      <tr><td><code>area</code></td><td>aucun</td><td>nombre de cases du capteur — le dénominateur d'une densité</td></tr>
+    </tbody>
+  </table>
+  <p>
+    L'<b>âge</b> est une propriété d'agent comme les autres pour les agrégats : <code>mean</code> sur
+    <code>age</code> donne l'âge moyen des agents du capteur. Une propriété de mesure est en
+    <b>lecture seule</b> : aucune formule ne peut l'écrire.
+  </p>
+
+  <h3>11.3 La cadence, et l'échantillonnage en fin de pas</h3>
+  <p>
+    Les propriétés sont échantillonnées <b>en fin de pas</b>, une fois l'état du pas consolidé. Une
+    formule lit le <b>dernier échantillon</b> : elle décrit donc l'état de la fin du pas précédent.
+    Un comportement du pas <code>n</code> voit la mesure du pas <code>n-1</code>. Ce décalage est
+    voulu : c'est ce qui empêche une mesure de dépendre de l'état qu'elle est en train de mesurer.
+  </p>
+  <p>
+    La <b>cadence</b> est le nombre de pas entre deux observations (1 = à chaque pas). Une mesure de
+    cadence <code>k</code> n'échantillonne que les pas multiples de <code>k</code> ; entre deux
+    observations elle conserve sa <b>valeur et sa date</b> : une propriété de cadence 3 mise à jour au
+    pas 3 vaut encore la valeur du pas 3 aux pas 4 et 5.
+  </p>
+
+  <p>
+    Une mesure peut être éteinte ou rallumée par un modificateur : <code>Set(S, id, OFF)</code> et
+    <code>Set(S, id, ON)</code>, lues par <code>IsActive(S, id)</code>. Éteinte, la mesure cesse
+    d'être échantillonnée et garde son dernier échantillon ; son <b>masque reste éditable</b>. Une
+    simulation peut ainsi servir de stencil : elle dessine le masque d'une mesure éteinte, qu'on
+    rallume ensuite.
+  </p>
+
+  <h3>11.4 Lire une mesure dans une formule</h3>
+  <pre><code>measure(0, "proies")            // par identifiant
+measure("Bordure", "densite")   // par nom de mesure</code></pre>
+  <p>
+    La fonction est disponible dans les conditions et les actions des comportements et des
+    modificateurs. Avant le premier échantillon, la valeur est <b>0</b> : il n'y a pas encore
+    d'observation, et 0 est le seul choix qui ne mente pas. Une mesure peut aussi s'écrire dans une
+    condition pour moduler un comportement : <code>measure(0, "densite") &gt; 0.3</code>.
+  </p>
+
+  <h3>11.5 Ce que le diagnostic signale</h3>
+  <ul>
+    <li>mesure sans nom, ou nom utilisé deux fois (la lecture par nom serait ambiguë) ;</li>
+    <li>capteur sans forme (avertissement : la mesure n'observe rien) ;</li>
+    <li>cercle de rayon nul ou négatif ;</li>
+    <li>cadence inférieure à 1 ;</li>
+    <li><code>count</code>/<code>density</code> sans type d'agent, ou type d'agent inexistant ;</li>
+    <li><code>sum</code>/<code>mean</code>/<code>min</code>/<code>max</code> sans nom de propriété,
+      ou propriété qu'aucun type d'agent ne déclare ;</li>
+    <li>propriété de mesure sans nom, ou déclarée deux fois.</li>
+  </ul>
+  <p>
+    Aucune de ces erreurs n'empêche le chargement du modèle : la valeur fautive vaut simplement 0 à
+    l'exécution. C'est pourquoi elles doivent être dites — une courbe plate passerait sinon pour un
+    résultat.
+  </p>
+
+  <h3>11.6 Format de fichier</h3>
+  <p>
+    Les mesures s'écrivent dans une clé facultative <code>measures</code> du modèle. Un fichier sans
+    mesures se charge exactement comme avant, et un modèle sans mesure n'écrit pas la clé.
+    <code>"mode"</code> vaut <code>"add"</code> (absent) ou <code>"sub"</code> ; <code>"enabled": false</code>
+    éteint la mesure au départ (absent = active) :
+  </p>
+  <pre><code>"measures": [
+  { "id": 0, "name": "Bordure", "cadence": 1,
+    "shapes": [ { "type": "rect", "x1": 0, "y1": 0, "x2": 49, "y2": 9 },
+                { "type": "circle", "cx": 50, "cy": 50, "radius": 3, "mode": "sub" },
+                { "type": "point", "x": 10, "y": 10 },
+                { "type": "line", "x": 0, "y": 20, "w": 30, "h": 5 },
+                { "type": "stencil", "x": 5, "y": 5, "text": "O.O" } ],
+    "properties": [ { "name": "proies",  "operation": "count",   "grain": 0 },
+                    { "name": "masse",   "operation": "sum",     "property": "masse" },
+                    { "name": "densite", "operation": "density", "grain": 0 } ] }
+]</code></pre>
+
+  <h3>11.7 L'onglet de courbes « Mesures »</h3>
+  <p>
+    La liste déroulante de l'en-tête des courbes (Agents, Champs, Propriétés, Mesures) affiche la
+    courbe <b>Mesures</b> : une série par propriété de mesure, nommée <code>Mesure.propriété</code> —
+    le même nom que la colonne du fichier exporté. La courbe se coche et se décoche dans sa légende,
+    comme les autres.
+  </p>
+  <p>
+    La série trace <b>exactement ce qu'une formule lit</b> : le dernier échantillon. Trois
+    conséquences visibles, toutes voulues :
+  </p>
+  <ul>
+    <li>avant le premier échantillon, et pour un agrégat sans agent, la valeur est 0 — comme dans
+      une formule ;</li>
+    <li>une cadence de <code>k</code> pas donne un <b>escalier</b> : la valeur est conservée entre
+      deux observations ;</li>
+    <li>un décalage d'un pas reste visible : le point du pas <code>n</code> décrit la fin du pas
+      <code>n</code>.</li>
+  </ul>
+  <p>
+    Le bouton <b>CSV</b> de l'en-tête exporte la courbe affichée : <code>measures.csv</code> ici, une
+    colonne <code>step</code> puis une colonne par propriété, avec le séparateur choisi dans l'onglet
+    Enregistrements. Sans mesure, la page affiche une explication au lieu d'un cadre vide.
+  </p>
+
+  <p>
+    L'en-tête du cadre des courbes porte une seule liste déroulante — Agents, Champs, Propriétés,
+    Mesures — qui choisit la courbe affichée, un seul bouton <b>CSV</b> qui exporte les valeurs de
+    cette courbe, la conversion des textes (propriétés seulement) et la hauteur du tracé. Les onglets
+    ont disparu : à quatre ils débordaient de la colonne et poussaient la légende hors du cadre.
+  </p>
+
+  <h3>11.8 Superposition du masque, et ce qui n'existe pas encore</h3>
+  <p>
+    Dans la barre d'affichage de la simulation, la liste <b>Masque</b> (à côté de <i>Propriété</i>)
+    superpose le <b>masque courant</b> d'une mesure à la grille : ses capteurs élémentaires sont
+    teintés en bleu translucide. C'est le masque d'exécution, donc celui qu'un modificateur peut
+    avoir édité — l'aperçu de l'éditeur montre, lui, le design.
+  </p>
+  <p>
+    Ne sont pas encore là : les <b>populations de capteurs</b> (grille propre, types d'agents et
+    règles propres) et le <b>suivi positionnel</b>.
+  </p>
+
+  <h3>11.9 Dessiner le masque depuis un modificateur</h3>
+  <p>
+    Les commandes qui dessinent dans un masque s'écrivent dans les actions d'un
+    <b>modificateur de simulation</b> (mode expert), jamais dans la mesure. Dans un modificateur,
+    le monde par défaut reste celui des <b>agents</b> : l'identifiant en premier argument d'un verbe
+    est un type d'agent. <code>Within(S, { ... })</code> passe ses commandes dans le monde des
+    <b>capteurs</b> : le type de cet identifiant devient celui d'une <b>mesure</b>.
+    <code>Within(A, { ... })</code> explicite le monde des agents.
+  </p>
+  <table>
+    <thead><tr><th>Commande</th><th>Dans <code>Within(S, { ... })</code></th></tr></thead>
+    <tbody>
+      <tr><td><code>AddRect(id, N, x1, y1, x2, y2[, fill])</code></td>
+        <td>Tire au hasard <b>N</b> capteurs élémentaires parmi les cases encore libres du rectangle
+          de la mesure <code>id</code> ; <code>fill</code> faux : le bord seul</td></tr>
+      <tr><td><code>AddCircle(id, N, x, y, r[, fill])</code></td><td>Idem dans le disque</td></tr>
+      <tr><td><code>DrawLine(id, x1, y1, x2, y2)</code></td><td>Trace une ligne de capteurs</td></tr>
+      <tr><td><code>EraseRect([id,] x1, y1, x2, y2[, fill])</code>, <code>EraseCircle</code></td>
+        <td>Gomme une zone du masque ; sans identifiant : toutes les mesures</td></tr>
+      <tr><td><code>Erase(id)</code></td><td>Vide le masque de la mesure <code>id</code></td></tr>
+      <tr><td><code>Paste(id, x, y, overwrite)</code>, <code>PasteAndFlush(id, x, y, overwrite)</code></td>
+        <td>Colle les cases du presse-papiers dans le masque de la mesure <code>id</code> : une case
+          non vide devient un capteur, une case vide l'efface si <code>overwrite</code> est vrai</td></tr>
+      <tr><td><code>Select</code>, <code>Copy</code>, <code>Cut</code>, <code>EraseSelection</code>,
+        <code>FlushSelection</code>, <code>Unselect</code></td>
+        <td>Sans identifiant, comme dans le monde des agents : ils portent sur la sélection et le
+          presse-papiers courants</td></tr>
+      <tr><td><code>AsAgent(type, Paste(x, y, overwrite))</code></td>
+        <td>Hors portée capteur : colle le presse-papiers en agents du type donné — par exemple des
+          capteurs copiés dans une mesure</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <b>Un seul presse-papiers</b> pour les deux mondes :
+    <code>Select(0, 0, 20, 20); Copy()</code> copie les agents (ou les capteurs, dans
+    <code>Within(S, { ... })</code>), et <code>Within(S, { Paste(0, 10, 10, true) })</code> les colle
+    en capteurs de la mesure 0. <code>Cut()</code> retire les agents de la grille avant le collage.
+    Une mesure éteinte reste une cible de collage : <code>Set(S, id, ON|OFF)</code> n'arrête que
+    l'échantillonnage.
+  </p>
+  <p>
+    Les commandes d'un modificateur s'exécutent <b>pendant la phase des modificateurs</b>, dans
+    l'ordre de la formule : <code>Select</code>, <code>Copy</code> et <code>Paste</code> d'une même
+    formule voient leurs effets l'un l'autre, et l'échantillon de fin de pas voit le masque tel
+    qu'il vient d'être édité. La liste <b>Masque</b> de la barre d'affichage de la simulation montre
+    ce masque courant.
+  </p>
+  <p>
+    <code>Rotate</code>, <code>FlipX</code> et <code>FlipY</code> transforment le presse-papiers dans
+    la vue ; en portée capteur ils sont refusés pour l'instant.
+  </p>
+</section>
 
 </main>
 </body>

@@ -64,6 +64,124 @@ fun GrainModel.diagnose(locale: Locale): List<Problem> = buildList {
     behaviours.forEach { it.diagnose(this@diagnose, locale, this) }
     fields.forEach { it.diagnose(this@diagnose, locale, this) }
     modifiers.forEach { it.diagnose(locale, this) }
+    measures.forEach { it.diagnose(this@diagnose, locale, this) }
+}
+
+/**
+ * Diagnostics d'une mesure : une mesure qui n'observe rien, une forme dégénérée, une propriété
+ * incomplète ou qui cite un agent ou une propriété d'agent inexistants, une cadence nulle.
+ *
+ * Aucune de ces erreurs n'empêche le chargement : la valeur fautive vaut simplement 0 à
+ * l'exécution. C'est justement pourquoi elles doivent être dites ici — une courbe plate passerait
+ * sinon pour un résultat.
+ */
+fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+    if (name.isBlank()) {
+        result.add(Problem(this, "Name", locale.i18n("A sensor has no name")))
+    }
+
+    if (model.measures.count { it.name == name && name.isNotBlank() } > 1) {
+        result.add(
+            Problem(
+                this, "Name",
+                locale.i18n(
+                    "The sensor name '%0' is used twice: measure(id, \"name\") would be ambiguous", name
+                )
+            )
+        )
+    }
+
+    if (shapes.isEmpty()) {
+        result.add(
+            Problem(
+                this, "Shapes",
+                locale.i18n("The sensor '%0' observes nothing: add a shape", label),
+                warning = true
+            )
+        )
+    }
+
+    shapes.forEach { shape ->
+        when (shape) {
+            is MeasureShape.Circle -> if (shape.radius < 1) {
+                result.add(
+                    Problem(
+                        this, "Shapes",
+                        locale.i18n(
+                            "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1",
+                            shape.radius, shape.cx, shape.cy
+                        )
+                    )
+                )
+            }
+            is MeasureShape.Stencil -> if (parseStencil(shape.text) is StencilParse.Rejected) {
+                result.add(
+                    Problem(
+                        this, "Shapes",
+                        locale.i18n("The stencil placed at (%0, %1) cannot be read", shape.x, shape.y)
+                    )
+                )
+            }
+            else -> Unit
+        }
+    }
+
+    if (cadence < 1) {
+        result.add(
+            Problem(this, "Cadence", locale.i18n("The cadence must be at least one step, not %0", cadence))
+        )
+    }
+
+    val names = mutableSetOf<String>()
+    properties.forEach { property ->
+        val label = property.name.ifBlank { "?" }
+        when {
+            property.name.isBlank() -> result.add(
+                Problem(this, "Properties", locale.i18n("A sensor property has no name"))
+            )
+            !names.add(property.name) -> result.add(
+                Problem(
+                    this, "Properties",
+                    locale.i18n("The sensor declares the property '%0' twice", property.name)
+                )
+            )
+            property.operation == MeasureOperation.COUNT || property.operation == MeasureOperation.DENSITY -> {
+                val grain = property.grain
+                when {
+                    grain == null -> result.add(
+                        Problem(
+                            this, "Properties",
+                            locale.i18n("The property '%0' needs an agent type", label)
+                        )
+                    )
+                    model.grainForId(grain) == null -> result.add(
+                        Problem(
+                            this, "Properties",
+                            locale.i18n("The property '%0' cites the agent type %1, which does not exist", label, grain)
+                        )
+                    )
+                }
+            }
+            property.operation == MeasureOperation.AREA -> {}
+            else -> {
+                val name = property.property
+                when {
+                    name.isNullOrBlank() -> result.add(
+                        Problem(
+                            this, "Properties",
+                            locale.i18n("The property '%0' needs an agent property name", label)
+                        )
+                    )
+                    model.grains.none { it.property(name) != null } -> result.add(
+                        Problem(
+                            this, "Properties",
+                            locale.i18n("No agent type declares the property '%0', read by the measure property '%1'", name, label)
+                        )
+                    )
+                }
+            }
+        }
+    }
 }
 
 fun Grain.hasNoError(model: GrainModel, locale: Locale) =

@@ -135,6 +135,8 @@ private fun Value.text(): String = when (this) {
     is IntegerValue -> value.toString()
     is FloatValue -> value.toString()
     is BooleanValue -> value.toString()
+    // un vecteur s'écrit comme il s'affiche : (1.0, 2.0)
+    is VectorValue -> toString()
 }
 
 /** Entier demandé par une fonction de texte : refus explicite d'un nombre décimal. */
@@ -165,6 +167,56 @@ fun MutableMap<String, (List<Value>) -> Value>.registerTextFunctions() {
     }
 
     unaryFunction("not") { (!it.boolean).v }
+
+    // --- vecteurs : produits scalaire et vectoriel
+    /**
+     * `dot(a, b)` : produit scalaire de deux vecteurs de même dimension, un nombre.
+     *
+     * `sum(ai * bi)`. Pour deux vecteurs de deux ou trois composantes.
+     */
+    function("dot") { values ->
+        require(values.size == 2) { "Function 'dot' requires two parameters" }
+        val left = values[0]
+        val right = values[1]
+        if (left !is VectorValue || right !is VectorValue) throw EvaluationException(
+            "dot expects two vectors, got ${if (left is VectorValue) "a vector" else left} and " +
+                "${if (right is VectorValue) "a vector" else right}"
+        )
+        if (left.components.size != right.components.size) throw EvaluationException(
+            "dot: a vector of ${left.components.size} components and one of " +
+                "${right.components.size}"
+        )
+        left.components.indices.sumOf { (left.components[it] * right.components[it]).toDouble() }
+            .toFloat().v
+    }
+
+    /**
+     * `cross(a, b)` : produit vectoriel de deux vecteurs **à trois composantes**, un vecteur.
+     *
+     * `(a2*b3 - a3*b2, a3*b1 - a1*b3, a1*b2 - a2*b1)`. En deux dimensions, le produit vectoriel
+     * n'existe pas : le message le dit plutôt que de rendre un vecteur à deux composantes faux.
+     */
+    function("cross") { values ->
+        require(values.size == 2) { "Function 'cross' requires two parameters" }
+        val left = values[0]
+        val right = values[1]
+        if (left !is VectorValue || right !is VectorValue) throw EvaluationException(
+            "cross expects two vectors"
+        )
+        if (left.components.size != 3 || right.components.size != 3) throw EvaluationException(
+            "cross: the vector product needs two three-component vectors, got " +
+                "${left.components.size} and ${right.components.size} components"
+        )
+        val a = left.components
+        val b = right.components
+        VectorValue(
+            listOf(
+                a[1] * b[2] - a[2] * b[1],
+                a[2] * b[0] - a[0] * b[2],
+                a[0] * b[1] - a[1] * b[0],
+            )
+        )
+    }
 
     // --- chaînes : extraction, insertion, concaténation
     val substring: (List<Value>) -> Value = { values ->

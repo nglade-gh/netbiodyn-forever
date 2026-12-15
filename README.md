@@ -626,6 +626,48 @@ ex. `{"left":false}`) est accepté, les parois absentes valant `true`. Le
 projet **NISMA** (C#) est aligné sur ce même contrat
 (`NISMA/PROJECT_DOCUMENTATION.md` §2.4).
 
+### 4.11 Mesures et capteurs (éditeur)
+
+Une **mesure** est un élément de modèle qui **observe** sans agir : elle lit un **capteur** (l'union
+de ses formes) et calcule des **propriétés de mesure** que les formules peuvent lire. Vocabulaire
+fixe : *mesure* = l'élément, *capteur* = la cible. Conception et décisions dans `MESURES.md`.
+
+- **Explorateur** : section **Mesures**, visible en **mode normal** comme en mode expert (les
+  modificateurs restent en mode expert), bouton `+`, ligne sélectionnable avec un résumé
+  `2 formes · 2 propriétés · tous les 5 pas`, suppression par croix.
+- **Éditeur** : nom, identifiant, cadence, description ; section **Capteur** avec ajout de
+  **rectangle** et de **cercle**, coordonnées saisies et validées à la frappe, suppression par forme,
+  et un **aperçu** dessiné sur la grille réelle (les formes sont tracées géométriquement) ; section
+  **Propriétés de mesure** avec nom, opération (`count`, `density`, `sum`, `mean`, `min`, `max`,
+  `area`) et argument contextuel (type d'agent, ou propriété d'agent plus `age`) ; diagnostic du
+  modèle en bas, calculé par la même fonction que le tableau des problèmes ; aide contextuelle
+  complète.
+- **Noyau** : `Measure` est un `ModelElement` (identité stable par `uuid`) ; `GrainModel` gagne
+  `newMeasure/updateMeasure/dropMeasure/measureForId` ; le diagnostic couvre les mesures (forme
+  dégénérée, cadence nulle, argument manquant ou inexistant, nom en double).
+- **Échantillonnage** : en fin de pas, un pas de retard assumé ; la **cadence** est réellement
+  appliquée — une mesure de cadence `k` n'échantillonne que les pas multiples de `k` et conserve
+  valeur **et** date entre deux observations. `sum/mean/…` sur `age` fonctionne (l'âge n'ayant pas de
+  magasin de propriétés, il se lit par `ageAt`).
+- **Lecture** : `measure(id, "propriété")` ou `measure("nom", "propriété")`, dans une condition comme
+  dans une action ; 0 avant le premier échantillon.
+- **Courbes** : l'en-tête du cadre porte **une seule liste déroulante** (Agents, Champs, Propriétés,
+  Mesures) qui choisit la courbe affichée, et **un seul bouton CSV** qui exporte les valeurs de cette
+  courbe (`agents.csv`, `fields.csv`, `properties.csv`, `measures.csv`). La hauteur du cadre suit la
+  légende de la courbe affichée ; sans champ ni mesure, la page montre une explication au lieu d'un
+  cadre vide.
+- **Courbe des mesures** : une série par propriété, nommée `Mesure.propriété`, alimentée par le
+  **dernier échantillon** — donc par ce qu'une formule lit (0 avant le premier échantillon, escalier
+  si la cadence est > 1).
+- **Fichier** : clé facultative `measures` (absente quand il n'y a aucune mesure) ; formes
+  discriminées par `"type": "rect" | "circle"`. Un `.nbd2` sans mesures se charge à l'identique.
+- **Pas encore là** : populations de capteurs (grille propre), suivi positionnel, superposition des
+  zones sur la grille de simulation.
+
+Six tests noyau verrouillent le tout (`MeasureTest`) : comptage/somme/moyenne/densité/surface dans une
+zone, agrégat d'âge, cadence, contrat de fichier (absence de clé + aller-retour des formes),
+diagnostic, et le délai d'un pas.
+
 ---
 
 ## 5. Structure du projet
@@ -641,6 +683,27 @@ CentyllionExtend/
 ├── gradlew         # Wrapper Gradle 8.11
 └── web/webroot/    # Ressources web statiques (index.html, css)
 ```
+
+
+**Capteur-masque (décisions du 15 décembre 2026, `MESURES.md` §20)**
+
+- **Formes** : point, ligne (`x, y, w, h` signés), stencil (texte `.cells`/RLE/matrice posé en
+  `x, y`), rectangle (`x, y, w, h`) et cercle (`x, y, r`) ; chacune en mode **Add** ou **Sub**,
+  l'ordre de la liste décidant de l'effet (boutons monter/descendre). Le masque est le repli
+  ordonné des formes ; l'aperçu le dessine case par case.
+- **Masque d'exécution** : `Simulator` garde un `SensorMask` par mesure (cases vraies = capteurs
+  élémentaires), initialisé depuis le design et **restauré par `reset()`** (rewind). Les propriétés
+  lisent ce masque en O(nombre de capteurs) au lieu de balayer la grille par propriété.
+- **`enabled` + `Set(S, id, ON|OFF)` / `IsActive(S, id)`** : éteinte, la mesure n'échantillonne
+  plus mais garde son masque éditable — une simulation peut servir de stencil.
+- **Superposition** : liste **Masque** dans la barre d'affichage (à côté de *Propriété*), elle teinte
+  le masque courant d'une mesure sur la grille (le masque d'exécution, pas le design).
+- **Modificateurs** : `Within(S, { … })` / `Within(A, { … })` pour passer dans le monde des
+  capteurs (l'identifiant y est celui de la mesure), verbes de dessin homonymes (`AddRect(id, N, …)`
+  tire N capteurs au hasard, `DrawLine`, `EraseRect/Circle/Erase`), `Paste(id, x, y, overwrite)`,
+  `AsAgent(type, Paste(…))`, un seul presse-papiers partagé ; les commandes s'exécutent dans le
+  noyau pendant la phase des modificateurs.
+- Pas encore là : les populations de capteurs et le suivi positionnel.
 
 ### Modules
 

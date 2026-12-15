@@ -17,6 +17,27 @@ import kotlin.math.roundToInt
  * Coordinates and identifiers are resolved when the command is executed (see
  * [GridCommandCall.resolve]): a queued command only holds plain integers.
  */
+
+/**
+ * Rectangle de cases de la grille : une sélection. Les coordonnées sont celles de la grille, la
+ * largeur et la hauteur comptent les cases.
+ */
+data class CellRect(val x: Int, val y: Int, val width: Int, val height: Int) {
+    fun contains(column: Int, row: Int) =
+        column >= x && column < x + width && row >= y && row < y + height
+}
+
+/**
+ * Presse-papiers de cases, partagé par le monde des agents et celui des capteurs : une case par
+ * entrée, `-1` pour une case vide, un identifiant de grain pour un agent, `1` pour un capteur
+ * élémentaire (MESURES.md §20). Les cellules sont rangées ligne par ligne.
+ */
+class GridClipboard(val width: Int, val height: Int, val cells: IntArray) {
+    fun cellAt(column: Int, row: Int): Int =
+        if (column < 0 || column >= width || row < 0 || row >= height) -1
+        else cells[row * width + column]
+}
+
 sealed class GridCommand {
     /**
      * True when the command ends the operation it performs by dropping the selection rectangle,
@@ -172,8 +193,8 @@ internal fun splitTopLevelActions(text: String): List<String> {
     var start = 0
     for (i in text.indices) {
         when (text[i]) {
-            '(' -> depth += 1
-            ')' -> depth -= 1
+            '(', '{' -> depth += 1
+            ')', '}' -> depth -= 1
             ';', '\n', '\r' -> if (depth == 0) {
                 parts.add(text.substring(start, i))
                 start = i + 1
@@ -201,8 +222,8 @@ internal fun splitTopLevelActions(text: String): List<String> {
 private fun topLevelComma(text: String): Int {
     var depth = 0
     for (i in text.indices) when (text[i]) {
-        '(' -> depth += 1
-        ')' -> depth -= 1
+        '(', '{' -> depth += 1
+        ')', '}' -> depth -= 1
         ',' -> if (depth == 0) return i
     }
     return -1
@@ -214,8 +235,8 @@ internal fun splitTopLevelArguments(text: String): List<String> {
     var start = 0
     for (i in text.indices) {
         when (text[i]) {
-            '(' -> depth += 1
-            ')' -> depth -= 1
+            '(', '{' -> depth += 1
+            ')', '}' -> depth -= 1
             ',' -> if (depth == 0) {
                 parts.add(text.substring(start, i))
                 start = i + 1

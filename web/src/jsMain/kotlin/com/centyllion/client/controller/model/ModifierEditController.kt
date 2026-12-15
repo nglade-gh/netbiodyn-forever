@@ -112,7 +112,7 @@ class ModifierEditController(
                 helpLine("IsToricSelectionOn()", "1 quand le commutateur « Torique » de la barre d'édition est enclenché, 0 sinon"),
                 helpLine("IsOverwritingOn()", "1 quand le commutateur « Écraser » de la barre d'édition est enclenché, 0 sinon"),
                 helpLine("IsVisible(id)", "1 quand les agents de type id sont visibles dans la vue de simulation, 0 sinon"),
-                helpLine("IsActive(ObjectType, id)", "ObjectType : B = comportement, M = modificateur, F = champ ; 1 quand cet élément est actif"),
+                helpLine("IsActive(ObjectType, id)", "ObjectType : B = comportement, M = modificateur, F = champ, S = mesure (capteur) ; 1 quand cet élément est actif"),
                 helpLine("GetBoundaryType(ObjectType, id, Boundary)", "ObjectType : A = agent, B = comportement, F = champ ; Boundary : L = gauche, R = droite, U = haut, D = bas. Retour : 0 paroi fermée, 1 torique, 2 Dirichlet"),
                 helpLine("GetBoundaryValue(Boundary, id)", "Valeur imposée par cette paroi du champ id ; 0 quand la paroi n'est pas de Dirichlet. Boundary : L, R, U, D"),
             ),
@@ -219,8 +219,25 @@ class ModifierEditController(
             ),
             fullWidth = true, striped = true
         ),
-        p(page.i18n("The grid commands work on the current selection and on the clipboard of the simulation view, not on a cell. They are applied at the end of the step, in the order of the formula: a selection or a clipboard built by a modifier can then be used by hand. Copy, Cut, Paste, PasteAndFlush, Rotate, FlipX and FlipY are ignored when the selection or the clipboard they need is empty. Four commands end an operation and drop the selection rectangle as well: EraseSelection() destroys the agents of the selected zone, then deselects; FlushSelection() empties the memory, so the copied or cut selection is forgotten, and deselects; PasteAndFlush() pastes, then empties the memory and deselects. Unselect() does only that: it drops the rectangle, without touching the grid or the memory.")),
-        p(page.i18n("Paste and PasteAndFlush follow the Toric ? switch of the edit bar: on, the cells that overflow the grid are folded on the opposite side (coordinates wrapped modulo the width and the height), so Paste(-10, 10, true) brings back on the right what comes out on the left; off, the cells outside the grid are lost."))
+        p(page.i18n("The grid commands work on the current selection and on the clipboard of the simulation view, not on a cell. They s'exécutent pendant la phase des modificateurs, dans l'ordre de la formule : une sélection ou un presse-papiers construit par un modificateur sert aussitôt à la commande suivante, et reste ensuite utilisable à la main. Copy, Cut, Paste, PasteAndFlush, Rotate, FlipX and FlipY are ignored when the selection or the clipboard they need is empty. Four commands end an operation and drop the selection rectangle as well: EraseSelection() destroys the agents of the selected zone, then deselects; FlushSelection() empties the memory, so the copied or cut selection is forgotten, and deselects; PasteAndFlush() pastes, then empties the memory and deselects. Unselect() does only that: it drops the rectangle, without touching the grid or the memory.")),
+        p(page.i18n("Paste and PasteAndFlush follow the Toric ? switch of the edit bar: on, the cells that overflow the grid are folded on the opposite side (coordinates wrapped modulo the width and the height), so Paste(-10, 10, true) brings back on the right what comes out on the left; off, the cells outside the grid are lost.")),
+        SubTitle(page.i18n("Sensors")),
+        p("Les capteurs d'une mesure se dessinent aussi depuis un modificateur : Within(S, { ... }) passe ses commandes dans le monde des capteurs, où le premier argument d'un verbe est l'identifiant de la mesure (voir la section Mesures). Within(A, { ... }) explicite le monde des agents, qui est le défaut. Un seul presse-papiers : ce qui est copié dans un monde se colle dans l'autre."),
+        Table(
+            body = listOf(
+                helpLine("Within(S, { ... })", "Exécute les commandes dans le monde des capteurs : l'identifiant est celui d'une mesure, par exemple %0.", "Within(S, { AddRect(0, 20, 0, 0, 49, 49) })"),
+                helpLine("AddRect(id, N, x1, y1, x2, y2[, fill])", "Tire au hasard N capteurs élémentaires dans le rectangle de la mesure id ; fill faux : le bord seul, par exemple %0.", "Within(S, { AddRect(0, 10, 0, 0, 9, 9) })"),
+                helpLine("AddCircle(id, N, x, y, r[, fill])", "Idem dans le disque centré sur (x, y), par exemple %0.", "Within(S, { AddCircle(0, 10, 50, 50, 8) })"),
+                helpLine("DrawLine(id, x1, y1, x2, y2)", "Trace une ligne de capteurs de la mesure id, par exemple %0.", "Within(S, { DrawLine(0, 0, 0, 99, 99) })"),
+                helpLine("EraseRect / EraseCircle([id,] ...[, fill])", "Gomme une zone du masque ; sans id : toutes les mesures, par exemple %0.", "Within(S, { EraseRect(0, 0, 0, 9, 9) })"),
+                helpLine("Erase(id)", "Vide le masque de la mesure id, par exemple %0.", "Within(S, { Erase(0) })"),
+                helpLine("Paste(id, x, y, overwrite)\nPasteAndFlush(id, x, y, overwrite)", "Colle les cases du presse-papiers dans le masque de la mesure id, par exemple %0.", "Within(S, { Paste(0, 10, 10, true) })"),
+                helpLine("AsAgent(type, Paste(x, y, overwrite))", "Colle le presse-papiers en agents du type donné — par exemple des capteurs copiés — par exemple %0.", "Within(S, { Select(0, 0, 20, 20); Copy() }); AsAgent(1, Paste(10, 10, true))"),
+                helpLine("Set(S, id, ON|OFF)", "Allume ou éteint une mesure : éteinte, elle n'échantillonne plus mais son masque reste éditable, par exemple %0.", "Set(S, 0, OFF) / Set(S, 0, ON)"),
+            ),
+            fullWidth = true, striped = true
+        ),
+        p("Un masque édité par un modificateur est visible de l'échantillon du même pas. La liste Masque de la barre d'affichage de la simulation superpose le masque courant d'une mesure : c'est le seul moyen de voir ce que le modificateur a dessiné.")
     )
 
     /** Problems of the two formulas, refreshed as they are typed. */
