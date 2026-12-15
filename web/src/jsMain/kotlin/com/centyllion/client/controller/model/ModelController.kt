@@ -517,10 +517,10 @@ class ModelController(
         fieldsController,
         behavioursHeader,
         behavioursController,
-        modifiersHeader,
-        modifiersController,
         measuresHeader,
         measuresController,
+        modifiersHeader,
+        modifiersController,
         problemsMessage,
         size = ColumnSize.S3
     ).apply {

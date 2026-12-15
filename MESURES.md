@@ -318,7 +318,8 @@ Les mesures n'écrivent jamais sur les agents du modèle : une action de mesure 
 
 ## 13. Interface
 
-- page **Modèle**, quatrième section « Mesures » à côté d'Agents, Comportements, Modificateurs ;
+- page **Modèle**, section « Mesures » entre Comportements et Modificateurs (au-dessus des
+  modificateurs ; en EB, entre Comportements et Blocs) ;
 - **éditeur de mesure** : identité (nom, cadence), choix du type de capteur, formes (liste de
   rectangles et de cercles, avec un aperçu), grille et types d'agents pour une population,
   table des propriétés de mesure (nom, opération, argument, type, fenêtre) ;
@@ -408,3 +409,80 @@ fois la structure stabilisée, pas avant.
 - **Flux entre capteurs** : `fluxBetween` demande deux capteurs et une orientation ; est-ce une
   propriété d'une mesure, ou une mesure à deux capteurs ?
 - **Nommage** : *tranché* — « mesure » pour l'élément, « capteur » pour la cible.
+
+## 20. Capteur-masque et commandes dans les modificateurs — décisions du 15 décembre 2026
+
+**Principe.** Une mesure (EN : *Sensor*) est un **éditeur de masque calculé à la conception** : une
+liste ordonnée de formes géométriques en mode Add ou Sub (point, ligne, stencil, rectangle, disque).
+Elle ne contient aucune action et ne s'exécute pas. Son masque est un ensemble de cases TRUE/1 — les
+*capteurs élémentaires* — les autres valant FALSE/0. « Capteurs élémentaires » n'est pas un objet du
+modèle : c'est le nom des cases vraies du masque. La clé JSON reste `measures` ; le nom affiché
+passe à `Sensor` en anglais.
+
+**Deux états du masque.**
+- *design* : repli ordonné des formes (`acc = fold(shapes) { acc ± forme }`), calculé une fois par
+  instance de `Measure` (paresseux, mis en cache), lu par l'aperçu, la validation et les tests.
+  `Measure.contains()` et `cells()` ne décrivent que le design.
+- *exécution* : `IntArray` des indices des cases captées, porté par le `Simulator` (une entrée par
+  identifiant de mesure), initialisé depuis le design au démarrage et **restauré par
+  `Simulator.reset()`** (rewind). `Measure.value` lit ce masque. L'échantillonnage devient O(n)
+  au lieu de O(largeur × hauteur × formes) par propriété.
+
+Un modificateur qui dessine dans un masque le fait **dans le noyau, pendant sa phase d'exécution** :
+la commande n'est pas mise en file pour la vue. L'échantillon de fin de pas voit donc la
+modification du même pas.
+
+**Ordre d'exécution.** Les modificateurs sont déjà évalués avant les comportements du pas, dans les
+deux applications : NF, `applyModifiers()` en tête de `oneStep`, avant `oneStepInternal()` ; EB, les
+modificateurs des blocs exécutés, dans l'ordre des blocs, avant les passes de comportements. Aucun
+mode n'est requis : c'est le comportement constant, pas une option expert.
+
+**Activation.** `Measure` gagne `enabled` (valeur initiale dans le `.nbd2`, comme pour les
+comportements et les modificateurs), copiée dans l'état d'exécution, pilotée par
+`Set(S, id, ON|OFF)` et lue par `IsActive(S, id)`. `enabled = false` **arrête l'échantillonnage, pas
+l'édition** : le masque reste modifiable par les modificateurs. Cas d'usage : une première phase
+construit une forme, la mesure éteinte enregistre ce dessin dans son masque — la simulation sert de
+stencil —, puis on l'allume pour la suite. Pendant l'extinction, `measure(id, prop)` rend le dernier
+échantillon (0 s'il n'y en a jamais eu).
+
+**Commandes.** Dans un modificateur, le monde par défaut reste les agents : l'identifiant en premier
+argument est un type d'agent. `Within(S, { … })` désigne le monde des capteurs — le **type** de cet
+identifiant devient un identifiant de mesure —, `Within(A, { … })` explicite le monde des agents.
+La portée est connue de la validation comme de l'exécution. Les verbes sont les mêmes dans les deux
+mondes ; seules changent les formes d'appel que le monde impose :
+
+| Commande | monde agents | monde capteurs (`Within(S, { … })`) |
+|---|---|---|
+| `AddRect` | `AddRect(grain, N, x1, y1, x2, y2[, fill])` | `AddRect(id, x1, y1, x2, y2[, fill])` — pas de compteur : un masque est booléen |
+| `AddCircle` | `AddCircle(grain, N, x, y, r[, fill])` | `AddCircle(id, x, y, r[, fill])` |
+| `DrawLine` | `DrawLine(grain, x1, y1, x2, y2)` | `DrawLine(id, x1, y1, x2, y2)` |
+| `EraseRect`, `EraseCircle` | `([grain,] …)` | idem ; sans id : toutes les mesures |
+| `Erase` | `Erase(grain)` | `Erase(id)` vide le masque de la mesure |
+| `Paste`, `PasteAndFlush` | `(x, y, overwrite)` | `(id, x, y, overwrite)` — la cible est nécessaire : une case de capteur n'a pas de type |
+| `Select`, `Copy`, `Cut`, `Unselect`, `EraseSelection`, `FlushSelection`, `Rotate`, `FlipX`, `FlipY`, `AllowToricSelection`, `AllowOverwriting` | inchangés | inchangés (sans id) |
+| `Add(id, N)`, `Show`, `Hide` | oui | refusés |
+| `Set(S\|B\|M\|F, id, ON\|OFF)` | oui | oui (sa lettre dit ce qu'il vise) |
+
+Un seul presse-papiers : `Copy` dans une portée et `Paste` dans l'autre convertissent les cases
+(agents → capteurs : cases TRUE ; capteurs → agents : `AsAgent(id, Paste(x, y, overwrite))`).
+Conséquence à écrire dans l'aide : coller un presse-papiers d'agents dans un capteur perd le type
+d'agent, c'est le but.
+
+**Interface.**
+- la section **Mesures** de l'explorateur passe entre *Comportements* et *Modificateurs* (NF) —
+  entre *Comportements* et *Blocs* en EB, qui n'a pas de section Modificateurs distincte ; simple
+  présentation, aucun effet sur l'exécution ;
+- **superposition** : liste déroulante dans la barre de la vue Simulation, à côté de « Propriété » —
+  « Aucun » puis les mesures ; le masque **courant** (état d'exécution, donc après les éditions des
+  modificateurs, pas le design) est teinté en transparence sur la grille ; l'aperçu de l'éditeur
+  continue de montrer le design ;
+- **éditeur** : formes point, ligne, stencil, rectangle, disque ; mode Add/Sub par forme ; boutons
+  ↑/↓ ; champs nommés `x, y, w, h, r`.
+
+**Étapes de ce chantier.**
+- a. formes point/ligne/stencil, Add/Sub, ordre, champs nommés, masque de design mis en cache ;
+- b. masque d'exécution dans le simulateur (initialisation, rewind, lecture) et superposition par
+  liste déroulante ;
+- c. `enabled`, `Set(S, …)`, `IsActive(S, …)`, renommage anglais `Sensor` ;
+- d. sélection et presse-papiers partagés dans le noyau, la vue branchée dessus ;
+- e. `Within(S, { … })`, verbes homogènes, `AsAgent(…)`, table d'autorisation, aide et `help.html`.
