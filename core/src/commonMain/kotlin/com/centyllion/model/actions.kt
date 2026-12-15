@@ -439,7 +439,9 @@ private const val availableActions =
 private const val availableGridCommands =
     "Show, Hide, Select, Cut, Copy, EraseSelection, Paste, FlushSelection, Unselect, PasteAndFlush, Rotate, FlipX, FlipY, AllowToricSelection, AllowOverwriting"
 
-private val actionCallPattern = Regex("""(?s)^(\w+)\s*\((.*)\)$""")
+// [\s\S] plutôt que « (?s) » : le drapeau inline n'existe pas dans RegExp JavaScript avec
+// le drapeau u, et le bundle lève alors une SyntaxError au chargement
+private val actionCallPattern = Regex("""^(\w+)\s*\(([\s\S]*)\)$""")
 
 /**
  * `Add(0, 1, 0) Remove(1, 0, 0)`: a call closed at depth 0, then a name with no separator.

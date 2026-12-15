@@ -41,6 +41,17 @@ class SensorCommandsTest {
         assertNotNull(validateModifierActions("Within(S, { Paste(50, 50, true) })"))
     }
 
+    /** Un groupe s'écrit sur plusieurs lignes : le motif des appels doit traverser les sauts. */
+    @Test
+    fun withinAcceptsAMultiLineGroup() {
+        val text = "Within(S, {\n  AddRect(0, 3, 0, 0, 9, 9);\n  Erase(0)\n})"
+        assertNull(validateModifierActions(text))
+        val measure = Measure(id = 0, name = "s")
+        val simulator = Simulator(model(text, listOf(measure)), createSimulation(size = 10) { -1 })
+        simulator.oneStep()
+        assertEquals(0, simulator.sensorMask(measure).count, "AddRect puis Erase : le masque est vidé")
+    }
+
     @Test
     fun addRectDrawsRandomSensorCells() {
         val measure = Measure(id = 0, name = "s")
