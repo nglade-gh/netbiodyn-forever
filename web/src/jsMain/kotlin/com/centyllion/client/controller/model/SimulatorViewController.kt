@@ -409,9 +409,9 @@ class SimulatorViewController(
         }
 
         // superposition des cases-frontières d'une géométrie : teinte orange translucide
-        if (displayedGeometry != null) {
+        displayedGeometry?.let { geometry ->
             for (cell in 0 until count) {
-                if (!data.isBoundaryCell(cell)) continue
+                if (!data.isBoundaryCellOf(cell, geometry.id)) continue
                 val p = cell * 4
                 pixels[p] = ((pixels[p].toInt() and 0xff) * 55 / 100 + 235 * 45 / 100).toByte()
                 pixels[p + 1] = ((pixels[p + 1].toInt() and 0xff) * 55 / 100 + 140 * 45 / 100).toByte()

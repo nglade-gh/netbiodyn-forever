@@ -1,6 +1,7 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import bulma.extension.Switch
 import com.centyllion.client.controller.utils.EditableStringController
 import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.page.BulmaPage
@@ -12,6 +13,9 @@ import com.centyllion.model.GrainModel
 import com.centyllion.model.MeasureShape
 import com.centyllion.model.MeasureShapeMode
 import com.centyllion.model.diagnose
+import kotlinx.browser.document
+import org.w3c.dom.CanvasRenderingContext2D
+import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.events.Event
 import kotlin.math.min
 import kotlin.properties.Delegates.observable
@@ -34,13 +38,24 @@ class GeometryEditController(
         if (old != new) {
             nameController.data = new.name
             descriptionController.data = new.description
+            enabledSwitch.checked = new.enabled
             onUpdate(old, new, this@GeometryEditController)
         }
         refresh()
     }
 
     override var context: GrainModel by observable(initialContext) { _, old, new -> if (old != new) refresh() }
-    override var readOnly: Boolean by observable(false) { _, _, new -> nameController.readOnly = new }
+    override var readOnly: Boolean by observable(false) { _, _, new ->
+        nameController.readOnly = new
+        descriptionController.readOnly = new
+        addBoundaryButton.disabled = new
+        enabledSwitch.disabled = new
+    }
+
+    /** Allumée ou éteinte : une géométrie éteinte rend ses cases au domaine (GEOMETRY.md §4). */
+    val enabledSwitch = Switch(
+        page.i18n("Active"), checked = data.enabled, rounded = true, outlined = true
+    ) { _, checked -> this.data = this.data.copy(enabled = checked) }
 
     val nameController = EditableStringController(data.name, page.i18n("Name")) { _, new, _ ->
         this.data = this.data.copy(name = new)
@@ -59,7 +74,7 @@ class GeometryEditController(
 
     private fun floatField(value: Double, placeHolder: String, onChange: (Double) -> Unit) =
         EditableStringController("$value", placeHolder, columns = 4, isValid = { text ->
-            if (text.trim().replace(',', '.').toDoubleOrNull() == null) page.i18n("An integer is expected") else null
+            if (text.trim().replace(',', '.').toDoubleOrNull() == null) page.i18n("A number is expected") else null
         }) { _, new, _ -> new.trim().replace(',', '.').toDoubleOrNull()?.let(onChange) }
 
     /** Remplace la boundary [index] par le résultat de [transform] appliqué à sa valeur courante. */
@@ -84,7 +99,7 @@ class GeometryEditController(
     }
 
     private val addBoundaryButton = Button(
-        page.i18n("%0 boundary", 1), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
+        page.i18n("Boundary"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) {
         val (w, h) = grid()
         val shape = MeasureShape.Rect(0, 0, min(9, w - 1).coerceAtLeast(0), min(9, h - 1).coerceAtLeast(0))
@@ -317,17 +332,131 @@ class GeometryEditController(
         root.style.whiteSpace = "pre-line"
     }
 
-    private fun problems(): String = buildList { data.diagnose(context, page.appContext.locale, this) }
-        .joinToString("\n") { it.message }
+    private fun problems(): String {
+        val (w, h) = grid()
+        return buildList { data.diagnose(context, page.appContext.locale, this, w, h) }
+            .joinToString("\n") { it.message }
+    }
 
-    init { renderBoundaries() }
+    // ------------------------------------------------------------------ aperçu
+
+    private val preview: HTMLCanvasElement = document.createElement("canvas") as HTMLCanvasElement
+
+    private val previewCaption = Label("").apply {
+        root.classList.add("is-size-7", "has-text-grey")
+    }
+
+    /**
+     * Dessine le masque de la géométrie (l'union de ses boundaries, telles que le repli Add/Sub
+     * les compose) sur la grille réelle, de la même façon que l'aperçu d'une mesure.
+     */
+    private fun drawPreview() {
+        val (width, height) = grid()
+        val scale = min(PREVIEW_WIDTH / width, PREVIEW_HEIGHT / height)
+        val drawnWidth = (scale * width).toInt().coerceAtLeast(1)
+        val drawnHeight = (scale * height).toInt().coerceAtLeast(1)
+        preview.width = drawnWidth + 2 * PREVIEW_PADDING
+        preview.height = drawnHeight + 2 * PREVIEW_PADDING
+        preview.style.width = "${preview.width}px"
+        preview.style.borderRadius = "4px"
+
+        val ctx = preview.getContext("2d") as? CanvasRenderingContext2D ?: return
+        ctx.clearRect(0.0, 0.0, preview.width.toDouble(), preview.height.toDouble())
+        ctx.fillStyle = "#f4f6fa"
+        ctx.fillRect(PREVIEW_PADDING.toDouble(), PREVIEW_PADDING.toDouble(), drawnWidth.toDouble(), drawnHeight.toDouble())
+        ctx.strokeStyle = "#c3c9d6"
+        ctx.lineWidth = 1.0
+        ctx.strokeRect(
+            PREVIEW_PADDING.toDouble() + 0.5, PREVIEW_PADDING.toDouble() + 0.5,
+            drawnWidth.toDouble() - 1, drawnHeight.toDouble() - 1
+        )
+
+        val mask = data.mask(width, height)
+        ctx.fillStyle = "rgba(235, 140, 30, 0.55)"
+        val cellWidth = drawnWidth.toDouble() / width
+        val cellHeight = drawnHeight.toDouble() / height
+        for (y in 0 until height) {
+            var column = 0
+            while (column < width) {
+                if (!mask[y * width + column]) {
+                    column += 1
+                    continue
+                }
+                val start = column
+                while (column < width && mask[y * width + column]) column += 1
+                ctx.fillRect(
+                    PREVIEW_PADDING + start * cellWidth,
+                    PREVIEW_PADDING + y * cellHeight,
+                    (column - start) * cellWidth,
+                    cellHeight
+                )
+            }
+        }
+
+        previewCaption.text = page.i18n("Preview on the %0 × %1 grid", width, height) + " — " +
+            if (data.boundaries.size == 1) page.i18n("%0 boundary", data.boundaries.size)
+            else page.i18n("%0 boundaries", data.boundaries.size)
+    }
+
+    private val previewWrapper = HtmlWrapper(preview)
+
+    // ------------------------------------------------------------------ aide
+
+    private fun helpLine(name: String, description: String, example: String? = null) = TableRow(
+        TableCell(name).apply { root.classList.add("has-text-weight-bold") },
+        TableCell(if (example == null) description else "$description, par exemple %0".replace("%0", example)),
+    )
+
+    private val help = Section(
+        p("Une géométrie pose des parois n'importe où dans la grille : ses cases-frontières sortent du domaine — aucun agent ne s'y tient, les champs y voient une paroi."),
+        Table(
+            body = listOf(
+                helpLine(page.i18n("Geometry"), "L'élément de modèle édité ici : un nom, une description et des boundaries."),
+                helpLine(page.i18n("Boundary"), "Un masque de cases (mêmes formes que les mesures) et sa table de cibles. Une case couverte par aucune cible est imperméable pour tout, des deux côtés."),
+                helpLine(page.i18n("Targets"), "Ce que la boundary fait d'un agent ou d'un champ. La dernière cible nommée qui correspond l'emporte ; sans cible correspondante, la règle par défaut s'applique."),
+                helpLine("agent", "Un type d'agent (ou tous) : Open le laisse passer, Closed le bloque."),
+                helpLine("field", "Un champ (ou tous) : N aucun flux, T transparent, D valeur imposée (la case est un ghost maintenu à cette valeur)."),
+            ),
+            fullWidth = true, striped = true
+        ),
+        SubTitle(page.i18n("Shapes")),
+        Table(
+            body = listOf(
+                helpLine("point", "Une case : x, y"),
+                helpLine("line", "De (x, y) à (x + w, y + h) : w et h sont les déplacements"),
+                helpLine("stencil", "Un motif (texte .cells, RLE ou matrice) posé en x, y : ses cases pleines sont des cases-frontières"),
+                helpLine("rectangle", "x, y : coin ; w, h : largeur et hauteur en cases"),
+                helpLine("circle", "x, y : centre ; r : rayon"),
+                helpLine("Add / Sub", "Une forme ajoute ses cases au masque ou les retire ; l'ordre de la liste décide (boutons monter/descendre)"),
+            ),
+            fullWidth = true, striped = true
+        ),
+        SubTitle("Priorité et recouvrements"),
+        p("Si deux boundaries couvrent la même case, la dernière de la liste l'emporte (boundaries dans l'ordre, géométries dans l'ordre) ; le diagnostic signale le recouvrement. Une géométrie éteinte rend ses cases ordinaires."),
+        SubTitle("Modificateurs"),
+        p("Set(G, id, ON|OFF) allume ou éteint la géométrie ; IsActive(G, id) lit son état ; SetBoundary(G, id, champ, N|T|D[, valeur]) change l'état d'un champ pour toutes les boundaries de la géométrie (effacé au rewind)."),
+        SubTitle("Superposition"),
+        p("La liste Géométrie de la barre d'affichage de la simulation teinte en orange les cases-frontières de la géométrie choisie."),
+    )
+
+    private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {
+        page.modalDialog(page.i18n("Geometries"), listOf(help), Button(page.i18n("Close"), color = ElementColor.Primary) {})
+    }
+
+    init {
+        renderBoundaries()
+        // le diagnostic et l'aperçu s'affichent dès l'ouverture, sans attendre une première saisie
+        refresh()
+    }
 
     override val container = editorBox(
         page.i18n("Geometry"), "vector-square",
         HorizontalField(Label(page.i18n("Name")), nameController.container, BField(Control(Label("id = ${data.id}")))),
         HorizontalField(Label(page.i18n("Description")), descriptionController.container),
-        Level(left = listOf(SubTitle(page.i18n("Boundaries"))), right = listOf(addBoundaryButton), mobile = true),
+        HorizontalField(Label(page.i18n("Active")), BField(enabledSwitch)),
+        Level(left = listOf(SubTitle(page.i18n("Boundaries"))), right = listOf(helpButton(), addBoundaryButton), mobile = true),
         boundariesRows,
+        Div(previewWrapper, previewCaption),
         problemsLabel
     )
 
@@ -337,5 +466,17 @@ class GeometryEditController(
         val text = problems()
         problemsLabel.text = text
         problemsLabel.root.style.display = if (text.isEmpty()) "none" else ""
+        drawPreview()
+    }
+
+    private companion object {
+        /** Largeur maximale de l'aperçu, en pixels. */
+        const val PREVIEW_WIDTH = 260.0
+
+        /** Hauteur maximale de l'aperçu, en pixels. */
+        const val PREVIEW_HEIGHT = 150.0
+
+        /** Marge autour de la grille dans l'aperçu, en pixels. */
+        const val PREVIEW_PADDING = 6
     }
 }

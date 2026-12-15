@@ -69,6 +69,8 @@ class GeometryTest {
         val simulator = Simulator(model, simulation)
         assertTrue(simulator.hasGeometry)
         assertTrue(simulator.isBoundaryCell(7))
+        assertTrue(simulator.isBoundaryCellOf(7, 0))
+        assertFalse(simulator.isBoundaryCellOf(7, 1), "une autre géométrie ne revendique pas cette case")
         assertEquals(-1, simulator.agents[7], "un agent initial sur une case-frontière est retiré")
         assertEquals(0, simulator.agents[8], "son voisin reste en place")
         assertTrue(simulator.boundaryBlocked(7, 0), "défaut : imperméable")
@@ -99,9 +101,47 @@ class GeometryTest {
         simulator.oneStep()
         assertFalse(simulator.isGeometryActive(0), "la géométrie est éteinte au pas 2")
         assertFalse(simulator.isBoundaryCell(7), "ses cases reviennent au domaine")
+        assertFalse(simulator.hasGeometry, "plus aucune case-frontière : le drapeau retombe")
         simulator.reset()
         assertTrue(simulator.isGeometryActive(0))
         assertTrue(simulator.isBoundaryCell(7))
+        assertTrue(simulator.hasGeometry)
+    }
+
+    @Test
+    fun theDiagnosticWarnsOnOverlapAndRemovedAgents() {
+        val open = listOf(BoundaryTarget.Agent(grain = 0, open = true))
+        val first = Boundary(name = "A", shapes = listOf(MeasureShape.Rect(0, 0, 1, 0)))
+        val second = Boundary(name = "B", shapes = listOf(MeasureShape.Point(1, 0)), targets = open)
+        val geometry = Geometry(id = 0, name = "G", boundaries = listOf(first, second))
+        val other = Geometry(
+            id = 1, name = "H",
+            boundaries = listOf(Boundary(name = "D", shapes = listOf(MeasureShape.Point(0, 0)), targets = open)),
+        )
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+            geometries = listOf(geometry, other),
+        )
+        val agents = List(25) { if (it == 1) 0 else -1 }
+        val problems = model.diagnose(English, width = 5, height = 5, initialAgents = agents)
+        val overlap = problems.filter { it.message.contains("overlap") }
+        assertTrue(overlap.any { it.message.contains("'A'") && it.message.contains("'B'") }, "recouvrement dans une géométrie")
+        assertTrue(overlap.any { it.message.contains("'A'") && it.message.contains("'D'") }, "recouvrement entre géométries")
+        val removed = problems.filter { it.message.contains("Initial agents") }
+        assertTrue(removed.any { it.source === geometry && it.message.contains(": 1") }, "agent initial sur la frontière")
+        // mêmes conditions : le recouvrement ne mérite pas d'avertissement
+        val twins = GrainModel(
+            name = "t", grains = model.grains,
+            geometries = listOf(
+                Geometry(id = 0, name = "T", boundaries = listOf(
+                    Boundary(name = "E", shapes = listOf(MeasureShape.Point(1, 1)), targets = open),
+                    Boundary(name = "F", shapes = listOf(MeasureShape.Point(1, 1)), targets = open),
+                ))
+            ),
+        )
+        assertTrue(twins.diagnose(English, 5, 5).none { it.message.contains("overlap") })
+        // sans taille de grille, ces contrôles n'ont pas lieu
+        assertTrue(model.diagnose(English).none { it.message.contains("overlap") })
     }
 
     @Test

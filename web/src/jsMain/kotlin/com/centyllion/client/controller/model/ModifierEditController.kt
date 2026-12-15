@@ -112,7 +112,7 @@ class ModifierEditController(
                 helpLine("IsToricSelectionOn()", "1 quand le commutateur « Torique » de la barre d'édition est enclenché, 0 sinon"),
                 helpLine("IsOverwritingOn()", "1 quand le commutateur « Écraser » de la barre d'édition est enclenché, 0 sinon"),
                 helpLine("IsVisible(id)", "1 quand les agents de type id sont visibles dans la vue de simulation, 0 sinon"),
-                helpLine("IsActive(ObjectType, id)", "ObjectType : B = comportement, M = modificateur, F = champ, S = mesure (capteur) ; 1 quand cet élément est actif"),
+                helpLine("IsActive(ObjectType, id)", "ObjectType : B = comportement, M = modificateur, F = champ, S = mesure (capteur), G = géométrie ; 1 quand cet élément est actif"),
                 helpLine("GetBoundaryType(ObjectType, id, Boundary)", "ObjectType : A = agent, B = comportement, F = champ ; Boundary : L = gauche, R = droite, U = haut, D = bas. Retour : 0 paroi fermée, 1 torique, 2 Dirichlet"),
                 helpLine("GetBoundaryValue(Boundary, id)", "Valeur imposée par cette paroi du champ id ; 0 quand la paroi n'est pas de Dirichlet. Boundary : L, R, U, D"),
             ),
@@ -175,6 +175,8 @@ class ModifierEditController(
                 helpLine("Set(M, id, OFF)", "Inactivates the simulation modifier id, for instance %0.", "Set(M, 0, OFF)"),
                 helpLine("SetBoundary(ObjectType, [id,] Boundary, Mode[, valeur])", "Change une paroi pendant la course. ObjectType : A agent, B comportement, F champ ; Boundary : L, R, U, D ; Mode : N fermée, T torique, D Dirichlet (champs, suivi de la valeur imposée). Sans identifiant, la paroi vaut pour tous les éléments de la famille — et non pour l'élément 0"),
                 helpLine("Set(F, id, ON|OFF)", "Freezes the field id (OFF): it keeps its values and stops producing, diffusing and decaying; ON resumes it where it stopped, for instance %0.", "Set(F, 1, OFF) / Set(F, 1, ON)"),
+                helpLine("Set(G, id, ON|OFF)", "Allume ou éteint une géométrie : éteinte, ses cases reviennent au domaine et ses voisins redeviennent accessibles, par exemple %0.", "Set(G, 0, OFF) / Set(G, 0, ON)"),
+                helpLine("SetBoundary(G, id, champ, Mode[, valeur])", "Change l'état d'un champ pour toutes les boundaries de la géométrie id : Mode N (aucun flux), T (transparent) ou D avec sa valeur, par exemple %0. L'effet vaut au pas suivant et le rewind l'efface.", "SetBoundary(G, 0, 1, D, 0.5)"),
             ),
             fullWidth = true, striped = true
         ),

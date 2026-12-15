@@ -1150,6 +1150,9 @@ object French: Locale {
         "A geometry has no name" -> "Une géométrie n'a pas de nom"
         "Geometry" -> "Géométrie"
         "Geometries" -> "Géométries"
+        "Boundaries" -> "Frontières"
+        "Boundary" -> "Frontière"
+        "A number is expected" -> "Un nombre est attendu"
         "%0 boundary" -> "%0 frontière"
         "%0 boundaries" -> "%0 frontières"
         "%0 target" -> "%0 cible"
@@ -1160,6 +1163,10 @@ object French: Locale {
         "The geometry cites the field %0, which does not exist" -> "La géométrie cite le champ %0, qui n'existe pas"
         "A Dirichlet boundary on a field needs a value" -> "Une boundary de Dirichlet sur un champ a besoin d'une valeur"
         "A value only makes sense for a Dirichlet boundary" -> "Une valeur n'a de sens que pour une boundary de Dirichlet"
+        "The boundaries '%0' and '%1' overlap on %2 cells: the last one wins" ->
+            "Les boundaries '%0' et '%1' se recouvrent sur %2 cases : la dernière l'emporte"
+        "Initial agents on the boundary of the geometry '%0': %1 (removed at start)" ->
+            "Agents initiaux sur la frontière de la géométrie '%0' : %1 (retirés au démarrage)"
         "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1" ->
             "Un cercle de rayon %0 en (%1, %2) n'observe aucune case : le rayon vaut au moins 1"
         "The cadence must be at least one step, not %0" -> "La cadence vaut au moins un pas, pas %0"

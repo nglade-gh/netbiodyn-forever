@@ -35,6 +35,7 @@ private fun GrainModel.holds(element: ModelElement): Boolean = when (element) {
     is Behaviour -> behaviours.any { it.uuid == element.uuid }
     is Field -> fields.any { it.uuid == element.uuid }
     is Measure -> measures.any { it.uuid == element.uuid }
+    is Geometry -> geometries.any { it.uuid == element.uuid }
     else -> false
 }
 
@@ -67,7 +68,7 @@ class ModelController(
                 refreshFieldPanels()
 
                 // handles problems display
-                refreshProblems(new.model)
+                refreshProblems(new.model, new.simulation)
 
                 // the selection can belong to a previous model (New Model, load,
                 // import): drop it so the edition panel does not keep showing it
@@ -91,8 +92,11 @@ class ModelController(
     private var showWarnings = true
 
     /** Fills the problems table, warnings included only when asked. */
-    private fun refreshProblems(model: GrainModel) {
-        val problems = model.diagnose(page.appContext.locale).filter { showWarnings || !it.warning }
+    private fun refreshProblems(model: GrainModel, simulation: Simulation) {
+        // la taille et la grille initiale : le diagnostic y voit les cases-frontières (GEOMETRY.md §7)
+        val problems = model
+            .diagnose(page.appContext.locale, simulation.width, simulation.height, simulation.agents)
+            .filter { showWarnings || !it.warning }
         // problems box is visible is there are problems and was already open
         problemsMessage.hidden = problems.isEmpty()
         problemsTable.body = problems.map { it.toBulma() }
@@ -662,7 +666,7 @@ class ModelController(
         initialWarnings = showWarnings,
         onWarnings = { enabled ->
             showWarnings = enabled
-            refreshProblems(data.model)
+            refreshProblems(data.model, data.simulation)
         },
         initialSlidingWindow = plotWindowMode,
         initialWindowSize = plotWindowSize,

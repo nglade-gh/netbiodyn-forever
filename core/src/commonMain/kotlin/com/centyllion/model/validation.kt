@@ -35,7 +35,75 @@ private fun addNeighbourSetLimitProblem(
     )
 }
 
-fun GrainModel.diagnose(locale: Locale): List<Problem> = buildList {
+/**
+ * Recouvrements entre boundaries aux conditions différentes (GEOMETRY.md §7) : la dernière
+ * l'emporte. [sameGeometry] compare les boundaries d'une même géométrie, sinon celles de
+ * géométries différentes. Sans taille de grille connue (0), rien n'est calculé.
+ */
+private fun addBoundaryOverlapProblems(
+    geometries: List<Geometry>, width: Int, height: Int, locale: Locale,
+    sameGeometry: Boolean, result: MutableList<Problem>
+) {
+    if (width <= 0 || height <= 0) return
+    val entries = ArrayList<Pair<Geometry, Boundary>>()
+    val masks = ArrayList<BooleanArray>()
+    for (geometry in geometries) {
+        if (!geometry.enabled) continue
+        for (boundary in geometry.boundaries) {
+            entries.add(geometry to boundary)
+            masks.add(boundary.designMask(width, height))
+        }
+    }
+    for (i in entries.indices) {
+        for (j in i + 1 until entries.size) {
+            if (sameGeometry != (entries[i].first === entries[j].first)) continue
+            if (entries[i].second.targets == entries[j].second.targets) continue
+            var cells = 0
+            for (cell in masks[i].indices) if (masks[i][cell] && masks[j][cell]) cells += 1
+            if (cells > 0) result.add(
+                Problem(
+                    entries[j].first, "Boundaries",
+                    locale.i18n(
+                        "The boundaries '%0' and '%1' overlap on %2 cells: the last one wins",
+                        entries[i].second.label, entries[j].second.label, cells
+                    ),
+                    warning = true
+                )
+            )
+        }
+    }
+}
+
+/** Agents de la grille initiale posés sur une case-frontière : retirés au départ (GEOMETRY.md §3). */
+private fun addBoundaryAgentProblems(
+    geometries: List<Geometry>, width: Int, height: Int, agents: List<Int>, locale: Locale,
+    result: MutableList<Problem>
+) {
+    if (width <= 0 || height <= 0 || agents.isEmpty()) return
+    for (geometry in geometries) {
+        if (!geometry.enabled) continue
+        val mask = geometry.mask(width, height)
+        var count = 0
+        for (cell in mask.indices) if (mask[cell] && cell < agents.size && agents[cell] >= 0) count += 1
+        if (count > 0) result.add(
+            Problem(
+                geometry, "Boundaries",
+                locale.i18n(
+                    "Initial agents on the boundary of the geometry '%0': %1 (removed at start)",
+                    geometry.label, count
+                ),
+                warning = true
+            )
+        )
+    }
+}
+
+fun GrainModel.diagnose(
+    locale: Locale,
+    width: Int = 0,
+    height: Int = 0,
+    initialAgents: List<Int>? = null,
+): List<Problem> = buildList {
     grains.forEach { it.diagnose(this@diagnose, locale, this) }
     // un nom de propriété porte un seul type dans tout le modèle : c'est ce qui permet de le
     // stocker une fois, et de transférer une valeur d'un type d'agent à un autre
@@ -65,7 +133,10 @@ fun GrainModel.diagnose(locale: Locale): List<Problem> = buildList {
     fields.forEach { it.diagnose(this@diagnose, locale, this) }
     modifiers.forEach { it.diagnose(locale, this) }
     measures.forEach { it.diagnose(this@diagnose, locale, this) }
-    geometries.forEach { it.diagnose(this@diagnose, locale, this) }
+    geometries.forEach { it.diagnose(this@diagnose, locale, this, width, height) }
+    // recouvrement entre géométries différentes : la dernière de la liste l'emporte
+    addBoundaryOverlapProblems(geometries, width, height, locale, sameGeometry = false, this)
+    if (initialAgents != null) addBoundaryAgentProblems(geometries, width, height, initialAgents, locale, this)
 }
 
 /**
@@ -192,7 +263,10 @@ fun Grain.hasNoError(model: GrainModel, locale: Locale) =
  * Ce que le diagnostic dit d'une géométrie : boundaries vides ou dégénérées, cibles qui citent
  * un agent ou un champ inexistant, mode D sans valeur, valeur sans D (GEOMETRY.md §7).
  */
-fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun Geometry.diagnose(
+    model: GrainModel, locale: Locale, result: MutableList<Problem>,
+    width: Int = 0, height: Int = 0,
+) {
     if (name.isBlank()) {
         result.add(Problem(this, "Name", locale.i18n("A geometry has no name")))
     }
@@ -202,7 +276,7 @@ fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pro
         )
     }
     boundaries.forEach { boundary ->
-        val label = boundary.name.ifBlank { "?" }
+        val label = boundary.label
         if (boundary.shapes.isEmpty()) {
             result.add(
                 Problem(
@@ -241,6 +315,7 @@ fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pro
             }
         }
     }
+    addBoundaryOverlapProblems(listOf(this), width, height, locale, sameGeometry = true, result)
 }
 
 fun Grain.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {

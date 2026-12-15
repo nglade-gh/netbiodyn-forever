@@ -60,6 +60,9 @@ data class Boundary(
     val shapes: List<MeasureShape> = emptyList(),
     val targets: List<BoundaryTarget> = emptyList(),
 ) {
+    /** Nom affiché au diagnostic : le nom, ou « ? » pour une entrée anonyme. */
+    val label: String get() = name.ifBlank { "?" }
+
     private var designWidth = -1
     private var designHeight = -1
     private var designMaskCache: BooleanArray? = null

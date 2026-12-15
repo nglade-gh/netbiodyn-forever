@@ -312,6 +312,13 @@ class Simulator(
     /** Index de la boundary effective par case ; -1 hors frontière (GEOMETRY.md §3). */
     private var cellBoundary = IntArray(0)
 
+    /**
+     * Vrai quand au moins une géométrie active couvre une case : drapeau tenu par
+     * [rebuildGeometry], jamais recalculé dans les boucles chaudes (GEOMETRY.md §8).
+     */
+    var hasGeometry: Boolean = false
+        private set
+
     /** État d'activation des géométries à l'exécution, changé par `Set(G, id, ON|OFF)`. */
     private val runtimeGeometryEnabled: BooleanArray by lazy {
         BooleanArray(model.geometries.size) { model.geometries[it].enabled }
@@ -359,9 +366,6 @@ class Simulator(
 
     // ------------------------------------------------------------- géométries (GEOMETRY.md)
 
-    /** Vrai quand le modèle porte au moins une case-frontière : les boucles prennent le chemin court sinon. */
-    val hasGeometry: Boolean get() = cellBoundary.any { it >= 0 }
-
     private fun rebuildGeometry() {
         geometryBoundaries.clear()
         geometryBoundaryOwner.clear()
@@ -379,10 +383,19 @@ class Simulator(
             val mask = boundary.designMask(width, height)
             for (cell in mask.indices) if (mask[cell]) cellBoundary[cell] = index
         }
+        // first >= 0 : au moins une case couverte, sans balayer la table dans les boucles chaudes
+        hasGeometry = cellBoundary.any { it >= 0 }
     }
 
     /** Une case-frontière est hors du domaine : aucun agent ne s'y tient. */
     fun isBoundaryCell(cell: Int): Boolean = cell in cellBoundary.indices && cellBoundary[cell] >= 0
+
+    /** Vrai quand la case [cell] est la frontière effective de la géométrie [geometryId]. */
+    fun isBoundaryCellOf(cell: Int, geometryId: Int): Boolean {
+        if (cell !in cellBoundary.indices) return false
+        val index = cellBoundary[cell]
+        return index >= 0 && geometryBoundaryOwner[index] == geometryId
+    }
 
     /** Vrai quand le type d'agent [grainId] est bloqué sur la case [cell] (case-frontière seulement). */
     fun boundaryBlocked(cell: Int, grainId: Int): Boolean {
