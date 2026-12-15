@@ -448,13 +448,13 @@ stencil —, puis on l'allume pour la suite. Pendant l'extinction, `measure(id, 
 **Commandes.** Dans un modificateur, le monde par défaut reste les agents : l'identifiant en premier
 argument est un type d'agent. `Within(S, { … })` désigne le monde des capteurs — le **type** de cet
 identifiant devient un identifiant de mesure —, `Within(A, { … })` explicite le monde des agents.
-La portée est connue de la validation comme de l'exécution. Les verbes sont les mêmes dans les deux
-mondes ; seules changent les formes d'appel que le monde impose :
+La portée est connue de la validation comme de l'exécution. Les verbes et leurs formes d'appel sont
+les mêmes dans les deux mondes : le monde dit seulement de quel type est l'identifiant :
 
 | Commande | monde agents | monde capteurs (`Within(S, { … })`) |
 |---|---|---|
-| `AddRect` | `AddRect(grain, N, x1, y1, x2, y2[, fill])` | `AddRect(id, x1, y1, x2, y2[, fill])` — pas de compteur : un masque est booléen |
-| `AddCircle` | `AddCircle(grain, N, x, y, r[, fill])` | `AddCircle(id, x, y, r[, fill])` |
+| `AddRect` | `AddRect(grain, N, x1, y1, x2, y2[, fill])` | `AddRect(id, N, x1, y1, x2, y2[, fill])` — `N` capteurs élémentaires tirés au hasard dans la forme |
+| `AddCircle` | `AddCircle(grain, N, x, y, r[, fill])` | `AddCircle(id, N, x, y, r[, fill])` — idem |
 | `DrawLine` | `DrawLine(grain, x1, y1, x2, y2)` | `DrawLine(id, x1, y1, x2, y2)` |
 | `EraseRect`, `EraseCircle` | `([grain,] …)` | idem ; sans id : toutes les mesures |
 | `Erase` | `Erase(grain)` | `Erase(id)` vide le masque de la mesure |
@@ -462,6 +462,14 @@ mondes ; seules changent les formes d'appel que le monde impose :
 | `Select`, `Copy`, `Cut`, `Unselect`, `EraseSelection`, `FlushSelection`, `Rotate`, `FlipX`, `FlipY`, `AllowToricSelection`, `AllowOverwriting` | inchangés | inchangés (sans id) |
 | `Add(id, N)`, `Show`, `Hide` | oui | refusés |
 | `Set(S\|B\|M\|F, id, ON\|OFF)` | oui | oui (sa lettre dit ce qu'il vise) |
+
+Les formes d'appel sont donc **les mêmes dans les deux mondes** : seul le type de l'identifiant
+change. `N` garde son sens exactement comme pour les agents — un tirage sans remise, avec le
+générateur du simulateur (donc reproductible depuis la graine), de `min(N, candidats)` cases ; `N = 0`
+ne fait rien ; `fill` faux restreint la forme à son bord. La différence est la définition du candidat :
+une case **vide** pour les agents, une case du masque encore **FALSE** pour un capteur (une case déjà
+captée ne l'est qu'une fois). Un `AddRect(id, N, …)` écrit dans une portée capteur remplit donc la
+zone de `N` capteurs au hasard ; `Erase*` reste la gomme sans compteur.
 
 Un seul presse-papiers : `Copy` dans une portée et `Paste` dans l'autre convertissent les cases
 (agents → capteurs : cases TRUE ; capteurs → agents : `AsAgent(id, Paste(x, y, overwrite))`).
