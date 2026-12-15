@@ -14,6 +14,7 @@ import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.client.toggleElementToFullScreen
 import com.centyllion.expression.NumericEncoding
+import com.centyllion.model.Geometry
 import com.centyllion.model.Measure
 import com.centyllion.model.PropertyType
 import com.centyllion.model.GrainModel
@@ -344,12 +345,44 @@ class SimulationRunController(
         root.style.marginBottom = "0"
     }
 
+    /** La géométrie dont les cases-frontières sont superposées, ou null. */
+    private fun chooseDisplayedGeometry(geometry: Geometry?) {
+        simulationViewController.displayedGeometry = geometry
+        displayedGeometryDropdown.text = geometry?.label ?: page.i18n("None")
+    }
+
+    val displayedGeometryDropdown: Dropdown = Dropdown(
+        text = page.i18n("None"), icon = Icon("vector-square"), rounded = true
+    ) {
+        this@SimulationRunController.displayedGeometryDropdown.items = listOf(
+            DropdownSimpleItem(page.i18n("None"), Icon("times-circle")) { chooseDisplayedGeometry(null) }
+        ) + context.geometries.map { geometry ->
+            DropdownSimpleItem(geometry.label, Icon("vector-square")) { chooseDisplayedGeometry(geometry) }
+        }
+    }
+
+    val geometryField = BField(
+        Control(Value(page.i18n("Geometry"))), Control(displayedGeometryDropdown), grouped = true
+    ).apply {
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("align-items", "center")
+        root.style.setProperty("gap", "0.5rem")
+        (root.querySelector(".label") as? org.w3c.dom.HTMLElement)?.style?.setProperty("margin-bottom", "0")
+        root.style.border = "1px solid #b5b5b5"
+        root.style.borderRadius = "4px"
+        root.style.padding = "0.15rem 0.6rem"
+        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
+        root.style.marginLeft = "1rem"
+        root.style.marginBottom = "0"
+    }
+
     /** Seconde ligne de la barre : l'affichage (encodage, grille, fond) et les boutons de vue. */
     val displayBar: Level = Level(
         left = listOf(
             saturationField,
             displayOthersField,
-            maskField
+            maskField,
+            geometryField
         ),
         right = listOf(
             BField(Control(resetOrbitButton), Control(fullscreenButton), grouped = true)

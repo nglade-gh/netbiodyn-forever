@@ -35,6 +35,7 @@ private fun GrainModel.holds(element: ModelElement): Boolean = when (element) {
     is Behaviour -> behaviours.any { it.uuid == element.uuid }
     is Field -> fields.any { it.uuid == element.uuid }
     is Measure -> measures.any { it.uuid == element.uuid }
+    is Geometry -> geometries.any { it.uuid == element.uuid }
     else -> false
 }
 
@@ -55,6 +56,8 @@ class ModelController(
                 behavioursController.data = data.model.behaviours.filtered(searchController.data)
                 measuresController.context = data.model
                 measuresController.data = data.model.measures
+                geometriesController.context = data.model
+                geometriesController.data = data.model.geometries
                 simulationController.context = data.model
 
                 updateTextEncodingVisibility()
@@ -65,7 +68,7 @@ class ModelController(
                 refreshFieldPanels()
 
                 // handles problems display
-                refreshProblems(new.model)
+                refreshProblems(new.model, new.simulation)
 
                 // the selection can belong to a previous model (New Model, load,
                 // import): drop it so the edition panel does not keep showing it
@@ -89,8 +92,11 @@ class ModelController(
     private var showWarnings = true
 
     /** Fills the problems table, warnings included only when asked. */
-    private fun refreshProblems(model: GrainModel) {
-        val problems = model.diagnose(page.appContext.locale).filter { showWarnings || !it.warning }
+    private fun refreshProblems(model: GrainModel, simulation: Simulation) {
+        // la taille et la grille initiale : le diagnostic y voit les cases-frontières (GEOMETRY.md §7)
+        val problems = model
+            .diagnose(page.appContext.locale, simulation.width, simulation.height, simulation.agents)
+            .filter { showWarnings || !it.warning }
         // problems box is visible is there are problems and was already open
         problemsMessage.hidden = problems.isEmpty()
         problemsTable.body = problems.map { it.toBulma() }
@@ -224,6 +230,15 @@ class ModelController(
                     if (kept != null && selected?.uuid != kept.uuid) selected = kept
                 }
 
+                is Geometry -> GeometryEditController(
+                    newSelection, data.model, page,
+                    gridSize = { data.simulation.width to data.simulation.height }
+                ) { _, new, _ ->
+                    val current = data.model.geometries.firstOrNull { it.uuid == new.uuid }
+                    val merged = if (current != null) new.copy(id = current.id) else new
+                    data = data.copy(model = data.model.updateGeometry(current ?: new, merged))
+                }
+
                 is Measure -> MeasureEditController(
                     newSelection, data.model, page,
                     // the preview shows the real grid: its size follows the simulation settings
@@ -255,6 +270,7 @@ class ModelController(
             behavioursController.updateSelection(newSelection)
             modifiersController.updateSelection(newSelection)
             measuresController.updateSelection(newSelection)
+            geometriesController.updateSelection(newSelection)
 
             // update simulation selected grain
             if (newSelection is Grain) {
@@ -485,6 +501,32 @@ class ModelController(
 
     val measuresHeader = sectionHeader("crosshairs", "Sensors", measuresController, addMeasureButton)
 
+    val addGeometryButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
+        val geometry = data.model.newGeometry(page.i18n("Geometry"))
+        this.data = data.addGeometry(geometry)
+        selected = geometry
+        editionTabPages.selectedPage = editionItem
+    }
+
+    /** Géométries : visibles en mode normal comme en mode expert (GEOMETRY.md §6). */
+    val geometriesController:
+        MultipleController<Geometry, GrainModel, Columns, Column, Controller<Geometry, GrainModel, Column>> =
+        columnsController(
+            initialList = data.model.geometries,
+            initialContext = data.model,
+            onClick = { geometry, _ -> selected = geometry }
+        ) { geometry, previous ->
+            previous ?: GeometryDisplayController(page, geometry, data.model).wrap { controller ->
+                controller.onDelete = {
+                    data = data.dropGeometry(controller.data)
+                    selected = null
+                }
+                Column(controller.container, size = ColumnSize.Full)
+            }
+        }
+
+    val geometriesHeader = sectionHeader("vector-square", "Geometries", geometriesController, addGeometryButton)
+
     // the modifiers only make sense in expert mode
     private fun showModifiers(visible: Boolean) {
         modifiersHeader.hidden = !visible
@@ -519,6 +561,8 @@ class ModelController(
         behavioursController,
         measuresHeader,
         measuresController,
+        geometriesHeader,
+        geometriesController,
         modifiersHeader,
         modifiersController,
         problemsMessage,
@@ -622,7 +666,7 @@ class ModelController(
         initialWarnings = showWarnings,
         onWarnings = { enabled ->
             showWarnings = enabled
-            refreshProblems(data.model)
+            refreshProblems(data.model, data.simulation)
         },
         initialSlidingWindow = plotWindowMode,
         initialWindowSize = plotWindowSize,

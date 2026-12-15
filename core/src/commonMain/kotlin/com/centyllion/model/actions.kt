@@ -24,10 +24,15 @@ enum class ActivationTarget(val code: String, val numericCode: Int) {
      * A measure: `S`. Turning it off stops its sampling; its mask stays editable, so a running
      * simulation can draw the mask of a measure that does not sample yet (MESURES.md §20).
      */
-    Sensor("S", 3);
+    Sensor("S", 3),
+
+    /**
+     * A geometry: `G`. Turning it off returns its cells to the domain (GEOMETRY.md §1).
+     */
+    Geometry("G", 4);
 
     companion object {
-        /** Target written in a formula (`B`, `M`, `F` or `S`), or null when the code is unknown. */
+        /** Target written in a formula (`B`, `M`, `F`, `S` or `G`), or null when the code is unknown. */
         fun fromCode(code: String): ActivationTarget? = entries.firstOrNull { it.code == code }
 
         /** Target read from the numeric type argument of [IsActive] (`B` = 0, `M` = 1, `F` = 2). */
@@ -191,6 +196,14 @@ sealed class Action {
         val target: Expression?,
         val side: BoundarySide,
         val mode: BoundaryMode,
+        val value: Expression?
+    ) : Action()
+
+    /** `SetBoundary(G, id, champ, Mode[, valeur])` : l'état d'un champ sur une géométrie. */
+    data class SetGeometryBoundary(
+        val geometry: Expression,
+        val field: Expression,
+        val mode: BoundaryFieldMode,
         val value: Expression?
     ) : Action()
 
@@ -362,7 +375,8 @@ fun isMetaAction(action: Action): Boolean = when (action) {
     is Action.DrawLine, is Action.Grid, is Action.SetBoundary,
     is Action.Within, is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
     is Action.SensorDrawLine, is Action.SensorEraseRect, is Action.SensorEraseCircle,
-    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste -> true
+    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste,
+    is Action.SetGeometryBoundary -> true
     else -> false
 }
 
@@ -714,11 +728,11 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
         // identifier is evaluated. The type comes first, then the id, then the switch.
         if (name == "Set") {
             if (argTexts.size != 3) throw IllegalArgumentException(
-                "Set expects 3 arguments — a type (B, M, F or S), an identifier and ON or OFF — got ${argTexts.size}"
+                "Set expects 3 arguments — a type (B, M, F, S or G), an identifier and ON or OFF — got ${argTexts.size}"
             )
             val code = argTexts[0].trim()
             val target = ActivationTarget.fromCode(code) ?: throw IllegalArgumentException(
-                "Set expects a type among B (behaviour), M (modifier), F (field), S (sensor), got '$code'"
+                "Set expects a type among B (behaviour), M (modifier), F (field), S (sensor), G (geometry), got '$code'"
             )
             val switch = argTexts[2].trim()
             if (!switch.equals("ON", true) && !switch.equals("OFF", true)) throw IllegalArgumentException(
@@ -745,6 +759,27 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
         // SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) : le type, la paroi et le mode sont
         // des codes, comme dans Set ; seuls l'identifiant facultatif et la valeur sont évalués.
         if (name == "SetBoundary") {
+            // géométrie : SetBoundary(G, id, champ, Mode[, valeur])
+            if (argTexts.isNotEmpty() && argTexts[0].trim() == "G") {
+                if (argTexts.size !in 4..5) throw IllegalArgumentException(
+                    "SetBoundary(G, ...) attend 4 ou 5 arguments — géométrie, champ, mode (N, T ou D) [, valeur] — reçu ${argTexts.size}"
+                )
+                if (!allowMeta) throw IllegalArgumentException(
+                    "SetBoundary is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+                )
+                val geometry = numberExpression("SetBoundary", argTexts[1])
+                val field = numberExpression("SetBoundary", argTexts[2])
+                val mode = when (argTexts[3].trim().uppercase()) {
+                    "N" -> BoundaryFieldMode.NEUMANN
+                    "T" -> BoundaryFieldMode.TRANSPARENT
+                    "D" -> BoundaryFieldMode.DIRICHLET
+                    else -> throw IllegalArgumentException(
+                        "SetBoundary(G, ...) attend N, T ou D comme mode, reçu '${argTexts[3].trim()}'"
+                    )
+                }
+                val value = if (argTexts.size == 5) numberExpression("SetBoundary", argTexts[4]) else null
+                return@map Action.SetGeometryBoundary(geometry, field, mode, value)
+            }
             if (argTexts.size !in 3..5) throw IllegalArgumentException(
                 "SetBoundary attend 3 à 5 arguments — type (A, B ou F), [identifiant,] paroi " +
                         "(L, R, U ou D), mode (N, T ou D) [, valeur] — reçu ${argTexts.size}"

@@ -300,10 +300,47 @@ class Simulator(
     /** Masques d'exécution des mesures, par identité d'élément (MESURES.md §20). */
     private val sensorMasks = mutableMapOf<Uuid, SensorMask>()
 
+    /** Boundaries actives, dans l'ordre de priorité : géométries, puis leurs boundaries. */
+    private val geometryBoundaries = ArrayList<Boundary>()
+
+    /** Identifiant de la géométrie qui porte chaque boundary de [geometryBoundaries]. */
+    private val geometryBoundaryOwner = ArrayList<Int>()
+
+    /** Surcharges de champ posées par `SetBoundary(G, …)` : (boundary, champ) → (mode, valeur). */
+    private val geometryFieldOverrides = mutableMapOf<Pair<Int, Int>, Pair<BoundaryFieldMode, Double>>()
+
+    /** Index de la boundary effective par case ; -1 hors frontière (GEOMETRY.md §3). */
+    private var cellBoundary = IntArray(0)
+
+    /**
+     * Vrai quand au moins une géométrie active couvre une case : drapeau tenu par
+     * [rebuildGeometry], jamais recalculé dans les boucles chaudes (GEOMETRY.md §8).
+     */
+    var hasGeometry: Boolean = false
+        private set
+
+    /** État d'activation des géométries à l'exécution, changé par `Set(G, id, ON|OFF)`. */
+    private val runtimeGeometryEnabled: BooleanArray by lazy {
+        BooleanArray(model.geometries.size) { model.geometries[it].enabled }
+    }
+
+    private var initialGeometryEnabled: BooleanArray? = null
+
+    private fun geometrySnapshot(): BooleanArray =
+        initialGeometryEnabled ?: runtimeGeometryEnabled.copyOf().also { initialGeometryEnabled = it }
+
+    /** Vrai quand la géométrie [id] est active (un id inconnu compte comme active). */
+    fun isGeometryActive(id: Int): Boolean {
+        val index = model.geometries.indexOfFirst { it.id == id }
+        return index < 0 || index >= runtimeGeometryEnabled.size || runtimeGeometryEnabled[index]
+    }
+
     init {
         // la grille de départ : chaque agent reçoit les valeurs par défaut des propriétés de son type
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
         seedSensorMasks()
+        rebuildGeometry()
+        clearBoundaryCells()
     }
 
     // ---------------------------------------------------------------- masques des mesures
@@ -325,6 +362,64 @@ class Simulator(
     private fun seedSensorMasks() {
         sensorMasks.clear()
         for (measure in model.measures) sensorMask(measure)
+    }
+
+    // ------------------------------------------------------------- géométries (GEOMETRY.md)
+
+    private fun rebuildGeometry() {
+        geometryBoundaries.clear()
+        geometryBoundaryOwner.clear()
+        model.geometries.forEachIndexed { index, geometry ->
+            val active = runtimeGeometryEnabled.getOrNull(index) ?: geometry.enabled
+            if (active) for (boundary in geometry.boundaries) {
+                geometryBoundaries.add(boundary)
+                geometryBoundaryOwner.add(geometry.id)
+            }
+        }
+        cellBoundary = IntArray(simulation.dataSize) { -1 }
+        val width = simulation.width
+        val height = simulation.height
+        geometryBoundaries.forEachIndexed { index, boundary ->
+            val mask = boundary.designMask(width, height)
+            for (cell in mask.indices) if (mask[cell]) cellBoundary[cell] = index
+        }
+        // first >= 0 : au moins une case couverte, sans balayer la table dans les boucles chaudes
+        hasGeometry = cellBoundary.any { it >= 0 }
+    }
+
+    /** Une case-frontière est hors du domaine : aucun agent ne s'y tient. */
+    fun isBoundaryCell(cell: Int): Boolean = cell in cellBoundary.indices && cellBoundary[cell] >= 0
+
+    /** Vrai quand la case [cell] est la frontière effective de la géométrie [geometryId]. */
+    fun isBoundaryCellOf(cell: Int, geometryId: Int): Boolean {
+        if (cell !in cellBoundary.indices) return false
+        val index = cellBoundary[cell]
+        return index >= 0 && geometryBoundaryOwner[index] == geometryId
+    }
+
+    /** Vrai quand le type d'agent [grainId] est bloqué sur la case [cell] (case-frontière seulement). */
+    fun boundaryBlocked(cell: Int, grainId: Int): Boolean {
+        if (cell !in cellBoundary.indices) return false
+        val index = cellBoundary[cell]
+        return index >= 0 && geometryBoundaries[index].agentBlocked(grainId)
+    }
+
+    /** État du champ [fieldId] sur la case [cell] : null si la case n'est pas une frontière. */
+    fun boundaryFieldState(cell: Int, fieldId: Int): Pair<BoundaryFieldMode, Double>? {
+        if (cell !in cellBoundary.indices) return null
+        val index = cellBoundary[cell]
+        if (index < 0) return null
+        geometryFieldOverrides[index to fieldId]?.let { return it }
+        return geometryBoundaries[index].fieldState(fieldId)
+    }
+
+    /** Retire les agents posés sur une case-frontière (grille initiale, GEOMETRY.md §3). */
+    private fun clearBoundaryCells() {
+        if (!hasGeometry) return
+        for (cell in agents.indices) if (cellBoundary[cell] >= 0) {
+            agents[cell] = -1
+            ages[cell] = -1
+        }
     }
 
     // ------------------------------------------- sélection et presse-papiers des scripts
@@ -397,6 +492,7 @@ class Simulator(
             if (agents[slot] >= 0 && !overwrite) continue
             val grainId = if (forcedGrain >= 0) forcedGrain else id
             if (grainForId(grainId) == null) continue
+            if (hasGeometry && boundaryBlocked(slot, grainId)) continue
             agents[slot] = grainId
             ages[slot] = 0
             resetPropertyValues(slot, grainId)
@@ -844,6 +940,15 @@ class Simulator(
                     activationChanged = true
                 }
             }
+            ActivationTarget.Geometry -> {
+                // éteindre une géométrie rend ses cases au domaine : la table est reconstruite
+                val index = model.geometries.indexOfFirst { it.id == id }
+                if (index >= 0 && index < runtimeGeometryEnabled.size && runtimeGeometryEnabled[index] != active) {
+                    runtimeGeometryEnabled[index] = active
+                    rebuildGeometry()
+                    activationChanged = true
+                }
+            }
         }
     }
 
@@ -1123,6 +1228,7 @@ class Simulator(
         activationSnapshot()
         modifierSnapshot()
         measureSnapshot()
+        geometrySnapshot()
         // The step is counted before anything is computed: the state this call leaves behind is
         // the state of step [step]. A formula reading `step` — a behaviour condition, a field
         // formula, a modifier — describes the step being computed, not the one before it.
@@ -1619,6 +1725,14 @@ class Simulator(
 
             /** État de la paroi traversée par la direction [k], TORIC quand on reste dans la grille. */
             fun stateOf(k: Int): FieldWallState {
+                // géométries : une case-frontière en Neumann bloque le flux sur ses quatre arêtes ;
+                // en transparent (ou en ghost Dirichlet) le flux passe
+                if (hasGeometry) {
+                    val here = boundaryFieldState(i, field.id)
+                    if (here != null && here.first == BoundaryFieldMode.NEUMANN) return FieldWallState.NEUMANN
+                    val other = boundaryFieldState(neighbourIndex[neighbourBase + k], field.id)
+                    if (other != null && other.first == BoundaryFieldMode.NEUMANN) return FieldWallState.NEUMANN
+                }
                 if (!customWalls) return FieldWallState.TORIC
                 val wall = wallOfDirection[k]
                 return if (wall < 0) FieldWallState.TORIC else walls.state(wall)
@@ -1669,7 +1783,12 @@ class Simulator(
                     if (count > 0) sum / count else null
                 } else null
 
-                next[i] = (imposed ?: evaluated).coerceIn(minField, 1f)
+                // géométries : une case-frontière en Dirichlet est un ghost maintenu à sa valeur imposée
+                val ghost = if (hasGeometry) {
+                    boundaryFieldState(i, field.id)
+                        ?.takeIf { it.first == BoundaryFieldMode.DIRICHLET }?.second?.toFloat()
+                } else null
+                next[i] = (imposed ?: ghost ?: evaluated).coerceIn(minField, 1f)
 
                 // count current field amounts
                 currentFieldAmounts[slot] += next[i]
@@ -1728,8 +1847,12 @@ class Simulator(
         activationSnapshot().copyInto(runtimeEnabled)
         modifierSnapshot().copyInto(runtimeModifierEnabled)
         measureSnapshot().copyInto(runtimeMeasureEnabled)
+        geometrySnapshot().copyInto(runtimeGeometryEnabled)
         // the masks come back to the design: what the modifiers drew is rewound with the step
         seedSensorMasks()
+        // géométries : surcharges oubliées, table recalculée (enabled revient au modèle)
+        geometryFieldOverrides.clear()
+        rebuildGeometry()
         // every field is live again after a rewind
         inactiveFields = emptySet()
         activationChanged = true
@@ -1745,6 +1868,7 @@ class Simulator(
             ages[i] = if (agents[i] != -1) model.initialAgeOf(agents[i]) else -1
             fields.forEach { it.value[i] = minField }
         }
+        clearBoundaryCells()
         // les propriétés reprennent les valeurs par défaut des agents de la grille de départ
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
         // Also reset the parallel buffers so they don't hold stale state
@@ -1984,7 +2108,7 @@ class Simulator(
                         var guard = 0
                         while (remaining > 0 && guard < agents.size * 4) {
                             val slot = random.nextInt(0, agents.size)
-                            if (agents[slot] < 0) {
+                            if (agents[slot] < 0 && !(hasGeometry && boundaryBlocked(slot, id))) {
                                 agents[slot] = id
                                 ages[slot] = 0
                                 remaining -= 1
@@ -2002,7 +2126,7 @@ class Simulator(
                                 action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
                                 action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
                             )
-                        ) { slot -> if (agents[slot] < 0) candidates.add(slot) }
+                        ) { slot -> if (agents[slot] < 0 && !(hasGeometry && boundaryBlocked(slot, id))) candidates.add(slot) }
                         repeat(minOf(action.count.evalInt(evaluator), candidates.size)) {
                             val slot = candidates.removeAt(random.nextInt(0, candidates.size))
                             agents[slot] = id
@@ -2019,7 +2143,7 @@ class Simulator(
                                 action.x.evalInt(evaluator), action.y.evalInt(evaluator),
                                 action.radius.evalInt(evaluator), action.fill
                             )
-                        ) { slot -> if (agents[slot] < 0) candidates.add(slot) }
+                        ) { slot -> if (agents[slot] < 0 && !(hasGeometry && boundaryBlocked(slot, id))) candidates.add(slot) }
                         repeat(minOf(action.count.evalInt(evaluator), candidates.size)) {
                             val slot = candidates.removeAt(random.nextInt(0, candidates.size))
                             agents[slot] = id
@@ -2147,6 +2271,17 @@ class Simulator(
                         if (action.flush) {
                             scriptClipboard = null
                             scriptSelection = null
+                        }
+                    }
+
+                    is Action.SetGeometryBoundary -> {
+                        val geometryId = action.geometry.evalInt(evaluator)
+                        val fieldId = action.field.evalInt(evaluator)
+                        val value = action.value?.evalFloat(evaluator)?.toDouble() ?: 0.0
+                        for (index in geometryBoundaries.indices) {
+                            if (geometryBoundaryOwner[index] == geometryId) {
+                                geometryFieldOverrides[index to fieldId] = action.mode to value
+                            }
                         }
                     }
 
@@ -2307,7 +2442,7 @@ class Simulator(
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
                         val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
-                        if (targetAgents[target] < 0) {
+                        if (targetAgents[target] < 0 && !(hasGeometry && boundaryBlocked(target, id))) {
                             targetAgents[target] = id
                             targetAges[target] = model.initialAgeOf(id)
                             resetPropertyValues(target, id)
@@ -2361,7 +2496,8 @@ class Simulator(
                         val id = action.grain.evalInt(evaluator)
                         val source = offsetIndex(index, action.dx1.evalInt(evaluator), action.dy1.evalInt(evaluator))
                         val target = offsetIndex(index, action.dx2.evalInt(evaluator), action.dy2.evalInt(evaluator))
-                        if (targetAgents[source] == id) {
+                        // géométries : une case-frontière bloquée pour ce type refuse le mouvement
+                        if (targetAgents[source] == id && !(hasGeometry && boundaryBlocked(target, id))) {
                             val movedAge = targetAges[source]
                             when {
                                 targetAgents[target] < 0 -> {
@@ -2542,7 +2678,7 @@ class Simulator(
                     is Action.DrawLine, is Action.Grid, Action.Capture,
                     is Action.Within, is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
                     is Action.SensorDrawLine, is Action.SensorEraseRect, is Action.SensorEraseCircle,
-                    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste -> {
+                    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste, is Action.SetGeometryBoundary -> {
                         /* meta-actions: they belong to the simulation modifiers */
                     }
 

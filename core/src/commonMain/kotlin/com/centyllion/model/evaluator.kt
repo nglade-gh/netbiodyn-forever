@@ -88,7 +88,7 @@ class NetbioDynEvaluator(
         }
 
     /** Codes en lettres des tests d'état et des parois (type, côté, mode). */
-    private val codeLetters = setOf("B", "M", "F", "S", "L", "R", "U", "D", "N", "T")
+    private val codeLetters = setOf("B", "M", "F", "S", "G", "L", "R", "U", "D", "N", "T")
 
     /** Adresses déclaratives, reconnues seulement comme argument de `get`. */
     private val addressFunctions = setOf("reactive", "product", "created", "r", "p", "c")
@@ -128,6 +128,7 @@ class NetbioDynEvaluator(
         "M" -> ActivationTarget.Modifier.numericCode.v
         "F" -> ActivationTarget.Field.numericCode.v
         "S" -> ActivationTarget.Sensor.numericCode.v
+        "G" -> ActivationTarget.Geometry.numericCode.v
         else -> super.variable(name)
     }
 
@@ -290,6 +291,7 @@ class NetbioDynEvaluator(
                     ActivationTarget.Modifier -> (sim != null && sim.isModifierUsed(id)).v
                     ActivationTarget.Field -> (sim != null && sim.isFieldActive(id)).v
                     ActivationTarget.Sensor -> (sim != null && sim.isMeasureActive(id)).v
+                    ActivationTarget.Geometry -> (sim != null && sim.isGeometryActive(id)).v
                 }
             }
             "IsBehaviourActive" -> {
@@ -375,10 +377,10 @@ class NetbioDynEvaluator(
     private fun activationTargetArgument(name: String, args: List<Value>): ActivationTarget {
         val value = args[0]
         if (value is BooleanValue) throw EvaluationException(
-            "$name expects the type first — $name(B, 2), $name(M, 0), $name(F, 0), $name(S, 0) — not a boolean"
+            "$name expects the type first — $name(B, 2), $name(M, 0), $name(F, 0), $name(S, 0), $name(G, 0) — not a boolean"
         )
         return ActivationTarget.fromNumeric(value.int) ?: throw EvaluationException(
-            "$name expects the type first — B (behaviour), M (modifier), F (field) or S (sensor) — then the " +
+            "$name expects the type first — B (behaviour), M (modifier), F (field), S (sensor) or G (geometry) — then the " +
                 "identifier, for instance $name(B, 2); got the number ${value.int} as its type"
         )
     }
