@@ -122,7 +122,7 @@ class ModelController(
     private fun applyExpertMode(value: Boolean) {
         refreshFieldPanels()
         showModifiers(value)
-        showMeasures(value)
+        showMeasures(true)
         when (val c = editorController) {
             is BehaviourEditController -> c.expertMode = value
             is GrainEditController -> c.expertMode = value
@@ -492,8 +492,8 @@ class ModelController(
     }
 
     /**
-     * Les mesures ne sont pas encore un concept validé : comme les modificateurs, elles
-     * n'apparaissent qu'en mode expert, pour ne pas alourdir le modèle d'un débutant.
+     * Les mesures sont un concept accessible en mode normal (les modificateurs, eux, restent
+     * réservés au mode expert) : la section est toujours visible.
      */
     private fun showMeasures(visible: Boolean) {
         measuresHeader.hidden = !visible
@@ -502,7 +502,7 @@ class ModelController(
 
     init {
         showModifiers(expertMode)
-        showMeasures(expertMode)
+        showMeasures(true)
     }
 
     val grainsHeader = sectionHeader(grainIcon, "Grains", grainsController, addGrainButton)

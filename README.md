@@ -632,9 +632,9 @@ Une **mesure** est un élément de modèle qui **observe** sans agir : elle lit 
 de ses formes) et calcule des **propriétés de mesure** que les formules peuvent lire. Vocabulaire
 fixe : *mesure* = l'élément, *capteur* = la cible. Conception et décisions dans `MESURES.md`.
 
-- **Explorateur** : section **Mesures** (visible en **mode expert** seulement, le concept n'étant pas
-  encore validé), bouton `+`, ligne sélectionnable avec un résumé `2 formes · 2 propriétés · tous les
-  5 pas`, suppression par croix.
+- **Explorateur** : section **Mesures**, visible en **mode normal** comme en mode expert (les
+  modificateurs restent en mode expert), bouton `+`, ligne sélectionnable avec un résumé
+  `2 formes · 2 propriétés · tous les 5 pas`, suppression par croix.
 - **Éditeur** : nom, identifiant, cadence, description ; section **Capteur** avec ajout de
   **rectangle** et de **cercle**, coordonnées saisies et validées à la frappe, suppression par forme,
   et un **aperçu** dessiné sur la grille réelle (les formes sont tracées géométriquement) ; section
