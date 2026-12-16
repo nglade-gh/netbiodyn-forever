@@ -18,6 +18,9 @@ class GeometryDisplayController(
 
     var onDelete: () -> Unit = { }
 
+    /** Called when the copy button of the row is clicked (the controller creates the copy). */
+    var onDuplicate: () -> Unit = { }
+
     override var data: Geometry by observable(geometry) { _, old, new ->
         if (old != new) refresh()
     }
@@ -28,6 +31,7 @@ class GeometryDisplayController(
 
     override var readOnly: Boolean by observable(false) { _, _, new ->
         deleteButton.disabled = new
+        duplicateButton.disabled = new
     }
 
     val titleLabel = Label("${geometry.name} (${geometry.id})")
@@ -37,11 +41,16 @@ class GeometryDisplayController(
         root.style.marginLeft = "0.75rem"
     }
 
+    val duplicateButton = iconButton(Icon("copy", Size.Small), ElementColor.Info, true, size = Size.Small) {
+        onDuplicate()
+    }.apply { root.title = page.i18n("Duplicate") }
+
     val deleteButton = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
         onDelete()
     }
 
     init {
+        duplicateButton.root.addEventListener("click", { event -> event.stopPropagation() })
         deleteButton.root.addEventListener("click", { event -> event.stopPropagation() })
     }
 
@@ -49,7 +58,7 @@ class GeometryDisplayController(
         Box(
             Level(
                 left = listOf(Icon("vector-square"), titleLabel),
-                right = listOf(summaryLabel, deleteButton),
+                right = listOf(summaryLabel, duplicateButton, deleteButton),
                 mobile = true
             )
         )

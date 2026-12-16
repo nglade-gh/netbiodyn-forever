@@ -13,6 +13,7 @@ import com.centyllion.model.hasNoError
 import kotlinx.browser.document
 import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.HTMLLabelElement
+import org.w3c.dom.events.Event
 import kotlin.properties.Delegates.observable
 
 class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, model: GrainModel) : Controller<Behaviour, GrainModel, Box> {
@@ -31,9 +32,18 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
         }
     }
 
+
+    /** Called when the copy button of the row is clicked (the controller creates the copy). */
+    var onDuplicate: () -> Unit = { }
+
+    val duplicateButton = iconButton(Icon("copy", Size.Small), ElementColor.Info, true, size = Size.Small) {
+        onDuplicate()
+    }.apply { root.title = page.i18n("Duplicate") }
+
     override var readOnly by observable(false) { _, old, new ->
         if (old != new) {
             deleteCallbackProperty.readOnly = new
+            duplicateButton.disabled = new
         }
     }
 
@@ -98,6 +108,7 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
             enabledInput.checked = target
             onToggleEnabled(target)
         })
+        duplicateButton.root.addEventListener("click", { event: Event -> event.stopPropagation() })
     }
 
     val grains = Level(center = grains(), mobile = true)
@@ -107,9 +118,10 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
         color = ElementColor.Success, size = Size.Small
     )
 
+
     val header = Level(
         left = listOf(enabledToggle, errorIcon, titleLabel),
-        right = listOf(speedValue),
+        right = listOf(speedValue, duplicateButton),
         mobile = true
      )
 

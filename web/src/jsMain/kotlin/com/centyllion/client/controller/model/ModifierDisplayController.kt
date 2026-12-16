@@ -22,6 +22,9 @@ class ModifierDisplayController(
 
     var onDelete: () -> Unit = { }
 
+    /** Called when the copy button of the row is clicked (the controller creates the copy). */
+    var onDuplicate: () -> Unit = { }
+
     var onEnabledChange: (Boolean) -> Unit = { }
 
     override var data: SimulationModifier by observable(modifier) { _, old, new ->
@@ -40,6 +43,7 @@ class ModifierDisplayController(
     override var readOnly: Boolean by observable(false) { _, _, new ->
         enabledInput.disabled = new
         deleteButton.disabled = new
+        duplicateButton.disabled = new
     }
 
     /**
@@ -69,6 +73,10 @@ class ModifierDisplayController(
         color = ElementColor.Success, size = Size.Small
     )
 
+    val duplicateButton = iconButton(Icon("copy", Size.Small), ElementColor.Info, true, size = Size.Small) {
+        onDuplicate()
+    }.apply { root.title = page.i18n("Duplicate") }
+
     val deleteButton = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
         onDelete()
     }
@@ -80,6 +88,7 @@ class ModifierDisplayController(
             enabledInput.checked = target
             onEnabledChange(target)
         })
+        duplicateButton.root.addEventListener("click", { event: Event -> event.stopPropagation() })
         deleteButton.root.addEventListener("click", { event: Event -> event.stopPropagation() })
     }
 
@@ -87,7 +96,7 @@ class ModifierDisplayController(
         Box(
             Level(
                 left = listOf(enabledToggle, titleLabel),
-                right = listOf(probabilityButton, deleteButton),
+                right = listOf(probabilityButton, duplicateButton, deleteButton),
                 mobile = true
             )
         )

@@ -1082,6 +1082,16 @@ data class GrainModel(
         id = (modifiers.maxOfOrNull { it.id } ?: -1) + 1
     )
 
+    /** Duplicates a simulation modifier: a new identifier, a new uuid and the name `Nom_1` (the UI adds ` (id)`). */
+    fun duplicateModifier(source: SimulationModifier): SimulationModifier {
+        val newId = (modifiers.maxOfOrNull { it.id } ?: -1) + 1
+        return source.copy(
+            name = copyName(source.name, modifiers.map { it.name }),
+            id = newId,
+            uuid = uuid4()
+        )
+    }
+
     fun updateModifier(old: SimulationModifier, new: SimulationModifier): GrainModel =
         copy(modifiers = modifiers.map { if (it.uuid == old.uuid) new else it })
 
@@ -1090,6 +1100,16 @@ data class GrainModel(
 
     fun newBehaviour(prefix: String = "Behaviour") = (grains.firstOrNull()?.id ?: -1).let {
         Behaviour(name = availableBehaviourName(prefix), mainReactiveId = it, mainProductId = it, sourceReactive = 0, id = (behaviours.maxOfOrNull { b -> b.id } ?: -1) + 1)
+    }
+
+    /** Duplicates a behaviour: a new identifier, a new uuid and the name `Nom_1` (the UI adds ` (id)`). */
+    fun duplicateBehaviour(source: Behaviour): Behaviour {
+        val newId = (behaviours.maxOfOrNull { it.id } ?: -1) + 1
+        return source.copy(
+            name = copyName(source.name, behaviours.map { it.name }),
+            id = newId,
+            uuid = uuid4()
+        )
     }
 
     fun behaviourIndex(behaviour: Behaviour) = behaviours.identityFirstIndexOf(behaviour)
@@ -1124,6 +1144,13 @@ data class GrainModel(
     fun newMeasure(prefix: String = "Sensor") =
         Measure(id = availableMeasureId(), name = availableMeasureName(prefix))
 
+    /** Duplicates a measure: a new identifier, a new uuid and the name `Nom_1` (the UI adds ` (id)`). */
+    fun duplicateMeasure(source: Measure): Measure = source.copy(
+        name = copyName(source.name, measures.map { it.name }),
+        id = availableMeasureId(),
+        uuid = uuid4()
+    )
+
     fun measureIndex(measure: Measure) = measures.identityFirstIndexOf(measure)
 
     fun updateMeasure(old: Measure, new: Measure): GrainModel {
@@ -1147,6 +1174,13 @@ data class GrainModel(
 
     fun newGeometry(prefix: String = "Geometry") =
         Geometry(id = availableGeometryId(), name = availableGeometryName(prefix))
+
+    /** Duplicates a geometry: a new identifier, a new uuid and the name `Nom_1` (the UI adds ` (id)`). */
+    fun duplicateGeometry(source: Geometry): Geometry = source.copy(
+        name = copyName(source.name, geometries.map { it.name }),
+        id = availableGeometryId(),
+        uuid = uuid4()
+    )
 
     fun geometryIndex(geometry: Geometry) = geometries.identityFirstIndexOf(geometry)
 

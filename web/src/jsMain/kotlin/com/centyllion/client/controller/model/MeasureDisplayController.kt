@@ -24,6 +24,9 @@ class MeasureDisplayController(
 
     var onDelete: () -> Unit = { }
 
+    /** Called when the copy button of the row is clicked (the controller creates the copy). */
+    var onDuplicate: () -> Unit = { }
+
     override var data: Measure by observable(measure) { _, old, new ->
         if (old != new) refresh()
     }
@@ -34,6 +37,7 @@ class MeasureDisplayController(
 
     override var readOnly: Boolean by observable(false) { _, _, new ->
         deleteButton.disabled = new
+        duplicateButton.disabled = new
     }
 
     val titleLabel = Label("${measure.name} (${measure.id})")
@@ -47,11 +51,16 @@ class MeasureDisplayController(
     /** Marque des mesures sans forme : elles n'observent aucune case. */
     val emptyIcon = Icon("exclamation-triangle", color = TextColor.Warning)
 
+    val duplicateButton = iconButton(Icon("copy", Size.Small), ElementColor.Info, true, size = Size.Small) {
+        onDuplicate()
+    }.apply { root.title = page.i18n("Duplicate") }
+
     val deleteButton = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
         onDelete()
     }
 
     init {
+        duplicateButton.root.addEventListener("click", { event -> event.stopPropagation() })
         deleteButton.root.addEventListener("click", { event -> event.stopPropagation() })
     }
 
@@ -59,7 +68,7 @@ class MeasureDisplayController(
         Box(
             Level(
                 left = listOf(Icon("crosshairs"), titleLabel),
-                right = listOf(emptyIcon, summaryLabel, deleteButton),
+                right = listOf(emptyIcon, summaryLabel, duplicateButton, deleteButton),
                 mobile = true
             )
         )
