@@ -258,6 +258,7 @@ object French: Locale {
         "Large" -> "Grand"
         "Formula" -> "Formule"
         "Predicate" -> "Prédicat"
+        "Order" -> "Ordre"
         "Add predicate" -> "Ajouter un prédicat"
         "This predicate is not a conjunction of lines (||, !, arithmetic or another call): it can be edited in expert mode only." ->
             "Ce prédicat n'est pas une conjonction de lignes (||, !, arithmétique ou un autre appel) : il ne s'édite qu'en mode expert."

@@ -90,6 +90,36 @@ class BoundaryPredicateTest {
     }
 
     @Test
+    fun theLastMatchingLineWinsSoAnOpenLineThenAClosedPredicateLineBlocksOnlyTheHeavyAgents() {
+        val openAll = BoundaryTarget.Agent(grain = null, open = true)
+        val blockHeavy = BoundaryTarget.Agent(grain = null, open = false, predicate = "get(\"mass\") > 20")
+        val model = GrainModel(
+            name = "g", grains = listOf(massGrain), geometries = listOf(wall(listOf(openAll, blockHeavy)))
+        )
+        val simulator = Simulator(model, createSimulation(size = 5) { if (it == 11) 0 else -1 })
+        simulator.setPropertyValue(11, "mass", PropertyValue.Real(15.0))
+        assertFalse(simulator.boundaryBlocked(12, 0, from = 11), "masse 15 : passe")
+        simulator.setPropertyValue(11, "mass", PropertyValue.Real(25.0))
+        assertTrue(simulator.boundaryBlocked(12, 0, from = 11), "masse 25 : bloqué")
+
+        // une seule ligne Closed avec prédicat ne laisse passer personne : le défaut est fermé
+        val single = GrainModel(
+            name = "g", grains = listOf(massGrain), geometries = listOf(wall(listOf(blockHeavy)))
+        )
+        val strict = Simulator(single, createSimulation(size = 5) { if (it == 11) 0 else -1 })
+        strict.setPropertyValue(11, "mass", PropertyValue.Real(15.0))
+        assertTrue(strict.boundaryBlocked(12, 0, from = 11), "sans ligne ouverte, le défaut fermé s'applique")
+
+        // l'ordre inverse (Closed puis Open) laisse tout passer
+        val reversed = GrainModel(
+            name = "g", grains = listOf(massGrain), geometries = listOf(wall(listOf(blockHeavy, openAll)))
+        )
+        val other = Simulator(reversed, createSimulation(size = 5) { if (it == 11) 0 else -1 })
+        other.setPropertyValue(11, "mass", PropertyValue.Real(25.0))
+        assertFalse(other.boundaryBlocked(12, 0, from = 11), "la dernière ligne (Open) l'emporte")
+    }
+
+    @Test
     fun aFieldPredicateIsEvaluatedPerCell() {
         val field = Field(id = 0, name = "F")
         val boundaryCell = 12 // (2, 2) dans une grille 5 × 5

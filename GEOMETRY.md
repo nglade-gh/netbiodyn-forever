@@ -125,6 +125,12 @@ Geometry(
 - **Priorité** : un seul état effectif par case ; entre deux géométries qui se recouvrent, **la plus
   basse dans l'explorateur** (la dernière de la liste) l'emporte ; `Set(G, ...)` n'en change pas la
   priorité.
+- **Ordre des cibles** : la table se parcourt de haut en bas, la dernière ligne qui correspond
+  l'emporte, prédicat compris ; ce qu'aucune ligne ne nomme reste fermé (agents) ou Neumann
+  (champs). Exemple : laisser passer tous sauf les agents de masse > 20 = ligne `agent / tous /
+  Open` puis ligne `agent / tous / Closed` avec `get("masse") > 20`. Une seule ligne `Closed` avec
+  prédicat ne laisse passer personne (le défaut fermé s'applique aux non-correspondants). L'éditeur
+  a des boutons monter/descendre pour les lignes de cibles.
 
 ## 5. Modèle de fichier (`.nbd2`)
 
@@ -153,7 +159,7 @@ n'est jamais écrite.
   (type, champs `x, y, w, h, r`, mode Add/Sub, interrupteur `Fill` pour le rectangle et le cercle —
   vide par défaut —, monter/descendre, aperçu du masque) ; puis les **conditions aux limites** — la
   table de cibles (lignes `agent` : type ou tous, fermé/ouvert ; `field` : champ ou tous, N/T/D +
-  valeur), chacune suivie de son **prédicat** : en mode normal des lignes graphiques en
+  valeur ; boutons monter/descendre), chacune suivie de son **prédicat** : en mode normal des lignes graphiques en
   conjonction (propriété de l'agent ou champ, opérateur, valeur ; bouton *Add predicate*), en mode
   expert la formule elle-même ; une formule hors conjonction (`||`, `!`, arithmétique) n'est
   affichée qu'en lecture en mode normal, avec une note qui renvoie au mode expert ; ajout et
