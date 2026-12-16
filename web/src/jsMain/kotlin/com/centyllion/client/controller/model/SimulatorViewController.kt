@@ -191,8 +191,26 @@ class SimulatorViewController(
             }
         }
 
+    /** Vrai : superposer les cases-frontières de toutes les géométries (même teinte orange). */
+    var displayAllGeometries: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                render()
+            }
+        }
+
     /** Mesure dont le masque courant est superposé à la grille, null pour aucune. */
     var displayedMeasure: Measure? = null
+        set(value) {
+            if (field != value) {
+                field = value
+                render()
+            }
+        }
+
+    /** Vrai : superposer les masques courants de toutes les mesures (même teinte bleue). */
+    var displayAllMeasureMasks: Boolean = false
         set(value) {
             if (field != value) {
                 field = value
@@ -392,11 +410,22 @@ class SimulatorViewController(
             pixels[p + 3] = 0xff.toByte()
         }
 
-        // superposition du masque d'une mesure : une teinte bleue translucide sur ses capteurs
-        // élémentaires — le masque **courant**, celui que les modificateurs peuvent avoir édité
-        val mask = displayedMeasure?.let { data.sensorMask(it) }
-        if (mask != null) {
-            for (cell in mask.cells) {
+        // superposition du masque d'une mesure (ou de toutes) : une teinte bleue translucide sur
+        // ses capteurs élémentaires — les masques **courants**, ceux que les modificateurs peuvent
+        // avoir édités ; toutes les mesures partagent la même teinte, l'union ne la pose qu'une fois
+        val maskCells: IntArray? = when {
+            displayAllMeasureMasks -> {
+                val shown = BooleanArray(count)
+                for (measure in data.model.measures) {
+                    for (cell in data.sensorMask(measure).cells) if (cell in 0 until count) shown[cell] = true
+                }
+                IntArray(count) { if (shown[it]) it else -1 }.filter { it >= 0 }.toIntArray()
+            }
+            displayedMeasure != null -> data.sensorMask(displayedMeasure!!).cells
+            else -> null
+        }
+        if (maskCells != null) {
+            for (cell in maskCells) {
                 if (cell !in 0 until count) continue
                 val p = cell * 4
                 val r = (pixels[p].toInt() and 0xff) * 55 / 100 + 50 * 45 / 100
@@ -408,10 +437,13 @@ class SimulatorViewController(
             }
         }
 
-        // superposition des cases-frontières d'une géométrie : teinte orange translucide
-        displayedGeometry?.let { geometry ->
+        // superposition des cases-frontières d'une géométrie (ou de toutes) : teinte orange translucide
+        val shownGeometry = displayedGeometry
+        if (displayAllGeometries || shownGeometry != null) {
             for (cell in 0 until count) {
-                if (!data.isBoundaryCellOf(cell, geometry.id)) continue
+                val boundary = if (displayAllGeometries) data.isBoundaryCell(cell)
+                else data.isBoundaryCellOf(cell, shownGeometry!!.id)
+                if (!boundary) continue
                 val p = cell * 4
                 pixels[p] = ((pixels[p].toInt() and 0xff) * 55 / 100 + 235 * 45 / 100).toByte()
                 pixels[p + 1] = ((pixels[p + 1].toInt() and 0xff) * 55 / 100 + 140 * 45 / 100).toByte()

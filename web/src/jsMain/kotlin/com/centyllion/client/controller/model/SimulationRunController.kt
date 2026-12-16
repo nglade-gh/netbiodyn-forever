@@ -315,7 +315,15 @@ class SimulationRunController(
     /** Le masque d'une mesure superposé à la grille, ou null. */
     private fun chooseDisplayedMeasure(measure: Measure?) {
         simulationViewController.displayedMeasure = measure
+        simulationViewController.displayAllMeasureMasks = false
         displayedMaskDropdown.text = measure?.label ?: page.i18n("None")
+    }
+
+    /** Les masques de toutes les mesures superposés à la grille, en même temps. */
+    private fun chooseAllMeasureMasks() {
+        simulationViewController.displayedMeasure = null
+        simulationViewController.displayAllMeasureMasks = true
+        displayedMaskDropdown.text = page.i18n("All")
     }
 
     /** Liste des mesures dont on peut superposer le masque courant (MESURES.md §20). */
@@ -325,7 +333,9 @@ class SimulationRunController(
         // la liste est reconstruite à chaque ouverture : les mesures ont pu changer
         this@SimulationRunController.displayedMaskDropdown.items = listOf(
             DropdownSimpleItem(page.i18n("None"), Icon("times-circle")) { chooseDisplayedMeasure(null) }
-        ) + context.measures.map { measure ->
+        ) + (if (context.measures.isEmpty()) emptyList() else listOf(
+            DropdownSimpleItem(page.i18n("All"), Icon("layer-group")) { chooseAllMeasureMasks() }
+        )) + context.measures.map { measure ->
             DropdownSimpleItem(measure.label, Icon("crosshairs")) { chooseDisplayedMeasure(measure) }
         }
     }
@@ -348,7 +358,15 @@ class SimulationRunController(
     /** La géométrie dont les cases-frontières sont superposées, ou null. */
     private fun chooseDisplayedGeometry(geometry: Geometry?) {
         simulationViewController.displayedGeometry = geometry
+        simulationViewController.displayAllGeometries = false
         displayedGeometryDropdown.text = geometry?.label ?: page.i18n("None")
+    }
+
+    /** Les cases-frontières de toutes les géométries superposées, en même temps. */
+    private fun chooseAllGeometries() {
+        simulationViewController.displayedGeometry = null
+        simulationViewController.displayAllGeometries = true
+        displayedGeometryDropdown.text = page.i18n("All")
     }
 
     val displayedGeometryDropdown: Dropdown = Dropdown(
@@ -356,7 +374,9 @@ class SimulationRunController(
     ) {
         this@SimulationRunController.displayedGeometryDropdown.items = listOf(
             DropdownSimpleItem(page.i18n("None"), Icon("times-circle")) { chooseDisplayedGeometry(null) }
-        ) + context.geometries.map { geometry ->
+        ) + (if (context.geometries.isEmpty()) emptyList() else listOf(
+            DropdownSimpleItem(page.i18n("All"), Icon("layer-group")) { chooseAllGeometries() }
+        )) + context.geometries.map { geometry ->
             DropdownSimpleItem(geometry.label, Icon("vector-square")) { chooseDisplayedGeometry(geometry) }
         }
     }

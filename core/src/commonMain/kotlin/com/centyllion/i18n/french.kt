@@ -542,6 +542,7 @@ object French: Locale {
         "Cancel" -> "Annuler"
         "Expert mode" -> "Mode expert"
         "None" -> "Aucun"
+        "All" -> "Tous"
         "Custom" -> "Personnalisée"
         "Width" -> "Largeur"
         "Height" -> "Hauteur"
