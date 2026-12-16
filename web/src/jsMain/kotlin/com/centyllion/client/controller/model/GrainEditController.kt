@@ -1,6 +1,7 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import com.centyllion.client.ExpertiseMode
 import bulma.extension.Slider
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.*
@@ -14,7 +15,7 @@ import kotlin.properties.Delegates.observable
 import bulma.Field as BField
 
 class GrainEditController(
-    initialData: Grain, model: GrainModel, val page: BulmaPage, initialExpertMode: Boolean = false,
+    initialData: Grain, model: GrainModel, val page: BulmaPage, initialMode: ExpertiseMode = ExpertiseMode.Beginner,
     var onUpdate: (old: Grain, new: Grain, controller: GrainEditController) -> Unit = { _, _, _ -> }
 ) : Controller<Grain, GrainModel, Div> {
 
@@ -51,9 +52,12 @@ class GrainEditController(
         }
     }
 
-    var expertMode: Boolean by observable(initialExpertMode) { _, old, new ->
+    var mode: ExpertiseMode by observable(initialMode) { _, old, new ->
         if (old != new) refresh()
     }
+
+    /** Field controls (productions, influences, permeability) are hidden in Beginner mode. */
+    private val fieldControlsVisible get() = mode != ExpertiseMode.Beginner && context.fields.isNotEmpty()
 
     override var readOnly: Boolean by observable(false) { _, old, new ->
         if (old != new) {
@@ -165,7 +169,7 @@ class GrainEditController(
     val boundaryConditionsGroup = boundaryConditionsController.container
 
     val fieldSeparator = HtmlWrapper(createHr()).apply {
-        hidden = context.fields.isEmpty()
+        hidden = !fieldControlsVisible
     }
 
     val fieldControls = Columns(
@@ -184,7 +188,7 @@ class GrainEditController(
             size = ColumnSize.Full
         ),
         multiline = true
-    ).apply { hidden = context.fields.isEmpty() }
+    ).apply { hidden = !fieldControlsVisible }
 
     /** Trait de séparation entre les sections de l'éditeur, comme dans un comportement. */
     private val sectionSeparator = HtmlWrapper(createHr())
@@ -240,8 +244,8 @@ class GrainEditController(
         fieldInfluencesController.refresh()
         fieldPermeableController.refresh()
 
-        fieldSeparator.hidden = context.fields.isEmpty()
-        fieldControls.hidden = context.fields.isEmpty()
+        fieldSeparator.hidden = !fieldControlsVisible
+        fieldControls.hidden = !fieldControlsVisible
     }
 
 }
