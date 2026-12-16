@@ -447,7 +447,7 @@ class GeometryEditController(
                 helpLine("stencil", "Un motif (texte .cells, RLE ou matrice) posé en x, y : ses cases pleines sont des cases-frontières"),
                 helpLine("rectangle", "x, y : coin ; w, h : largeur et hauteur en cases. Vide par défaut (son contour) ; l'interrupteur Fill le donne plein"),
                 helpLine("circle", "x, y : centre ; r : rayon. Vide par défaut (son anneau) ; l'interrupteur Fill le donne plein"),
-                helpLine("Add / Sub", "Une forme ajoute ses cases au masque ou les retire ; l'ordre de la liste décide (boutons monter/descendre)"),
+                helpLine("Add / Sub", "Une forme ajoute ses cases au masque de la géométrie ou les en retire ; le repli traverse les boundaries dans l'ordre (un disque en retrait perce un trou dans un rectangle plein, même depuis une boundary séparée) ; l'ordre des listes décide (boutons monter/descendre)"),
             ),
             fullWidth = true, striped = true
         ),

@@ -283,10 +283,11 @@ data class Measure(
 
     // --------------------------------------------------------------- masque de design
 
-    private var designWidth = -1
-    private var designHeight = -1
-    private var designMaskCache: BooleanArray? = null
-    private var designCellsCache: IntArray? = null
+    // caches de calcul : jamais écrits dans le fichier
+    @Transient private var designWidth = -1
+    @Transient private var designHeight = -1
+    @Transient private var designMaskCache: BooleanArray? = null
+    @Transient private var designCellsCache: IntArray? = null
 
     /**
      * Masque de **design** : le repli ordonné des formes, de la première à la dernière — ADD pose

@@ -64,11 +64,16 @@ data class Boundary(
     /** Nom affiché au diagnostic : le nom, ou « ? » pour une entrée anonyme. */
     val label: String get() = name.ifBlank { "?" }
 
-    private var designWidth = -1
-    private var designHeight = -1
-    private var designMaskCache: BooleanArray? = null
+    // caches de calcul : jamais écrits dans le fichier (propriétés à champ de stockage, donc
+    // sérialisées par kotlinx.serialization si elles ne sont pas @Transient)
+    @Transient private var designWidth = -1
+    @Transient private var designHeight = -1
+    @Transient private var designMaskCache: BooleanArray? = null
 
-    /** Masque de design : repli ordonné des formes (ADD pose la case, SUB la retire), mis en cache. */
+    /**
+     * Masque propre de la boundary : repli ordonné de ses formes (ADD pose la case, SUB la
+     * retire), mis en cache. Le masque effectif de la géométrie les replie toutes (§ mask).
+     */
     fun designMask(width: Int, height: Int): BooleanArray {
         if (width == designWidth && height == designHeight) designMaskCache?.let { return it }
         val mask = BooleanArray(width * height)
@@ -129,15 +134,17 @@ data class Geometry(
     val label: String get() = name.ifBlank { "Geometry $id" }
 
     /**
-     * Masque effectif de la géométrie : l'union des masques de ses boundaries. La priorité entre
-     * boundaries (et entre géométries) est résolue par le simulateur, qui construit la table des
-     * cases une fois pour toutes.
+     * Masque effectif de la géométrie : repli ordonné des formes de toutes ses boundaries, dans
+     * l'ordre (boundaries puis formes). ADD donne la case à sa boundary, SUB la retire de la
+     * géométrie — y compris depuis une boundary ultérieure qui ne porte qu'elle : un disque en
+     * retrait perce un trou dans un rectangle plein. La priorité entre géométries est résolue
+     * par le simulateur, qui construit la table des cases une fois pour toutes.
      */
     fun mask(width: Int, height: Int): BooleanArray {
         val result = BooleanArray(width * height)
-        for (boundary in boundaries) {
-            val mask = boundary.designMask(width, height)
-            for (index in mask.indices) if (mask[index]) result[index] = true
+        for (boundary in boundaries) for (shape in boundary.shapes) {
+            val captured = shape.mode == MeasureShapeMode.ADD
+            shape.forEachCell(width, height) { index -> result[index] = captured }
         }
         return result
     }

@@ -1923,6 +1923,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     Add/Sub, ordre) — et une <b>table de cibles</b> : les cases qu'elle couvre sortent du domaine.
     Le rectangle et le cercle sont <b>pleins ou vides</b> : l'interrupteur <i>Fill</i> les donne pleins,
     sinon la forme n'est que son contour (l'anneau du disque) — vide par défaut à la création.
+    Le repli des formes traverse les boundaries de la géométrie dans l'ordre : une forme en mode
+    <b>Sub</b> retire ses cases du masque de la géométrie, où qu'elle soit — un disque en retrait
+    perce un trou dans un rectangle plein, même depuis une boundary séparée.
   </p>
   <ul>
     <li><b>Agents</b> : une cible <code>agent</code> nomme un type et dit s'il passe (<i>Open</i>) ou

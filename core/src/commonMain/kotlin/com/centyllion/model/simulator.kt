@@ -378,9 +378,15 @@ class Simulator(
         cellBoundary = IntArray(simulation.dataSize) { -1 }
         val width = simulation.width
         val height = simulation.height
+        // repli ordonné sur les boundaries puis leurs formes : ADD donne la case à cette
+        // boundary, SUB la retire de la géométrie (un trou peut venir d'une autre boundary)
         geometryBoundaries.forEachIndexed { index, boundary ->
-            val mask = boundary.designMask(width, height)
-            for (cell in mask.indices) if (mask[cell]) cellBoundary[cell] = index
+            for (shape in boundary.shapes) {
+                val captured = shape.mode == MeasureShapeMode.ADD
+                shape.forEachCell(width, height) { cell ->
+                    cellBoundary[cell] = if (captured) index else -1
+                }
+            }
         }
         // first >= 0 : au moins une case couverte, sans balayer la table dans les boucles chaudes
         hasGeometry = cellBoundary.any { it >= 0 }
