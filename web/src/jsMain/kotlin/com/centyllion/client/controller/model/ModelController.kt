@@ -37,6 +37,7 @@ private fun GrainModel.holds(element: ModelElement): Boolean = when (element) {
     is Field -> fields.any { it.uuid == element.uuid }
     is Measure -> measures.any { it.uuid == element.uuid }
     is Geometry -> geometries.any { it.uuid == element.uuid }
+    is Export -> exports.any { it.uuid == element.uuid }
     else -> false
 }
 
@@ -59,6 +60,8 @@ class ModelController(
                 measuresController.data = data.model.measures
                 geometriesController.context = data.model
                 geometriesController.data = data.model.geometries
+                exportsController.context = data.model
+                exportsController.data = data.model.exports
                 simulationController.context = data.model
 
                 updateTextEncodingVisibility()
@@ -135,16 +138,19 @@ class ModelController(
         showMeasures(true)
         showFields(value.showsFields)
         showGeometries(value.showsGeometries)
+        showExports(value.showsExports)
         when (val c = editorController) {
             is BehaviourEditController -> c.mode = value
             is GrainEditController -> c.mode = value
             is GeometryEditController -> c.expertMode = value == ExpertiseMode.Expert
+            is ExportEditController -> c.mode = value
             else -> {}
         }
         // an element of a hidden section must not stay open in the edition pane
         val hidden = when (selected) {
             is Field -> !value.showsFields
             is Geometry -> !value.showsGeometries
+            is Export -> !value.showsExports
             is SimulationModifier -> !value.showsModifiers
             else -> false
         }
@@ -265,6 +271,19 @@ class ModelController(
                     data = data.copy(model = data.model.updateMeasure(current ?: new, merged))
                 }
 
+                is Export -> ExportEditController(
+                    newSelection, data.model, page, mode,
+                    previewHistory = {
+                        val current = data.model.exports.firstOrNull { it.uuid == newSelection.uuid }
+                        if (current != null) simulationController.simulator.exportHistory(current) else emptyList()
+                    }
+                ) { _, new, _ ->
+                    // the identifier belongs to the model: the editor never writes it back
+                    val current = data.model.exports.firstOrNull { it.uuid == new.uuid }
+                    val merged = if (current != null) new.copy(id = current.id) else new
+                    data = data.copy(model = data.model.updateExport(current ?: new, merged))
+                }
+
                 else -> null
               }
             } catch (e: Throwable) {
@@ -286,6 +305,7 @@ class ModelController(
             modifiersController.updateSelection(newSelection)
             measuresController.updateSelection(newSelection)
             geometriesController.updateSelection(newSelection)
+            exportsController.updateSelection(newSelection)
 
             // update simulation selected grain
             if (newSelection is Grain) {
@@ -322,6 +342,7 @@ class ModelController(
         is Behaviour -> behaviourIcon
         is SimulationModifier -> "sliders-h"
         is Measure -> "crosshairs"
+        is Export -> "file-csv"
         else -> ""
     }
 
@@ -339,6 +360,7 @@ class ModelController(
         grainsController.data = data.model.grains.filtered(filter)
         behavioursController.data = data.model.behaviours.filtered(filter)
         measuresController.data = data.model.measures.filtered(filter)
+        exportsController.data = data.model.exports.filtered(filter)
     }
 
     val addFieldButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
@@ -626,6 +648,59 @@ class ModelController(
         geometriesController.hidden = !visible
     }
 
+    /** Les exports de données sont accessibles à partir du mode Avancé (masqués en Débutant). */
+    private fun showExports(visible: Boolean) {
+        exportsHeader.hidden = !visible
+        exportsController.hidden = !visible
+    }
+
+    val addExportButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
+        val export = data.model.newExport(page.i18n("Data export"))
+        this.data = data.addExport(export)
+        selected = export
+        editionTabPages.selectedPage = editionItem
+    }
+
+    val exportsController:
+        MultipleController<Export, GrainModel, Columns, Column, Controller<Export, GrainModel, Column>> =
+        columnsController(
+            initialList = data.model.exports,
+            initialContext = data.model,
+            onClick = { export, _ ->
+                selected = export
+                editionTabPages.selectedPage = editionItem
+            }
+        ) { export, previous ->
+            previous ?: ExportDisplayController(page, export, data.model).wrap { controller ->
+                controller.onDelete = {
+                    data = data.dropExport(controller.data)
+                    selected = null
+                }
+                controller.onEnabledChange = { enabled ->
+                    val current = data.model.exports.firstOrNull { it.uuid == controller.data.uuid }
+                    if (current != null && current.enabled != enabled) {
+                        data = data.copy(model = data.model.updateExport(current, current.copy(enabled = enabled)))
+                        val editor = editorController as? ExportEditController
+                        if (editor != null && editor.data.uuid == current.uuid) {
+                            editor.data = editor.data.copy(enabled = enabled)
+                        }
+                    }
+                }
+                controller.onDuplicate = {
+                    val copy = data.model.duplicateExport(controller.data)
+                    data = data.updateModel(
+                        data.model.copy(exports = data.model.exports.withCopyAfter(controller.data, copy))
+                    )
+                    selected = copy
+                    editionTabPages.selectedPage = editionItem
+                }
+                controller.onWriteCsv = { simulationController.writeExport(controller.data.id) }
+                Column(controller.container, size = ColumnSize.Full)
+            }
+        }
+
+    val exportsHeader = sectionHeader("file-csv", "Exports", exportsController, addExportButton)
+
     val grainsHeader = sectionHeader(grainIcon, "Grains", grainsController, addGrainButton)
     val behavioursHeader = sectionHeader(behaviourIcon, "Behaviours", behavioursController, addBehaviourButton)
     val fieldsHeader = sectionHeader(fieldIcon, "Fields", fieldsController, addFieldButton)
@@ -635,6 +710,7 @@ class ModelController(
         showMeasures(true)
         showFields(mode.showsFields)
         showGeometries(mode.showsGeometries)
+        showExports(mode.showsExports)
     }
 
     val leftColumn = Column(
@@ -1359,6 +1435,7 @@ class ModelController(
 
     val rightColumn = Column(
         chartsToolsRow, chartsFrame,
+        exportsHeader, exportsController,
         size = ColumnSize.S3
     )
 

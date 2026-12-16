@@ -99,6 +99,7 @@ fun GrainModel.diagnose(
     modifiers.forEach { it.diagnose(locale, this) }
     measures.forEach { it.diagnose(this@diagnose, locale, this) }
     geometries.forEach { it.diagnose(this@diagnose, locale, this) }
+    exports.forEach { it.diagnose(this@diagnose, locale, this) }
     // recouvrement entre géométries aux conditions différentes : la plus basse dans l'explorateur l'emporte
     addGeometryOverlapProblems(geometries, width, height, locale, this)
 }

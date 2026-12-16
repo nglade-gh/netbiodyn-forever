@@ -8,6 +8,7 @@ import bulma.extension.Switch
 import com.centyllion.client.capture.CaptureDestination
 import com.centyllion.client.capture.CaptureFallback
 import com.centyllion.client.capture.CaptureResult
+import com.centyllion.client.capture.DataExportResult
 import com.centyllion.client.capture.WorkFolder
 import com.centyllion.client.journal.JournalPanel
 import com.centyllion.client.controller.utils.withTooltip
@@ -24,6 +25,7 @@ import com.centyllion.model.SEQUENTIAL_UPDATE_PLAN
 import com.centyllion.model.Simulation
 import com.centyllion.model.SimulationLoop
 import com.centyllion.model.Simulator
+import com.centyllion.model.exportCsv
 import com.centyllion.model.formatPauseSeconds
 import kotlinx.browser.window
 import org.w3c.dom.MutationObserver
@@ -552,6 +554,12 @@ class SimulationRunController(
             val id = input.getAttribute("data-geometry-id")?.toIntOrNull() ?: continue
             input.checked = simulator.isGeometryActive(id)
         }
+        val exports = document.querySelectorAll("input[data-export-id]")
+        for (index in 0 until exports.length) {
+            val input = exports.item(index) as? HTMLInputElement ?: continue
+            val id = input.getAttribute("data-export-id")?.toIntOrNull() ?: continue
+            input.checked = simulator.isExportActive(id)
+        }
         val modifiers = document.querySelectorAll("input[data-modifier-id]")
         for (index in 0 until modifiers.length) {
             val input = modifiers.item(index) as? HTMLInputElement ?: continue
@@ -638,6 +646,8 @@ class SimulationRunController(
         // the image of the step is complete (oneStep ends with a render): a Capture() asked by
         // this step is taken now, before the next step erases it
         takeCaptures(painted)
+        // WriteExport(id) writes the CSV of the export with the history collected up to this step
+        takeExportWrites()
         stepLabel.text = "${currentSimulator.step}"
         onStep(simulator)
     }
@@ -684,6 +694,42 @@ class SimulationRunController(
                 page.i18n(captureFallbackMessage(result.fallback), result.fileName)
             )
         }
+    }
+
+    /**
+     * Écrit le CSV de l'export [id] avec l'historique collecté jusqu'ici (bouton de l'item ou
+     * `WriteExport(id)`). Le fichier va dans `exports/` du dossier de travail (écrasé s'il
+     * existe) ou est téléchargé ; le journal dit toujours où il est allé.
+     */
+    fun writeExport(id: Int) {
+        val export = currentSimulator.model.exports.firstOrNull { it.id == id } ?: return
+        val csv = exportCsv(export, currentSimulator.exportHistory(export))
+        val fileName = export.csvFileName
+        WorkFolder.saveExport(fileName, csv) { result -> reportExport(result) }
+    }
+
+    private fun takeExportWrites() {
+        val requests = simulator.consumeExportWriteRequests()
+        for (id in requests) writeExport(id)
+    }
+
+    private fun reportExport(result: DataExportResult) {
+        when (result.destination) {
+            CaptureDestination.FOLDER -> journalPanel.append(
+                JournalLevel.INFO, page.i18n("Export saved in %0.", result.path ?: result.fileName)
+            )
+            CaptureDestination.DOWNLOAD -> journalPanel.append(
+                fallbackLevel(result.fallback),
+                page.i18n(exportFallbackMessage(result.fallback), result.fileName)
+            )
+        }
+    }
+
+    private fun exportFallbackMessage(fallback: CaptureFallback): String = when (fallback) {
+        CaptureFallback.UNSUPPORTED -> "Export downloaded: %0 (this browser has no access to a folder)."
+        CaptureFallback.PERMISSION -> "Export downloaded: %0 (the permission of the working folder must be renewed)."
+        CaptureFallback.WRITE_ERROR -> "Export downloaded: %0 (the working folder could not be written)."
+        else -> "Export downloaded: %0 (no working folder)."
     }
 
     /** A download is a normal event without a folder, a warning when it replaces a refused folder. */

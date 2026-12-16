@@ -29,7 +29,13 @@ enum class ActivationTarget(val code: String, val numericCode: Int) {
     /**
      * A geometry: `G`. Turning it off returns its cells to the domain (GEOMETRY.md §1).
      */
-    Geometry("G", 4);
+    Geometry("G", 4),
+
+    /**
+     * Un export de données : `X`. L'éteindre arrête l'échantillonnage de ses lignes sans effacer
+     * celles déjà collectées.
+     */
+    Export("X", 5);
 
     companion object {
         /** Target written in a formula (`B`, `M`, `F`, `S` or `G`), or null when the code is unknown. */
@@ -218,6 +224,13 @@ sealed class Action {
      */
     object Capture : Action()
 
+    /**
+     * Demande l'écriture du CSV de l'export [export] (par son identifiant) avec l'historique
+     * collecté jusqu'à ce pas. Comme `Capture()`, le noyau ne écrit pas le fichier : il empile la
+     * demande que la vue traite à la fin du pas (dossier de travail ou téléchargement).
+     */
+    data class WriteExport(val export: Expression) : Action()
+
     /** Adds `count` agents of type `grain` anywhere in the environment (empty cells only). */
     data class AddMany(val grain: Expression, val count: Expression) : Action()
 
@@ -368,7 +381,7 @@ sealed class Action {
 /** True for the actions that act on the simulation as a whole rather than on one cell. */
 fun isMetaAction(action: Action): Boolean = when (action) {
     Action.Pause, is Action.TimedPause, Action.RunOneStep, is Action.RunNStep, Action.Rewind, Action.Restart,
-    Action.Capture,
+    Action.Capture, is Action.WriteExport,
     is Action.AddMany, is Action.AddRect, is Action.AddCircle,
     is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
     is Action.EraseGrain, is Action.SetActivation,
@@ -427,6 +440,7 @@ private val actionArities = mapOf(
     "Rewind" to intArrayOf(0),
     "Restart" to intArrayOf(0),
     "Capture" to intArrayOf(0),
+    "WriteExport" to intArrayOf(1),
     "SetBoundary" to intArrayOf(3, 4, 5),
     "AddRect" to intArrayOf(6),
     "AddCircle" to intArrayOf(5),
@@ -444,8 +458,8 @@ private val actionArities = mapOf(
 private val shapeActions: Set<String> = setOf("AddRect", "AddCircle", "EraseRect", "EraseCircle")
 
 private const val availableActions =
-    "Add, Remove, Move, SetField, AddField, ClearField, Pause, RunOneStep, RunNStep, Rewind, Restart, Capture, " +
-        "AddRect, AddCircle, EraseRect, EraseCircle, Erase, Set(B|M|F, id, ON|OFF), DrawLine, " +
+    "Add, Remove, Move, SetField, AddField, ClearField, Pause, RunOneStep, RunNStep, Rewind, Restart, Capture, WriteExport, " +
+        "AddRect, AddCircle, EraseRect, EraseCircle, Erase, Set(B|M|F|S|G|X, id, ON|OFF), DrawLine, " +
         "SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) " +
         "(obsolete spellings still accepted: pause, AddDisc, EraseDisc)"
 
@@ -728,11 +742,11 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
         // identifier is evaluated. The type comes first, then the id, then the switch.
         if (name == "Set") {
             if (argTexts.size != 3) throw IllegalArgumentException(
-                "Set expects 3 arguments — a type (B, M, F, S or G), an identifier and ON or OFF — got ${argTexts.size}"
+                "Set expects 3 arguments — a type (B, M, F, S, G or X), an identifier and ON or OFF — got ${argTexts.size}"
             )
             val code = argTexts[0].trim()
             val target = ActivationTarget.fromCode(code) ?: throw IllegalArgumentException(
-                "Set expects a type among B (behaviour), M (modifier), F (field), S (sensor), G (geometry), got '$code'"
+                "Set expects a type among B (behaviour), M (modifier), F (field), S (sensor), G (geometry), X (export), got '$code'"
             )
             val switch = argTexts[2].trim()
             if (!switch.equals("ON", true) && !switch.equals("OFF", true)) throw IllegalArgumentException(
@@ -906,6 +920,7 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
             "Rewind" -> Action.Rewind
             "Restart" -> Action.Restart
             "Capture" -> Action.Capture
+            "WriteExport" -> Action.WriteExport(args[0])
             "AddRect" -> Action.AddRect(args[0], args[1], args[2], args[3], args[4], args[5], fill)
             "AddCircle" -> Action.AddCircle(args[0], args[1], args[2], args[3], args[4], fill)
             "EraseRect" -> if (args.size == 4) Action.EraseRectAll(args[0], args[1], args[2], args[3], fill)

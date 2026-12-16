@@ -197,7 +197,7 @@ tr:hover td { background: var(--panel-2); }
   <ul>
     <li><b>Débutant</b> : agents, comportements, mesures ; les prédicats des comportements sont
       graphiques ; ni champs, ni géométries, ni modificateurs.</li>
-    <li><b>Avancé</b> : ajoute les champs et les géométries (prédicats toujours graphiques, seuils
+    <li><b>Avancé</b> : ajoute les champs, les géométries et les <b>exports de données</b> (prédicats graphiques, seuils
       de champs compris).</li>
     <li><b>Expert</b> : ajoute les modificateurs de simulation et toute la syntaxe des prédicats,
       des actions et des méta-actions (formules libres).</li>
@@ -205,8 +205,8 @@ tr:hover td { background: var(--panel-2); }
   <p>
     À l'ouverture d'un modèle existant, le niveau est ajusté à son contenu : <b>Expert</b> s'il
     contient un modificateur de simulation, une formule ou des actions brutes (ou, dans Endless
-    Bloom, des blocs d'exécution explicites) ; <b>Avancé</b> s'il contient des champs ou des
-    géométries ; <b>Débutant</b> sinon.
+    Bloom, des blocs d'exécution explicites) ; <b>Avancé</b> s'il contient des champs, des
+    géométries ou des exports ; <b>Débutant</b> sinon.
   </p>
   <p>
     Changer de niveau ne modifie ni ne supprime jamais le contenu du modèle : il masque seulement
@@ -2015,6 +2015,113 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     orange les cases-frontières de la géométrie choisie, et d'elle seule ; son entrée <b>All</b> les
     teinte pour toutes les géométries actives à la fois. <b>Fichier</b> : clé facultative
     <code>geometries</code>, absente si vide.
+  </p>
+</section>
+
+<section id="exports">
+  <h2>13. Exports de données personnalisés</h2>
+  <p>
+    Un <b>export de données</b> est un élément de modèle, au même niveau qu'une mesure ou une
+    géométrie : il décrit un tableau (dataframe) dont les colonnes sont calculées en fin de chaque
+    pas, puis écrit en CSV. Il n'agit jamais sur la simulation et ne modifie pas le flux aléatoire
+    (sauf un tirage <code>rand()</code> volontaire dans une formule ou un prédicat). Les exports
+    existants des courbes (<code>agents.csv</code>, <code>fields.csv</code>,
+    <code>properties.csv</code>, <code>measures.csv</code>) sont inchangés.
+  </p>
+  <p>
+    La section <b>Exports</b> de l'explorateur se trouve <b>sous le cadre bleu des courbes</b>,
+    à partir du mode <b>Avancé</b> (masquée en Débutant). Le bouton <b>+</b> crée un export et
+    ouvre son éditeur dans l'onglet <b>Modèle</b>. Chaque ligne porte un témoin radio d'activité,
+    s'étiquette <code>Nom (X,id)</code>, résume ses colonnes, son séparateur et son fichier, et
+    offre les boutons d'écriture CSV, de duplication et de suppression.
+  </p>
+
+  <h3>13.1 L'éditeur (onglet Modèle)</h3>
+  <p>Trois blocs séparés par la ligne bleue, avec les titres rouges usuels :</p>
+  <ul>
+    <li><b>Informations</b> : nom, identifiant, bouton d'aide, description, interrupteur
+      <i>Active</i> (synchronisé avec le témoin radio), <b>nom du fichier</b> (sans espace : une
+      lettre ou <code>_</code>, puis lettres, chiffres, <code>.</code> ou <code>-</code> ;
+      <code>.csv</code> est ajouté si absent ; un fichier existant est écrasé), <b>séparateur de
+      colonnes</b> (tabulation par défaut, virgule, point-virgule, barre verticale, barre oblique)
+      et <b>marque décimale</b> (point par défaut ou virgule).</li>
+    <li><b>Construction des colonnes</b> : le <b>prédicat global d'ajout de ligne</b> et la liste
+      ordonnée des colonnes (bouton d'ajout, monter/descendre, suppression).</li>
+    <li><b>Aperçu</b> : le nom des colonnes et quelques lignes (les premières lignes réellement
+      collectées, ou des exemples par type tant qu'aucune ligne n'existe).</li>
+  </ul>
+  <p>
+    <b>Prédicat global</b> : une ligne est ajoutée au dataframe au pas courant si le prédicat est
+    vrai ; vide = tous les pas. En mode <b>Avancé</b>, il s'édite par lignes graphiques en
+    conjonction (pas, nombre d'agents d'un type, total des agents, propriété de mesure) ; en mode
+    <b>Expert</b>, c'est une formule booléenne libre, évaluée en fin de pas hors de toute case,
+    <code>rand()</code> autorisé. Une formule qui n'est pas une conjonction de lignes
+    (<code>||</code>, <code>!</code>, arithmétique…) n'est affichée qu'en lecture en mode Avancé et
+    s'édite en Expert.
+  </p>
+
+  <h3>13.2 Les colonnes</h3>
+  <p>
+    Chaque colonne a un <b>nom obligatoire</b> : première lettre ou <code>_</code>, puis lettres,
+    chiffres, <code>.</code> ou <code>-</code> (pas d'espace ni d'autre symbole), unique dans
+    l'export ; un <b>type unique</b> : <i>Number</i>, <i>Boolean</i> (<code>TRUE</code> /
+    <code>FALSE</code>) ou <i>String</i> ; et une <b>source</b>. La première entrée de la liste des
+    sources est toujours <b>Formula</b>, qui ouvre une saisie libre ; les autres sources sont des
+    listes déroulantes prêtes à l'emploi :
+  </p>
+  <table>
+    <thead><tr><th>Source</th><th>Valeur</th></tr></thead>
+    <tbody>
+      <tr><td><code>formula</code></td><td>Formule libre typée par la colonne : opérations (+, -, *, sin, …),
+        <code>measure(id, "propriété")</code>, <code>population(id)</code>, <code>totalAgents()</code>,
+        <code>field(id, x, y)</code>, <code>agent(x, y)</code>, <code>ageAt(x, y)</code>,
+        <code>count(id, x, y)</code>, <code>rand(...)</code>, tests d'état <code>Is...</code>.
+        <code>get(...)</code> et <code>age(n)</code> sont refusés (pas de case courante).</td></tr>
+      <tr><td><code>step</code></td><td>Numéro du pas courant</td></tr>
+      <tr><td><code>agent_count</code></td><td>Nombre d'agents d'un type dans la grille entière</td></tr>
+      <tr><td><code>total_agents</code></td><td>Nombre total d'agents dans la grille</td></tr>
+      <tr><td><code>agent_position_x</code>, <code>agent_position_y</code></td>
+        <td>Position moyenne x ou y des agents (tous types ou un type)</td></tr>
+      <tr><td><code>agent_property</code></td><td>Somme, moyenne, minimum ou maximum d'une propriété
+        d'agent (âge compris) sur tous les agents ou un type</td></tr>
+      <tr><td><code>measure</code></td><td>Dernière valeur échantillonnée d'une propriété de mesure
+        (la cadence de la mesure est respectée)</td></tr>
+      <tr><td><code>field</code></td><td>Somme, moyenne, minimum ou maximum d'un champ sur toute la grille</td></tr>
+    </tbody>
+  </table>
+  <p>
+    Les colonnes sont échantillonnées en fin de pas, <b>après les mesures</b> : une colonne
+    <code>measure(...)</code> lit l'échantillon consolidé du pas courant. Le CSV contient en
+    premier une colonne implicite <code>step</code>, puis les colonnes dans l'ordre de la liste.
+  </p>
+
+  <h3>13.3 Écriture du CSV et méta-actions</h3>
+  <p>
+    Le bouton CSV de la ligne, ou la méta-action <code>WriteExport(id)</code> dans un
+    modificateur, écrit l'historique collecté depuis le début de la course dans
+    <code>exports/&lt;fichier&gt;</code> du dossier de travail (le fichier existant est écrasé) ;
+    sans dossier de travail disponible, le fichier est téléchargé. Le journal dit toujours où il
+    est allé. Les méta-actions d'activation sont <code>Set(X, id, ON|OFF)</code> et
+    <code>IsActive(X, id)</code> : éteint, un export n'ajoute plus de ligne mais garde son
+    historique ; le rewind restaure l'état d'activation et vide l'historique.
+  </p>
+
+  <h3>13.4 Diagnostic et fichier</h3>
+  <ul>
+    <li>nom d'export ou de fichier vide, invalide ou utilisé deux fois ;</li>
+    <li>séparateur de colonnes égal à la marque décimale (avertissement : CSV ambigu) ;</li>
+    <li>export sans colonne (avertissement) ;</li>
+    <li>nom de colonne vide, invalide ou déclaré deux fois ;</li>
+    <li>formule vide, de mauvais type, ou citant une mesure, un champ, un type d'agent ou une
+      propriété inexistants ; source incomplète (argument manquant) ;</li>
+    <li>prédicat invalide ou non booléen.</li>
+  </ul>
+  <p>
+    Les exports s'écrivent dans une clé facultative <code>exports</code> du modèle, absente quand
+    il n'y en a aucun ; un fichier sans cette clé se charge à l'identique. Les champs aux valeurs
+    par défaut (<code>enabled</code>, <code>separator</code>, <code>decimalSeparator</code>,
+    <code>predicate</code>, <code>description</code>, <code>source</code> d'une colonne) sont
+    omis.
   </p>
 </section>
 

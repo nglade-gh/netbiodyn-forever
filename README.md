@@ -199,15 +199,16 @@ La liste **Débutant / Avancé / Expert** (au-dessus des courbes, défaut **Déb
 de l'interface ; les **propriétés** d'agent existent dans les trois modes.
 
 - **Débutant** : agents, comportements, mesures ; prédicats des comportements graphiques ; pas de
-  champs, géométries ni modificateurs.
-- **Avancé** : ajoute les champs et les géométries (prédicats graphiques, seuils de champs compris).
+  champs, géométries, exports ni modificateurs.
+- **Avancé** : ajoute les champs, les géométries et les exports de données (prédicats graphiques,
+  seuils de champs compris).
 - **Expert** : ajoute les modificateurs de simulation et toute la syntaxe des prédicats, actions et
   méta-actions (formules libres).
 
 À l'ouverture d'un modèle existant, le niveau est ajusté à son contenu : **Expert** s'il contient
 un modificateur de simulation, une formule ou des actions brutes (ou, dans Endless Bloom, des blocs
-d'exécution explicites) ; **Avancé** s'il contient des champs ou des géométries ; **Débutant**
-sinon.
+d'exécution explicites) ; **Avancé** s'il contient des champs, des géométries ou des exports ;
+**Débutant** sinon.
 
 Le niveau ne modifie jamais le modèle : une section masquée conserve son contenu ; un élément
 sélectionné dans une section devenue inaccessible est désélectionné. Un modèle contenant une
@@ -998,3 +999,40 @@ dessus reste immobile (il n'est pas retiré) ; un type ouvert la traverse. Côt�
 (N), traversant (T) ou valeur imposée (D).
 `Set(G, id, ON|OFF)`, `IsActive(G, id)`, `SetBoundary(G, id, champ, Mode[, valeur])` dans les
 modificateurs ; superposition par la liste « Géométrie » (entrée All : toutes les géométries actives) ; clé `geometries`. Voir `GEOMETRY.md`.
+
+### 4.13 Exports de données personnalisés
+
+Un **objet Export** décrit un dataframe (une ligne par pas, colonnes typées) et son CSV. Section
+**Exports** sous le cadre bleu des courbes, visible en modes **Avancé** et **Expert** (masquée en
+Débutant) ; ligne `Nom (X,id)`, témoin radio d'activité, résumé (colonnes, séparateur, fichier),
+bouton d'écriture CSV, duplication, suppression ; éditeur dans l'onglet **Modèle**.
+
+- **Éditeur** : blocs **Informations** (nom, id, aide, description, Active, nom de fichier sans
+  espace — même règle que les colonnes, `.csv` ajouté si absent —, séparateur de colonnes parmi
+  `,` `;` tabulation `|` `/` avec tabulation par défaut, marque décimale `.` par défaut ou `,`),
+  **Construction des colonnes** (prédicat global + colonnes) et **Aperçu** (noms des colonnes +
+  premières lignes collectées ou exemples par type).
+- **Prédicat global d'ajout de ligne** : vide = chaque pas ; en **Avancé** lignes graphiques en
+  conjonction (pas, population d'un type, total des agents, propriété de mesure), en **Expert**
+  formule booléenne libre (évaluée en fin de pas hors case, `rand()` autorisé).
+- **Colonnes** : nom obligatoire `[A-Za-z_][A-Za-z0-9_.-]*`, type unique (Number, Boolean,
+  String), source parmi une liste intelligente : **Formula** en première entrée (saisie libre :
+  opérations, `measure(...)`, `population(id)`, `totalAgents()`, `field`, `agent`, `ageAt`,
+  `count(id,x,y)`, `rand`, tests d'état ; `get`/`age(n)` refusés), `step`, `agent_count`,
+  `total_agents`, `agent_position_x`/`_y` (position moyenne), `agent_property` (somme/moyenne/
+  min/max d'une propriété d'agent, âge compris), `measure` (dernière valeur échantillonnée,
+  cadence respectée), `field` (agrégat sur la grille). Ordre modifiable (monter/descendre).
+- **Runtime** : échantillonnage en fin de pas **après les mesures** (une colonne `measure` lit
+  l'échantillon du pas courant), historique par export en mémoire, vidé et activation restaurée
+  au rewind. Méta-actions **`Set(X, id, ON|OFF)`**, **`IsActive(X, id)`**, **`WriteExport(id)`** ;
+  `ActivationTarget.X` = 5 en NF (6 en EB). Le CSV commence par la colonne implicite `step`,
+  respecte l'ordre, le séparateur, la marque décimale et les types (`TRUE`/`FALSE`, chaînes
+  échappées), et est écrit dans `exports/<fichier>` du dossier de travail (écrasé s'il existe)
+  ou téléchargé.
+- **Fichier** : clé facultative `exports` (absente si vide) ; champs par défaut omis. Anciens
+  fichiers inchangés. Codes et règles de nommage testés par `ExportTest` (14 tests) ;
+  `ActivationTargetsTest` étendu.
+- **Documentation** : aide contextuelle de l'éditeur, aide des modificateurs (`Set(X)`,
+  `IsActive(X)`, `WriteExport`), `help.html` §13, `README` §4.0/§4.13.
+
+`ActivationTargetsTest` couvre `Set(X, id, ON|OFF)` et ses codes.

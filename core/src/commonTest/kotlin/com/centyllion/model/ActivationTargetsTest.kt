@@ -72,6 +72,32 @@ class ActivationTargetsTest {
     }
 
     @Test
+    fun testSetAndIsActiveTargetAnExport() {
+        val actions = "Set(X, 2, OFF); Set(X, 2, ON)".parseActionFormula()
+        assertEquals(2, actions.size)
+        val off = actions[0] as Action.SetActivation
+        assertEquals(ActivationTarget.Export, off.target)
+        assertFalse(off.on)
+        assertTrue((actions[1] as Action.SetActivation).on)
+        assertEquals(ActivationTarget.Export, ("IsActive(X, 2)" as String).let { ActivationTarget.fromCode("X") }, "lettre X")
+
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A", movementProbability = 0.0)),
+            exports = listOf(Export(id = 2, name = "E", fileName = "e.csv")),
+            modifiers = listOf(
+                SimulationModifier(name = "coupe", id = 0, formula = "step == 1", actions = "Set(X, 2, OFF)"),
+                SimulationModifier(name = "sonde", id = 1, formula = "IsActive(X, 2)", actions = "Pause()"),
+            )
+        )
+        val simulator = Simulator(model, createSimulation(size = 10) { index -> if (index == 11) 0 else -1 })
+        simulator.oneStep()
+        assertFalse(simulator.isExportActive(2))
+        assertFalse(simulator.journal.entries.any { it.message.contains("Pause()") }, "IsActive(X, 2) est faux après extinction")
+        simulator.reset()
+        assertTrue(simulator.isExportActive(2), "le rewind rallume l'export")
+    }
+
+    @Test
     fun testIsActiveReadsTheStateWithTheTypeFirst() {
         // "sonde" pauses the run when IsActive(F, 0) holds, and the journal dates the pause. It
         // runs after "gel" in the same step, so it sees the switch as soon as it is thrown.

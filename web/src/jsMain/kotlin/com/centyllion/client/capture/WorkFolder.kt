@@ -3,6 +3,7 @@ package com.centyllion.client.capture
 import com.centyllion.client.blobHref
 import com.centyllion.client.download
 import com.centyllion.model.CAPTURE_FOLDER
+import com.centyllion.model.EXPORT_FOLDER
 import com.centyllion.model.JOURNAL_FOLDER
 import com.centyllion.model.RecordingSettings
 import com.centyllion.model.captureFileName
@@ -138,6 +139,15 @@ data class JournalExportResult(
     val destination: CaptureDestination,
     val fileName: String,
     /** Folder and sub-directory of a written journal (`MyFolder/journal`), null for a download. */
+    val path: String? = null,
+    val fallback: CaptureFallback = CaptureFallback.NONE
+)
+
+/** What the CSV export of a data export did: written in `exports/`, or downloaded. */
+data class DataExportResult(
+    val destination: CaptureDestination,
+    val fileName: String,
+    /** Folder and sub-directory of a written export (`MyFolder/exports`), null for a download. */
     val path: String? = null,
     val fallback: CaptureFallback = CaptureFallback.NONE
 )
@@ -470,6 +480,56 @@ object WorkFolder {
     }
 
     // ---------------------------------------------------------------- internals
+
+    /**
+     * Écrit le CSV d'un export dans `exports/<fileName>` du dossier de travail (le fichier
+     * existant est écrasé), ou le télécharge quand il n'y a pas de dossier disponible/permission.
+     */
+    fun saveExport(fileName: String, text: String, onDone: (DataExportResult) -> Unit) {
+        val payload = Blob(arrayOf<dynamic>(text), BlobPropertyBag(type = "text/csv;charset=utf-8"))
+        val current = handle
+        if (!isSupported()) {
+            downloadCapture(fileName, payload)
+            onDone(DataExportResult(CaptureDestination.DOWNLOAD, fileName, fallback = CaptureFallback.UNSUPPORTED))
+            return
+        }
+        if (current == null) {
+            downloadCapture(fileName, payload)
+            onDone(DataExportResult(CaptureDestination.DOWNLOAD, fileName, fallback = CaptureFallback.NO_FOLDER))
+            return
+        }
+        queryPermission { state ->
+            permission = state
+            if (state != PERMISSION_GRANTED) {
+                downloadCapture(fileName, payload)
+                onDone(DataExportResult(CaptureDestination.DOWNLOAD, fileName, fallback = CaptureFallback.PERMISSION))
+                return@queryPermission
+            }
+            writeExportInFolder(current, fileName, payload, onDone)
+        }
+    }
+
+    private fun writeExportInFolder(
+        folder: dynamic, fileName: String, payload: Blob, onDone: (DataExportResult) -> Unit
+    ) {
+        val relativePath = "$EXPORT_FOLDER/$fileName"
+        try {
+            val promise = directoryAccess.writeFileIn(folder, EXPORT_FOLDER, fileName, payload) as Promise<dynamic>
+            promise.then { _: dynamic ->
+                val parent = folderName ?: ""
+                val path = if (parent.isEmpty()) relativePath else "$parent/$relativePath"
+                onDone(DataExportResult(CaptureDestination.FOLDER, fileName, path))
+            }.catch { error: dynamic ->
+                console.warn("Working folder: cannot write $relativePath, downloading it.", error)
+                downloadCapture(fileName, payload)
+                onDone(DataExportResult(CaptureDestination.DOWNLOAD, fileName, fallback = CaptureFallback.WRITE_ERROR))
+            }
+        } catch (t: Throwable) {
+            console.warn("Working folder: cannot write $relativePath, downloading it.", t)
+            downloadCapture(fileName, payload)
+            onDone(DataExportResult(CaptureDestination.DOWNLOAD, fileName, fallback = CaptureFallback.WRITE_ERROR))
+        }
+    }
 
     /** Writes the journal file in `journal/` of [folder], or downloads it when the write fails. */
     private fun writeJournalInFolder(
