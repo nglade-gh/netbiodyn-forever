@@ -13,14 +13,18 @@ Endless Bloom seulement.
 
 | | Endless Bloom | NetBioDyn Forever |
 |---|---|---|
-| Tests du noyau | 623 | 598 |
+| Tests du noyau | 627 | 607 |
 | Build web | vert | vert |
 
 L'écart de 25 tests est dû aux tests propres aux blocs d'exécution d'Endless Bloom
 (`ExecutionBlockTest.kt`, `ExecutionBlockRunTest.kt`, `DuplicateCopyTest.kt`,
 `BlockLinkingTest.kt`). Aucun autre écart de test.
 
-**Dernier portage (16 décembre 2026)** : la simplification des géométries (un masque et une
+**Dernier portage (16 décembre 2026)** : la duplication (bouton Dupliquer sur chaque ligne :
+comportements, modificateurs, mesures, géométries ; nom `Nom_1`, `Nom_2`, `Nom_1_1` sur une copie
+de copie) est passée de Forever vers Endless Bloom, où seuls comportement et modificateur l'avaient.
+
+**Portage du 16 décembre 2026** : la simplification des géométries (un masque et une
 seule table de cibles par géométrie, migration de l'ancienne clé `boundaries`, recouvrement
 entre géométries aux conditions différentes) est passée de Forever vers Endless Bloom.
 
