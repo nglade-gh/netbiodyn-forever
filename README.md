@@ -697,7 +697,8 @@ CentyllionExtend/
 - **`enabled` + `Set(S, id, ON|OFF)` / `IsActive(S, id)`** : éteinte, la mesure n'échantillonne
   plus mais garde son masque éditable — une simulation peut servir de stencil.
 - **Superposition** : liste **Masque** dans la barre d'affichage (à côté de *Propriété*), elle teinte
-  le masque courant d'une mesure sur la grille (le masque d'exécution, pas le design).
+  le masque courant d'une mesure sur la grille (le masque d'exécution, pas le design) ; son entrée
+  **All** superpose en même temps les masques de toutes les mesures, de la même teinte.
 - **Modificateurs** : `Within(S, { … })` / `Within(A, { … })` pour passer dans le monde des
   capteurs (l'identifiant y est celui de la mesure), verbes de dessin homonymes (`AddRect(id, N, …)`
   tire N capteurs au hasard, `DrawLine`, `EraseRect/Circle/Erase`), `Paste(id, x, y, overwrite)`,
@@ -964,4 +965,4 @@ bloque tout déplacement d'un agent de son type, à l'entrée comme à la sortie
 dessus reste immobile (il n'est pas retiré) ; un type ouvert la traverse. Côté champs : flux coupé
 (N), traversant (T) ou valeur imposée (D).
 `Set(G, id, ON|OFF)`, `IsActive(G, id)`, `SetBoundary(G, id, champ, Mode[, valeur])` dans les
-modificateurs ; superposition par la liste « Géométrie » ; clé `geometries`. Voir `GEOMETRY.md`.
+modificateurs ; superposition par la liste « Géométrie » (entrée All : toutes les géométries actives) ; clé `geometries`. Voir `GEOMETRY.md`.

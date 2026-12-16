@@ -1854,7 +1854,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     Dans la barre d'affichage de la simulation, la liste <b>Masque</b> (à côté de <i>Propriété</i>)
     superpose le <b>masque courant</b> d'une mesure à la grille : ses capteurs élémentaires sont
     teintés en bleu translucide. C'est le masque d'exécution, donc celui qu'un modificateur peut
-    avoir édité — l'aperçu de l'éditeur montre, lui, le design.
+    avoir édité — l'aperçu de l'éditeur montre, lui, le design. L'entrée <b>All</b> de la liste
+    superpose en même temps les masques courants de <b>toutes</b> les mesures, de la même teinte
+    bleue (l'union n'est teintée qu'une fois).
   </p>
   <p>
     Ne sont pas encore là : les <b>populations de capteurs</b> (grille propre, types d'agents et
@@ -1952,8 +1954,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </p>
   <p>
     <b>Superposition</b> : la liste <b>Géométrie</b> de la barre d'affichage de la simulation teinte en
-    orange les cases-frontières de la géométrie choisie, et d'elle seule. <b>Fichier</b> : clé
-    facultative <code>geometries</code>, absente si vide.
+    orange les cases-frontières de la géométrie choisie, et d'elle seule ; son entrée <b>All</b> les
+    teinte pour toutes les géométries actives à la fois. <b>Fichier</b> : clé facultative
+    <code>geometries</code>, absente si vide.
   </p>
 </section>
 
