@@ -1056,6 +1056,45 @@ class SimulatorViewController(
     /** True while a copy or a cut waits for its paste: the preview is then shown. */
     private fun previewActive(): Boolean = clipboard != null && !clipboardPasted && !readOnly
 
+    // ------------------------------------------------- lecture de l'état (tutoriels)
+
+    /** Vrai quand une sélection rectangulaire est figée sur la grille. */
+    val hasSelection: Boolean get() = selection != null
+
+    /** Vrai quand le presse-papiers de grille contient une extraction. */
+    val hasClipboard: Boolean get() = clipboard != null
+
+    /** Vrai quand l'extraction est ancrée en attente de collage. */
+    val isAnchored: Boolean get() = anchor != null
+
+    /** Vrai quand l'aperçu flotte sous le pointeur (extraction non collée, non ancrée). */
+    val previewFloating: Boolean get() = previewActive() && anchor == null
+
+    /** Vrai quand le dernier collage a consommé l'aperçu (Ctrl+V ou bouton Coller). */
+    val wasPasted: Boolean get() = clipboardPasted
+
+    /** Vrai quand la fenêtre Stencil est ouverte (lu par le tutoriel Stencil). */
+    val stencilDialogOpen: Boolean get() = stencilDialog.isOpen
+
+    /** Vrai quand la grille courante porte au moins un agent. */
+    val hasAgentsOnGrid: Boolean get() = (0 until data.simulation.dataSize).any { data.idAtIndex(it) >= 0 }
+
+    /** Compteurs d'opérations réussies : les tutoriels en prennent une base dans prepare(). */
+    var copyCount: Int = 0
+        private set
+    var cutCount: Int = 0
+        private set
+    var rotateCount: Int = 0
+        private set
+    var flipCount: Int = 0
+        private set
+    var pasteCount: Int = 0
+        private set
+    var eraseCount: Int = 0
+        private set
+    var stencilLoadCount: Int = 0
+        private set
+
     /** Anchors the pending copy on the cell under the mouse: the preview stops following it. */
     private fun anchorAt(evt: MouseEvent): Boolean {
         val cell = cellAt(evt) ?: return false
@@ -1417,6 +1456,7 @@ class SimulatorViewController(
         refreshEditButtons()
         // the paste preview must show up without waiting for the next mouse move
         render()
+        copyCount += 1
         return true
     }
 
@@ -1456,6 +1496,7 @@ class SimulatorViewController(
         refreshEditButtons()
         // the paste preview must show up without waiting for the next mouse move
         render()
+        stencilLoadCount += 1
         return true
     }
 
@@ -1480,6 +1521,7 @@ class SimulatorViewController(
             }
         }
         if (changed) updateAfterEdit()
+        cutCount += 1
         return true
     }
 
@@ -1511,6 +1553,7 @@ class SimulatorViewController(
         if (changed) updateAfterEdit()
         // erasing always deselects, even when the rectangle was empty: the action is over
         clearSelection()
+        eraseCount += 1
         return true
     }
 
@@ -1552,6 +1595,7 @@ class SimulatorViewController(
         publishClipboard()
         refreshEditButtons()
         render()
+        rotateCount += 1
         return true
     }
 
@@ -1570,6 +1614,7 @@ class SimulatorViewController(
         publishClipboard()
         refreshEditButtons()
         render()
+        flipCount += 1
         return true
     }
 
@@ -1588,6 +1633,7 @@ class SimulatorViewController(
         publishClipboard()
         refreshEditButtons()
         render()
+        flipCount += 1
         return true
     }
 
@@ -1651,6 +1697,7 @@ class SimulatorViewController(
         clipboardPasted = true
         anchor = null
         render()
+        pasteCount += 1
         return true
     }
 

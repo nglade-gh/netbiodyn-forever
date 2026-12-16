@@ -108,7 +108,7 @@ class GeometryEditController(
 
     private val shapesRows = Div()
 
-    private val addShapeButton = Button(
+    val addShapeButton = Button(
         page.i18n("Shape"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) {
         val (w, h) = grid()
@@ -248,11 +248,11 @@ class GeometryEditController(
 
     private val targetsRows = Div()
 
-    private val addAgentButton = Button("agent", Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
+    val addAgentButton = Button("agent", Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
         update(data.copy(targets = data.targets + BoundaryTarget.Agent()), render = true)
     }
 
-    private val addFieldButton = Button("field", Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
+    val addFieldButton = Button("field", Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
         update(data.copy(targets = data.targets + BoundaryTarget.Field()), render = true)
     }
 

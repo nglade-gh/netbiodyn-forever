@@ -11,6 +11,7 @@ import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.createSimulation
 import kotlinx.browser.document
 import kotlinx.html.*
+import org.w3c.dom.HTMLTextAreaElement
 import org.w3c.dom.HTMLElement
 
 /**
@@ -28,10 +29,9 @@ import org.w3c.dom.HTMLElement
  * really lives after the paste: the last step runs the simulation, which is what makes the
  * tutorial convincing. The paste itself is untouched by these rules: a stencil is a copy.
  *
- * Like the edition tutorial it is a guided tour: the layer shows Previous, Next and Skip, and no
- * step waits for an action. Opening a window, pasting in it and clicking the grid cannot be told
- * apart from a click that does something else, and the last steps only explain the accepted
- * formats, the two switches of the paste and the run bar, which no gesture can validate.
+ * Every step waits for the action it describes: opening the window, putting the pattern in the
+ * zone (a button copies it for you if you prefer), validating it, anchoring it, pasting it,
+ * switching Overwrite ? and Toric ? on, then running the simulation.
  */
 class StencilTutorial(
     override val page: ShowPage
@@ -39,10 +39,15 @@ class StencilTutorial(
 
     override val name = i18n("Load a stencil")
 
-    /** Not used: a guided tutorial starts on its first step. */
-    override val introduction: List<BulmaElement> = emptyList()
+    override val introduction: List<BulmaElement> = listOf(
+        p(i18n("This tutorial loads a Game of Life pattern from a text with the Stencil window, drops it on the grid and runs it until the creature lives.")),
+        p(i18n("A one-grain model with the Game of Life rules is created for you; the model you have open is replaced — the Undo button brings it back."))
+    )
 
-    override val guided = true
+    private val view get() = page.simulationController.simulationViewController
+
+    private var baseLoad = 0
+    private var basePaste = 0
 
     /** Birth of the Game of Life: an empty cell with exactly three neighbours becomes a cell. */
     private val birthFormula = "count(0)==3"
@@ -83,6 +88,12 @@ class StencilTutorial(
         // the window and the paste belong to the simulation tab; set after the model, which
         // replaces the editors of the page
         page.modelController.editionTabPages.selectedPage = page.modelController.simulationItem
+        view.flushClipboard()
+        view.clearSelection()
+        view.toricPaste = false
+        view.overwriteOnPaste = false
+        baseLoad = view.stencilLoadCount
+        basePaste = view.pasteCount
     }
 
     // ------------------------------------------------------------------ the pattern
@@ -116,6 +127,16 @@ class StencilTutorial(
             block.style.maxHeight = "11rem"
             block.style.setProperty("overflow", "auto")
             block.style.whiteSpace = "pre"
+        }
+    }
+
+    /** Copies the pattern straight into the Stencil zone: one click, no manual paste needed. */
+    private fun copyToZoneButton(): BulmaElement = Button(
+        i18n("Copy the pattern in the zone"), Icon("clipboard"), color = ElementColor.Primary
+    ) {
+        (byId(StencilDialog.TEXT_ID) as? HTMLTextAreaElement)?.let { zone ->
+            zone.value = rleText
+            zone.focus()
         }
     }
 
@@ -158,11 +179,6 @@ class StencilTutorial(
         targetOr(page.simulationController.simulationViewController.pasteButton.root, editBar())
     }
 
-    /** The "?" beside Stencil: the formats and the rules of the paste, in the same window. */
-    private val helpButton = {
-        targetOr(page.simulationController.simulationViewController.stencilHelpButton.root, editBar())
-    }
-
     // -------------------------------------------------------------------- steps
 
     override val steps: List<TutorialStep> = listOf(
@@ -185,10 +201,11 @@ class StencilTutorial(
                             "is the model the two binary formats speak of: a .cells file, and an " +
                             "RLE made of b and o only, designate the first grain."
                     )
-                )
+                ),
+                p(i18n("Click the Stencil button to open its window."))
             ),
             selector = stencilButton,
-            validated = { false }
+            validated = { view.stencilDialogOpen }
         ),
         TutorialStep(
             title = i18n("Paste the pattern in the zone"),
@@ -196,10 +213,12 @@ class StencilTutorial(
                 p(
                     i18n(
                         "Select the pattern below, copy it (Ctrl+C), click the text zone of the " +
-                            "window and paste it there (Ctrl+V)."
+                            "window and paste it there (Ctrl+V). The button below copies it into " +
+                            "the zone for you."
                     )
                 ),
                 patternBlock(),
+                copyToZoneButton(),
                 p(
                     i18n(
                         "The lines are long and the message is narrow: the box scrolls on its " +
@@ -210,7 +229,10 @@ class StencilTutorial(
                 )
             ),
             selector = patternZone,
-            validated = { false }
+            validated = {
+                (byId(StencilDialog.TEXT_ID) as? HTMLTextAreaElement)?.value
+                    ?.contains("x = 32, y = 45") == true
+            }
         ),
         TutorialStep(
             title = i18n("Validate"),
@@ -230,10 +252,11 @@ class StencilTutorial(
                             "45 cells » — a size or a grain id that does not fit would be " +
                             "reported there as ignored cells."
                     )
-                )
+                ),
+                p(i18n("Click Validate in the Stencil window."))
             ),
             selector = validateButton,
-            validated = { false }
+            validated = { view.stencilLoadCount > baseLoad }
         ),
         TutorialStep(
             title = i18n("Anchor the floating selection"),
@@ -251,10 +274,11 @@ class StencilTutorial(
                             "yellow and stops following the pointer. A right click releases it, " +
                             "Ctrl+R turns it, Ctrl+F and Ctrl+Shift+F mirror it."
                     )
-                )
+                ),
+                p(i18n("Left-click the grid to anchor the pattern."))
             ),
             selector = grid,
-            validated = { false }
+            validated = { view.isAnchored }
         ),
         TutorialStep(
             title = i18n("Paste (Ctrl+V)"),
@@ -270,16 +294,24 @@ class StencilTutorial(
                     i18n(
                         "Only the agents of the pattern are written: a cell the pattern leaves " +
                             "empty leaves its target as it is, unless Écraser ? is on — see the " +
-                            "next step."
+                            "next steps."
                     )
-                )
+                ),
+                p(i18n("Press Ctrl+V or click Paste to write the pattern on the grid."))
             ),
             selector = pasteButton,
-            validated = { false }
+            validated = { view.pasteCount > basePaste }
         ),
         TutorialStep(
-            title = i18n("Accepted formats, Écraser ? and Torique ?"),
+            title = i18n("Overwrite ? — the agents already there"),
             content = listOf(
+                p(
+                    i18n(
+                        "Écraser ? decides what happens over the agents already there: off, the " +
+                            "paste only fills the empty cells of its target; on, the agents of the " +
+                            "pattern replace the ones in place, cell by cell."
+                    )
+                ),
                 p(
                     i18n(
                         "The format is detected on its own, there is no selector. Four are " +
@@ -287,6 +319,21 @@ class StencilTutorial(
                             "text .cells (lines of . and O), a character matrix (one character per " +
                             "cell, 0-9 then a-f for the ids) and a .nbd2 project, cropped on the " +
                             "box of its agents."
+                    )
+                ),
+                p(i18n("Click the Overwrite ? switch of the edit bar to turn it on."))
+            ),
+            selector = editBar,
+            validated = { view.overwriteOnPaste }
+        ),
+        TutorialStep(
+            title = i18n("Toric ? — the borders of the grid"),
+            content = listOf(
+                p(
+                    i18n(
+                        "Torique ? decides at the borders: off, the cells that overflow the grid " +
+                            "are lost; on, they fold on the opposite side. A stencil follows both " +
+                            "switches, exactly like a manual paste."
                     )
                 ),
                 p(
@@ -299,26 +346,10 @@ class StencilTutorial(
                             "journal counts it once per load."
                     )
                 ),
-                p(
-                    i18n(
-                        "Écraser ? decides what happens over the agents already there: off, the " +
-                            "paste only fills the empty cells of its target; on, the agents of the " +
-                            "pattern replace the ones in place, cell by cell. Torique ? decides " +
-                            "at the borders: off, the cells that overflow the grid are lost; on, " +
-                            "they fold on the opposite side. A stencil follows both, exactly like " +
-                            "a manual paste."
-                    )
-                ),
-                p(
-                    i18n(
-                        "The ? button beside Stencil opens the same explanations, and the help " +
-                            "(§7.5) holds the table of formats and the complete text of this " +
-                            "pattern."
-                    )
-                )
+                p(i18n("Click the Toric ? switch of the edit bar to turn it on."))
             ),
-            selector = helpButton,
-            validated = { false }
+            selector = editBar,
+            validated = { view.toricPaste }
         ),
         TutorialStep(
             title = i18n("Run it — the creature lives"),
@@ -340,17 +371,11 @@ class StencilTutorial(
                             "changes from one step to the next."
                     )
                 ),
-                p(
-                    i18n(
-                        "A grid that would not move is the sign of a pattern loaded with a grain " +
-                            "the model does not have: nothing was pasted. Rewind brings the model " +
-                            "and the grid back to their initial state, and the clipboard is left " +
-                            "alone, so the pattern can be pasted again."
-                    )
-                )
+                p(i18n("Press Run or Step in the run bar."))
             ),
             selector = { targetOr(page.simulationController.runButton.root, editBar()) },
-            validated = { false }
+            validated = { page.simulationController.simulator.step > 0 },
+            nextCallback = { page.simulationController.stop() }
         )
     )
 

@@ -123,7 +123,7 @@ class MeasureEditController(
         page.i18n("Stencil"), Icon("th"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) { addShape(defaultStencil()) }
 
-    private val addRectButton = Button(
+    val addRectButton = Button(
         page.i18n("Rectangle"), Icon("square"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) { addShape(defaultRect()) }
 
@@ -398,7 +398,7 @@ class MeasureEditController(
 
     private val propertiesRows = Div()
 
-    private val addPropertyButton = Button(
+    val addPropertyButton = Button(
         page.i18n("Add a sensor property"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) {
         val property = MeasureProperty(
