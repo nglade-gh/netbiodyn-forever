@@ -414,6 +414,9 @@ fois la structure stabilisée, pas avant.
 
 **Principe.** Une mesure (EN : *Sensor*) est un **éditeur de masque calculé à la conception** : une
 liste ordonnée de formes géométriques en mode Add ou Sub (point, ligne, stencil, rectangle, disque).
+Un rectangle ou un disque porte un drapeau `fill` (absent = plein, `false` = contour ou anneau, même
+définition que `rectangleRows`/`circleRows`) ; l'éditeur de géométrie l'expose, celui des mesures
+crée toujours des formes pleines.
 Elle ne contient aucune action et ne s'exécute pas. Son masque est un ensemble de cases TRUE/1 — les
 *capteurs élémentaires* — les autres valant FALSE/0. « Capteurs élémentaires » n'est pas un objet du
 modèle : c'est le nom des cases vraies du masque. La clé JSON reste `measures` ; le nom affiché

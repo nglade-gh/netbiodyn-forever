@@ -28,6 +28,14 @@ class GeometryTest {
     }
 
     @Test
+    fun aHollowShapeBoundaryCoversOnlyItsBorder() {
+        val frame = Boundary(name = "cadre", shapes = listOf(MeasureShape.Rect(0, 0, 4, 4, fill = false)))
+        assertEquals(16, frame.designMask(10, 10).count { it }, "contour d'un 5 × 5")
+        val full = Boundary(name = "plein", shapes = listOf(MeasureShape.Rect(0, 0, 4, 4)))
+        assertEquals(25, full.designMask(10, 10).count { it })
+    }
+
+    @Test
     fun theTargetTableSaysWhoIsBlockedAndHowAFieldSeesTheWall() {
         assertFalse(wall.agentBlocked(0), "le type 0 est ouvert")
         assertTrue(wall.agentBlocked(1), "sans cible, un type est bloqué")

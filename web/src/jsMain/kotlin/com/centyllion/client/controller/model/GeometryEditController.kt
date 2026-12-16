@@ -102,7 +102,10 @@ class GeometryEditController(
         page.i18n("Boundary"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) {
         val (w, h) = grid()
-        val shape = MeasureShape.Rect(0, 0, min(9, w - 1).coerceAtLeast(0), min(9, h - 1).coerceAtLeast(0))
+        // vide par défaut : un mur est un contour, pas un bloc plein
+        val shape = MeasureShape.Rect(
+            0, 0, min(9, w - 1).coerceAtLeast(0), min(9, h - 1).coerceAtLeast(0), fill = false
+        )
         update(data.copy(boundaries = data.boundaries + Boundary(shapes = listOf(shape))), renderBoundaries = true)
     }
 
@@ -141,7 +144,10 @@ class GeometryEditController(
         )
     }
 
-    /** Une forme : type (liste), champs x, y, w, h, r, mode Add/Sub, monter/descendre, supprimer. */
+    /**
+     * Une forme : type (liste), champs x, y, w, h, r, mode Add/Sub, interrupteur Fill (rectangle
+     * et cercle seulement : plein ou contour, contour par défaut), monter/descendre, supprimer.
+     */
     private fun shapeRow(bIndex: Int, sIndex: Int, shape: MeasureShape): BulmaElement {
         val kinds = listOf("point" to "Point", "line" to "Line", "rect" to "Rectangle", "circle" to "Circle", "stencil" to "Stencil")
         val currentKind = when (shape) {
@@ -173,8 +179,8 @@ class GeometryEditController(
             val converted: MeasureShape = when (chosen) {
                 "point" -> MeasureShape.Point(nx, ny, mode)
                 "line" -> MeasureShape.Line(nx, ny, 4, 0, mode)
-                "rect" -> MeasureShape.Rect(nx, ny, nx + 4, ny + 4, mode)
-                "circle" -> MeasureShape.Circle(nx, ny, 3, mode)
+                "rect" -> MeasureShape.Rect(nx, ny, nx + 4, ny + 4, mode, fill = false)
+                "circle" -> MeasureShape.Circle(nx, ny, 3, mode, fill = false)
                 else -> MeasureShape.Stencil(nx, ny, "O.O", mode)
             }
             editBoundary(bIndex, true) { boundary ->
@@ -203,6 +209,17 @@ class GeometryEditController(
         fun setShape(transform: (MeasureShape) -> MeasureShape) = editBoundary(bIndex) { boundary ->
             boundary.copy(shapes = boundary.shapes.toMutableList().also { it[sIndex] = transform(it[sIndex]) })
         }
+        // plein ou vide : le rectangle et le disque seulement ; vide par défaut à la création
+        val fillSwitch: Switch? = when (shape) {
+            is MeasureShape.Rect -> Switch(
+                page.i18n("Fill"), checked = shape.fill, rounded = true, outlined = true, size = Size.Small
+            ) { _, checked -> setShape { (it as MeasureShape.Rect).copy(fill = checked) } }
+            is MeasureShape.Circle -> Switch(
+                page.i18n("Fill"), checked = shape.fill, rounded = true, outlined = true, size = Size.Small
+            ) { _, checked -> setShape { (it as MeasureShape.Circle).copy(fill = checked) } }
+            else -> null
+        }
+        fillSwitch?.let { it.disabled = readOnly }
         val fields: List<FieldElement> = when (shape) {
             is MeasureShape.Point -> listOf(
                 intField(shape.x, "x") { v -> setShape { (it as MeasureShape.Point).copy(x = v) } }.container,
@@ -245,7 +262,10 @@ class GeometryEditController(
         down.disabled = readOnly || sIndex == shape0Last(bIndex)
         return Level(
             left = listOf(typeSelect),
-            center = listOf(BField(Control(modeSelect), *fields.toTypedArray(), grouped = true)),
+            center = listOfNotNull(
+                BField(Control(modeSelect), *fields.toTypedArray(), grouped = true),
+                fillSwitch?.let { BField(it) }
+            ),
             right = listOf(up, down, remove), mobile = true
         )
     }
@@ -425,8 +445,8 @@ class GeometryEditController(
                 helpLine("point", "Une case : x, y"),
                 helpLine("line", "De (x, y) à (x + w, y + h) : w et h sont les déplacements"),
                 helpLine("stencil", "Un motif (texte .cells, RLE ou matrice) posé en x, y : ses cases pleines sont des cases-frontières"),
-                helpLine("rectangle", "x, y : coin ; w, h : largeur et hauteur en cases"),
-                helpLine("circle", "x, y : centre ; r : rayon"),
+                helpLine("rectangle", "x, y : coin ; w, h : largeur et hauteur en cases. Vide par défaut (son contour) ; l'interrupteur Fill le donne plein"),
+                helpLine("circle", "x, y : centre ; r : rayon. Vide par défaut (son anneau) ; l'interrupteur Fill le donne plein"),
                 helpLine("Add / Sub", "Une forme ajoute ses cases au masque ou les retire ; l'ordre de la liste décide (boutons monter/descendre)"),
             ),
             fullWidth = true, striped = true

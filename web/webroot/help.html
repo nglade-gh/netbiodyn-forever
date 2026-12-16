@@ -1921,6 +1921,8 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     en mode normal comme en mode expert) composé de <b>boundaries</b> éditables. Chaque boundary est
     un <b>masque de cases</b> — mêmes formes que les mesures (point, ligne, stencil, rectangle, cercle,
     Add/Sub, ordre) — et une <b>table de cibles</b> : les cases qu'elle couvre sortent du domaine.
+    Le rectangle et le cercle sont <b>pleins ou vides</b> : l'interrupteur <i>Fill</i> les donne pleins,
+    sinon la forme n'est que son contour (l'anneau du disque) — vide par défaut à la création.
   </p>
   <ul>
     <li><b>Agents</b> : une cible <code>agent</code> nomme un type et dit s'il passe (<i>Open</i>) ou
@@ -1941,8 +1943,8 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </p>
   <p>
     <b>Éditeur</b> (onglet Modèle) : nom, description, commutateur <i>Active</i> ; la liste des
-    boundaries (formes avec Add/Sub et l'ordre, cibles agent/champ, diagnostic) et l'aperçu du
-    masque sur la grille réelle. La superposition teinte les cases-frontières de la géométrie
+    boundaries (formes avec Add/Sub, l'ordre et l'interrupteur <i>Fill</i> du rectangle et du cercle,
+    cibles agent/champ, diagnostic) et l'aperçu du masque sur la grille réelle. La superposition teinte les cases-frontières de la géométrie
     choisie, et d'elle seule.
   </p>
   <p>

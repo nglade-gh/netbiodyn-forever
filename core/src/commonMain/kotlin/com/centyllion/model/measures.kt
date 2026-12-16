@@ -89,12 +89,17 @@ sealed class MeasureShape {
         }
     }
 
-    /** Un rectangle, coins inclus. */
+    /**
+     * Un rectangle, coins inclus. [fill] le donne plein ; `false` n'en garde que le contour
+     * (`rectangleRows`, comme la barre de dessin). Absent du fichier : plein, ce qu'il était
+     * avant que le drapeau n'existe.
+     */
     @Serializable
     @SerialName("rect")
     data class Rect(
         val x1: Int, val y1: Int, val x2: Int, val y2: Int,
         @EncodeDefault(EncodeDefault.Mode.NEVER) override val mode: MeasureShapeMode = MeasureShapeMode.ADD,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val fill: Boolean = true,
     ) : MeasureShape() {
         private val left = minOf(x1, x2)
         private val right = maxOf(x1, x2)
@@ -104,35 +109,24 @@ sealed class MeasureShape {
         val area: Int get() = (right - left + 1) * (bottom - top + 1)
 
         override fun forEachCell(width: Int, height: Int, block: (Int) -> Unit) {
-            val fromX = maxOf(left, 0)
-            val toX = minOf(right, width - 1)
-            val fromY = maxOf(top, 0)
-            val toY = minOf(bottom, height - 1)
-            for (y in fromY..toY) for (x in fromX..toX) block(y * width + x)
+            rectangleRows(left, top, right, bottom, fill).forEachCell(width, height) { x, y -> block(y * width + x) }
         }
     }
 
-    /** Un disque de rayon [radius] autour de (cx, cy), cases entières. */
+    /**
+     * Un disque de rayon [radius] autour de (cx, cy), cases entières. [fill] le donne plein ;
+     * `false` n'en garde que l'anneau (`circleRows`). Absent du fichier : plein.
+     */
     @Serializable
     @SerialName("circle")
     data class Circle(
         val cx: Int, val cy: Int, val radius: Int,
         @EncodeDefault(EncodeDefault.Mode.NEVER) override val mode: MeasureShapeMode = MeasureShapeMode.ADD,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val fill: Boolean = true,
     ) : MeasureShape() {
         override fun forEachCell(width: Int, height: Int, block: (Int) -> Unit) {
             if (radius < 1) return
-            val fromX = maxOf(cx - radius, 0)
-            val toX = minOf(cx + radius, width - 1)
-            val fromY = maxOf(cy - radius, 0)
-            val toY = minOf(cy + radius, height - 1)
-            val squared = radius * radius
-            for (y in fromY..toY) {
-                val dy = y - cy
-                for (x in fromX..toX) {
-                    val dx = x - cx
-                    if (dx * dx + dy * dy <= squared) block(y * width + x)
-                }
-            }
+            circleRows(cx, cy, radius, fill).forEachCell(width, height) { x, y -> block(y * width + x) }
         }
     }
 
