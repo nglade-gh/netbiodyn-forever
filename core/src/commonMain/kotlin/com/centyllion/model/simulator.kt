@@ -300,16 +300,13 @@ class Simulator(
     /** Masques d'exécution des mesures, par identité d'élément (MESURES.md §20). */
     private val sensorMasks = mutableMapOf<Uuid, SensorMask>()
 
-    /** Boundaries actives, dans l'ordre de priorité : géométries, puis leurs boundaries. */
-    private val geometryBoundaries = ArrayList<Boundary>()
+    /** Géométries actives, dans l'ordre de priorité : la dernière de la liste l'emporte. */
+    private val activeGeometries = ArrayList<Geometry>()
 
-    /** Identifiant de la géométrie qui porte chaque boundary de [geometryBoundaries]. */
-    private val geometryBoundaryOwner = ArrayList<Int>()
-
-    /** Surcharges de champ posées par `SetBoundary(G, …)` : (boundary, champ) → (mode, valeur). */
+    /** Surcharges de champ posées par `SetBoundary(G, …)` : (géométrie, champ) → (mode, valeur). */
     private val geometryFieldOverrides = mutableMapOf<Pair<Int, Int>, Pair<BoundaryFieldMode, Double>>()
 
-    /** Index de la boundary effective par case ; -1 hors frontière (GEOMETRY.md §3). */
+    /** Index de la géométrie effective par case ; -1 hors frontière (GEOMETRY.md §3). */
     private var cellBoundary = IntArray(0)
 
     /**
@@ -366,22 +363,19 @@ class Simulator(
     // ------------------------------------------------------------- géométries (GEOMETRY.md)
 
     private fun rebuildGeometry() {
-        geometryBoundaries.clear()
-        geometryBoundaryOwner.clear()
+        activeGeometries.clear()
         model.geometries.forEachIndexed { index, geometry ->
             val active = runtimeGeometryEnabled.getOrNull(index) ?: geometry.enabled
-            if (active) for (boundary in geometry.boundaries) {
-                geometryBoundaries.add(boundary)
-                geometryBoundaryOwner.add(geometry.id)
-            }
+            if (active) activeGeometries.add(geometry)
         }
         cellBoundary = IntArray(simulation.dataSize) { -1 }
         val width = simulation.width
         val height = simulation.height
-        // repli ordonné sur les boundaries puis leurs formes : ADD donne la case à cette
-        // boundary, SUB la retire de la géométrie (un trou peut venir d'une autre boundary)
-        geometryBoundaries.forEachIndexed { index, boundary ->
-            for (shape in boundary.shapes) {
+        // repli ordonné sur les géométries puis leurs formes : ADD donne la case à cette
+        // géométrie, SUB la retire du total ; la dernière géométrie de la liste (la plus basse
+        // dans l'explorateur) l'emporte là où deux se recouvrent
+        activeGeometries.forEachIndexed { index, geometry ->
+            for (shape in geometry.shapes) {
                 val captured = shape.mode == MeasureShapeMode.ADD
                 shape.forEachCell(width, height) { cell ->
                     cellBoundary[cell] = if (captured) index else -1
@@ -392,21 +386,21 @@ class Simulator(
         hasGeometry = cellBoundary.any { it >= 0 }
     }
 
-    /** Une case-frontière est hors du domaine : aucun agent ne s'y tient. */
+    /** Une case-frontière est couverte par une géométrie active. */
     fun isBoundaryCell(cell: Int): Boolean = cell in cellBoundary.indices && cellBoundary[cell] >= 0
 
     /** Vrai quand la case [cell] est la frontière effective de la géométrie [geometryId]. */
     fun isBoundaryCellOf(cell: Int, geometryId: Int): Boolean {
         if (cell !in cellBoundary.indices) return false
         val index = cellBoundary[cell]
-        return index >= 0 && geometryBoundaryOwner[index] == geometryId
+        return index >= 0 && activeGeometries[index].id == geometryId
     }
 
     /** Vrai quand le type d'agent [grainId] est bloqué sur la case [cell] (case-frontière seulement). */
     fun boundaryBlocked(cell: Int, grainId: Int): Boolean {
         if (cell !in cellBoundary.indices) return false
         val index = cellBoundary[cell]
-        return index >= 0 && geometryBoundaries[index].agentBlocked(grainId)
+        return index >= 0 && activeGeometries[index].agentBlocked(grainId)
     }
 
     /** État du champ [fieldId] sur la case [cell] : null si la case n'est pas une frontière. */
@@ -414,8 +408,9 @@ class Simulator(
         if (cell !in cellBoundary.indices) return null
         val index = cellBoundary[cell]
         if (index < 0) return null
-        geometryFieldOverrides[index to fieldId]?.let { return it }
-        return geometryBoundaries[index].fieldState(fieldId)
+        val geometry = activeGeometries[index]
+        geometryFieldOverrides[geometry.id to fieldId]?.let { return it }
+        return geometry.fieldState(fieldId)
     }
 
     // ------------------------------------------- sélection et presse-papiers des scripts
@@ -2289,11 +2284,7 @@ class Simulator(
                         val geometryId = action.geometry.evalInt(evaluator)
                         val fieldId = action.field.evalInt(evaluator)
                         val value = action.value?.evalFloat(evaluator)?.toDouble() ?: 0.0
-                        for (index in geometryBoundaries.indices) {
-                            if (geometryBoundaryOwner[index] == geometryId) {
-                                geometryFieldOverrides[index to fieldId] = action.mode to value
-                            }
-                        }
+                        geometryFieldOverrides[geometryId to fieldId] = action.mode to value
                     }
 
                     is Action.AsAgent -> {

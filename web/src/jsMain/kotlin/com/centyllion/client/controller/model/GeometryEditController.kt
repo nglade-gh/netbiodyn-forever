@@ -5,7 +5,6 @@ import bulma.extension.Switch
 import com.centyllion.client.controller.utils.EditableStringController
 import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.page.BulmaPage
-import com.centyllion.model.Boundary
 import com.centyllion.model.BoundaryFieldMode
 import com.centyllion.model.BoundaryTarget
 import com.centyllion.model.Geometry
@@ -22,7 +21,8 @@ import kotlin.properties.Delegates.observable
 import bulma.Field as BField
 
 /**
- * Éditeur d'une géométrie : son identité, et ses boundaries (masque de formes + table de cibles).
+ * Éditeur d'une géométrie : son identité, son masque (une liste de formes) et sa table de cibles
+ * — un seul comportement pour les agents, un seul pour les champs, valables pour tout le masque.
  * Voir GEOMETRY.md. Compose comme l'éditeur de mesure : les lignes ne sont réécrites qu'à l'ajout
  * et à la suppression, chaque saisie relit l'élément courant du modèle.
  */
@@ -48,7 +48,9 @@ class GeometryEditController(
     override var readOnly: Boolean by observable(false) { _, _, new ->
         nameController.readOnly = new
         descriptionController.readOnly = new
-        addBoundaryButton.disabled = new
+        addShapeButton.disabled = new
+        addAgentButton.disabled = new
+        addFieldButton.disabled = new
         enabledSwitch.disabled = new
     }
 
@@ -77,78 +79,33 @@ class GeometryEditController(
             if (text.trim().replace(',', '.').toDoubleOrNull() == null) page.i18n("A number is expected") else null
         }) { _, new, _ -> new.trim().replace(',', '.').toDoubleOrNull()?.let(onChange) }
 
-    /** Remplace la boundary [index] par le résultat de [transform] appliqué à sa valeur courante. */
-    private fun editBoundary(index: Int, render: Boolean = false, transform: (Boundary) -> Boundary) {
-        val list = data.boundaries.toMutableList()
-        val current = list.getOrNull(index) ?: return
-        val updated = transform(current)
-        if (updated == current) return
-        list[index] = updated
-        update(data.copy(boundaries = list), render)
-    }
-
-    private fun update(geometry: Geometry, renderBoundaries: Boolean = false) {
+    private fun update(geometry: Geometry, render: Boolean = false) {
         val changed = geometry != data
         data = geometry
-        if (renderBoundaries && changed) renderBoundaries()
+        if (render && changed) renderRows()
     }
 
-    private val boundariesRows = Div()
-    private fun renderBoundaries() {
-        boundariesRows.body = data.boundaries.mapIndexed { i, b -> boundaryBlock(i, b) }
+    private fun renderRows() {
+        shapesRows.body = data.shapes.mapIndexed { i, shape -> shapeRow(i, shape) }
+        targetsRows.body = data.targets.mapIndexed { t, target -> targetRow(t, target) }
     }
 
-    private val addBoundaryButton = Button(
-        page.i18n("Boundary"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
+    // ------------------------------------------------------------------ masque
+
+    private val shapesRows = Div()
+
+    private val addShapeButton = Button(
+        page.i18n("Shape"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) {
         val (w, h) = grid()
-        // vide par défaut : un mur est un contour, pas un bloc plein
-        val shape = MeasureShape.Rect(
-            0, 0, min(9, w - 1).coerceAtLeast(0), min(9, h - 1).coerceAtLeast(0), fill = false
-        )
-        update(data.copy(boundaries = data.boundaries + Boundary(shapes = listOf(shape))), renderBoundaries = true)
-    }
-
-    private fun boundaryBlock(index: Int, boundary: Boundary): BulmaElement {
-        val name = EditableStringController(boundary.name, page.i18n("Name"), columns = 12) { _, new, _ ->
-            editBoundary(index) { it.copy(name = new) }
-        }
-        val delete = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
-            update(data.copy(boundaries = data.boundaries.filterIndexed { i, _ -> i != index }), true)
-        }
-        val header = Level(
-            left = listOf(BField(name.container)),
-            right = listOf(delete), mobile = true
-        )
-        val shapes = boundary.shapes.mapIndexed { s, shape -> shapeRow(index, s, shape) }
-        val addShape = Button(page.i18n("Shape"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
-            val (w, h) = grid()
-            val shape = MeasureShape.Point(w / 2, h / 2)
-            editBoundary(index, true) { it.copy(shapes = it.shapes + shape) }
-        }
-        val targets = boundary.targets.mapIndexed { t, target -> targetRow(index, t, target) }
-        val addAgent = Button("agent", Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
-            editBoundary(index, true) { it.copy(targets = it.targets + BoundaryTarget.Agent()) }
-        }
-        val addField = Button("field", Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
-            editBoundary(index, true) { it.copy(targets = it.targets + BoundaryTarget.Field()) }
-        }
-        return Div(
-            Box(
-                header,
-                Div(*shapes.toTypedArray()),
-                BField(Control(addShape)),
-                Div(*targets.toTypedArray()),
-                BField(Control(addAgent), Control(addField), grouped = true)
-            )
-        )
+        update(data.copy(shapes = data.shapes + MeasureShape.Point(w / 2, h / 2)), render = true)
     }
 
     /**
      * Une forme : type (liste), champs x, y, w, h, r, mode Add/Sub, interrupteur Fill (rectangle
      * et cercle seulement : plein ou contour, contour par défaut), monter/descendre, supprimer.
      */
-    private fun shapeRow(bIndex: Int, sIndex: Int, shape: MeasureShape): BulmaElement {
+    private fun shapeRow(sIndex: Int, shape: MeasureShape): BulmaElement {
         val kinds = listOf("point" to "Point", "line" to "Line", "rect" to "Rectangle", "circle" to "Circle", "stencil" to "Stencil")
         val currentKind = when (shape) {
             is MeasureShape.Point -> "point"
@@ -160,7 +117,7 @@ class GeometryEditController(
         val ordered = listOf(currentKind) + kinds.map { it.first }.filter { it != currentKind }
         val typeSelect = Select(ordered.map { k -> Option(page.i18n(kinds.first { it.first == k }.second), k) }, rounded = true) { _: Event, sel: List<Option> ->
             val chosen = sel.firstOrNull()?.value ?: return@Select
-            val current = data.boundaries.getOrNull(bIndex)?.shapes?.getOrNull(sIndex) ?: return@Select
+            val current = data.shapes.getOrNull(sIndex) ?: return@Select
             val mode = current.mode
             val nx = when (current) {
                 is MeasureShape.Point -> current.x
@@ -183,9 +140,7 @@ class GeometryEditController(
                 "circle" -> MeasureShape.Circle(nx, ny, 3, mode, fill = false)
                 else -> MeasureShape.Stencil(nx, ny, "O.O", mode)
             }
-            editBoundary(bIndex, true) { boundary ->
-                boundary.copy(shapes = boundary.shapes.toMutableList().also { it[sIndex] = converted })
-            }
+            update(data.copy(shapes = data.shapes.toMutableList().also { it[sIndex] = converted }), render = true)
         }
         val modeSelect = Select(
             listOf(Option(page.i18n("Add mode"), "add"), Option(page.i18n("Sub mode"), "sub")).let { opts ->
@@ -194,21 +149,18 @@ class GeometryEditController(
         ) { _: Event, sel: List<Option> ->
             val sub = sel.firstOrNull()?.value == "sub"
             val mode = if (sub) MeasureShapeMode.SUB else MeasureShapeMode.ADD
-            editBoundary(bIndex) { boundary ->
-                boundary.copy(shapes = boundary.shapes.toMutableList().also { list ->
-                    list[sIndex] = when (val sh = list[sIndex]) {
-                        is MeasureShape.Point -> sh.copy(mode = mode)
-                        is MeasureShape.Line -> sh.copy(mode = mode)
-                        is MeasureShape.Rect -> sh.copy(mode = mode)
-                        is MeasureShape.Circle -> sh.copy(mode = mode)
-                        is MeasureShape.Stencil -> sh.copy(mode = mode)
-                    }
-                })
-            }
+            update(data.copy(shapes = data.shapes.toMutableList().also { list ->
+                list[sIndex] = when (val sh = list[sIndex]) {
+                    is MeasureShape.Point -> sh.copy(mode = mode)
+                    is MeasureShape.Line -> sh.copy(mode = mode)
+                    is MeasureShape.Rect -> sh.copy(mode = mode)
+                    is MeasureShape.Circle -> sh.copy(mode = mode)
+                    is MeasureShape.Stencil -> sh.copy(mode = mode)
+                }
+            }))
         }
-        fun setShape(transform: (MeasureShape) -> MeasureShape) = editBoundary(bIndex) { boundary ->
-            boundary.copy(shapes = boundary.shapes.toMutableList().also { it[sIndex] = transform(it[sIndex]) })
-        }
+        fun setShape(transform: (MeasureShape) -> MeasureShape) =
+            update(data.copy(shapes = data.shapes.toMutableList().also { it[sIndex] = transform(it[sIndex]) }))
         // plein ou vide : le rectangle et le disque seulement ; vide par défaut à la création
         val fillSwitch: Switch? = when (shape) {
             is MeasureShape.Rect -> Switch(
@@ -253,13 +205,13 @@ class GeometryEditController(
                 }.container,
             )
         }
-        val up = iconButton(Icon("arrow-up", Size.Small), ElementColor.Info, true, size = Size.Small) { moveShape(bIndex, sIndex, -1) }
-        val down = iconButton(Icon("arrow-down", Size.Small), ElementColor.Info, true, size = Size.Small) { moveShape(bIndex, sIndex, 1) }
+        val up = iconButton(Icon("arrow-up", Size.Small), ElementColor.Info, true, size = Size.Small) { moveShape(sIndex, -1) }
+        val down = iconButton(Icon("arrow-down", Size.Small), ElementColor.Info, true, size = Size.Small) { moveShape(sIndex, 1) }
         val remove = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
-            editBoundary(bIndex, true) { it.copy(shapes = it.shapes.filterIndexed { i, _ -> i != sIndex }) }
+            update(data.copy(shapes = data.shapes.filterIndexed { i, _ -> i != sIndex }), render = true)
         }
         up.disabled = readOnly || sIndex == 0
-        down.disabled = readOnly || sIndex == shape0Last(bIndex)
+        down.disabled = readOnly || sIndex == data.shapes.lastIndex
         return Level(
             left = listOf(typeSelect),
             center = listOfNotNull(
@@ -270,25 +222,32 @@ class GeometryEditController(
         )
     }
 
-    private fun shape0Last(bIndex: Int): Int = (data.boundaries.getOrNull(bIndex)?.shapes?.size ?: 1) - 1
+    private fun moveShape(sIndex: Int, step: Int) {
+        val target = sIndex + step
+        if (sIndex !in data.shapes.indices || target !in data.shapes.indices) return
+        val list = data.shapes.toMutableList()
+        val x = list[sIndex]; list[sIndex] = list[target]; list[target] = x
+        update(data.copy(shapes = list), render = true)
+    }
 
-    private fun moveShape(bIndex: Int, sIndex: Int, step: Int) {
-        editBoundary(bIndex, true) { boundary ->
-            val target = sIndex + step
-            if (sIndex !in boundary.shapes.indices || target !in boundary.shapes.indices) return@editBoundary boundary
-            val list = boundary.shapes.toMutableList()
-            val x = list[sIndex]; list[sIndex] = list[target]; list[target] = x
-            boundary.copy(shapes = list)
-        }
+    // ------------------------------------------------------------------ cibles
+
+    private val targetsRows = Div()
+
+    private val addAgentButton = Button("agent", Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
+        update(data.copy(targets = data.targets + BoundaryTarget.Agent()), render = true)
+    }
+
+    private val addFieldButton = Button("field", Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
+        update(data.copy(targets = data.targets + BoundaryTarget.Field()), render = true)
     }
 
     /** Une cible : agent (type ou tous, fermé/ouvert) ou champ (champ ou tous, N/T/D, valeur). */
-    private fun targetRow(bIndex: Int, tIndex: Int, target: BoundaryTarget): BulmaElement {
-        fun setTarget(transform: (BoundaryTarget) -> BoundaryTarget) = editBoundary(bIndex) { boundary ->
-            boundary.copy(targets = boundary.targets.toMutableList().also { it[tIndex] = transform(it[tIndex]) })
-        }
+    private fun targetRow(tIndex: Int, target: BoundaryTarget): BulmaElement {
+        fun setTarget(transform: (BoundaryTarget) -> BoundaryTarget) =
+            update(data.copy(targets = data.targets.toMutableList().also { it[tIndex] = transform(it[tIndex]) }))
         val remove = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
-            editBoundary(bIndex, true) { it.copy(targets = it.targets.filterIndexed { i, _ -> i != tIndex }) }
+            update(data.copy(targets = data.targets.filterIndexed { i, _ -> i != tIndex }), render = true)
         }
         val grains = context.grains
         val fields = context.fields
@@ -352,11 +311,8 @@ class GeometryEditController(
         root.style.whiteSpace = "pre-line"
     }
 
-    private fun problems(): String {
-        val (w, h) = grid()
-        return buildList { data.diagnose(context, page.appContext.locale, this, w, h) }
-            .joinToString("\n") { it.message }
-    }
+    private fun problems(): String = buildList { data.diagnose(context, page.appContext.locale, this) }
+        .joinToString("\n") { it.message }
 
     // ------------------------------------------------------------------ aperçu
 
@@ -367,8 +323,8 @@ class GeometryEditController(
     }
 
     /**
-     * Dessine le masque de la géométrie (l'union de ses boundaries, telles que le repli Add/Sub
-     * les compose) sur la grille réelle, de la même façon que l'aperçu d'une mesure.
+     * Dessine le masque de la géométrie (repli Add/Sub de ses formes) sur la grille réelle, de la
+     * même façon que l'aperçu d'une mesure.
      */
     private fun drawPreview() {
         val (width, height) = grid()
@@ -414,8 +370,8 @@ class GeometryEditController(
         }
 
         previewCaption.text = page.i18n("Preview on the %0 × %1 grid", width, height) + " — " +
-            if (data.boundaries.size == 1) page.i18n("%0 boundary", data.boundaries.size)
-            else page.i18n("%0 boundaries", data.boundaries.size)
+            if (data.shapes.size == 1) page.i18n("%0 shape", data.shapes.size)
+            else page.i18n("%0 shapes", data.shapes.size)
     }
 
     private val previewWrapper = HtmlWrapper(preview)
@@ -428,12 +384,12 @@ class GeometryEditController(
     )
 
     private val help = Section(
-        p("Une géométrie pose des parois n'importe où dans la grille : un type fermé ne peut ni entrer sur une case-frontière ni en sortir — un agent qui s'y trouve déjà reste immobile — ; un type ouvert la traverse ; les champs y voient une paroi."),
+        p("Une géométrie pose des parois n'importe où dans la grille : son masque de cases, et une seule table de cibles pour tout ce masque — ce qu'elle fait des agents (par type, ou tous) et des champs (par champ, ou tous). Un type fermé ne peut ni entrer sur une case-frontière ni en sortir — un agent qui s'y trouve déjà reste immobile ; un type ouvert la traverse ; les champs y voient une paroi."),
         Table(
             body = listOf(
-                helpLine(page.i18n("Geometry"), "L'élément de modèle édité ici : un nom, une description et des boundaries."),
-                helpLine(page.i18n("Boundary"), "Un masque de cases (mêmes formes que les mesures) et sa table de cibles. Une case couverte par aucune cible est imperméable pour tout, des deux côtés."),
-                helpLine(page.i18n("Targets"), "Ce que la boundary fait d'un agent ou d'un champ. La dernière cible nommée qui correspond l'emporte ; sans cible correspondante, la règle par défaut s'applique."),
+                helpLine(page.i18n("Geometry"), "L'élément de modèle édité ici : un nom, une description, un commutateur Active, un masque et des cibles."),
+                helpLine(page.i18n("Mask"), "Les formes de la géométrie (mêmes formes que les mesures), repliées dans l'ordre : Add pose la case, Sub la retire."),
+                helpLine(page.i18n("Boundary conditions"), "La table de cibles, valable pour tout le masque. La dernière cible nommée qui correspond l'emporte ; ce qui n'est pas nommé est imperméable des deux côtés."),
                 helpLine("agent", "Un type d'agent (ou tous) : Open le laisse passer, Closed le bloque."),
                 helpLine("field", "Un champ (ou tous) : N aucun flux, T transparent, D valeur imposée (la case est un ghost maintenu à cette valeur)."),
             ),
@@ -447,14 +403,14 @@ class GeometryEditController(
                 helpLine("stencil", "Un motif (texte .cells, RLE ou matrice) posé en x, y : ses cases pleines sont des cases-frontières"),
                 helpLine("rectangle", "x, y : coin ; w, h : largeur et hauteur en cases. Vide par défaut (son contour) ; l'interrupteur Fill le donne plein"),
                 helpLine("circle", "x, y : centre ; r : rayon. Vide par défaut (son anneau) ; l'interrupteur Fill le donne plein"),
-                helpLine("Add / Sub", "Une forme ajoute ses cases au masque de la géométrie ou les en retire ; le repli traverse les boundaries dans l'ordre (un disque en retrait perce un trou dans un rectangle plein, même depuis une boundary séparée) ; l'ordre des listes décide (boutons monter/descendre)"),
+                helpLine("Add / Sub", "Une forme ajoute ses cases au masque de la géométrie ou les en retire (un disque en retrait perce un trou dans un rectangle plein) ; l'ordre de la liste décide (boutons monter/descendre)"),
             ),
             fullWidth = true, striped = true
         ),
         SubTitle("Priorité et recouvrements"),
-        p("Si deux boundaries couvrent la même case, la dernière de la liste l'emporte (boundaries dans l'ordre, géométries dans l'ordre) ; le diagnostic signale le recouvrement. Une géométrie éteinte rend ses cases ordinaires."),
+        p("Pour des comportements différents selon l'endroit ou le type, on pose plusieurs géométries. Si deux géométries actives se recouvrent avec des conditions différentes, la plus basse dans l'explorateur l'emporte ; le diagnostic signale le recouvrement. Une géométrie éteinte rend ses cases ordinaires."),
         SubTitle("Modificateurs"),
-        p("Set(G, id, ON|OFF) allume ou éteint la géométrie ; IsActive(G, id) lit son état ; SetBoundary(G, id, champ, N|T|D[, valeur]) change l'état d'un champ pour toutes les boundaries de la géométrie (effacé au rewind)."),
+        p("Set(G, id, ON|OFF) allume ou éteint la géométrie ; IsActive(G, id) lit son état ; SetBoundary(G, id, champ, N|T|D[, valeur]) change l'état d'un champ sur la géométrie en cours de route (effacé au rewind)."),
         SubTitle("Superposition"),
         p("La liste Géométrie de la barre d'affichage de la simulation teinte en orange les cases-frontières de la géométrie choisie."),
     )
@@ -464,18 +420,20 @@ class GeometryEditController(
     }
 
     init {
-        renderBoundaries()
+        renderRows()
         // le diagnostic et l'aperçu s'affichent dès l'ouverture, sans attendre une première saisie
         refresh()
     }
 
     override val container = editorBox(
         page.i18n("Geometry"), "vector-square",
-        HorizontalField(Label(page.i18n("Name")), nameController.container, BField(Control(Label("id = ${data.id}")))),
+        HorizontalField(Label(page.i18n("Name")), nameController.container, BField(Control(Label("id = ${data.id}")))), 
         HorizontalField(Label(page.i18n("Description")), descriptionController.container),
         HorizontalField(Label(page.i18n("Active")), BField(enabledSwitch)),
-        Level(left = listOf(SubTitle(page.i18n("Boundaries"))), right = listOf(helpButton(), addBoundaryButton), mobile = true),
-        boundariesRows,
+        Level(left = listOf(SubTitle(page.i18n("Mask"))), right = listOf(helpButton(), addShapeButton), mobile = true),
+        shapesRows,
+        Level(left = listOf(SubTitle(page.i18n("Boundary conditions"))), right = listOf(addAgentButton, addFieldButton), mobile = true),
+        targetsRows,
         Div(previewWrapper, previewCaption),
         problemsLabel
     )

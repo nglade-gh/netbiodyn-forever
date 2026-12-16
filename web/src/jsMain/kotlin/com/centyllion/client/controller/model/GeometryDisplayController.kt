@@ -56,9 +56,9 @@ class GeometryDisplayController(
     )
 
     private fun summary(geometry: Geometry): String = buildList {
-        add(if (geometry.boundaries.size == 1) page.i18n("%0 boundary", geometry.boundaries.size)
-        else page.i18n("%0 boundaries", geometry.boundaries.size))
-        val targets = geometry.boundaries.sumOf { it.targets.size }
+        add(if (geometry.shapes.size == 1) page.i18n("%0 shape", geometry.shapes.size)
+        else page.i18n("%0 shapes", geometry.shapes.size))
+        val targets = geometry.targets.size
         add(if (targets == 1) page.i18n("%0 target", targets) else page.i18n("%0 targets", targets))
     }.joinToString(" · ")
 

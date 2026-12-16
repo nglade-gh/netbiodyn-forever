@@ -36,41 +36,31 @@ private fun addNeighbourSetLimitProblem(
 }
 
 /**
- * Recouvrements entre boundaries aux conditions différentes (GEOMETRY.md §7) : la dernière
- * l'emporte. [sameGeometry] compare les boundaries d'une même géométrie, sinon celles de
- * géométries différentes. Sans taille de grille connue (0), rien n'est calculé.
+ * Recouvrements entre géométries aux conditions différentes (GEOMETRY.md §7) : la plus basse
+ * dans l'explorateur (la dernière de la liste) l'emporte. Sans taille de grille connue (0),
+ * rien n'est calculé.
  */
-private fun addBoundaryOverlapProblems(
-    geometries: List<Geometry>, width: Int, height: Int, locale: Locale,
-    sameGeometry: Boolean, result: MutableList<Problem>
+private fun addGeometryOverlapProblems(
+    geometries: List<Geometry>, width: Int, height: Int, locale: Locale, result: MutableList<Problem>
 ) {
     if (width <= 0 || height <= 0) return
-    val entries = ArrayList<Pair<Geometry, Boundary>>()
-    val masks = ArrayList<BooleanArray>()
-    for (geometry in geometries) {
-        if (!geometry.enabled) continue
-        for (boundary in geometry.boundaries) {
-            entries.add(geometry to boundary)
-            masks.add(boundary.designMask(width, height))
-        }
-    }
-    for (i in entries.indices) {
-        for (j in i + 1 until entries.size) {
-            if (sameGeometry != (entries[i].first === entries[j].first)) continue
-            if (entries[i].second.targets == entries[j].second.targets) continue
-            var cells = 0
-            for (cell in masks[i].indices) if (masks[i][cell] && masks[j][cell]) cells += 1
-            if (cells > 0) result.add(
-                Problem(
-                    entries[j].first, "Boundaries",
-                    locale.i18n(
-                        "The boundaries '%0' and '%1' overlap on %2 cells: the last one wins",
-                        entries[i].second.label, entries[j].second.label, cells
-                    ),
-                    warning = true
-                )
+    val active = geometries.filter { it.enabled }
+    if (active.size < 2) return
+    val masks = active.map { it.mask(width, height) }
+    for (i in active.indices) for (j in i + 1 until active.size) {
+        if (active[i].targets == active[j].targets) continue
+        var cells = 0
+        for (cell in masks[i].indices) if (masks[i][cell] && masks[j][cell]) cells += 1
+        if (cells > 0) result.add(
+            Problem(
+                active[j], "Shapes",
+                locale.i18n(
+                    "The geometries '%0' and '%1' overlap on %2 cells with different boundary conditions: '%1', lower in the explorer, wins",
+                    active[i].label, active[j].label, cells
+                ),
+                warning = true
             )
-        }
+        )
     }
 }
 
@@ -108,9 +98,9 @@ fun GrainModel.diagnose(
     fields.forEach { it.diagnose(this@diagnose, locale, this) }
     modifiers.forEach { it.diagnose(locale, this) }
     measures.forEach { it.diagnose(this@diagnose, locale, this) }
-    geometries.forEach { it.diagnose(this@diagnose, locale, this, width, height) }
-    // recouvrement entre géométries différentes : la dernière de la liste l'emporte
-    addBoundaryOverlapProblems(geometries, width, height, locale, sameGeometry = false, this)
+    geometries.forEach { it.diagnose(this@diagnose, locale, this) }
+    // recouvrement entre géométries aux conditions différentes : la plus basse dans l'explorateur l'emporte
+    addGeometryOverlapProblems(geometries, width, height, locale, this)
 }
 
 /**
@@ -234,62 +224,47 @@ fun Grain.hasNoError(model: GrainModel, locale: Locale) =
     buildList { diagnose(model,locale, this) }.isEmpty()
 
 /**
- * Ce que le diagnostic dit d'une géométrie : boundaries vides ou dégénérées, cibles qui citent
- * un agent ou un champ inexistant, mode D sans valeur, valeur sans D (GEOMETRY.md §7).
+ * Ce que le diagnostic dit d'une géométrie : masque vide ou dégénéré, cibles qui citent un
+ * agent ou un champ inexistant, mode D sans valeur, valeur sans D (GEOMETRY.md §7).
  */
-fun Geometry.diagnose(
-    model: GrainModel, locale: Locale, result: MutableList<Problem>,
-    width: Int = 0, height: Int = 0,
-) {
+fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
     if (name.isBlank()) {
         result.add(Problem(this, "Name", locale.i18n("A geometry has no name")))
     }
-    if (boundaries.isEmpty()) {
+    if (shapes.isEmpty()) {
         result.add(
-            Problem(this, "Boundaries", locale.i18n("The geometry '%0' has no boundary", label), warning = true)
+            Problem(this, "Shapes", locale.i18n("The geometry '%0' has no shape", label), warning = true)
         )
     }
-    boundaries.forEach { boundary ->
-        val label = boundary.label
-        if (boundary.shapes.isEmpty()) {
-            result.add(
-                Problem(
-                    this, "Boundaries",
-                    locale.i18n("The boundary '%0' observes no cell", label), warning = true
-                )
+    shapes.forEach { shape ->
+        when (shape) {
+            is MeasureShape.Circle -> if (shape.radius < 1) result.add(
+                Problem(this, "Shapes", locale.i18n("A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1", shape.radius, shape.cx, shape.cy))
             )
+            is MeasureShape.Stencil -> if (parseStencil(shape.text) is StencilParse.Rejected) result.add(
+                Problem(this, "Shapes", locale.i18n("The stencil placed at (%0, %1) cannot be read", shape.x, shape.y))
+            )
+            else -> Unit
         }
-        boundary.shapes.forEach { shape ->
-            when (shape) {
-                is MeasureShape.Circle -> if (shape.radius < 1) result.add(
-                    Problem(this, "Boundaries", locale.i18n("A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1", shape.radius, shape.cx, shape.cy))
+    }
+    targets.forEach { target ->
+        when (target) {
+            is BoundaryTarget.Agent -> if (target.grain != null && model.grainForId(target.grain) == null) result.add(
+                Problem(this, "Targets", locale.i18n("The geometry cites the agent type %0, which does not exist", target.grain))
+            )
+            is BoundaryTarget.Field -> {
+                if (target.field != null && model.fields.none { it.id == target.field }) result.add(
+                    Problem(this, "Targets", locale.i18n("The geometry cites the field %0, which does not exist", target.field))
                 )
-                is MeasureShape.Stencil -> if (parseStencil(shape.text) is StencilParse.Rejected) result.add(
-                    Problem(this, "Boundaries", locale.i18n("The stencil placed at (%0, %1) cannot be read", shape.x, shape.y))
+                if (target.mode == BoundaryFieldMode.DIRICHLET && target.value == null) result.add(
+                    Problem(this, "Targets", locale.i18n("A Dirichlet boundary on a field needs a value"))
                 )
-                else -> Unit
-            }
-        }
-        boundary.targets.forEach { target ->
-            when (target) {
-                is BoundaryTarget.Agent -> if (target.grain != null && model.grainForId(target.grain) == null) result.add(
-                    Problem(this, "Targets", locale.i18n("The geometry cites the agent type %0, which does not exist", target.grain))
+                if (target.mode != BoundaryFieldMode.DIRICHLET && target.value != null) result.add(
+                    Problem(this, "Targets", locale.i18n("A value only makes sense for a Dirichlet boundary"))
                 )
-                is BoundaryTarget.Field -> {
-                    if (target.field != null && model.fields.none { it.id == target.field }) result.add(
-                        Problem(this, "Targets", locale.i18n("The geometry cites the field %0, which does not exist", target.field))
-                    )
-                    if (target.mode == BoundaryFieldMode.DIRICHLET && target.value == null) result.add(
-                        Problem(this, "Targets", locale.i18n("A Dirichlet boundary on a field needs a value"))
-                    )
-                    if (target.mode != BoundaryFieldMode.DIRICHLET && target.value != null) result.add(
-                        Problem(this, "Targets", locale.i18n("A value only makes sense for a Dirichlet boundary"))
-                    )
-                }
             }
         }
     }
-    addBoundaryOverlapProblems(listOf(this), width, height, locale, sameGeometry = true, result)
 }
 
 fun Grain.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {

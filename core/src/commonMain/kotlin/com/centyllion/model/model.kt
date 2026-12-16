@@ -930,12 +930,16 @@ data class GrainModel(
      * state of a freshly created model. Idempotent: calling it twice changes nothing.
      */
     fun migrated(): GrainModel {
-        if (executionBlocks.any { it.behaviours.isNotEmpty() }) return this
-        return when {
+        val withBlocks = if (executionBlocks.any { it.behaviours.isNotEmpty() }) this
+        else when {
             behaviours.isNotEmpty() -> copy(executionBlocks = listOf(ExecutionBlock(behaviours = behaviours)))
             executionBlocks.isEmpty() -> copy(executionBlocks = listOf(ExecutionBlock()))
             else -> this
         }
+        // géométries : l'ancienne liste de boundaries se replie en un masque et une table de cibles
+        val migratedGeometries = withBlocks.geometries.map { it.migrated() }
+        return if (migratedGeometries == withBlocks.geometries) withBlocks
+        else withBlocks.copy(geometries = migratedGeometries)
     }
 
     /**
