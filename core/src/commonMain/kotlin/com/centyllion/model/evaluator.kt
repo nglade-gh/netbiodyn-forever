@@ -441,6 +441,13 @@ class NetbioDynEvaluator(
      */
     var randomRefusal: String? = null
 
+    /**
+     * Type d'agent lu quand la case est vide (`-1` : rien), pour le prédicat d'une condition aux
+     * limites évalué à la naissance d'un agent (GEOMETRY.md §3) : `get("masse")` rend alors la
+     * valeur par défaut de ce type et `get("age")` son âge initial.
+     */
+    var emptyCellGrain: Int = -1
+
     private fun randValue(args: List<Value>): Value {
         randomRefusal?.let { throw EvaluationException(it) }
         val random = simulator?.random ?: throw EvaluationException(
@@ -704,14 +711,20 @@ class NetbioDynEvaluator(
     private fun readProperty(property: Value, cell: Int): Value {
         if (cell < 0) return Value.Zero
         val sim = simulator ?: return Value.Zero
-        val grain = sim.model.grainForId(sim.agents[cell]) ?: return Value.Zero
+        val empty = sim.agents[cell] < 0
+        val grain = sim.model.grainForId(sim.agents[cell])
+            ?: (if (empty) sim.model.grainForId(emptyCellGrain) else null)
+            ?: return Value.Zero
         val declared = when (property) {
             is StringValue -> grain.property(property.value)
             is IntegerValue -> grain.propertyById(property.value)
             else -> null
         } ?: return Value.Zero
-        if (declared.name == AGE_PROPERTY) return sim.ageAt(cell).coerceAtLeast(0).v
-        return when (val value = sim.propertyValue(cell, declared.name)) {
+        if (declared.name == AGE_PROPERTY) {
+            // case vide : l'âge de l'agent qui va naître (valeur par défaut du type)
+            return (if (empty) grain.initialAge else sim.ageAt(cell)).coerceAtLeast(0).v
+        }
+        return when (val value = if (empty) declared.defaultValue else sim.propertyValue(cell, declared.name)) {
             is PropertyValue.Integer -> value.value.v
             is PropertyValue.Real -> value.value.toFloat().v
             is PropertyValue.Bool -> value.value.v
@@ -1186,6 +1199,45 @@ fun validatePredicateFormula(formula: String, grainIds: Set<Int>? = null): Strin
     return try {
         if (formula.parseExpression().inferType() != ExprType.Boolean) {
             "Formula must be a logical predicate returning true or false (e.g. count(0) >= 3 && step > 10)"
+        } else null
+    } catch (e: Exception) {
+        e.message
+    }
+}
+
+/**
+ * Validates the predicate of a geometry boundary condition (GEOMETRY.md §3).
+ *
+ * The formula is read on one cell (`x`, `y` = that cell): `get(...)`, `field(...)`,
+ * `agent(x, y)`, `ageAt(x, y)`, `measure(...)`, `x`, `y`, `step` keep their meaning. What needs
+ * the neighbourhood or the reactives of a behaviour is refused: `count`, `countEmpty`, `onAgent`,
+ * the set predicates, `age(n)`, `reactive()/product()/created()` would silently answer 0 or
+ * false outside that context. `rand()` is refused (a condition must not draw numbers) and the
+ * state tests `Is...`/`GetBoundary...` stay reserved to simulation modifiers.
+ *
+ * Returns an error message, or null when valid.
+ */
+fun validateBoundaryPredicate(formula: String, grainIds: Set<Int>? = null): String? {
+    formula.stateTestUsedName()?.let {
+        return misplacedStateTest(it, "the predicate of a boundary condition")
+    }
+    val parsed = runCatching { formula.parseExpression() }.getOrNull()
+    if (parsed != null) {
+        parsed.reactiveAccessError("le prédicat d'une condition aux limites")?.let { return it }
+        val refused = listOf("rand", "age", "count", "countEmpty", "onAgent") + neighbourSetFunctions
+        refused.firstOrNull { parsed.containsFunctionCall(it) }?.let { name ->
+            return when (name) {
+                "rand" -> "rand() is refused in a boundary predicate: a condition must not draw random numbers"
+                "age" -> "age(n) reads the reactives of a behaviour: in a boundary predicate use ageAt(x, y) or get(\"age\")"
+                else -> "$name() reads the neighbourhood of a behaviour cell: it is refused in a boundary predicate"
+            }
+        }
+    }
+    val error = validateFormula(formula, grainIds = grainIds)
+    if (error != null) return error
+    return try {
+        if (formula.parseExpression().inferType() != ExprType.Boolean) {
+            "Formula must be a logical predicate returning true or false (e.g. get(\"mass\") < 20 && get(\"age\") > 10)"
         } else null
     } catch (e: Exception) {
         e.message

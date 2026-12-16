@@ -959,7 +959,9 @@ Un élément de modèle **Géométrie** (section « Géométries », visible en 
 **masque** de cases (`MeasureShape` réutilisé, Add/Sub, ordre ; rectangle et cercle pleins ou vides,
 interrupteur `Fill`, vide par défaut — un Sub perce un trou) et d'une **seule table de cibles**
 valable pour tout ce masque : agents par type (ouvert/fermé) et champs par champ (N/T/D + valeur) ;
-par défaut imperméable des deux côtés. Pour des conditions différentes selon l'endroit, on pose
+chaque cible peut porter un **prédicat** facultatif (formule booléenne, lue sur la case de l'agent
+`get("masse") < 20 && get("age") > 10`, ou de la case-frontière pour un champ `field(1) > 0.66` ;
+lignes graphiques en mode normal, formule en mode expert) ; par défaut imperméable des deux côtés. Pour des conditions différentes selon l'endroit, on pose
 plusieurs géométries : la plus basse dans l'explorateur l'emporte là où elles se recouvrent. Une frontière fermée
 bloque tout déplacement d'un agent de son type, à l'entrée comme à la sortie : un agent déjà posé
 dessus reste immobile (il n'est pas retiré) ; un type ouvert la traverse. Côté champs : flux coupé

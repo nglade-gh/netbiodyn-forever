@@ -264,6 +264,15 @@ fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pro
                 )
             }
         }
+        val predicate = when (target) {
+            is BoundaryTarget.Agent -> target.predicate
+            is BoundaryTarget.Field -> target.predicate
+        }
+        if (predicate.isNotBlank()) {
+            validateBoundaryPredicate(predicate, model.grainIds())?.let { error ->
+                result.add(Problem(this, "Targets", locale.i18n("Invalid predicate: %0", error)))
+            }
+        }
     }
 }
 
