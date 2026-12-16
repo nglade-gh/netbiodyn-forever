@@ -41,6 +41,13 @@ des appels d'action et tout le chantier `GEOMETRY.md` (noyau, modificateurs,
 éditeur, superposition, aide). Les deux dépôts sont sur `main` ; EB ajoute `E`
 (code 2) aux `ActivationTarget`, d'où `S` = 4 et `G` = 5 contre 3 et 4 dans Forever.
 
+**Portage du 16 décembre 2026 (tutoriels)** : tutoriels interactifs à une action réelle par
+étape (premier contact, sélection/édition, stencil, nouveau tutoriel Mesures et géométries
+d'après `MASS_geom2.nbd2`), galerie enrichie de `MASS_geom2.nbd2` et `nematics.netbiodyn` avec
+vignettes et mots-clés, README §4.14 et help.html §14. Endless Bloom conserve son libellé
+d'explorateur (blocs d'exécution, On/Off switch) et l'ordre de son menu de tutoriels. Tests
+inchangés : 632 (NF) / 652 (EB).
+
 **Portage du 16 décembre 2026** : les exports de données personnalisés (`Export`, colonnes
 typées, prédicat global, CSV, `Set(X, id, ON|OFF)`, `IsActive(X, id)`, `WriteExport(id)`,
 explorateur sous les courbes et éditeur) sont passés de Forever vers Endless Bloom.
