@@ -261,6 +261,10 @@ class GeometryEditController(
         val remove = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
             update(data.copy(targets = data.targets.filterIndexed { i, _ -> i != tIndex }), render = true)
         }
+        val up = iconButton(Icon("arrow-up", Size.Small), ElementColor.Info, true, size = Size.Small) { moveTarget(tIndex, -1) }
+        val down = iconButton(Icon("arrow-down", Size.Small), ElementColor.Info, true, size = Size.Small) { moveTarget(tIndex, 1) }
+        up.disabled = readOnly || tIndex == 0
+        down.disabled = readOnly || tIndex == data.targets.lastIndex
         val grains = context.grains
         val fields = context.fields
         return when (target) {
@@ -281,7 +285,7 @@ class GeometryEditController(
                     setTarget { BoundaryTarget.Agent(grain = (it as BoundaryTarget.Agent).grain, open = open, predicate = (it as BoundaryTarget.Agent).predicate) }
                 }
                 Column(
-                    Level(left = listOf(Label("agent")), center = listOf(BField(Control(grainSelect), Control(openSelect), grouped = true)), right = listOf(remove), mobile = true),
+                    Level(left = listOf(Label("agent")), center = listOf(BField(Control(grainSelect), Control(openSelect), grouped = true)), right = listOf(up, down, remove), mobile = true),
                     predicateEditor(target) { text ->
                         update(data.copy(targets = data.targets.toMutableList().also { list ->
                             list[tIndex] = (list[tIndex] as BoundaryTarget.Agent).copy(predicate = text)
@@ -320,7 +324,7 @@ class GeometryEditController(
                     Level(
                         left = listOf(Label("field")),
                         center = listOf(BField(Control(fieldSelect), Control(modeSelect), valueField.container, grouped = true)),
-                        right = listOf(remove), mobile = true
+                        right = listOf(up, down, remove), mobile = true
                     ),
                     predicateEditor(target) { text ->
                         update(data.copy(targets = data.targets.toMutableList().also { list ->
@@ -443,6 +447,15 @@ class GeometryEditController(
         return block
     }
 
+    /** Échange la cible [tIndex] avec sa voisine : la dernière ligne qui correspond l'emporte. */
+    private fun moveTarget(tIndex: Int, step: Int) {
+        val target = tIndex + step
+        if (tIndex !in data.targets.indices || target !in data.targets.indices) return
+        val list = data.targets.toMutableList()
+        val moved = list[tIndex]; list[tIndex] = list[target]; list[target] = moved
+        update(data.copy(targets = list), render = true)
+    }
+
     private val problemsLabel = Label("").apply {
         root.style.color = "#f14668"
         root.style.whiteSpace = "pre-line"
@@ -529,6 +542,7 @@ class GeometryEditController(
                 helpLine(page.i18n("Boundary conditions"), "La table de cibles, valable pour tout le masque. La dernière cible nommée qui correspond l'emporte ; ce qui n'est pas nommé est imperméable des deux côtés."),
                 helpLine("agent", "Un type d'agent (ou tous) : Open le laisse passer, Closed le bloque."),
                 helpLine("field", "Un champ (ou tous) : N aucun flux, T transparent, D valeur imposée (la case est un ghost maintenu à cette valeur)."),
+                helpLine(page.i18n("Order"), "La table se parcourt de haut en bas, la dernière ligne qui correspond l'emporte, et ce qui n'est nommé par aucune ligne est fermé (agents) ou Neumann (champs). Pour laisser passer tout le monde sauf les agents de masse > 20 : ligne agent / tous / Open, puis ligne agent / tous / Closed avec le prédicat get(\"masse\") > 20 (boutons monter/descendre)."),
                 helpLine(page.i18n("Predicate"), "Facultatif. Mode normal : des lignes graphiques en conjonction — propriété de l'agent (ou champ) <op> valeur ; mode expert : la formule elle-même, get(\"masse\") < 20 && get(\"age\") > 10 pour un agent, field(1) > 0.66 pour un champ. La ligne ne correspond que là où le prédicat est vrai ; vide, elle correspond toujours. Pour un agent, la formule se lit sur sa case ; pour un champ, sur la case-frontière. Refusés : count(), countEmpty(), onAgent(), age(n), rand(), tests d'état ; en cas de naissance sur une case vide, get(\"propriété\") lit la valeur par défaut du type et get(\"age\") son âge initial."),
             ),
             fullWidth = true, striped = true

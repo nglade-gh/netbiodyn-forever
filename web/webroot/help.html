@@ -1949,7 +1949,12 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       <code>age(n)</code>, <code>rand()</code>, tests d'état. À la naissance d'un agent sur une case
       vide, <code>get("propriété")</code> lit la valeur par défaut de son type et
       <code>get("age")</code> son âge initial. Vide : la ligne s'applique toujours (comportement
-      d'avant les prédicats).</li>
+      d'avant les prédicats). <b>Ordre</b> : la table se parcourt de haut en bas et la dernière
+      ligne qui correspond l'emporte ; ce qui n'est nommé par aucune ligne reste fermé (agents) ou
+      Neumann (champs). Pour laisser passer tout le monde sauf les agents de masse &gt; 20, placer
+      d'abord <i>agent / tous / Open</i>, puis <i>agent / tous / Closed</i> avec le prédicat
+      <code>get("masse") &gt; 20</code> (boutons monter/descendre des lignes) ; une seule ligne
+      <i>Closed</i> avec prédicat ne laisse passer personne, puisque le défaut est fermé.</li>
   </ul>
   <p>
     <b>Modificateurs</b> : <code>Set(G, id, ON|OFF)</code> allume ou éteint une géométrie (éteinte, ses
@@ -1960,8 +1965,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   <p>
     <b>Éditeur</b> (onglet Modèle) : nom, description, commutateur <i>Active</i> ; le masque (formes
     avec Add/Sub, l'ordre et l'interrupteur <i>Fill</i> du rectangle et du cercle) ; les cibles
-    agent/champ, chacune avec son prédicat (lignes graphiques en mode normal, formule en mode
-    expert) ; le diagnostic et l'aperçu du masque sur la grille réelle.
+    agent/champ (boutons monter/descendre : la dernière ligne qui correspond l'emporte), chacune
+    avec son prédicat (lignes graphiques en mode normal, formule en mode expert) ; le diagnostic et
+    l'aperçu du masque sur la grille réelle.
   </p>
   <p>
     <b>Superposition</b> : la liste <b>Géométrie</b> de la barre d'affichage de la simulation teinte en
