@@ -6,8 +6,12 @@ import com.centyllion.expression.parseExpression
 import com.centyllion.expression.v
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Transient
+import kotlin.math.abs
+import kotlin.math.log2
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /** Update plan values for [GrainModel.updatePlan]. */
 const val PARALLEL_UPDATE_PLAN = "Parallel"
@@ -305,14 +309,75 @@ data class Grain(
         return copy(fieldPermeable = newFields)
     }
 
-    fun moveBehaviour() =
-        if (canMove) Behaviour(
-            name = "Move ${label()}", probability = movementProbability, mainReactiveId = id, sourceReactive = -1,
-            reaction = listOf(Reaction(productId = id, sourceReactive = 0, allowedDirection = allowedDirection)),
-            fieldInfluences = fieldInfluences
-        )
-        else null
+    /** Nom canonique du comportement de déplacement engendré par le proxy de mouvement. */
+    fun movementBehaviourName(): String = "Déplacement ${label()}"
+
+    /** Nom canonique du comportement de demi-vie engendré par le proxy de demi-vie. */
+    fun halfLifeBehaviourName(): String = "Demi-vie ${label()}"
+
+    /**
+     * Comportement de déplacement : permutation de l'agent central avec une case vide voisine
+     * dans une direction autorisée (réaction vide -> agent, ligne principale vide -> vide).
+     */
+    fun moveBehaviour(
+        behaviourId: Int? = null, uuid: Uuid? = null, enabled: Boolean = true
+    ): Behaviour? =
+        if (movementProbability > 0.0) {
+            val behaviour = Behaviour(
+                name = movementBehaviourName(),
+                probability = movementProbability,
+                mainReactiveId = id,
+                mainProductId = -1,
+                sourceReactive = -1,
+                reaction = listOf(Reaction(productId = id, sourceReactive = 0, allowedDirection = allowedDirection)),
+                fieldInfluences = fieldInfluences,
+                enabled = enabled,
+                grainProxy = GrainProxyBehaviour(id, GrainProxyKind.MOVEMENT)
+            )
+            if (behaviourId != null || uuid != null) behaviour.copy(id = behaviourId ?: behaviour.id, uuid = uuid ?: behaviour.uuid)
+            else behaviour
+        } else null
+
+    /** Comportement de demi-vie : mort du comportement principal (produit vide) à probabilité par pas. */
+    fun halfLifeBehaviour(
+        behaviourId: Int? = null, uuid: Uuid? = null, enabled: Boolean = true
+    ): Behaviour? =
+        if (halfLife > 0) {
+            val behaviour = Behaviour(
+                name = halfLifeBehaviourName(),
+                probability = deathProbability,
+                mainReactiveId = id,
+                mainProductId = -1,
+                sourceReactive = -1,
+                enabled = enabled,
+                grainProxy = GrainProxyBehaviour(id, GrainProxyKind.HALF_LIFE)
+            )
+            if (behaviourId != null || uuid != null) behaviour.copy(id = behaviourId ?: behaviour.id, uuid = uuid ?: behaviour.uuid)
+            else behaviour
+        } else null
 }
+
+/** Demi-vie entière équivalente à une probabilité de mort par pas (0 = pas de mort). */
+fun halfLifeFromDeathProbability(probability: Double): Int {
+    if (probability <= 0.0) return 0
+    if (probability >= 1.0) return 1
+    val raw = -1.0 / log2(1.0 - probability)
+    return raw.roundToInt().coerceAtLeast(1)
+}
+
+/** Type de comportement engendré par un proxy d'agent (déplacement ou demi-vie). */
+@Serializable
+enum class GrainProxyKind {
+    @SerialName("movement") MOVEMENT,
+    @SerialName("half_life") HALF_LIFE,
+}
+
+/** Lien d'un comportement engendré vers le proxy de l'agent qui l'a produit. */
+@Serializable
+data class GrainProxyBehaviour(
+    val grainId: Int,
+    val kind: GrainProxyKind,
+)
 
 /**
  * Reactive of a [Reaction] line that accepts **any occupied neighbour cell**, whatever its grain:
@@ -506,6 +571,12 @@ data class Behaviour(
      * formula, the reactions and the field influences of the behaviour.
      */
     val boundaryConditions: BoundaryConditions = BoundaryConditions(),
+    /**
+     * Lien vers le proxy d'agent qui a engendré ce comportement (déplacement ou demi-vie).
+     * Absent pour un comportement ordinaire ; jamais écrit quand il n'y a pas de lien, les
+     * anciens fichiers restent inchangés.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val grainProxy: GrainProxyBehaviour? = null,
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
 
@@ -935,16 +1006,125 @@ data class GrainModel(
      * state of a freshly created model. Idempotent: calling it twice changes nothing.
      */
     fun migrated(): GrainModel {
-        val withBlocks = if (executionBlocks.any { it.behaviours.isNotEmpty() }) this
+        val generated = withGeneratedBehaviours().finalizeGeneratedBehaviours()
+        val withBlocks = if (generated.executionBlocks.any { it.behaviours.isNotEmpty() }) generated
         else when {
-            behaviours.isNotEmpty() -> copy(executionBlocks = listOf(ExecutionBlock(behaviours = behaviours)))
-            executionBlocks.isEmpty() -> copy(executionBlocks = listOf(ExecutionBlock()))
-            else -> this
+            generated.behaviours.isNotEmpty() -> generated.copy(executionBlocks = listOf(ExecutionBlock(behaviours = generated.behaviours)))
+            generated.executionBlocks.isEmpty() -> generated.copy(executionBlocks = listOf(ExecutionBlock()))
+            else -> generated
         }
         // géométries : l'ancienne liste de boundaries se replie en un masque et une table de cibles
         val migratedGeometries = withBlocks.geometries.map { it.migrated() }
         return if (migratedGeometries == withBlocks.geometries) withBlocks
         else withBlocks.copy(geometries = migratedGeometries)
+    }
+
+    /** Prochain identifiant de comportement libre. */
+    private fun nextBehaviourId(list: List<Behaviour> = behaviours): Int =
+        (list.maxOfOrNull { it.id } ?: -1) + 1
+
+    /** Comportement engendré par le proxy [kind] de l'agent [grainId], ou null. */
+    fun generatedBehaviourFor(grainId: Int, kind: GrainProxyKind): Behaviour? =
+        behaviours.firstOrNull {
+            it.grainProxy?.grainId == grainId && it.grainProxy.kind == kind
+        }
+
+    /**
+     * Recrée les comportements engendrés manquants pour les proxies non nuls. Ne touche pas
+     * aux comportements existants : une édition en cours (probabilité mise à 0, par exemple)
+     * garde sa ligne jusqu'à la fermeture de l'éditeur.
+     */
+    fun withGeneratedBehaviours(): GrainModel {
+        val newBehaviours = behaviours.toMutableList()
+        for (grain in grains) {
+            for (kind in GrainProxyKind.entries) {
+                val exists = newBehaviours.any {
+                    it.grainProxy?.grainId == grain.id && it.grainProxy.kind == kind
+                }
+                if (exists) continue
+                val created = when (kind) {
+                    GrainProxyKind.MOVEMENT -> grain.moveBehaviour(nextBehaviourId(newBehaviours))
+                    GrainProxyKind.HALF_LIFE -> grain.halfLifeBehaviour(nextBehaviourId(newBehaviours))
+                } ?: continue
+                newBehaviours.add(created)
+            }
+        }
+        return if (newBehaviours.size == behaviours.size) this
+        else copy(behaviours = newBehaviours).withImplicitBlockSynced()
+    }
+
+    /** Met à jour le bloc implicite unique quand les comportements de premier niveau changent. */
+    private fun withImplicitBlockSynced(): GrainModel {
+        if (executionBlocks.size != 1) return this
+        val block = executionBlocks[0]
+        if (!block.isTrivial || block.behaviours == behaviours) return this
+        return copy(executionBlocks = listOf(block.copy(behaviours = behaviours)))
+    }
+
+    /** Recopie les paramètres du proxy de l'agent dans un comportement engendré existant. */
+    private fun Behaviour.updatedFromGrain(
+        grain: Grain, kind: GrainProxyKind, previousGrain: Grain?
+    ): Behaviour {
+        val rename = previousGrain == null || previousGrain.label() != grain.label()
+        return when (kind) {
+            GrainProxyKind.MOVEMENT -> copy(
+                name = if (rename) grain.movementBehaviourName() else name,
+                probability = grain.movementProbability,
+                mainReactiveId = grain.id,
+                mainProductId = -1,
+                sourceReactive = -1,
+                reaction = listOf(Reaction(productId = grain.id, sourceReactive = 0, allowedDirection = grain.allowedDirection)),
+                fieldInfluences = grain.fieldInfluences,
+                grainProxy = GrainProxyBehaviour(grain.id, kind)
+            )
+            GrainProxyKind.HALF_LIFE -> copy(
+                name = if (rename) grain.halfLifeBehaviourName() else name,
+                probability = grain.deathProbability,
+                mainReactiveId = grain.id,
+                mainProductId = -1,
+                sourceReactive = -1,
+                reaction = emptyList(),
+                grainProxy = GrainProxyBehaviour(grain.id, kind)
+            )
+        }
+    }
+
+    /**
+     * Supprime les comportements engendrés devenus invalides : probabilité 0 dans l'éditeur de
+     * comportement (après sa fermeture), proxy remis à zéro, ou agent disparu. Appelée quand
+     * l'utilisateur quitte l'édition d'un comportement et à l'ouverture d'un modèle ; pas à
+     * chaque frappe, pour ne pas supprimer la ligne pendant qu'on tape 0.
+     */
+    fun finalizeGeneratedBehaviours(): GrainModel {
+        if (behaviours.none { it.grainProxy != null }) return this
+        val newGrains = grains.toMutableList()
+        val kept = mutableListOf<Behaviour>()
+        for (behaviour in behaviours) {
+            val proxy = behaviour.grainProxy
+            if (proxy == null) {
+                kept.add(behaviour)
+                continue
+            }
+            val index = newGrains.indexOfFirst { it.id == proxy.grainId }
+            val grain = if (index >= 0) newGrains[index] else null
+            val invalid = grain == null || when (proxy.kind) {
+                GrainProxyKind.MOVEMENT -> grain.movementProbability <= 0.0 || behaviour.probability <= 0.0
+                GrainProxyKind.HALF_LIFE -> grain.halfLife <= 0 || behaviour.probability <= 0.0
+            }
+            if (!invalid) {
+                kept.add(behaviour)
+                continue
+            }
+            if (grain != null) {
+                val cleared = when (proxy.kind) {
+                    GrainProxyKind.MOVEMENT -> if (grain.movementProbability <= 0.0) grain else grain.copy(movementProbability = 0.0)
+                    GrainProxyKind.HALF_LIFE -> if (grain.halfLife <= 0) grain else grain.copy(halfLife = 0)
+                }
+                if (cleared != grain) newGrains[index] = cleared
+            }
+        }
+        if (kept.size == behaviours.size && newGrains == grains) return this
+        return copy(grains = newGrains, behaviours = kept).withImplicitBlockSynced()
     }
 
     /**
@@ -1005,7 +1185,31 @@ data class GrainModel(
 
         val newGrains = grains.toMutableList()
         newGrains[grainIndex] = new
-        return copy(grains = newGrains)
+        val newBehaviours = behaviours.toMutableList()
+        for (kind in GrainProxyKind.entries) {
+            val indices = newBehaviours.indices.filter {
+                val proxy = newBehaviours[it].grainProxy
+                proxy != null && (proxy.grainId == old.id || proxy.grainId == new.id) && proxy.kind == kind
+            }
+            val desired = when (kind) {
+                GrainProxyKind.MOVEMENT -> new.movementProbability > 0.0
+                GrainProxyKind.HALF_LIFE -> new.halfLife > 0
+            }
+            if (!desired) {
+                indices.sortedDescending().forEach { newBehaviours.removeAt(it) }
+            } else if (indices.isEmpty()) {
+                val created = when (kind) {
+                    GrainProxyKind.MOVEMENT -> new.moveBehaviour(nextBehaviourId(newBehaviours))
+                    GrainProxyKind.HALF_LIFE -> new.halfLifeBehaviour(nextBehaviourId(newBehaviours))
+                }
+                if (created != null) newBehaviours.add(created)
+            } else {
+                val first = indices.first()
+                newBehaviours[first] = newBehaviours[first].updatedFromGrain(new, kind, old)
+                indices.drop(1).sortedDescending().forEach { newBehaviours.removeAt(it) }
+            }
+        }
+        return copy(grains = newGrains, behaviours = newBehaviours).withImplicitBlockSynced()
     }
 
     fun dropGrain(grain: Grain): GrainModel {
@@ -1016,8 +1220,8 @@ data class GrainModel(
         // removes the grain
         newGrains.removeAt(index)
 
-        // clears reference to this grain in behaviours
-        val newBehaviours = behaviours.map { behaviour ->
+        // clears reference to this grain in behaviours; les comportements engendrés par ce grain disparaissent
+        val newBehaviours = behaviours.filter { it.grainProxy?.grainId != grain.id }.map { behaviour ->
             val new = behaviour.copy(
                 mainReactiveId = if (grain.id == behaviour.mainReactiveId) -1 else behaviour.mainReactiveId,
                 mainProductId = if (grain.id == behaviour.mainProductId) -1 else behaviour.mainProductId,
@@ -1035,7 +1239,7 @@ data class GrainModel(
             if (new == behaviour) behaviour else new
         }
 
-        return copy(grains = newGrains, behaviours = newBehaviours)
+        return copy(grains = newGrains, behaviours = newBehaviours).withImplicitBlockSynced()
     }
 
     fun availableFieldId(): Int = availableId(fields.map(Field::id))
@@ -1115,7 +1319,9 @@ data class GrainModel(
         return source.copy(
             name = copyName(source.name, behaviours.map { it.name }),
             id = newId,
-            uuid = uuid4()
+            uuid = uuid4(),
+            // une copie est un comportement ordinaire : elle ne pilote pas le proxy de l'agent
+            grainProxy = null
         )
     }
 
@@ -1127,7 +1333,37 @@ data class GrainModel(
 
         val newBehaviours = behaviours.toMutableList()
         newBehaviours[behaviourIndex] = new
-        return copy(behaviours = newBehaviours)
+        var newGrains = grains
+        val proxy = new.grainProxy
+        if (proxy != null) {
+            val index = grains.indexOfFirst { it.id == proxy.grainId }
+            if (index >= 0) {
+                val grain = grains[index]
+                val updated = when (proxy.kind) {
+                    GrainProxyKind.MOVEMENT -> {
+                        val directions = new.reaction.firstOrNull()?.allowedDirection ?: grain.allowedDirection
+                        grain.copy(
+                            movementProbability = new.probability.coerceIn(0.0, 1.0),
+                            allowedDirection = directions,
+                            fieldInfluences = new.fieldInfluences
+                        )
+                    }
+                    GrainProxyKind.HALF_LIFE -> {
+                        val p = new.probability.coerceIn(0.0, 1.0)
+                        val newHalfLife = when {
+                            p <= 0.0 -> 0
+                            abs(p - grain.deathProbability) < 1e-9 -> grain.halfLife
+                            else -> halfLifeFromDeathProbability(p)
+                        }
+                        grain.copy(halfLife = newHalfLife)
+                    }
+                }
+                if (updated != grain) {
+                    newGrains = grains.toMutableList().also { it[index] = updated }
+                }
+            }
+        }
+        return copy(behaviours = newBehaviours, grains = newGrains).withImplicitBlockSynced()
     }
 
     fun dropBehaviour(behaviour: Behaviour): GrainModel {
@@ -1137,8 +1373,20 @@ data class GrainModel(
         val newBehaviours = behaviours.toMutableList()
         // removes the field
         newBehaviours.removeAt(index)
-
-        return copy(behaviours = newBehaviours)
+        var newGrains = grains
+        val proxy = behaviour.grainProxy
+        if (proxy != null) {
+            val grainIndex = grains.indexOfFirst { it.id == proxy.grainId }
+            if (grainIndex >= 0) {
+                val grain = grains[grainIndex]
+                val cleared = when (proxy.kind) {
+                    GrainProxyKind.MOVEMENT -> grain.copy(movementProbability = 0.0)
+                    GrainProxyKind.HALF_LIFE -> grain.copy(halfLife = 0)
+                }
+                if (cleared != grain) newGrains = grains.toMutableList().also { it[grainIndex] = cleared }
+            }
+        }
+        return copy(grains = newGrains, behaviours = newBehaviours).withImplicitBlockSynced()
     }
 
     fun measureForId(id: Int) = measures.find { it.id == id }

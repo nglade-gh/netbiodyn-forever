@@ -100,6 +100,13 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
     var model: ModelAndSimulation by observable(ModelAndSimulation.empty) { _, old, new ->
         if (new != old) {
+            // tout proxy d'agent non nul a son comportement explicite, même pour un modèle
+            // construit par un tutoriel ou chargé par un chemin qui n'appelle pas migrated()
+            val withProxies = new.model.withGeneratedBehaviours()
+            if (withProxies != new.model) {
+                model = new.copy(model = withProxies)
+                return@observable
+            }
             undoRedo.update(old, new)
             modelController.data = new
             modelName.data = new.model.name

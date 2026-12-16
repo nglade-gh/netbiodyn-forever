@@ -1078,3 +1078,36 @@ cases**, qui apparaissent simplement plus petites ; les cadres Édition et Journ
 d'autant. En agrandissant, la zone reprend sa taille maximale et le contenu redescend. Le
 décalage de panoramique et l'échelle des cases suivent la fenêtre afin que la région visible ne
 bouge pas. Aide : infobulles des deux boutons ; `help.html` §15.
+
+### 4.16 Déplacement et demi-vie : comportements explicites engendrés par les proxies
+
+Un agent qui définit une **demi-vie** non nulle ou une **vitesse** de déplacement non nulle
+engendre immédiatement deux comportements ordinaires dans la liste des comportements :
+
+- **« Déplacement NomAgent »** : permutation de l'agent central avec une case vide voisine,
+  probabilité égale à la vitesse, directions égales aux directions autorisées et mêmes influences
+  de champs. Le produit principal est vide (`mainProductId = -1`), la ligne de réaction va d'une
+  case vide vers l'agent (`reactiveId = -1`, `productId = id de l'agent`).
+- **« Demi-vie NomAgent »** : mort de l'agent (`mainProductId = -1`) à la probabilité par pas
+  `1 - 2^(-1/demi-vie)`, sans ligne de réaction.
+
+Ces comportements partagent donc la sélection probabiliste avec les autres comportements de
+l'agent (un seul comportement s'applique par case et par pas) au lieu d'une mort ou d'un
+déplacement séparés. Ils sont liés au proxy par le champ JSON `grainProxy`
+(`{"grainId": 0, "kind": "movement" | "half_life"}`, omis pour un comportement ordinaire, les
+anciens fichiers restent inchangés et `migrated()` crée les comportements manquants).
+
+- Modifier la demi-vie, la vitesse, les directions, les influences de champs ou le nom de l'agent
+  met à jour son comportement engendré ; modifier la probabilité, les directions ou les influences
+  dans l'éditeur de comportement met à jour le proxy de l'agent.
+- Mettre la demi-vie ou la vitesse à 0, ou supprimer le comportement dans la liste, retire le
+  comportement ; supprimer le comportement remet le proxy correspondant à zéro.
+- Mettre la probabilité d'un comportement engendré à 0 le laisse dans la liste tant que son
+  éditeur est ouvert ; il est supprimé à sa fermeture (passage à un autre objet ou sortie de
+  l'onglet Modèle). La copie d'un comportement engendré est un comportement ordinaire non lié.
+- Le moteur n'ajoute plus le déplacement ou la mort implicites quand le comportement explicite
+  existe ; un modèle construit sans migration garde l'ancien repli. Les modèles de référence qui
+  portent une demi-vie changent de trajectoire (décision de conception, voir
+  `ReactionTrajectoryTest`).
+
+Aide : bouton Aide de l'éditeur d'agent ; `help.html` §16.

@@ -1,0 +1,212 @@
+package com.centyllion.model
+
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Déplacement et demi-vie d'un agent sont des proxies saisissants qui engendrent des
+ * comportements explicites dans la liste : création, synchronisation dans les deux sens,
+ * suppression croisée, sérialisation et exécution unique.
+ */
+class GeneratedBehavioursTest {
+
+    private fun grain(speed: Double = 0.0, halfLife: Int = 0) = Grain(
+        id = 0, name = "A", movementProbability = speed, halfLife = halfLife,
+        allowedDirection = Direction.default
+    )
+
+    private fun model(g: Grain = grain(), behaviours: List<Behaviour> = emptyList()) =
+        GrainModel(name = "M", grains = listOf(g), behaviours = behaviours)
+
+    @Test
+    fun migrationMaterialisesBothProxiesInTheImplicitBlock() {
+        val g = grain(speed = 0.5, halfLife = 4)
+        val migrated = model(g).migrated()
+        val movement = migrated.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)
+        val halfLife = migrated.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)
+
+        assertNotNull(movement)
+        assertNotNull(halfLife)
+        assertEquals("Déplacement A", movement.name)
+        assertEquals(0.5, movement.probability)
+        assertEquals(0, movement.mainReactiveId)
+        assertEquals(-1, movement.mainProductId)
+        assertEquals(1, movement.reaction.size)
+        assertEquals(-1, movement.reaction.single().reactiveId)
+        assertEquals(0, movement.reaction.single().productId)
+        assertEquals(Direction.default, movement.reaction.single().allowedDirection)
+
+        assertEquals("Demi-vie A", halfLife.name)
+        assertEquals(g.deathProbability, halfLife.probability)
+        assertEquals(0, halfLife.mainReactiveId)
+        assertEquals(-1, halfLife.mainProductId)
+        assertTrue(halfLife.reaction.isEmpty())
+
+        assertEquals(migrated.behaviours, migrated.executionBlocks.single().behaviours)
+        assertEquals(migrated, migrated.migrated())
+        assertEquals(2, migrated.behaviours.size)
+    }
+
+    @Test
+    fun roundTripCarriesTheProxyLinkAndOldFilesStayWithoutIt() {
+        val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; explicitNulls = false }
+        val migrated = model(grain(speed = 0.5, halfLife = 4)).migrated()
+        val encoded = json.encodeToString(GrainModel.serializer(), migrated.forSerialization())
+        assertTrue(encoded.contains("grainProxy"))
+        val decoded = json.decodeFromString(GrainModel.serializer(), encoded).migrated()
+        assertEquals(migrated.behaviours.map { it.name to it.id }, decoded.behaviours.map { it.name to it.id })
+        assertEquals(migrated.behaviours.map { it.grainProxy }, decoded.behaviours.map { it.grainProxy })
+
+        val ordinary = Behaviour(name = "b")
+        val ordinaryJson = json.encodeToString(Behaviour.serializer(), ordinary)
+        assertTrue(!ordinaryJson.contains("grainProxy"))
+    }
+
+    @Test
+    fun editingTheAgentCreatesUpdatesAndRemovesItsBehaviours() {
+        var current = model(grain()).migrated()
+        assertTrue(current.behaviours.isEmpty())
+
+        current = current.updateGrain(current.grains[0], current.grains[0].copy(movementProbability = 0.7))
+        val move = current.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)
+        assertNotNull(move)
+        assertEquals("Déplacement A", move.name)
+        assertEquals(0.7, move.probability)
+        assertEquals(Direction.default, move.reaction.single().allowedDirection)
+
+        current = current.updateGrain(current.grains[0], current.grains[0].copy(halfLife = 5))
+        val half = current.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)
+        assertNotNull(half)
+        assertEquals("Demi-vie A", half.name)
+        assertEquals(current.grains[0].deathProbability, half.probability)
+
+        val directions = setOf(Direction.Left, Direction.Up)
+        current = current.updateGrain(
+            current.grains[0],
+            current.grains[0].copy(name = "B", movementProbability = 0.2, allowedDirection = directions, halfLife = 8)
+        )
+        val moved = current.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        assertEquals("Déplacement B", moved.name)
+        assertEquals(0.2, moved.probability)
+        assertEquals(directions, moved.reaction.single().allowedDirection)
+        val renamedHalf = current.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)!!
+        assertEquals("Demi-vie B", renamedHalf.name)
+        assertEquals(current.grains[0].deathProbability, renamedHalf.probability)
+
+        val noMove = current.updateGrain(current.grains[0], current.grains[0].copy(movementProbability = 0.0))
+        assertNull(noMove.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT))
+        assertNotNull(noMove.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE))
+        val noHalf = noMove.updateGrain(noMove.grains[0], noMove.grains[0].copy(halfLife = 0))
+        assertTrue(noHalf.behaviours.isEmpty())
+    }
+
+    @Test
+    fun editingTheBehaviourUpdatesTheAgentAndZeroProbabilityWaitsForClosure() {
+        var current = model(grain(speed = 0.5, halfLife = 4)).migrated()
+        val move = current.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        val directions = setOf(Direction.Right, Direction.Down)
+        val influences = mapOf(2 to 0.4f)
+        current = current.updateBehaviour(
+            move,
+            move.copy(
+                probability = 0.25,
+                reaction = listOf(Reaction(productId = 0, sourceReactive = 0, allowedDirection = directions)),
+                fieldInfluences = influences
+            )
+        )
+        val afterMove = current.grains[0]
+        assertEquals(0.25, afterMove.movementProbability)
+        assertEquals(directions, afterMove.allowedDirection)
+        assertEquals(influences, afterMove.fieldInfluences)
+
+        val half = current.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)!!
+        // changer un champ sans toucher la probabilité garde la demi-vie entière
+        current = current.updateBehaviour(half, half.copy(formula = "age > 1"))
+        assertEquals(4, current.grains[0].halfLife)
+
+        val quarter = current.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)!!
+        current = current.updateBehaviour(quarter, quarter.copy(probability = 0.25))
+        assertEquals(halfLifeFromDeathProbability(0.25), current.grains[0].halfLife)
+        assertEquals(2, current.grains[0].halfLife)
+
+        val zeroMove = current.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        val pending = current.updateBehaviour(zeroMove, zeroMove.copy(probability = 0.0))
+        assertEquals(0.0, pending.grains[0].movementProbability)
+        // la ligne reste tant que l'éditeur est ouvert
+        assertNotNull(pending.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT))
+        val closed = pending.finalizeGeneratedBehaviours()
+        assertNull(closed.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT))
+        assertNotNull(closed.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE))
+    }
+
+    @Test
+    fun droppingAGeneratedBehaviourClearsItsProxyAndDroppingTheGrainRemovesIt() {
+        val migrated = model(grain(speed = 0.5, halfLife = 4)).migrated()
+        val move = migrated.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        val droppedMove = migrated.dropBehaviour(move)
+        assertEquals(0.0, droppedMove.grains[0].movementProbability)
+        assertNull(droppedMove.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT))
+        assertEquals(4, droppedMove.grains[0].halfLife)
+
+        val half = droppedMove.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)!!
+        val droppedHalf = droppedMove.dropBehaviour(half)
+        assertEquals(0, droppedHalf.grains[0].halfLife)
+        assertTrue(droppedHalf.behaviours.isEmpty())
+
+        val droppedGrain = migrated.dropGrain(migrated.grains[0])
+        assertTrue(droppedGrain.behaviours.isEmpty())
+    }
+
+    @Test
+    fun duplicatingAGeneratedBehaviourGivesAnOrdinaryCopy() {
+        val migrated = model(grain(speed = 0.5)).migrated()
+        val move = migrated.behaviours.single()
+        val copy = migrated.duplicateBehaviour(move)
+        assertNull(copy.grainProxy)
+        assertTrue(copy.id != move.id)
+    }
+
+    @Test
+    fun theSimulatorRunsTheExplicitMovementAndHalfLifeOnce() {
+        val moved = model(grain(speed = 1.0)).migrated()
+        val movement = moved.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        val simulated = Simulator(moved, createSimulation("Move", size = 5) { if (it == 12) 0 else -1 })
+        try {
+            simulated.oneStep()
+            assertTrue(simulated.agents[12] == -1, "le proxy de mouvement doit avoir déplacé l'agent")
+            assertEquals(1, simulated.agents.count { it == 0 })
+        } finally {
+            simulated.close()
+        }
+        val frozenModel = moved.updateBehaviour(movement, movement.copy(enabled = false))
+        val frozen = Simulator(frozenModel, createSimulation("Move", size = 5) { if (it == 12) 0 else -1 })
+        try {
+            repeat(3) { frozen.oneStep() }
+            assertEquals(0, frozen.agents[12], "un comportement désactivé ne doit pas être remplacé par le repli")
+        } finally {
+            frozen.close()
+        }
+
+        val dying = model(grain(halfLife = 1)).migrated()
+        val halfLife = dying.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)!!
+        val aliveModel = dying.updateBehaviour(halfLife, halfLife.copy(enabled = false))
+        val alive = Simulator(aliveModel, createSimulation("Die", size = 5) { if (it == 12) 0 else -1 })
+        try {
+            repeat(30) { alive.oneStep() }
+            assertEquals(0, alive.agents[12], "demi-vie désactivée : l'agent reste vivant")
+        } finally {
+            alive.close()
+        }
+        val mortal = Simulator(dying, createSimulation("Die", size = 5) { if (it == 12) 0 else -1 })
+        try {
+            repeat(30) { mortal.oneStep() }
+            assertEquals(0, mortal.agents.count { it == 0 }, "la demi-vie explicite doit tuer l'agent")
+        } finally {
+            mortal.close()
+        }
+    }
+}

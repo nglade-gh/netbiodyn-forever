@@ -214,6 +214,11 @@ class ModelController(
 
     var selected: ModelElement? by observable(null) { _, oldSelection, newSelection ->
         if (oldSelection != newSelection) {
+            // quitter l'édition d'un comportement engendré à probabilité nulle le supprime
+            if (oldSelection is Behaviour && oldSelection.grainProxy != null) {
+                val finished = data.model.finalizeGeneratedBehaviours()
+                if (finished != data.model) data = data.updateModel(finished)
+            }
             // Un éditeur qui échoue à se construire laissait la page Modèle vide et l'élément
             // impossible à sélectionner. L'erreur est maintenant visible et un éditeur de
             // remplacement s'affiche à la place, avec le message.
@@ -861,6 +866,18 @@ class ModelController(
      * sélectionner un comportement. Chaque étape est isolée.
      */
     val editionTabPages = TabPages(simulationItem, editionItem, environmentItem, tabs = editionTabs) { selected ->
+        try {
+            // sortir de l'onglet Modèle ferme aussi l'édition d'un comportement engendré
+            if (selected != editionItem) {
+                val current = this@ModelController.selected
+                if (current is Behaviour && current.grainProxy != null) {
+                    val finished = data.model.finalizeGeneratedBehaviours()
+                    if (finished != data.model) data = data.updateModel(finished)
+                }
+            }
+        } catch (e: Throwable) {
+            console.error("onglet : fermeture du comportement engendré — " + (e.message ?: e.toString()))
+        }
         try {
             if (selected == simulationItem) simulationController.resize()
         } catch (e: Throwable) {
