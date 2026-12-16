@@ -188,6 +188,25 @@ tr:hover td { background: var(--panel-2); }
     Le modèle décrit <em>qui</em> peut changer, <em>comment</em>, et <em>sous quelles conditions</em>.
     La simulation fait évoluer l'état de la grille en appliquant les comportements à chaque pas.
   </p>
+  <h3>Niveaux d'expertise</h3>
+  <p>
+    La liste <b>Débutant / Avancé / Expert</b>, au-dessus des courbes, règle ce que l'interface
+    donne accès ; elle démarre sur <b>Débutant</b>. Les <b>propriétés</b> d'agent existent dans les
+    trois cas.
+  </p>
+  <ul>
+    <li><b>Débutant</b> : agents, comportements, mesures ; les prédicats des comportements sont
+      graphiques ; ni champs, ni géométries, ni modificateurs.</li>
+    <li><b>Avancé</b> : ajoute les champs et les géométries (prédicats toujours graphiques, seuils
+      de champs compris).</li>
+    <li><b>Expert</b> : ajoute les modificateurs de simulation et toute la syntaxe des prédicats,
+      des actions et des méta-actions (formules libres).</li>
+  </ul>
+  <p>
+    Changer de niveau ne modifie ni ne supprime jamais le contenu du modèle : il masque seulement
+    les sections et les contrôles hors de portée. Un modèle qui contient une formule ou des actions
+    brutes reste en <b>Expert</b> (la liste est alors verrouillée).
+  </p>
   <div class="card tip">
     <h4>Idée directrice</h4>
     <p>
@@ -1700,8 +1719,8 @@ avert	5	Le modèle a mis la simulation en pause pendant 2 s (modificateur). La c
     <b>mesure</b> est l'élément (la règle), <b>capteur</b> est ce qu'elle observe (la cible).
   </p>
   <p>
-    La section <b>Mesures</b> de l'explorateur est visible en <b>mode normal</b> comme en mode expert
-    (les modificateurs, eux, restent en mode expert). Le bouton <b>+</b> crée une mesure et ouvre
+    La section <b>Mesures</b> de l'explorateur est visible dans les trois modes — débutant, avancé
+    et expert (les modificateurs, eux, restent réservés au mode expert). Le bouton <b>+</b> crée une mesure et ouvre
     son éditeur. Chaque ligne de la section commence par un témoin radio qui allume ou éteint la
     mesure (même rôle que l'interrupteur <i>Active</i> de l'éditeur ; <code>Set(S, id, ON|OFF)</code>
     l'actionne en formule) ; son étiquette se lit <code>Nom (S,id)</code>.
@@ -1930,7 +1949,7 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   <h2>12. Géométries — frontières intérieures et conditions aux limites</h2>
   <p>
     Une <b>géométrie</b> est un élément de modèle (section <b>Géométries</b> de l'explorateur, visible
-    en mode normal comme en mode expert) fait d'un <b>masque de cases</b> — mêmes formes que les
+    en modes <b>avancé</b> et <b>expert</b>) fait d'un <b>masque de cases</b> — mêmes formes que les
     mesures (point, ligne, stencil, rectangle, cercle, Add/Sub, ordre) — et d'une <b>seule table de
     cibles</b> valable pour tout ce masque : les cases qu'il couvre sont des cases-frontières.
     Chaque ligne de la section commence par un témoin radio qui allume ou éteint la géométrie
@@ -1961,8 +1980,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       la formule se lit sur la case où il se tient : <code>get("masse") &lt; 20 &amp;&amp;
       get("age") &gt; 10</code> ; pour un champ, sur la case-frontière : <code>field(1) &gt;
       0.66</code>, où <i>N</i> et <i>T</i> échangent et où <i>D</i> ne s'applique que si le prédicat
-      est vrai. En mode normal, des lignes graphiques (propriété ou champ &lt;op&gt; valeur,
-      conjonction) ; en mode expert, la formule elle-même. Refusés : <code>count()</code>,
+      est vrai. En modes débutant et avancé, des lignes graphiques (propriété ou champ &lt;op&gt;
+      valeur, conjonction ; les seuils de champs en mode avancé) ; en mode expert, la formule
+      elle-même. Refusés : <code>count()</code>,
       <code>countEmpty()</code>, <code>onAgent()</code>, <code>age(n)</code>,
       <code>rand()</code>, tests d'état. À la naissance d'un agent sur une case vide,
       <code>get("propriété")</code> lit la valeur par défaut de son type et <code>get("age")</code>
@@ -1981,7 +2001,7 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     <b>Éditeur</b> (onglet Modèle) : nom, description, commutateur <i>Active</i> ; le masque (formes
     avec Add/Sub, l'ordre et l'interrupteur <i>Fill</i> du rectangle et du cercle) ; les cibles
     agent/champ (boutons monter/descendre : la dernière ligne qui correspond l'emporte), chacune
-    avec son prédicat (lignes graphiques en mode normal, formule en mode expert) ; le diagnostic et
+    avec son prédicat (lignes graphiques en modes débutant et avancé, formule en mode expert) ; le diagnostic et
     l'aperçu du masque sur la grille réelle.
   </p>
   <p>

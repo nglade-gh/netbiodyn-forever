@@ -1,6 +1,7 @@
 package com.centyllion.client.tutorial
 
 import bulma.*
+import com.centyllion.client.ExpertiseMode
 import com.centyllion.client.controller.model.BehaviourEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
@@ -53,7 +54,7 @@ class GameOfLifeTutorial(
         )
         page.model = ModelAndSimulation(model, createSimulation("Game of Life", size = 100))
         // starts in normal mode: enabling expert mode is the second step
-        page.expertMode = false
+        page.mode = ExpertiseMode.Beginner
     }
 
     private fun behaviour(name: String): Behaviour? = page.model.model.behaviours.find { it.name == name }
@@ -84,9 +85,9 @@ class GameOfLifeTutorial(
         ),
         TutorialStep(
             i18n("Enable expert mode"),
-            listOf(p(i18n("Formulas are only editable in expert mode: switch on 'Expert Mode'."))),
-            { page.expertModeSwitch.root },
-            { page.expertMode }
+            listOf(p(i18n("Formulas are only editable in expert mode: choose 'Expert' in the mode list."))),
+            { page.modeSelect.root },
+            { page.mode == ExpertiseMode.Expert }
         ),
         TutorialStep(
             i18n("Open the 'survive' behaviour"),

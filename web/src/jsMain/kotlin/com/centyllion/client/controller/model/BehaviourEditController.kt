@@ -1,6 +1,7 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import com.centyllion.client.ExpertiseMode
 import org.w3c.dom.HTMLElement
 import com.centyllion.client.controller.utils.EditableStringController
 import com.centyllion.client.controller.utils.formulaStringController
@@ -15,7 +16,7 @@ import kotlin.properties.Delegates.observable
 import bulma.Field as BField
 
 class BehaviourEditController(
-    initialData: Behaviour, model: GrainModel, val page: BulmaPage, expertMode: Boolean,
+    initialData: Behaviour, model: GrainModel, val page: BulmaPage, initialMode: ExpertiseMode,
     var onUpdate: (old: Behaviour, new: Behaviour, controller: BehaviourEditController) -> Unit =
         { _, _, _ -> }
 ) : Controller<Behaviour, GrainModel, Div> {
@@ -96,11 +97,18 @@ class BehaviourEditController(
         )
     }
 
-    var expertMode: Boolean by observable(expertMode) { _, old, new ->
+    var mode: ExpertiseMode by observable(initialMode) { _, old, new ->
         if (old != new) {
             refresh()
         }
     }
+
+    /** Full syntax (predicate formula, raw actions) is reserved for the Expert mode. */
+    private val expert get() = mode == ExpertiseMode.Expert
+    /** Field thresholds are graphical predicates that come with the fields (Advanced mode). */
+    private val showFieldThresholds get() = mode == ExpertiseMode.Advanced
+    /** Field influences come with the fields: hidden in Beginner mode. */
+    private val showFieldInfluences get() = mode != ExpertiseMode.Beginner
 
     override var readOnly: Boolean by observable(false) { _, old, new ->
         if (old != new) {
@@ -233,7 +241,7 @@ class BehaviourEditController(
         ),
         agePredicatesController,
         size = ColumnSize.Full
-    ).apply { hidden = expertMode }
+    ).apply { hidden = expert }
 
     fun helpLine(name: String, description: String) = TableRow(
         TableCell(name).apply { root.classList.add("has-text-weight-bold") },
@@ -337,7 +345,7 @@ class BehaviourEditController(
             )
         })),
         formulaController.container
-    ).apply { hidden = !expertMode }
+    ).apply { hidden = !expert }
 
     val actionsHelp = Section(
         p(page.i18n("Actions are executed when the behaviour is applied, after the reactions.")),
@@ -426,7 +434,7 @@ class BehaviourEditController(
         })),
         actionsController.container
     ).apply {
-        hidden = !expertMode
+        hidden = !expert
         // la liste d'actions touchait le bloc des réactions : on l'aère, et on écarte la zone de
         // saisie du bouton d'aide
         root.style.setProperty("margin-top", "1.1rem")
@@ -632,7 +640,7 @@ class BehaviourEditController(
         ),
         countPredicatesController,
         size = ColumnSize.Full
-    ).apply { hidden = expertMode }
+    ).apply { hidden = expert }
 
     val fieldThresholdsGroup = Column(
         Level(
@@ -641,13 +649,13 @@ class BehaviourEditController(
         ),
         fieldPredicatesController,
         size = ColumnSize.Full
-    ).apply { hidden = expertMode || context.fields.isEmpty() }
+    ).apply { hidden = !showFieldThresholds || context.fields.isEmpty() }
 
     val fieldInfluencesGroup = Column(
         Label(page.i18n("Field influences")),
         fieldInfluencesController,
         size = ColumnSize.Full
-    ).apply { hidden = context.fields.isEmpty() }
+    ).apply { hidden = !showFieldInfluences || context.fields.isEmpty() }
 
     /** Walls of the neighbourhood this behaviour can see (same control as in the grain editor). */
     val boundaryConditionsController = BoundaryConditionsController(
@@ -711,12 +719,12 @@ class BehaviourEditController(
         countPredicatesController.refresh()
 
         // mode-dependent visibility
-        agePredicatesGroup.hidden = expertMode
-        formulaLine.hidden = !expertMode
-        actionsLine.hidden = !expertMode
-        countPredicatesGroup.hidden = expertMode
-        fieldThresholdsGroup.hidden = expertMode || context.fields.isEmpty()
-        fieldInfluencesGroup.hidden = context.fields.isEmpty()
+        agePredicatesGroup.hidden = expert
+        formulaLine.hidden = !expert
+        actionsLine.hidden = !expert
+        countPredicatesGroup.hidden = expert
+        fieldThresholdsGroup.hidden = !showFieldThresholds || context.fields.isEmpty()
+        fieldInfluencesGroup.hidden = !showFieldInfluences || context.fields.isEmpty()
     }
 
 }

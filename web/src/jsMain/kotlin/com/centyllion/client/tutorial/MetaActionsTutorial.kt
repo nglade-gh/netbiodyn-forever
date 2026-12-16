@@ -1,6 +1,7 @@
 package com.centyllion.client.tutorial
 
 import bulma.*
+import com.centyllion.client.ExpertiseMode
 import com.centyllion.client.page.ShowPage
 import com.centyllion.model.*
 import kotlinx.html.*
@@ -42,7 +43,7 @@ class MetaActionsTutorial(
             )
         )
         page.model = ModelAndSimulation(model, createSimulation("Modifiers", size = 100) { if (it % 97 == 0) 0 else -1 })
-        page.expertMode = true
+        page.mode = ExpertiseMode.Expert
     }
 
     private val modifiers = { page.modelController.modifiersController.root }

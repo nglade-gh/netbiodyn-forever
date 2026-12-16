@@ -193,6 +193,21 @@ le navigateur ressert l'ancienne version si les en-têtes de cache ne sont pas e
 
 ## 4. Nouvelles fonctionnalités
 
+### 4.0 Niveaux d'expertise
+
+La liste **Débutant / Avancé / Expert** (au-dessus des courbes, défaut **Débutant**) règle l'accès
+de l'interface ; les **propriétés** d'agent existent dans les trois modes.
+
+- **Débutant** : agents, comportements, mesures ; prédicats des comportements graphiques ; pas de
+  champs, géométries ni modificateurs.
+- **Avancé** : ajoute les champs et les géométries (prédicats graphiques, seuils de champs compris).
+- **Expert** : ajoute les modificateurs de simulation et toute la syntaxe des prédicats, actions et
+  méta-actions (formules libres).
+
+Le niveau ne modifie jamais le modèle : une section masquée conserve son contenu ; un élément
+sélectionné dans une section devenue inaccessible est désélectionné. Un modèle contenant une
+formule ou des actions brutes est verrouillé en **Expert** (`ModelAndSimulation.expert`).
+
 ### 4.1 Génération spontanée (None → Agent)
 
 Un comportement peut maintenant créer un agent sur une case vide :
@@ -245,9 +260,9 @@ Quand : Agent_B > 3 AND Agent_C == 5
 
 - `agentCountPredicates` : liste de `AgentCountPredicate(grainId, op, count)`
 - Opérateurs : `=`, `!=`, `<`, `<=`, `>`, `>=`
-- Dans l'interface (mode normal), un prédicat « Nb voisins » est une ligne `Nb [type d'agent] [relation] [0..8] [×]` ajoutée par le bouton `+` ; « Tous les agents » correspond à `grainId = -1` (tout voisin occupé) et un type donné à `count(grainId)`
+- Dans l'interface (modes débutant et avancé), un prédicat « Nb voisins » est une ligne `Nb [type d'agent] [relation] [0..8] [×]` ajoutée par le bouton `+` ; « Tous les agents » correspond à `grainId = -1` (tout voisin occupé) et un type donné à `count(grainId)`
 
-### 4.2bis Prédicats graphiques (mode normal)
+### 4.2bis Prédicats graphiques (modes débutant et avancé)
 
 Le bloc **Prédicats** de l'éditeur de comportement propose trois groupes de prédicats graphiques, chacun avec un bouton `+` pour ajouter une ligne, un bouton `Aide` contextuel et une corbeille par ligne :
 
@@ -282,7 +297,7 @@ count(1) > 2 && (count(2) == 1 || count(3) == 0)
 - `field(id)` / `field(id, dx, dy)` (case courante ou offset) et `agent(x, y)` sont disponibles dans les formules de comportement
 - Validation automatique dans l'interface et dans le diagnostic du modèle
 - Dans l'interface, la ligne de formule est libellée **Predicate** (mode expert uniquement)
-- La formule est combinée en **ET** avec les prédicats graphiques du mode normal (âge, seuils de champs, nb voisins)
+- La formule est combinée en **ET** avec les prédicats graphiques des modes débutant/avancé (âge, seuils de champs, nb voisins)
 
 ### 4.4 Mise à jour parallèle ou séquentielle
 
@@ -632,8 +647,8 @@ Une **mesure** est un élément de modèle qui **observe** sans agir : elle lit 
 de ses formes) et calcule des **propriétés de mesure** que les formules peuvent lire. Vocabulaire
 fixe : *mesure* = l'élément, *capteur* = la cible. Conception et décisions dans `MESURES.md`.
 
-- **Explorateur** : section **Mesures**, visible en **mode normal** comme en mode expert (les
-  modificateurs restent en mode expert), bouton `+`, ligne sélectionnable avec un résumé
+- **Explorateur** : section **Mesures**, visible dans les **trois modes** (débutant, avancé,
+  expert ; les modificateurs restent en mode expert), bouton `+`, ligne sélectionnable avec un résumé
   `2 formes · 2 propriétés · tous les 5 pas`, témoin radio On/Off qui allume ou éteint la mesure,
   étiquette `Nom (S,id)`, suppression par croix.
 - **Éditeur** : blocs **Informations** (nom, identifiant, cadence, description, interrupteur
@@ -962,13 +977,13 @@ Chaque ligne de la section **Géométries** porte un témoin radio On/Off (même
 *Active* de l'éditeur) et s'écrit `Nom (G,id)` ; l'éditeur est découpé en **Informations** (avec
 l'aide), **Masque** et **Conditions aux limites**, séparés par une ligne bleue.
 
-Un élément de modèle **Géométrie** (section « Géométries », visible en mode normal) est fait d'un
+Un élément de modèle **Géométrie** (section « Géométries », visible en modes avancé et expert) est fait d'un
 **masque** de cases (`MeasureShape` réutilisé, Add/Sub, ordre ; rectangle et cercle pleins ou vides,
 interrupteur `Fill`, vide par défaut — un Sub perce un trou) et d'une **seule table de cibles**
 valable pour tout ce masque : agents par type (ouvert/fermé) et champs par champ (N/T/D + valeur) ;
 chaque cible peut porter un **prédicat** facultatif (formule booléenne, lue sur la case de l'agent
 `get("masse") < 20 && get("age") > 10`, ou de la case-frontière pour un champ `field(1) > 0.66` ;
-lignes graphiques en mode normal, formule en mode expert) : prédicat vrai = l'état de la ligne,
+lignes graphiques en modes débutant et avancé, formule en mode expert) : prédicat vrai = l'état de la ligne,
 faux = l'état opposé (Ouvert/Fermé pour un agent, N/T pour un champ) ; par défaut imperméable des
 deux côtés. Les cibles se réordonnent (monter/descendre) : pour un agent, la dernière ligne dont le
 type correspond décide — une seule ligne « Fermé, `get("masse") >= 16` » laisse passer les autres. Pour des conditions différentes selon l'endroit, on pose

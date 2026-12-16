@@ -104,19 +104,20 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             modelName.data = new.model.name
             modelDescription.data = new.model.description
 
-            expertMode = expertMode || model.expert
+            if (model.expert) mode = ExpertiseMode.Expert
 
             refreshButtons()
             saveToStorage(model)
         }
     }
 
-    var expertMode: Boolean by observable(false) { _, old, new ->
+    /** Interface expertise level; only the UI access changes, never the model. */
+    var mode: ExpertiseMode by observable(ExpertiseMode.Beginner) { _, old, new ->
         if (old != new) {
-            expertModeSwitch.checked = new
-            modelController.expertMode = new
+            modeSelect.selectedIndex = new.ordinal
+            modelController.mode = new
         }
-        expertModeSwitch.disabled = model.expert
+        modeSelect.disabled = model.expert
     }
 
     private val undoRedo = UndoRedoSupport(model) { model = it }
@@ -130,10 +131,10 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     val modelController = ModelController(this, model) { _, new, _ -> model = new }
 
     init {
-        // the model may refuse to leave the normal mode (graphical predicates): then the
-        // switch must come back to its previous position, and the page owns its state
-        modelController.onExpertModeRefused = {
-            if (expertMode) expertMode = false
+        // the model may refuse a mode change (graphical predicates, execution blocks): then
+        // the list must come back to its previous value, and the page owns its state
+        modelController.onModeRefused = { previous ->
+            if (mode != previous) mode = previous
         }
     }
 
@@ -241,12 +242,17 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         i18n("About"), Icon("info"), color = ElementColor.Success
     ) { showAbout() })
 
-    val expertModeSwitch = Switch(
-        text = i18n("Expert Mode"),
-        color =  ElementColor.Primary,
+    /** Expertise level list (Beginner, Advanced, Expert), default Beginner. */
+    val modeSelect = Select(
+        options = ExpertiseMode.entries.map { Option(i18n(it.labelKey), it.name) },
         rounded = true,
-        checked = expertMode
-    ) { _, value -> expertMode = value }
+        selectedIndex = mode.ordinal
+    ) { _: Event, value: List<Option> ->
+        val selected = value.firstOrNull()?.value?.let { name ->
+            ExpertiseMode.entries.find { it.name == name }
+        }
+        if (selected != null) mode = selected
+    }
 
     val tools = BField(
         galleryControl,
@@ -530,7 +536,10 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     init {
         // retrieves parameters
         val params = URLSearchParams(window.location.search)
-        params.get("expert")?.let { expertMode = it.toBoolean()}
+        params.get("mode")?.let { value ->
+            ExpertiseMode.entries.find { it.name.equals(value, true) }?.let { mode = it }
+        }
+        params.get("expert")?.let { mode = if (it.toBoolean()) ExpertiseMode.Expert else ExpertiseMode.Beginner }
 
 
         val modelUrl = params.get("model")
