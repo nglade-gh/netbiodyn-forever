@@ -13,15 +13,31 @@ Endless Bloom seulement.
 
 | | Endless Bloom | NetBioDyn Forever |
 |---|---|---|
-| Tests du noyau | 435 | 422 |
+| Tests du noyau | 613 | 588 |
 | Build web | vert | vert |
 
-L'écart de 13 tests est entièrement dû à `ExecutionBlockTest.kt`, propre à Endless
-Bloom. Aucun autre écart de test.
+L'écart de 25 tests est dû aux tests propres aux blocs d'exécution d'Endless Bloom
+(`ExecutionBlockTest.kt`, `ExecutionBlockRunTest.kt`, `DuplicateCopyTest.kt`,
+`BlockLinkingTest.kt`). Aucun autre écart de test.
+
+**Dernier portage (15 décembre 2026)** : Endless Bloom a reçu `Within(S)`/`AsAgent`,
+le renommage anglais Sensor, la section Sensors en mode normal, le motif `[\s\S]`
+des appels d'action et tout le chantier `GEOMETRY.md` (noyau, modificateurs,
+éditeur, superposition, aide). Les deux dépôts sont sur `main` ; EB ajoute `E`
+(code 2) aux `ActivationTarget`, d'où `S` = 4 et `G` = 5 contre 3 et 4 dans Forever.
 
 ## Fichiers propres à Endless Bloom — à ne jamais copier dans Forever
 
-`core/src/commonTest/kotlin/com/centyllion/model/ExecutionBlockTest.kt`
+- `core/src/commonTest/kotlin/com/centyllion/model/ExecutionBlockTest.kt`
+- `core/src/commonTest/kotlin/com/centyllion/model/ExecutionBlockRunTest.kt`
+- `core/src/commonTest/kotlin/com/centyllion/model/DuplicateCopyTest.kt`
+- `core/src/jvmTest/kotlin/com/centyllion/model/BlockLinkingTest.kt`
+- `web/src/jsMain/kotlin/com/centyllion/client/controller/model/BehaviourReaction.kt`
+- `web/src/jsMain/kotlin/com/centyllion/client/controller/model/ExecutionBlockDisplayController.kt`
+- `web/src/jsMain/kotlin/com/centyllion/client/controller/model/ExecutionBlockEditController.kt`
+- `web/src/jsMain/kotlin/com/centyllion/client/controller/model/FormulaHelp.kt`
+- `web/src/jsMain/kotlin/com/centyllion/client/controller/model/executionBlocks.kt`
+- `tools/version_deployment.py`
 
 Les blocs d'exécution touchent aussi l'interface, dans `ShowPage.kt` et le contrôleur
 de modèle. Copier ces fichiers en bloc dans Forever casse la compilation : Forever

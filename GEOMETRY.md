@@ -1,7 +1,7 @@
 # Géométries — frontières éditables et conditions aux limites
 
-Document de conception — décisions du 15 décembre 2026. Statut : implémenté en NF (noyau,
-modificateurs, éditeur, superposition, aide) ; portage EB à faire.
+Document de conception — décisions du 15 décembre 2026. Statut : implémenté en NF et EB (noyau,
+modificateurs, éditeur, superposition, aide).
 Vocabulaire : **géométrie** (anglais `Geometry`) = l'élément de modèle, visible dans l'explorateur ;
 **boundary** (frontière) = une entrée d'une géométrie : un masque + une table de conditions. Une
 géométrie est composée de **boundaries éditables**. **Paroi** = la condition aux limites elle-même,
