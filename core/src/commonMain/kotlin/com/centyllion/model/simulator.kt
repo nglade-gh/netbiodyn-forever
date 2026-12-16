@@ -340,7 +340,6 @@ class Simulator(
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
         seedSensorMasks()
         rebuildGeometry()
-        clearBoundaryCells()
     }
 
     // ---------------------------------------------------------------- masques des mesures
@@ -411,15 +410,6 @@ class Simulator(
         if (index < 0) return null
         geometryFieldOverrides[index to fieldId]?.let { return it }
         return geometryBoundaries[index].fieldState(fieldId)
-    }
-
-    /** Retire les agents posés sur une case-frontière (grille initiale, GEOMETRY.md §3). */
-    private fun clearBoundaryCells() {
-        if (!hasGeometry) return
-        for (cell in agents.indices) if (cellBoundary[cell] >= 0) {
-            agents[cell] = -1
-            ages[cell] = -1
-        }
     }
 
     // ------------------------------------------- sélection et presse-papiers des scripts
@@ -1509,27 +1499,43 @@ class Simulator(
         ageOfMainAgent: Int
     ) {
         val position = cell.cellPosition()
+        // géométries : une naissance (case vide → produit) n'a pas lieu sur une case-frontière
+        // fermée pour le produit
+        if (hasGeometry && behaviour.mainReactiveId == -1 && behaviour.mainProductId >= 0) {
+            val born = model.grainForId(behaviour.mainProductId)
+            if (born != null && boundaryBlocked(i, born.id)) return
+        }
         // a behaviour with a closed wall only sees the neighbours that are not hidden by it
         val behaviourWalls = boundaryOf(behaviour)
         val visibleOnly = !behaviourWalls.isToric && cell.hideNeighboursBehind(behaviourWalls) > 0
         val neighbours = neighboursFor(cell, visibleOnly)
         val fieldValues = fieldsAtIndex(i)
 
+        // géométries : un déplacement (l'agent principal quitte sa case pour une case vide
+        // voisine) ne traverse pas une frontière fermée pour lui, d'un côté comme de l'autre
+        val mainGrain = if (behaviour.mainReactiveId >= 0) behaviour.mainReactiveId else idAtIndex(i)
         // for each reaction, find all possible reactives
         val possibleReactions = behaviour.reaction
             .map { reaction ->
                 // only an empty-cell reactive places its product across a wall: the product
                 // grain's walls then decide whether the crossing is allowed. A reactive naming a
                 // grain, or ANY_AGENT, transforms an occupied neighbour in place.
-                val bc = if (reaction.reactiveId == -1) model.grainForId(reaction.productId)?.let { boundaryOf(it) } else null
+                val productGrain = if (reaction.reactiveId == -1) model.grainForId(reaction.productId) else null
+                val bc = productGrain?.let { boundaryOf(it) }
+                val sourceBlocked = hasGeometry && reaction.reactiveId == -1 && behaviour.mainProductId == -1 &&
+                        mainGrain >= 0 && boundaryBlocked(i, mainGrain)
                 neighbours.filter { (d, a) ->
-                    reaction.acceptsNeighbour(a.reactiveId) && reaction.allowedDirection.contains(d) &&
-                            (bc == null || !bc.crossed(position, d, simulation.width, simulation.height))
+                    !sourceBlocked && reaction.acceptsNeighbour(a.reactiveId) && reaction.allowedDirection.contains(d) &&
+                            (bc == null || !bc.crossed(position, d, simulation.width, simulation.height)) &&
+                            (!hasGeometry || productGrain == null || !boundaryBlocked(a.index, productGrain.id))
                 }
             }
 
         // combines possibilities (read through a view: no list of lists is built)
         val combinations = CombinationView(possibleReactions)
+        // aucune combinaison : une liste de réactifs est vide — le comportement ne s'applique pas
+        // (géométrie : un agent sur une frontière fermée n'a aucune case de mouvement, GEOMETRY.md §3)
+        if (combinations.size == 0) return
 
         val chosenCombination = when {
             // optimized case when no field is used for the behaviour
@@ -1868,7 +1874,6 @@ class Simulator(
             ages[i] = if (agents[i] != -1) model.initialAgeOf(agents[i]) else -1
             fields.forEach { it.value[i] = minField }
         }
-        clearBoundaryCells()
         // les propriétés reprennent les valeurs par défaut des agents de la grille de départ
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
         // Also reset the parallel buffers so they don't hold stale state
@@ -2496,8 +2501,11 @@ class Simulator(
                         val id = action.grain.evalInt(evaluator)
                         val source = offsetIndex(index, action.dx1.evalInt(evaluator), action.dy1.evalInt(evaluator))
                         val target = offsetIndex(index, action.dx2.evalInt(evaluator), action.dy2.evalInt(evaluator))
-                        // géométries : une case-frontière bloquée pour ce type refuse le mouvement
-                        if (targetAgents[source] == id && !(hasGeometry && boundaryBlocked(target, id))) {
+                        // géométries : une case-frontière fermée pour ce type refuse le mouvement,
+                        // à l'arrivée comme au départ (un agent dessus reste immobile)
+                        if (targetAgents[source] == id &&
+                            !(hasGeometry && (boundaryBlocked(target, id) || boundaryBlocked(source, id)))
+                        ) {
                             val movedAge = targetAges[source]
                             when {
                                 targetAgents[target] < 0 -> {

@@ -74,35 +74,10 @@ private fun addBoundaryOverlapProblems(
     }
 }
 
-/** Agents de la grille initiale posés sur une case-frontière : retirés au départ (GEOMETRY.md §3). */
-private fun addBoundaryAgentProblems(
-    geometries: List<Geometry>, width: Int, height: Int, agents: List<Int>, locale: Locale,
-    result: MutableList<Problem>
-) {
-    if (width <= 0 || height <= 0 || agents.isEmpty()) return
-    for (geometry in geometries) {
-        if (!geometry.enabled) continue
-        val mask = geometry.mask(width, height)
-        var count = 0
-        for (cell in mask.indices) if (mask[cell] && cell < agents.size && agents[cell] >= 0) count += 1
-        if (count > 0) result.add(
-            Problem(
-                geometry, "Boundaries",
-                locale.i18n(
-                    "Initial agents on the boundary of the geometry '%0': %1 (removed at start)",
-                    geometry.label, count
-                ),
-                warning = true
-            )
-        )
-    }
-}
-
 fun GrainModel.diagnose(
     locale: Locale,
     width: Int = 0,
     height: Int = 0,
-    initialAgents: List<Int>? = null,
 ): List<Problem> = buildList {
     grains.forEach { it.diagnose(this@diagnose, locale, this) }
     // un nom de propriété porte un seul type dans tout le modèle : c'est ce qui permet de le
@@ -136,7 +111,6 @@ fun GrainModel.diagnose(
     geometries.forEach { it.diagnose(this@diagnose, locale, this, width, height) }
     // recouvrement entre géométries différentes : la dernière de la liste l'emporte
     addBoundaryOverlapProblems(geometries, width, height, locale, sameGeometry = false, this)
-    if (initialAgents != null) addBoundaryAgentProblems(geometries, width, height, initialAgents, locale, this)
 }
 
 /**

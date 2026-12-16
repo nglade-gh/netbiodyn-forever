@@ -93,9 +93,9 @@ class ModelController(
 
     /** Fills the problems table, warnings included only when asked. */
     private fun refreshProblems(model: GrainModel, simulation: Simulation) {
-        // la taille et la grille initiale : le diagnostic y voit les cases-frontières (GEOMETRY.md §7)
+        // la taille de la grille : le diagnostic y voit les recouvrements de boundaries (GEOMETRY.md §7)
         val problems = model
-            .diagnose(page.appContext.locale, simulation.width, simulation.height, simulation.agents)
+            .diagnose(page.appContext.locale, simulation.width, simulation.height)
             .filter { showWarnings || !it.warning }
         // problems box is visible is there are problems and was already open
         problemsMessage.hidden = problems.isEmpty()

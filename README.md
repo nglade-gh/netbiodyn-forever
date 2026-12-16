@@ -957,7 +957,9 @@ configurée.
 Un élément de modèle **Géométrie** (section « Géométries », visible en mode normal) contient des
 **boundaries** éditables : un masque de cases (`MeasureShape` réutilisé, Add/Sub, ordre ; rectangle
 et cercle pleins ou vides, interrupteur `Fill`, vide par défaut) + une table de cibles (agent
-ouvert/fermé, champ N/T/D + valeur) ; par défaut imperméable des deux côtés. Les
-cases-frontières sont hors du domaine (pas d'agent, flux de champ coupé ou valeur imposée).
+ouvert/fermé, champ N/T/D + valeur) ; par défaut imperméable des deux côtés. Une frontière fermée
+bloque tout déplacement d'un agent de son type, à l'entrée comme à la sortie : un agent déjà posé
+dessus reste immobile (il n'est pas retiré) ; un type ouvert la traverse. Côté champs : flux coupé
+(N), traversant (T) ou valeur imposée (D).
 `Set(G, id, ON|OFF)`, `IsActive(G, id)`, `SetBoundary(G, id, champ, Mode[, valeur])` dans les
 modificateurs ; superposition par la liste « Géométrie » ; clé `geometries`. Voir `GEOMETRY.md`.
