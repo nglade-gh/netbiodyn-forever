@@ -176,7 +176,7 @@ class ModifierEditController(
                 helpLine("SetBoundary(ObjectType, [id,] Boundary, Mode[, valeur])", "Change une paroi pendant la course. ObjectType : A agent, B comportement, F champ ; Boundary : L, R, U, D ; Mode : N fermée, T torique, D Dirichlet (champs, suivi de la valeur imposée). Sans identifiant, la paroi vaut pour tous les éléments de la famille — et non pour l'élément 0"),
                 helpLine("Set(F, id, ON|OFF)", "Freezes the field id (OFF): it keeps its values and stops producing, diffusing and decaying; ON resumes it where it stopped, for instance %0.", "Set(F, 1, OFF) / Set(F, 1, ON)"),
                 helpLine("Set(G, id, ON|OFF)", "Allume ou éteint une géométrie : éteinte, ses cases reviennent au domaine et ses voisins redeviennent accessibles, par exemple %0.", "Set(G, 0, OFF) / Set(G, 0, ON)"),
-                helpLine("SetBoundary(G, id, champ, Mode[, valeur])", "Change l'état d'un champ pour toutes les boundaries de la géométrie id : Mode N (aucun flux), T (transparent) ou D avec sa valeur, par exemple %0. L'effet vaut au pas suivant et le rewind l'efface.", "SetBoundary(G, 0, 1, D, 0.5)"),
+                helpLine("SetBoundary(G, id, champ, Mode[, valeur])", "Change l'état d'un champ (ou de tous, champ = -1) sur la géométrie id : Mode N (aucun flux), T (transparent) ou D avec sa valeur, par exemple %0. L'effet vaut au pas suivant et le rewind l'efface.", "SetBoundary(G, 0, 1, D, 0.5)"),
             ),
             fullWidth = true, striped = true
         ),

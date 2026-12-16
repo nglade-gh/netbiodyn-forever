@@ -954,12 +954,12 @@ configurée.
 
 ### 4.12 Géométries (frontières intérieures)
 
-Un élément de modèle **Géométrie** (section « Géométries », visible en mode normal) contient des
-**boundaries** éditables : un masque de cases (`MeasureShape` réutilisé, Add/Sub, ordre ; rectangle
-et cercle pleins ou vides, interrupteur `Fill`, vide par défaut) + une table de cibles (agent
-ouvert/fermé, champ N/T/D + valeur) ; les formes Add/Sub se replient dans l'ordre sur toute la
-géométrie — un Sub perce un trou, y compris dans une boundary séparée ; par défaut imperméable des
-deux côtés. Une frontière fermée
+Un élément de modèle **Géométrie** (section « Géométries », visible en mode normal) est fait d'un
+**masque** de cases (`MeasureShape` réutilisé, Add/Sub, ordre ; rectangle et cercle pleins ou vides,
+interrupteur `Fill`, vide par défaut — un Sub perce un trou) et d'une **seule table de cibles**
+valable pour tout ce masque : agents par type (ouvert/fermé) et champs par champ (N/T/D + valeur) ;
+par défaut imperméable des deux côtés. Pour des conditions différentes selon l'endroit, on pose
+plusieurs géométries : la plus basse dans l'explorateur l'emporte là où elles se recouvrent. Une frontière fermée
 bloque tout déplacement d'un agent de son type, à l'entrée comme à la sortie : un agent déjà posé
 dessus reste immobile (il n'est pas retiré) ; un type ouvert la traverse. Côté champs : flux coupé
 (N), traversant (T) ou valeur imposée (D).

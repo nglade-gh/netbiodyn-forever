@@ -1918,42 +1918,42 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   <h2>12. Géométries — frontières intérieures et conditions aux limites</h2>
   <p>
     Une <b>géométrie</b> est un élément de modèle (section <b>Géométries</b> de l'explorateur, visible
-    en mode normal comme en mode expert) composé de <b>boundaries</b> éditables. Chaque boundary est
-    un <b>masque de cases</b> — mêmes formes que les mesures (point, ligne, stencil, rectangle, cercle,
-    Add/Sub, ordre) — et une <b>table de cibles</b> : les cases qu'elle couvre sortent du domaine.
-    Le rectangle et le cercle sont <b>pleins ou vides</b> : l'interrupteur <i>Fill</i> les donne pleins,
-    sinon la forme n'est que son contour (l'anneau du disque) — vide par défaut à la création.
-    Le repli des formes traverse les boundaries de la géométrie dans l'ordre : une forme en mode
-    <b>Sub</b> retire ses cases du masque de la géométrie, où qu'elle soit — un disque en retrait
-    perce un trou dans un rectangle plein, même depuis une boundary séparée.
+    en mode normal comme en mode expert) fait d'un <b>masque de cases</b> — mêmes formes que les
+    mesures (point, ligne, stencil, rectangle, cercle, Add/Sub, ordre) — et d'une <b>seule table de
+    cibles</b> valable pour tout ce masque : les cases qu'il couvre sont des cases-frontières. Le
+    rectangle et le cercle sont <b>pleins ou vides</b> : l'interrupteur <i>Fill</i> les donne pleins,
+    sinon la forme n'est que son contour (l'anneau du disque) — vide par défaut à la création. Le
+    repli des formes suit l'ordre de la liste : une forme en mode <b>Sub</b> retire ses cases du
+    masque — un disque en retrait perce un trou dans un rectangle plein.
   </p>
   <ul>
     <li><b>Agents</b> : une cible <code>agent</code> nomme un type et dit s'il passe (<i>Open</i>) ou
       s'il est bloqué (<i>Closed</i>). Sans cible correspondante, le type est bloqué : il ne peut ni
-      entrer sur une case de boundary ni en sortir ; un agent déjà posé dessus n'est pas retiré, il
+      entrer sur une case-frontière ni en sortir ; un agent déjà posé dessus n'est pas retiré, il
       reste immobile. Un type <i>Open</i> entre, traverse et sort librement.</li>
     <li><b>Champs</b> : une cible <code>field</code> nomme un champ (ou tous) et son état — <code>N</code>
       (aucun flux, défaut), <code>T</code> (transparent : le champ traverse) ou <code>D</code> avec une
       valeur (la case est un ghost maintenu à cette valeur).</li>
-    <li><b>Priorité</b> : si deux boundaries couvrent une même case, la dernière de la liste l'emporte
-      (boundaries dans l'ordre, géométries dans l'ordre) ; le diagnostic signale l'incohérence locale.</li>
+    <li><b>Plusieurs géométries</b> : pour des conditions différentes selon l'endroit ou le type, on
+      pose plusieurs géométries. Si deux géométries actives se recouvrent avec des conditions
+      différentes, <b>la plus basse dans l'explorateur l'emporte</b> ; le diagnostic signale le
+      recouvrement.</li>
   </ul>
   <p>
     <b>Modificateurs</b> : <code>Set(G, id, ON|OFF)</code> allume ou éteint une géométrie (éteinte, ses
     cases reviennent au domaine) ; <code>IsActive(G, id)</code> lit son état ;
-    <code>SetBoundary(G, id, champ, N|T|D[, valeur])</code> change l'état d'un champ pour toutes les
-    boundaries de la géométrie (effacé au rewind).
+    <code>SetBoundary(G, id, champ, N|T|D[, valeur])</code> change l'état d'un champ sur la géométrie
+    (effacé au rewind).
   </p>
   <p>
-    <b>Éditeur</b> (onglet Modèle) : nom, description, commutateur <i>Active</i> ; la liste des
-    boundaries (formes avec Add/Sub, l'ordre et l'interrupteur <i>Fill</i> du rectangle et du cercle,
-    cibles agent/champ, diagnostic) et l'aperçu du masque sur la grille réelle. La superposition teinte les cases-frontières de la géométrie
-    choisie, et d'elle seule.
+    <b>Éditeur</b> (onglet Modèle) : nom, description, commutateur <i>Active</i> ; le masque (formes
+    avec Add/Sub, l'ordre et l'interrupteur <i>Fill</i> du rectangle et du cercle) ; les cibles
+    agent/champ ; le diagnostic et l'aperçu du masque sur la grille réelle.
   </p>
   <p>
     <b>Superposition</b> : la liste <b>Géométrie</b> de la barre d'affichage de la simulation teinte en
-    orange les cases-frontières de la géométrie choisie. <b>Fichier</b> : clé facultative
-    <code>geometries</code>, absente si vide.
+    orange les cases-frontières de la géométrie choisie, et d'elle seule. <b>Fichier</b> : clé
+    facultative <code>geometries</code>, absente si vide.
   </p>
 </section>
 

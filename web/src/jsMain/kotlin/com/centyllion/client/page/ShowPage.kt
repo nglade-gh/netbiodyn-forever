@@ -537,7 +537,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         if (modelUrl != null) {
             appContext.api.fetch("GET", modelUrl)
                 .then(
-                    onFulfilled = { setModel(netbiodynJson.decodeFromString(it)) },
+                    onFulfilled = { setModel(netbiodynJson.decodeFromString<ModelAndSimulation>(it).migrated()) },
                     onRejected = { journal(JournalLevel.ERROR, "Can't load model at %0", modelUrl) },
                 )
         } else {
