@@ -129,7 +129,8 @@ n'est jamais écrite.
   table de cibles (lignes `agent` : type ou tous, fermé/ouvert ; `field` : champ ou tous, N/T/D +
   valeur), ajout et suppression ; diagnostic.
 - **Vue de simulation** : liste **Géométrie** dans la barre d'affichage, superposant le masque de la
-  géométrie choisie (teinte distincte de celle des mesures), et d'elle seule.
+  géométrie choisie (teinte distincte de celle des mesures), et d'elle seule ; son entrée **All**
+  teint les cases-frontières de toutes les géométries actives à la fois (même teinte).
 - Aide contextuelle de l'éditeur, `help.html` §12, `README` §4.12.
 
 ## 7. Validation et diagnostic
