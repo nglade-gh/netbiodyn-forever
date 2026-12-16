@@ -155,6 +155,8 @@ object French: Locale {
         "Pause the simulation" -> "Mettre la simulation en pause"
         "Reset the view (camera and zoom)" -> "Recadrer la vue (caméra et zoom)"
         "Full screen: give the grid the whole window" -> "Plein écran : la grille occupe toute la fenêtre"
+        "Reduce the grid window (right click: dezoom)" -> "Réduire la fenêtre de la grille (clic droit : dézoom)"
+        "Enlarge the grid window (right click: dezoom)" -> "Agrandir la fenêtre de la grille (clic droit : dézoom)"
         "Number of simulation steps per second" -> "Nombre de pas de simulation par seconde"
         "Current iteration" -> "Itération courante"
         "Age type" -> "entier non signé [intégrée]"

@@ -2161,6 +2161,31 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </p>
 </section>
 
+
+<section id="fenetre-grille">
+  <h2>15. Loupe de la fenêtre de grille</h2>
+  <p>
+    Deux boutons loupe, dans la barre d'affichage de la simulation (à côté de <b>Recadrer la vue</b>
+    et <b>Plein écran</b>), changent la <b>taille de la fenêtre de la grille</b> — la zone de
+    tracé — et rien d'autre. Ils sont <b>indépendants du zoom molette</b> :
+  </p>
+  <ul>
+    <li><b>Loupe -</b> (<code>search-minus</code>) réduit la fenêtre par pas de 1,2 (minimum
+      0,2 de la taille maximale) ; un <b>clic droit</b> sur l'une des deux loupes déclenche
+      aussi le dézoom.</li>
+    <li><b>Loupe +</b> (<code>search-plus</code>) agrandit la fenêtre jusqu'à la largeur
+      maximale disponible ; la hauteur suit le rapport de la grille.</li>
+  </ul>
+  <p>
+    Une fois zoomé à la molette sur quelques cases, réduire la fenêtre de 650 à 300 px de large
+    (et 300 px de haut pour une grille carrée) conserve <b>exactement les mêmes cases</b>
+    affichées, simplement plus petites : l'échelle des cases et le décalage du panoramique
+    suivent le facteur de fenêtre. Le cadre <b>Édition</b> et le <b>Journal</b>, placés dessous,
+    remontent quand la fenêtre rétrécit et redescendent quand elle s'agrandit. Le zoom molette
+    lui-même reste inchangé, comme le recentrage par <b>Recadrer la vue</b>.
+  </p>
+</section>
+
 </main>
 </body>
 </html>
