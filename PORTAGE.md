@@ -13,14 +13,21 @@ Endless Bloom seulement.
 
 | | Endless Bloom | NetBioDyn Forever |
 |---|---|---|
-| Tests du noyau | 627 | 607 |
+| Tests du noyau | 635 | 615 |
 | Build web | vert | vert |
 
 L'écart de 25 tests est dû aux tests propres aux blocs d'exécution d'Endless Bloom
 (`ExecutionBlockTest.kt`, `ExecutionBlockRunTest.kt`, `DuplicateCopyTest.kt`,
 `BlockLinkingTest.kt`). Aucun autre écart de test.
 
-**Dernier portage (16 décembre 2026)** : la duplication (bouton Dupliquer sur chaque ligne :
+**Dernier portage (16 décembre 2026)** : les prédicats des conditions aux limites (par cible, formule
+ou lignes graphiques, `validateBoundaryPredicate`, `hasGeometryPredicates`) sont passés de Forever
+vers Endless Bloom. Au passage, EB a reçu le report des propriétés lors d'un déplacement vers une
+case vide (`PropertyStore.copyCurrentToNext`, copie depuis la case de départ, nettoyage de la case
+quittée) que Forever avait et pas lui : sans cela, un agent qui bouge en EB repart avec des
+propriétés à 0.
+
+**Portage du 16 décembre 2026** : la duplication (bouton Dupliquer sur chaque ligne :
 comportements, modificateurs, mesures, géométries ; nom `Nom_1`, `Nom_2`, `Nom_1_1` sur une copie
 de copie) est passée de Forever vers Endless Bloom, où seuls comportement et modificateur l'avaient.
 
