@@ -2206,6 +2206,8 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     <li>Mettre la probabilité d'un comportement engendré à 0 le laisse dans la liste tant que son
       éditeur est ouvert ; il est supprimé à sa fermeture (autre objet sélectionné ou sortie de
       l'onglet Modèle). Une copie par duplication est un comportement ordinaire, non lié.</li>
+    <li>Lorsqu'un modèle porte des blocs d'exécution, le comportement engendré est instancié dans le
+      <b>premier bloc</b> et y est mis à jour ou retiré avec le proxy.</li>
     <li>En JSON, le lien est porté par <code>grainProxy</code> (omis pour un comportement ordinaire) ;
       les anciens fichiers sont complétés à l'ouverture.</li>
   </ul>

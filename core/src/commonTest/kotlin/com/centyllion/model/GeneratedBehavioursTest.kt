@@ -209,4 +209,51 @@ class GeneratedBehavioursTest {
             mortal.close()
         }
     }
+    @Test
+    fun generatedBehavioursAreInstantiatedInTheFirstExecutionBlock() {
+        val existing = Behaviour(id = 0, name = "B0", mainReactiveId = 0, mainProductId = 0)
+        val other = Behaviour(id = 1, name = "B1", mainReactiveId = 0, mainProductId = 0)
+        val base = GrainModel(
+            name = "M",
+            grains = listOf(grain(speed = 0.5, halfLife = 4)),
+            behaviours = listOf(existing, other),
+            executionBlocks = listOf(
+                ExecutionBlock(behaviours = listOf(existing)),
+                ExecutionBlock(behaviours = listOf(other))
+            )
+        )
+        val migrated = base.migrated()
+        val movement = migrated.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        val halfLife = migrated.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)!!
+        val first = migrated.executionBlocks[0].behaviours.mapTo(HashSet()) { it.uuid }
+        val second = migrated.executionBlocks[1].behaviours.mapTo(HashSet()) { it.uuid }
+        assertTrue(movement.uuid in first && halfLife.uuid in first)
+        assertTrue(movement.uuid !in second && halfLife.uuid !in second)
+
+        val g = migrated.grains[0]
+        val changed = migrated.updateGrain(g, g.copy(movementProbability = 0.25))
+        val updatedMove = changed.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        assertEquals(0.25, changed.executionBlocks[0].behaviours.first { it.uuid == updatedMove.uuid }.probability)
+
+        val b = changed.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        val edited = changed.updateBehaviour(b, b.copy(probability = 0.4))
+        assertEquals(0.4, edited.grains[0].movementProbability)
+        assertEquals(0.4, edited.executionBlocks[0].behaviours.first { it.uuid == b.uuid }.probability)
+
+        val pending = edited.updateBehaviour(
+            edited.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!,
+            edited.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!.copy(probability = 0.0)
+        )
+        val closed = pending.finalizeGeneratedBehaviours()
+        assertNull(closed.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT))
+        assertTrue(closed.executionBlocks[0].behaviours.none { it.uuid == b.uuid })
+        assertNotNull(closed.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE))
+
+        val halted = closed.grains[0]
+        val moved = closed.updateGrain(halted, halted.copy(movementProbability = 0.3))
+        val dropped = moved.dropBehaviour(moved.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!)
+        assertEquals(0.0, dropped.grains[0].movementProbability)
+        assertTrue(dropped.executionBlocks[0].behaviours.none { it.grainProxy?.kind == GrainProxyKind.MOVEMENT })
+    }
+
 }

@@ -1105,6 +1105,8 @@ anciens fichiers restent inchangés et `migrated()` crée les comportements manq
 - Mettre la probabilité d'un comportement engendré à 0 le laisse dans la liste tant que son
   éditeur est ouvert ; il est supprimé à sa fermeture (passage à un autre objet ou sortie de
   l'onglet Modèle). La copie d'un comportement engendré est un comportement ordinaire non lié.
+- Un comportement engendré est instancié dans le **premier bloc d'exécution** (`executionBlocks[0]`)
+  lorsque le modèle en porte, et y est mis à jour ou retiré avec le proxy.
 - Le moteur n'ajoute plus le déplacement ou la mort implicites quand le comportement explicite
   existe ; un modèle construit sans migration garde l'ancien repli. Les modèles de référence qui
   portent une demi-vie changent de trajectoire (décision de conception, voir
