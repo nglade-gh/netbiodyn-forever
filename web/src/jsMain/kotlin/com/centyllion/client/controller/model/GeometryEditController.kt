@@ -3,6 +3,8 @@ package com.centyllion.client.controller.model
 import bulma.*
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.EditableStringController
+import com.centyllion.client.controller.utils.blockSeparator
+import com.centyllion.client.controller.utils.blockTitle
 import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.BoundaryAtom
@@ -579,12 +581,22 @@ class GeometryEditController(
 
     override val container = editorBox(
         page.i18n("Geometry"), "vector-square",
-        HorizontalField(Label(page.i18n("Name")), nameController.container, BField(Control(Label("id = ${data.id}")))), 
+        blockTitle(page.i18n("Informations")),
+        HorizontalField(
+            Label(page.i18n("Name")),
+            nameController.container,
+            BField(Control(Label("id = ${data.id}"))),
+            BField(Control(helpButton()))
+        ),
         HorizontalField(Label(page.i18n("Description")), descriptionController.container),
         HorizontalField(Label(page.i18n("Active")), BField(enabledSwitch)),
-        Level(left = listOf(SubTitle(page.i18n("Mask"))), right = listOf(helpButton(), addShapeButton), mobile = true),
+        blockSeparator(),
+        blockTitle(page.i18n("Mask")),
+        Level(right = listOf(addShapeButton), mobile = true),
         shapesRows,
-        Level(left = listOf(SubTitle(page.i18n("Boundary conditions"))), right = listOf(addAgentButton, addFieldButton), mobile = true),
+        blockSeparator(),
+        blockTitle(page.i18n("Boundary conditions")),
+        Level(right = listOf(addAgentButton, addFieldButton), mobile = true),
         targetsRows,
         Div(previewWrapper, previewCaption),
         problemsLabel

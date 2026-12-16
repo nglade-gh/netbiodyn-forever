@@ -634,8 +634,11 @@ fixe : *mesure* = l'élément, *capteur* = la cible. Conception et décisions da
 
 - **Explorateur** : section **Mesures**, visible en **mode normal** comme en mode expert (les
   modificateurs restent en mode expert), bouton `+`, ligne sélectionnable avec un résumé
-  `2 formes · 2 propriétés · tous les 5 pas`, suppression par croix.
-- **Éditeur** : nom, identifiant, cadence, description ; section **Capteur** avec ajout de
+  `2 formes · 2 propriétés · tous les 5 pas`, témoin radio On/Off qui allume ou éteint la mesure,
+  étiquette `Nom (S,id)`, suppression par croix.
+- **Éditeur** : blocs **Informations** (nom, identifiant, cadence, description, interrupteur
+  *Active*, bouton d'aide), **Masque** et **Propriétés de mesure**, séparés par une ligne bleue ;
+  ajout de
   **rectangle** et de **cercle**, coordonnées saisies et validées à la frappe, suppression par forme,
   et un **aperçu** dessiné sur la grille réelle (les formes sont tracées géométriquement) ; section
   **Propriétés de mesure** avec nom, opération (`count`, `density`, `sum`, `mean`, `min`, `max`,
@@ -954,6 +957,10 @@ posé. Un `git fetch` tapé à la main en bénéficie en revanche seulement si l
 configurée.
 
 ### 4.12 Géométries (frontières intérieures)
+
+Chaque ligne de la section **Géométries** porte un témoin radio On/Off (même rôle que la case
+*Active* de l'éditeur) et s'écrit `Nom (G,id)` ; l'éditeur est découpé en **Informations** (avec
+l'aide), **Masque** et **Conditions aux limites**, séparés par une ligne bleue.
 
 Un élément de modèle **Géométrie** (section « Géométries », visible en mode normal) est fait d'un
 **masque** de cases (`MeasureShape` réutilisé, Add/Sub, ordre ; rectangle et cercle pleins ou vides,

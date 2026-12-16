@@ -71,7 +71,7 @@ class GrainDisplayController(val page: BulmaPage, grain: Grain, model: GrainMode
         root.style.color = colorToCss(data.color)
     }
 
-    val titleLabel = Label("${grain.name} (${grain.id})")
+    val titleLabel = Label("${grain.name} (A,${grain.id})")
     val invisibleIcon = Icon("eye-slash", color = TextColor.Primary)
     val movingIcon = Icon("walking", color = TextColor.Primary)
     val deathIcon = Icon("skull-crossbones", color = TextColor.Primary)
@@ -93,7 +93,7 @@ class GrainDisplayController(val page: BulmaPage, grain: Grain, model: GrainMode
         visibilitySwitch.checked = isVisible()
         icon.icon = data.icon
         icon.root.style.color = colorToCss(data.color)
-        titleLabel.text = "${data.name} (${data.id})"
+        titleLabel.text = "${data.name} (A,${data.id})"
         invisibleIcon.hidden = !data.invisible
         movingIcon.hidden = !data.canMove
         deathIcon.hidden = data.halfLife <= 0

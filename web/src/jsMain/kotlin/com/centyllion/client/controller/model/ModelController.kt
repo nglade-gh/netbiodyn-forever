@@ -520,6 +520,16 @@ class ModelController(
                     data = data.dropMeasure(controller.data)
                     selected = null
                 }
+                controller.onEnabledChange = { enabled ->
+                    val current = data.model.measures.firstOrNull { it.uuid == controller.data.uuid }
+                    if (current != null && current.enabled != enabled) {
+                        data = data.copy(model = data.model.updateMeasure(current, current.copy(enabled = enabled)))
+                        val editor = editorController as? MeasureEditController
+                        if (editor != null && editor.data.uuid == current.uuid) {
+                            editor.data = editor.data.copy(enabled = enabled)
+                        }
+                    }
+                }
                 controller.onDuplicate = {
                     val copy = data.model.duplicateMeasure(controller.data)
                     data = data.updateModel(
@@ -553,6 +563,16 @@ class ModelController(
                 controller.onDelete = {
                     data = data.dropGeometry(controller.data)
                     selected = null
+                }
+                controller.onEnabledChange = { enabled ->
+                    val current = data.model.geometries.firstOrNull { it.uuid == controller.data.uuid }
+                    if (current != null && current.enabled != enabled) {
+                        data = data.copy(model = data.model.updateGeometry(current, current.copy(enabled = enabled)))
+                        val editor = editorController as? GeometryEditController
+                        if (editor != null && editor.data.uuid == current.uuid) {
+                            editor.data = editor.data.copy(enabled = enabled)
+                        }
+                    }
                 }
                 controller.onDuplicate = {
                     val copy = data.model.duplicateGeometry(controller.data)
