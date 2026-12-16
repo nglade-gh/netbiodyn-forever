@@ -470,9 +470,11 @@ class Simulator(
         for (target in geometry.targets) {
             if (target !is BoundaryTarget.Agent) continue
             if (target.grain != null && target.grain != grainId) continue
-            if (target.predicate.isNotBlank() &&
-                !predicateHolds(index, target, from, if (emptyCell) grainId else -1)) continue
-            blocked = !target.open
+            val holds = target.predicate.isBlank() ||
+                predicateHolds(index, target, from, if (emptyCell) grainId else -1)
+            // prédicat faux : la ligne s'applique à l'envers (fermé si ouvert, ouvert si fermé) —
+            // « fermé si P » est le miroir exact de « ouvert si non P » (GEOMETRY.md §3)
+            blocked = if (holds) !target.open else target.open
         }
         return blocked
     }
@@ -490,10 +492,17 @@ class Simulator(
         for (target in geometry.targets) {
             if (target !is BoundaryTarget.Field) continue
             if (target.field != null && target.field != fieldId) continue
-            // prédicat évalué par case : une ligne ne correspond que là où il est vrai
-            if (target.predicate.isNotBlank() && !predicateHolds(index, target, cell, -1)) continue
-            mode = target.mode
-            value = target.value ?: 0.0
+            // prédicat évalué par case ; faux : la ligne s'applique à l'envers — Neumann et
+            // transparent échangent, Dirichlet n'a pas de contraire et ne décide pas
+            val holds = target.predicate.isBlank() || predicateHolds(index, target, cell, -1)
+            if (holds) {
+                mode = target.mode
+                value = target.value ?: 0.0
+            } else when (target.mode) {
+                BoundaryFieldMode.NEUMANN -> { mode = BoundaryFieldMode.TRANSPARENT; value = 0.0 }
+                BoundaryFieldMode.TRANSPARENT -> { mode = BoundaryFieldMode.NEUMANN; value = 0.0 }
+                BoundaryFieldMode.DIRICHLET -> Unit
+            }
         }
         return mode to value
     }
