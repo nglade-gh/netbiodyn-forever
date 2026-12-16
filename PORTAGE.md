@@ -13,7 +13,7 @@ Endless Bloom seulement.
 
 | | Endless Bloom | NetBioDyn Forever |
 |---|---|---|
-| Tests du noyau | 637 | 617 |
+| Tests du noyau | 652 | 632 |
 | Build web | vert | vert |
 
 L'écart de 25 tests est dû aux tests propres aux blocs d'exécution d'Endless Bloom
@@ -40,6 +40,13 @@ le renommage anglais Sensor, la section Sensors en mode normal, le motif `[\s\S]
 des appels d'action et tout le chantier `GEOMETRY.md` (noyau, modificateurs,
 éditeur, superposition, aide). Les deux dépôts sont sur `main` ; EB ajoute `E`
 (code 2) aux `ActivationTarget`, d'où `S` = 4 et `G` = 5 contre 3 et 4 dans Forever.
+
+**Portage du 16 décembre 2026** : les exports de données personnalisés (`Export`, colonnes
+typées, prédicat global, CSV, `Set(X, id, ON|OFF)`, `IsActive(X, id)`, `WriteExport(id)`,
+explorateur sous les courbes et éditeur) sont passés de Forever vers Endless Bloom.
+`ActivationTarget` EB ajoute `X` au code 6 (après `E` = 2, `S` = 4, `G` = 5) ; `ExportTest`
+(14 tests) et le test `Set(X)` d'`ActivationTargetsTest` sont portés. Les blocs d'exécution,
+l'ordre `refreshExplorerSections` et les fichiers propres à EB sont conservés.
 
 ## Fichiers propres à Endless Bloom — à ne jamais copier dans Forever
 
