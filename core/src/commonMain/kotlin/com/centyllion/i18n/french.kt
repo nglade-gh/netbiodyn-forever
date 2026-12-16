@@ -258,6 +258,9 @@ object French: Locale {
         "Large" -> "Grand"
         "Formula" -> "Formule"
         "Predicate" -> "Prédicat"
+        "Add predicate" -> "Ajouter un prédicat"
+        "This predicate is not a conjunction of lines (||, !, arithmetic or another call): it can be edited in expert mode only." ->
+            "Ce prédicat n'est pas une conjonction de lignes (||, !, arithmétique ou un autre appel) : il ne s'édite qu'en mode expert."
         "Actions" -> "Actions"
         "Arguments" -> "Arguments"
         "Sliding window" -> "Fenêtre glissante"
@@ -1166,6 +1169,7 @@ object French: Locale {
         "The geometry cites the field %0, which does not exist" -> "La géométrie cite le champ %0, qui n'existe pas"
         "A Dirichlet boundary on a field needs a value" -> "Une boundary de Dirichlet sur un champ a besoin d'une valeur"
         "A value only makes sense for a Dirichlet boundary" -> "Une valeur n'a de sens que pour une boundary de Dirichlet"
+        "Invalid predicate: %0" -> "Prédicat invalide : %0"
         "The geometries '%0' and '%1' overlap on %2 cells with different boundary conditions: '%1', lower in the explorer, wins" ->
             "Les géométries '%0' et '%1' se recouvrent sur %2 cases avec des conditions aux limites différentes : '%1', plus basse dans l'explorateur, l'emporte"
         "A circle of radius %0 at (%1, %2) observes no cell: the radius must be at least 1" ->

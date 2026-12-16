@@ -24,7 +24,9 @@ valable pour tout ce masque.
    stencil, rectangle, cercle, Add/Sub, ordre), `MeasureShape` réutilisé. Pas d'arêtes de cases :
    une case-frontière n'appartient plus au domaine.
 3. **Conditions** : celles des parois existantes. Agents : `fermé` (défaut) / `ouvert`. Champs :
-   `N` (aucun flux, défaut) / `T` (transparent) / `D` (valeur imposée).
+   `N` (aucun flux, défaut) / `T` (transparent) / `D` (valeur imposée). Chaque cible porte en plus
+   un **prédicat facultatif** : sans lui elle s'applique comme avant ; avec lui, elle ne correspond
+   qu'aux agents (ou aux cases) où il est vrai.
 4. **Lettre d'activation** : `G`, pour la géométrie. `Set(G, id, ON|OFF)` et `IsActive(G, id)`.
 5. **Cibles nommées explicitement** : ce qui n'est pas nommé reçoit la règle par défaut,
    **imperméable pour tout, des deux côtés**.
@@ -50,9 +52,13 @@ Geometry(
 
 - `Geometry.label` : le nom, ou à défaut « Geometry $id » (comme les mesures).
 - `BoundaryTarget` : union typée, encodée avec un discriminant `type` :
-  - `agent` : `grain: Int?` (null ou absent = tous les types) + `open: Boolean = false` ;
+  - `agent` : `grain: Int?` (null ou absent = tous les types) + `open: Boolean = false` +
+    `predicate: String = ""` ;
   - `field` : `field: Int?` (null ou absent = tous les champs) + `mode: "n"|"t"|"d"` +
-    `value: Double?` (pour `d`).
+    `value: Double?` (pour `d`) + `predicate: String = ""`.
+- `predicate` : formule booléenne (vide = aucun prédicat, jamais écrite) ; voir §3. La ligne ne
+  correspond que si son prédicat est vrai en plus de son type/champ : « la dernière cible nommée
+  qui correspond l'emporte » se lit ligne par ligne, prédicat compris.
 - Règles de précédence dans la table : la dernière cible nommée qui correspond l'emporte (un
   `field: null` puis `field: 2` en `D` : le champ 2 est en Dirichlet, les autres en défaut).
 - Pas de cibles nommées = géométrie imperméable pour tout (cas courant : un mur).
@@ -71,6 +77,25 @@ Geometry(
 - Le simulateur replie les géométries actives dans l'ordre (la dernière de la liste l'emporte case
   par case) puis les formes de chacune : une forme `SUB` retire la case du total, y compris d'une
   géométrie précédente.
+- **Prédicat d'agent** : évalué sur **l'agent concerné**, lu sur la case où il se tient (`x`, `y`
+  de la formule) — `get("masse") < 20 && get("age") > 10`. Pour une entrée sur une case-frontière,
+  c'est la case d'origine de l'agent (ses propriétés du moment) ; pour une sortie ou un agent déjà
+  sur la frontière, sa case ; pour `Move`, `Paste`, `AsAgent`, la case source. Il ne s'applique pas
+  au type mais à l'agent : deux agents du même type passent ou restent selon leurs propriétés.
+- **Prédicat de champ** : évalué **par case**, au moment où l'état de la case-frontière est lu
+  (`boundaryFieldState`) — `x`, `y` = la case-frontière, `field(f)` = la valeur courante du champ
+  f sur cette case. Exemple : `N` puis `T` avec prédicat `field(0) > 0.66` = perméable si le champ
+  dépasse 0,66, imperméable sinon ; chaque case décide pour elle-même.
+- **Langage** : celui des formules de comportement (`x`, `y`, `step`, `get("prop")`,
+  `get("prop", dx, dy)`, `field(id)`, `field(id, dx, dy)`, `agent(x, y)`, `ageAt(x, y)`,
+  `measure(...)`, arithmétique, comparaisons, `&&`, `||`, `!`). Refusés par
+  `validateBoundaryPredicate`, avec un message clair : `count()`, `countEmpty()`, `onAgent()`, les
+  prédicats d'ensemble, `age(n)` (réactifs), `reactive()/product()/created()`, `rand()` et les
+  tests d'état `Is*`/`GetBoundary*` — ils supposent le voisinage d'une case de comportement ou un
+  modificateur. La formule doit être booléenne.
+- **Naissance sur case vide** (naissance spontanée, `Add`, `AddRect`, `AddCircle`, collage) :
+  l'agent n'existe pas encore ; le prédicat est évalué sur les valeurs qu'il **aura** — valeurs par
+  défaut déclarées par son type et âge initial (`get("age")`). Un type sans valeur par défaut lit 0.
 - Une case-frontière est **infranchissable pour un type fermé** : un agent de ce type ne peut ni
   y entrer ni en sortir — le déplacement spontané (réaction vers une case vide voisine), `Move`,
   `Add`, `AddRect`, `AddCircle`, collage `Paste` et `AsAgent` la refusent. Un agent qui s'y
@@ -109,7 +134,8 @@ Clé facultative `geometries`, absente si vide (comme `measures`) :
 "geometries": [
   { "id": 0, "name": "Membrane",
     "shapes": [ { "type": "line", "x": 50, "y": 0, "w": 0, "h": 99 } ],
-    "targets": [ { "type": "agent", "grain": 0, "open": true },
+    "targets": [ { "type": "agent", "grain": 0, "open": true,
+                   "predicate": "get(\"masse\") < 20 && get(\"age\") > 10" },
                  { "type": "field", "field": 1, "mode": "d", "value": 0.5 } ] }
 ]
 ```
@@ -127,7 +153,11 @@ n'est jamais écrite.
   (type, champs `x, y, w, h, r`, mode Add/Sub, interrupteur `Fill` pour le rectangle et le cercle —
   vide par défaut —, monter/descendre, aperçu du masque) ; puis les **conditions aux limites** — la
   table de cibles (lignes `agent` : type ou tous, fermé/ouvert ; `field` : champ ou tous, N/T/D +
-  valeur), ajout et suppression ; diagnostic.
+  valeur), chacune suivie de son **prédicat** : en mode normal des lignes graphiques en
+  conjonction (propriété de l'agent ou champ, opérateur, valeur ; bouton *Add predicate*), en mode
+  expert la formule elle-même ; une formule hors conjonction (`||`, `!`, arithmétique) n'est
+  affichée qu'en lecture en mode normal, avec une note qui renvoie au mode expert ; ajout et
+  suppression ; diagnostic.
 - **Vue de simulation** : liste **Géométrie** dans la barre d'affichage, superposant le masque de la
   géométrie choisie (teinte distincte de celle des mesures), et d'elle seule ; son entrée **All**
   teint les cases-frontières de toutes les géométries actives à la fois (même teinte).
@@ -139,6 +169,8 @@ n'est jamais écrite.
 - stencil illisible ; cercle de rayon < 1 (mêmes règles que les mesures) ;
 - cible `agent`/`field` citant un identifiant inexistant : erreur ;
 - `field` en `D` sans valeur : erreur ; valeur sur un mode non `D` : erreur ;
+- prédicat invalide (ne s'analyse pas, n'est pas booléen, emploie une fonction refusée) : erreur
+  « Invalid predicate: … » portée par la géométrie ;
 - recouvrement de deux géométries actives aux conditions différentes : avertissement (la plus basse
   dans l'explorateur l'emporte).
 
@@ -146,6 +178,10 @@ n'est jamais écrite.
 
 - Drapeau `hasGeometry` : modèles sans géométrie → aucun changement, aucun test supplémentaire dans
   les boucles chaudes (parois de bord comme aujourd'hui).
+- Drapeau `hasGeometryPredicates` (faux pour tous les modèles sans prédicat) ; les formules sont
+  analysées une fois dans `rebuildGeometry()` (table `geometryPredicates`, une par géométrie
+  active). Un prédicat est évalué uniquement sur une case-frontière et pour les lignes qui en
+  portent un ; un prédicat illisible ne correspond à rien (le diagnostic le signale).
 - Avec géométries : un `IntArray` par case (index de la géométrie effective, -1 sinon) consulté dans
   le mouvement et dans la diffusion des champs ; un test d'index par direction et par case. La table
   est recalculée quand une forme change ou qu'une géométrie est allumée/éteinte, pas à chaque pas.

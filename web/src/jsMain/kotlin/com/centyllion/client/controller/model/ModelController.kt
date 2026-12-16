@@ -132,6 +132,7 @@ class ModelController(
         when (val c = editorController) {
             is BehaviourEditController -> c.expertMode = value
             is GrainEditController -> c.expertMode = value
+            is GeometryEditController -> c.expertMode = value
             else -> {}
         }
     }
@@ -231,7 +232,7 @@ class ModelController(
                 }
 
                 is Geometry -> GeometryEditController(
-                    newSelection, data.model, page,
+                    newSelection, data.model, page, expertMode,
                     gridSize = { data.simulation.width to data.simulation.height }
                 ) { _, new, _ ->
                     val current = data.model.geometries.firstOrNull { it.uuid == new.uuid }

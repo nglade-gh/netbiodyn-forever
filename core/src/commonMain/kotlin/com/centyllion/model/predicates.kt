@@ -128,3 +128,90 @@ object BehaviourPredicates {
         return GraphicalPredicates(ages, counts, fields)
     }
 }
+
+/**
+ * Une ligne graphique du prédicat d'une condition aux limites (GEOMETRY.md §3) :
+ * `get("masse") < 20` pour une cible d'agent, `field(1) > 0.66` pour une cible de champ.
+ */
+data class BoundaryAtom(
+    val property: String? = null,
+    val field: Int? = null,
+    val op: Operator = Operator.GreaterThan,
+    val constant: Double = 0.0,
+)
+
+/**
+ * Conversions entre les lignes graphiques d'un prédicat de condition aux limites et sa formule.
+ *
+ * Même contrat que [BehaviourPredicates] : la formule est la seule forme stockée, les lignes
+ * graphiques en sont une lecture (conjonction `&&` d'atomes `get("propriété") <op> nombre` et
+ * `field(id) <op> nombre`). Dès qu'autre chose apparaît (`||`, `!`, arithmétique, un appel
+ * `field(id, dx, dy)`, une fonction), [fromFormula] rend `null` : la formule reste éditable en
+ * mode expert seulement, sans changer de sens.
+ */
+object BoundaryPredicates {
+
+    private val propertyAtom =
+        Regex("""^get\(\s*"([A-Za-z_][A-Za-z0-9_]*)"\s*\)\s*(==|!=|<=|>=|<|>)\s*(-?\d+(?:\.\d+)?)$""")
+    private val fieldAtom =
+        Regex("""^field\(\s*(\d+)\s*\)\s*(==|!=|<=|>=|<|>)\s*(-?\d+(?:\.\d+)?)$""")
+
+    private fun Operator.token(): String = when (this) {
+        Operator.Equals -> "=="
+        Operator.NotEquals -> "!="
+        Operator.LessThan -> "<"
+        Operator.LessThanOrEquals -> "<="
+        Operator.GreaterThan -> ">"
+        Operator.GreaterThanOrEquals -> ">="
+    }
+
+    private fun tokenOperator(token: String): Operator = when (token) {
+        "==" -> Operator.Equals
+        "!=" -> Operator.NotEquals
+        "<" -> Operator.LessThan
+        "<=" -> Operator.LessThanOrEquals
+        ">" -> Operator.GreaterThan
+        else -> Operator.GreaterThanOrEquals
+    }
+
+    private fun number(value: Double): String =
+        if (value % 1.0 == 0.0 && kotlin.math.abs(value) < 1e15) value.toLong().toString() else value.toString()
+
+    /** Formule d'une liste de lignes graphiques ; vide quand il n'y a aucune ligne. */
+    fun toFormula(atoms: List<BoundaryAtom>): String = atoms.joinToString(" && ") { atom ->
+        val head = if (atom.property != null) "get(\"${atom.property}\")" else "field(${atom.field})"
+        "$head ${atom.op.token()} ${number(atom.constant)}"
+    }
+
+    /**
+     * Lignes graphiques d'une formule, ou `null` quand ce n'est pas une conjonction de lignes.
+     * Une formule vide ou blanche est une conjonction vide.
+     */
+    fun fromFormula(formula: String): List<BoundaryAtom>? {
+        if (formula.isBlank()) return emptyList()
+        val atoms = mutableListOf<BoundaryAtom>()
+        for (rawPart in formula.split("&&")) {
+            val part = rawPart.trim().removeSurrounding("(", ")").trim()
+            val property = propertyAtom.matchEntire(part)
+            if (property != null) {
+                atoms += BoundaryAtom(
+                    property = property.groupValues[1],
+                    op = tokenOperator(property.groupValues[2]),
+                    constant = property.groupValues[3].toDouble(),
+                )
+                continue
+            }
+            val field = fieldAtom.matchEntire(part)
+            if (field != null) {
+                atoms += BoundaryAtom(
+                    field = field.groupValues[1].toInt(),
+                    op = tokenOperator(field.groupValues[2]),
+                    constant = field.groupValues[3].toDouble(),
+                )
+                continue
+            }
+            return null
+        }
+        return atoms
+    }
+}

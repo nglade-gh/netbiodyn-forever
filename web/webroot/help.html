@@ -1940,6 +1940,16 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       pose plusieurs géométries. Si deux géométries actives se recouvrent avec des conditions
       différentes, <b>la plus basse dans l'explorateur l'emporte</b> ; le diagnostic signale le
       recouvrement.</li>
+    <li><b>Prédicat</b> (facultatif, par ligne de cible) : la ligne ne correspond qu'aux agents (ou
+      aux cases) où le prédicat est vrai. Pour un agent, la formule se lit sur la case où il se
+      tient : <code>get("masse") &lt; 20 &amp;&amp; get("age") &gt; 10</code> ; pour un champ, sur
+      la case-frontière : <code>field(1) &gt; 0.66</code>. En mode normal, des lignes graphiques
+      (propriété ou champ &lt;op&gt; valeur, conjonction) ; en mode expert, la formule elle-même.
+      Refusés : <code>count()</code>, <code>countEmpty()</code>, <code>onAgent()</code>,
+      <code>age(n)</code>, <code>rand()</code>, tests d'état. À la naissance d'un agent sur une case
+      vide, <code>get("propriété")</code> lit la valeur par défaut de son type et
+      <code>get("age")</code> son âge initial. Vide : la ligne s'applique toujours (comportement
+      d'avant les prédicats).</li>
   </ul>
   <p>
     <b>Modificateurs</b> : <code>Set(G, id, ON|OFF)</code> allume ou éteint une géométrie (éteinte, ses
@@ -1950,7 +1960,8 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   <p>
     <b>Éditeur</b> (onglet Modèle) : nom, description, commutateur <i>Active</i> ; le masque (formes
     avec Add/Sub, l'ordre et l'interrupteur <i>Fill</i> du rectangle et du cercle) ; les cibles
-    agent/champ ; le diagnostic et l'aperçu du masque sur la grille réelle.
+    agent/champ, chacune avec son prédicat (lignes graphiques en mode normal, formule en mode
+    expert) ; le diagnostic et l'aperçu du masque sur la grille réelle.
   </p>
   <p>
     <b>Superposition</b> : la liste <b>Géométrie</b> de la barre d'affichage de la simulation teinte en

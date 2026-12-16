@@ -5,13 +5,18 @@ import bulma.extension.Switch
 import com.centyllion.client.controller.utils.EditableStringController
 import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.page.BulmaPage
+import com.centyllion.model.BoundaryAtom
 import com.centyllion.model.BoundaryFieldMode
+import com.centyllion.model.BoundaryPredicates
 import com.centyllion.model.BoundaryTarget
 import com.centyllion.model.Geometry
 import com.centyllion.model.GrainModel
 import com.centyllion.model.MeasureShape
 import com.centyllion.model.MeasureShapeMode
+import com.centyllion.model.Operator
 import com.centyllion.model.diagnose
+import com.centyllion.model.validateBoundaryPredicate
+import kotlin.math.abs
 import kotlinx.browser.document
 import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.HTMLCanvasElement
@@ -30,9 +35,15 @@ class GeometryEditController(
     initialData: Geometry,
     initialContext: GrainModel,
     val page: BulmaPage,
+    expertMode: Boolean = false,
     val gridSize: () -> Pair<Int, Int> = { 10 to 10 },
     var onUpdate: (old: Geometry, new: Geometry, controller: GeometryEditController) -> Unit = { _, _, _ -> }
 ) : Controller<Geometry, GrainModel, Div> {
+
+    /** Mode normal : lignes graphiques ; mode expert : formule (GEOMETRY.md §3). */
+    var expertMode: Boolean by observable(expertMode) { _, old, new ->
+        if (old != new) renderRows()
+    }
 
     override var data: Geometry by observable(initialData) { _, old, new ->
         if (old != new) {
@@ -52,6 +63,7 @@ class GeometryEditController(
         addAgentButton.disabled = new
         addFieldButton.disabled = new
         enabledSwitch.disabled = new
+        renderRows()
     }
 
     /** Allumée ou éteinte : une géométrie éteinte rend ses cases au domaine (GEOMETRY.md §4). */
@@ -258,7 +270,7 @@ class GeometryEditController(
                 val ordered = listOf(options.first { it.value == current }) + options.filter { it.value != current }
                 val grainSelect = Select(ordered, rounded = true) { _: Event, sel: List<Option> ->
                     val v = sel.firstOrNull()?.value ?: return@Select
-                    setTarget { BoundaryTarget.Agent(grain = v.toIntOrNull(), open = (it as BoundaryTarget.Agent).open) }
+                    setTarget { BoundaryTarget.Agent(grain = v.toIntOrNull(), open = (it as BoundaryTarget.Agent).open, predicate = (it as BoundaryTarget.Agent).predicate) }
                 }
                 val openSelect = Select(
                     listOf(Option(page.i18n("Open"), "open"), Option(page.i18n("Closed"), "closed")).let {
@@ -266,9 +278,16 @@ class GeometryEditController(
                     }, rounded = true
                 ) { _: Event, sel: List<Option> ->
                     val open = sel.firstOrNull()?.value == "open"
-                    setTarget { BoundaryTarget.Agent(grain = (it as BoundaryTarget.Agent).grain, open = open) }
+                    setTarget { BoundaryTarget.Agent(grain = (it as BoundaryTarget.Agent).grain, open = open, predicate = (it as BoundaryTarget.Agent).predicate) }
                 }
-                Level(left = listOf(Label("agent")), center = listOf(BField(Control(grainSelect), Control(openSelect), grouped = true)), right = listOf(remove), mobile = true)
+                Column(
+                    Level(left = listOf(Label("agent")), center = listOf(BField(Control(grainSelect), Control(openSelect), grouped = true)), right = listOf(remove), mobile = true),
+                    predicateEditor(target) { text ->
+                        update(data.copy(targets = data.targets.toMutableList().also { list ->
+                            list[tIndex] = (list[tIndex] as BoundaryTarget.Agent).copy(predicate = text)
+                        }), render = true)
+                    }
+                )
             }
             is BoundaryTarget.Field -> {
                 val options = listOf(Option(page.i18n("All"), "")) + fields.map { Option("${it.label()} (${it.id})", "${it.id}") }
@@ -276,7 +295,7 @@ class GeometryEditController(
                 val ordered = listOf(options.first { it.value == current }) + options.filter { it.value != current }
                 val fieldSelect = Select(ordered, rounded = true) { _: Event, sel: List<Option> ->
                     val v = sel.firstOrNull()?.value ?: return@Select
-                    setTarget { BoundaryTarget.Field(field = v.toIntOrNull(), mode = (it as BoundaryTarget.Field).mode, value = (it as BoundaryTarget.Field).value) }
+                    setTarget { BoundaryTarget.Field(field = v.toIntOrNull(), mode = (it as BoundaryTarget.Field).mode, value = (it as BoundaryTarget.Field).value, predicate = (it as BoundaryTarget.Field).predicate) }
                 }
                 val labels = mapOf("n" to "N", "t" to "T", "d" to "D")
                 val modeCode = when (target.mode) {
@@ -292,18 +311,136 @@ class GeometryEditController(
                         "t" -> BoundaryFieldMode.TRANSPARENT
                         else -> BoundaryFieldMode.DIRICHLET
                     }
-                    setTarget { BoundaryTarget.Field(field = (it as BoundaryTarget.Field).field, mode = mode, value = (it as BoundaryTarget.Field).value) }
+                    setTarget { BoundaryTarget.Field(field = (it as BoundaryTarget.Field).field, mode = mode, value = (it as BoundaryTarget.Field).value, predicate = (it as BoundaryTarget.Field).predicate) }
                 }
                 val valueField = floatField(target.value ?: 0.0, "value") { v ->
-                    setTarget { BoundaryTarget.Field(field = (it as BoundaryTarget.Field).field, mode = (it as BoundaryTarget.Field).mode, value = v) }
+                    setTarget { BoundaryTarget.Field(field = (it as BoundaryTarget.Field).field, mode = (it as BoundaryTarget.Field).mode, value = v, predicate = (it as BoundaryTarget.Field).predicate) }
                 }
-                Level(
-                    left = listOf(Label("field")),
-                    center = listOf(BField(Control(fieldSelect), Control(modeSelect), valueField.container, grouped = true)),
-                    right = listOf(remove), mobile = true
+                Column(
+                    Level(
+                        left = listOf(Label("field")),
+                        center = listOf(BField(Control(fieldSelect), Control(modeSelect), valueField.container, grouped = true)),
+                        right = listOf(remove), mobile = true
+                    ),
+                    predicateEditor(target) { text ->
+                        update(data.copy(targets = data.targets.toMutableList().also { list ->
+                            list[tIndex] = (list[tIndex] as BoundaryTarget.Field).copy(predicate = text)
+                        }), render = true)
+                    }
                 )
             }
         }
+    }
+
+    private fun numberText(value: Double): String =
+        if (value % 1.0 == 0.0 && abs(value) < 1e15) value.toLong().toString() else value.toString()
+
+    private fun operatorSelect(current: Operator, onChange: (Operator) -> Unit): Select {
+        val all = listOf(
+            Operator.LessThan to "<", Operator.LessThanOrEquals to "<=",
+            Operator.Equals to "==", Operator.NotEquals to "!=",
+            Operator.GreaterThan to ">", Operator.GreaterThanOrEquals to ">=",
+        )
+        val ordered = listOf(all.first { it.first == current }) + all.filter { it.first != current }
+        return Select(ordered.map { (_, label) -> Option(label, label) }, rounded = true) { _: Event, sel: List<Option> ->
+            val label = sel.firstOrNull()?.value ?: return@Select
+            onChange(all.first { it.second == label }.first)
+        }
+    }
+
+    /**
+     * Prédicat d'une cible (GEOMETRY.md §3). En mode normal, des lignes graphiques : `get("masse")
+     * < 20` pour un agent, `field(1) > 0.66` pour un champ — la formule stockée est réécrite à
+     * chaque changement ; en mode expert, la formule elle-même. Une formule qui n'est pas une
+     * conjonction de lignes n'est affichée qu'en lecture : elle s'édite en mode expert.
+     */
+    private fun predicateEditor(target: BoundaryTarget, onPredicate: (String) -> Unit): BulmaElement {
+        val text = when (target) {
+            is BoundaryTarget.Agent -> target.predicate
+            is BoundaryTarget.Field -> target.predicate
+        }
+        val label = Label(page.i18n("Predicate")).apply { root.classList.add("has-text-weight-bold") }
+        val block = Div().apply {
+            root.style.marginTop = "0.25rem"
+            root.style.marginBottom = "0.25rem"
+        }
+        if (expertMode) {
+            val formula = EditableStringController(
+                text, page.i18n("Predicate"),
+                isValid = { value ->
+                    if (value.isBlank()) null
+                    else validateBoundaryPredicate(value, context.grains.map { it.id }.toSet())
+                }
+            ) { _, new, _ -> onPredicate(new) }
+            formula.readOnly = readOnly
+            block.body = listOf(HorizontalField(label, formula.container))
+            return block
+        }
+        val atoms = BoundaryPredicates.fromFormula(text)
+        if (atoms == null) {
+            val shown = Label(text).apply { root.style.whiteSpace = "pre-line" }
+            val note = p(page.i18n("This predicate is not a conjunction of lines (||, !, arithmetic or another call): it can be edited in expert mode only."))
+            note.root.classList.add("is-size-7", "has-text-grey")
+            block.body = listOf(Div(Level(left = listOf(label), center = listOf(shown))), note)
+            return block
+        }
+        val rows = Div()
+        val add = Button(page.i18n("Add predicate"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
+            val atom = if (target is BoundaryTarget.Agent) {
+                val name = context.grains.flatMap { grain -> grain.properties.map { it.name } }.firstOrNull() ?: "age"
+                BoundaryAtom(property = name, op = Operator.LessThan, constant = 0.0)
+            } else {
+                BoundaryAtom(field = context.fields.firstOrNull()?.id ?: 0, op = Operator.GreaterThan, constant = 0.0)
+            }
+            onPredicate(BoundaryPredicates.toFormula(atoms + atom))
+        }
+        add.disabled = readOnly
+        fun atomRow(index: Int, atom: BoundaryAtom): BulmaElement {
+            fun change(transform: (BoundaryAtom) -> BoundaryAtom) {
+                val list = atoms.toMutableList()
+                list[index] = transform(atom)
+                onPredicate(BoundaryPredicates.toFormula(list))
+            }
+            val head: Select = if (atom.property != null) {
+                val names = (context.grains.flatMap { grain -> grain.properties.map { it.name } } + "age").distinct()
+                val options = names.map { Option(it, it) }
+                val current = atom.property ?: ""
+                val complete = if (current in names) options else listOf(Option(current, current)) + options
+                val ordered = listOf(complete.first { it.value == current }) + complete.filter { it.value != current }
+                Select(ordered, rounded = true) { _: Event, sel: List<Option> ->
+                    val v = sel.firstOrNull()?.value ?: return@Select
+                    change { it.copy(property = v, field = null) }
+                }
+            } else {
+                val options = context.fields.map { Option("${it.label()} (${it.id})", "${it.id}") }
+                val current = atom.field?.toString() ?: ""
+                val ordered = (if (current.isNotEmpty()) listOf(Option(current, current)) + options.filter { it.value != current } else options)
+                Select(ordered, rounded = true) { _: Event, sel: List<Option> ->
+                    val v = sel.firstOrNull()?.value?.toIntOrNull() ?: return@Select
+                    change { it.copy(field = v, property = null) }
+                }
+            }
+            val opSelect = operatorSelect(atom.op) { op -> change { it.copy(op = op) } }
+            val valueField = EditableStringController(
+                numberText(atom.constant), "value", columns = 4,
+                isValid = { t ->
+                    if (t.trim().replace(',', '.').toDoubleOrNull() == null) page.i18n("A number is expected") else null
+                }
+            ) { _, new, _ ->
+                new.trim().replace(',', '.').toDoubleOrNull()?.let { v -> change { it.copy(constant = v) } }
+            }
+            valueField.readOnly = readOnly
+            val erase = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
+                onPredicate(BoundaryPredicates.toFormula(atoms.filterIndexed { i, _ -> i != index }))
+            }
+            return Level(
+                center = listOf(BField(Control(head), Control(opSelect), valueField.container, grouped = true)),
+                right = listOf(erase), mobile = true
+            )
+        }
+        rows.body = atoms.mapIndexed { index, atom -> atomRow(index, atom) }
+        block.body = listOf(Level(left = listOf(label), right = listOf(add), mobile = true), rows)
+        return block
     }
 
     private val problemsLabel = Label("").apply {
@@ -392,6 +529,7 @@ class GeometryEditController(
                 helpLine(page.i18n("Boundary conditions"), "La table de cibles, valable pour tout le masque. La dernière cible nommée qui correspond l'emporte ; ce qui n'est pas nommé est imperméable des deux côtés."),
                 helpLine("agent", "Un type d'agent (ou tous) : Open le laisse passer, Closed le bloque."),
                 helpLine("field", "Un champ (ou tous) : N aucun flux, T transparent, D valeur imposée (la case est un ghost maintenu à cette valeur)."),
+                helpLine(page.i18n("Predicate"), "Facultatif. Mode normal : des lignes graphiques en conjonction — propriété de l'agent (ou champ) <op> valeur ; mode expert : la formule elle-même, get(\"masse\") < 20 && get(\"age\") > 10 pour un agent, field(1) > 0.66 pour un champ. La ligne ne correspond que là où le prédicat est vrai ; vide, elle correspond toujours. Pour un agent, la formule se lit sur sa case ; pour un champ, sur la case-frontière. Refusés : count(), countEmpty(), onAgent(), age(n), rand(), tests d'état ; en cas de naissance sur une case vide, get(\"propriété\") lit la valeur par défaut du type et get(\"age\") son âge initial."),
             ),
             fullWidth = true, striped = true
         ),

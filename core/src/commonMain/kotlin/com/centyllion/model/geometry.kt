@@ -38,6 +38,11 @@ enum class BoundaryFieldMode {
  * Ce que la géométrie fait d'un type d'agent ou d'un champ. Dans la table, la dernière cible
  * nommée qui correspond l'emporte ; ce qui n'est pas nommé reçoit la règle par défaut
  * (imperméable des deux côtés).
+ *
+ * Une cible peut porter un **prédicat** facultatif (formule booléenne, vide = aucun) : la cible
+ * ne correspond alors qu'aux agents / aux cases où il est vrai (GEOMETRY.md §3). Pour un agent,
+ * la formule se lit sur la case où il se tient (`get("masse") < 20 && get("age") > 10`) ; pour un
+ * champ, sur la case-frontière (`field(0) > 0.66`). Les prédicats sont évalués par le simulateur.
  */
 @Serializable
 @JsonClassDiscriminator("type")
@@ -45,7 +50,11 @@ sealed class BoundaryTarget {
     /** Un type d'agent (ou tous, `grain` nul) : il passe (`open`) ou il est bloqué. */
     @Serializable
     @SerialName("agent")
-    data class Agent(val grain: Int? = null, val open: Boolean = false) : BoundaryTarget()
+    data class Agent(
+        val grain: Int? = null,
+        val open: Boolean = false,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val predicate: String = "",
+    ) : BoundaryTarget()
 
     /** Un champ (ou tous, `field` nul) : son état sur la case-frontière. */
     @Serializable
@@ -54,6 +63,7 @@ sealed class BoundaryTarget {
         val field: Int? = null,
         val mode: BoundaryFieldMode = BoundaryFieldMode.NEUMANN,
         val value: Double? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val predicate: String = "",
     ) : BoundaryTarget()
 }
 
@@ -113,6 +123,13 @@ data class Geometry(
         }
         return blocked
     }
+
+    /** Vrai quand au moins une cible porte un prédicat à évaluer (GEOMETRY.md §3). */
+    val hasPredicate: Boolean
+        get() = targets.any { when (it) {
+            is BoundaryTarget.Agent -> it.predicate.isNotBlank()
+            is BoundaryTarget.Field -> it.predicate.isNotBlank()
+        } }
 
     /** L'état du champ [fieldId] sur une case-frontière : la dernière cible qui le nomme l'emporte. */
     fun fieldState(fieldId: Int): Pair<BoundaryFieldMode, Double> {
