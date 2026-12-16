@@ -13,7 +13,7 @@ Endless Bloom seulement.
 
 | | Endless Bloom | NetBioDyn Forever |
 |---|---|---|
-| Tests du noyau | 619 | 594 |
+| Tests du noyau | 622 | 597 |
 | Build web | vert | vert |
 
 L'écart de 25 tests est dû aux tests propres aux blocs d'exécution d'Endless Bloom
