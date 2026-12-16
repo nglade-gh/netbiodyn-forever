@@ -204,6 +204,11 @@ de l'interface ; les **propriétés** d'agent existent dans les trois modes.
 - **Expert** : ajoute les modificateurs de simulation et toute la syntaxe des prédicats, actions et
   méta-actions (formules libres).
 
+À l'ouverture d'un modèle existant, le niveau est ajusté à son contenu : **Expert** s'il contient
+un modificateur de simulation, une formule ou des actions brutes (ou, dans Endless Bloom, des blocs
+d'exécution explicites) ; **Avancé** s'il contient des champs ou des géométries ; **Débutant**
+sinon.
+
 Le niveau ne modifie jamais le modèle : une section masquée conserve son contenu ; un élément
 sélectionné dans une section devenue inaccessible est désélectionné. Un modèle contenant une
 formule ou des actions brutes est verrouillé en **Expert** (`ModelAndSimulation.expert`).
