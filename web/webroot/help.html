@@ -2125,6 +2125,42 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </p>
 </section>
 
+
+<section id="tutoriels">
+  <h2>14. Tutoriels interactifs et galerie</h2>
+  <p>
+    Un tutoriel n'est pas une suite de fenêtres à lire : <b>chaque étape attend une action
+    réelle</b>. La couche ne passe à l'étape suivante que lorsque la sélection, le
+    presse-papiers, l'ancre, un interrupteur, la saisie d'une formule, l'ajout d'une forme ou
+    d'une propriété, un ciblage ou le lancement de la simulation a changé l'état du modèle. Les
+    boutons Précédent/Suivant/Skip des parcours guidés ont été retirés avec eux.
+  </p>
+  <ul>
+    <li><b>Getting started</b> : ouvrir l'onglet Simulation, dessiner un agent sur la grille,
+      annuler avec Undo, rétablir avec Redo, avancer d'un pas, rembobiner, ouvrir l'agent dans
+      l'explorateur, lancer la simulation, vider la grille avec la corbeille.</li>
+    <li><b>Cut, rotate, paste</b> : Shift+glisser pour sélectionner, Copier ou Couper, clic
+      gauche pour ancrer, clic droit pour relâcher, Ctrl+R pour tourner, Ctrl+F pour symétriser,
+      Coller, activer les interrupteurs Toric ? et Overwrite ?, puis effacer la sélection.</li>
+    <li><b>Load a stencil</b> : ouvrir la fenêtre Stencil, copier le motif RLE dans la zone
+      (bouton « Copy the pattern in the zone »), Valider, ancrer sur la grille, Coller, activer
+      Overwrite ? puis Toric ?, lancer la simulation.</li>
+    <li><b>Measures and geometries</b> (nouveau, construit d'après <code>MASS_geom2.nbd2</code>) :
+      créer un capteur avec le + de la section Sensors, ouvrir « Mesure masses », ajouter une
+      forme Rectangle, ajouter une propriété de mesure, ouvrir « Géométrie_Cell », ajouter une
+      forme, ouvrir « Géométrie_Mb » et sa cible prédicat <code>get("masse") &gt;= 20</code>,
+      ajouter une cible agent, ouvrir l'onglet Simulation et lancer la course pour voir les
+      courbes des trois capteurs.</li>
+  </ul>
+  <p>
+    La galerie distribuée livrée avec le logiciel contient en plus <b>MASS_geom2.nbd2</b>
+    (« Mass — mesures et géométries » : deux types d'agents portant une masse, trois capteurs,
+    deux géométries et un export de données) et <b>nematics.netbiodyn</b> (« Nematics » : huit
+    orientations d'agents et soixante comportements de collisions nématiques), chacun avec sa
+    vignette et ses mots-clés. La section 6 décrit la galerie et son format.
+  </p>
+</section>
+
 </main>
 </body>
 </html>

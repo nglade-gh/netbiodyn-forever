@@ -33,6 +33,29 @@
         "automate cellulaire",
         "mathématiques"
       ]
+    },
+    {
+      "id": "mass-geom2",
+      "title": "Mass — mesures et géométries",
+      "description": "2 types d'agents portant une masse, 3 capteurs, 2 géométries et un export de données.",
+      "image": "Gallery/MASS_geom2.jpg",
+      "file": "Gallery/MASS_geom2.nbd2",
+      "tags": [
+        "biologie",
+        "mesure",
+        "géométrie"
+      ]
+    },
+    {
+      "id": "nematics",
+      "title": "Nematics",
+      "description": "8 orientations d'agents et 60 comportements de collisions nématiques.",
+      "image": "Gallery/nematics.jpg",
+      "file": "Gallery/nematics.netbiodyn",
+      "tags": [
+        "physique",
+        "automate cellulaire"
+      ]
     }
   ]
 }
