@@ -64,6 +64,10 @@ Boundary(
 
 - Le masque d'une boundary est calculé sur la grille comme celui d'une mesure : repli ordonné des
   formes (ADD pose la case, SUB la retire), mis en cache par instance et par taille de grille.
+- `MeasureShape.Rect` et `MeasureShape.Circle` portent un drapeau `fill` : la forme est pleine, ou
+  réduite à son contour (l'anneau du disque), comme dans la barre de dessin (`rectangleRows`,
+  `circleRows`). La clé `fill` est absente du fichier quand la forme est pleine : un modèle écrit
+  avant le drapeau garde son sens. L'éditeur crée les formes **vides** (`fill = false`).
 - Le masque **effectif** d'une géométrie est l'union ordonnée des masques de ses boundaries, chacune
   appliquant ses propres conditions ; sur une case couverte par deux boundaries, la dernière
   l'emporte.
@@ -120,7 +124,8 @@ Clé facultative `geometries`, absente si vide (comme `measures`) :
   comme les mesures ; ligne = nom, résumé (« 2 boundaries · 150 cases »), croix de suppression.
 - **Éditeur** : mêmes composants que l'éditeur de mesure — nom, description, `enabled` ; puis une
   liste de **boundaries**, chacune avec son nom, ses formes (type, champs `x, y, w, h, r`, mode
-  Add/Sub, monter/descendre, aperçu du masque) et sa **table de cibles** (lignes `agent` : type ou
+  Add/Sub, interrupteur `Fill` pour le rectangle et le cercle — vide par défaut —, monter/descendre,
+  aperçu du masque) et sa **table de cibles** (lignes `agent` : type ou
   tous, fermé/ouvert ; `field` : champ ou tous, N/T/D + valeur), ajout et suppression.
 - **Vue de simulation** : liste **Géométrie** dans la barre d'affichage, superposant les masques
   d'une géométrie (teinte distincte de celle des mesures).

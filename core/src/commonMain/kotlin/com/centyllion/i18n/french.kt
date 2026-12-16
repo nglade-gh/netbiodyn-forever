@@ -672,6 +672,7 @@ object French: Locale {
         "Toric ?" -> "Torique ?"
         "Overwrite ?" -> "Écraser ?"
         "Fill ?" -> "Remplir ?"
+        "Fill" -> "Plein"
         "Show ?" -> "Show ?"
 
         // help of the meta-actions of a simulation modifier

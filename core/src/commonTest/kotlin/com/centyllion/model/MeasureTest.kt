@@ -273,6 +273,54 @@ class MeasureTest {
         assertEquals(2.0, stencil.value(simulatorWith(stencil), "s"), "deux cases pleines du motif")
     }
 
+    /** Rectangle et cercle : pleins quand la clé manque, contour ou anneau seuls quand fill vaut false. */
+    @Test
+    fun aRectangleAndACircleCanBeHollow() {
+        val rect = Measure(
+            id = 0, name = "r", shapes = listOf(MeasureShape.Rect(0, 0, 4, 4, fill = false)),
+            properties = listOf(MeasureProperty("s", MeasureOperation.AREA))
+        )
+        assertEquals(16.0, rect.value(simulatorWith(rect), "s"), "contour d'un 5 × 5 : 25 cases moins les 9 intérieures")
+        val full = Measure(
+            id = 0, name = "c", shapes = listOf(MeasureShape.Circle(5, 5, 3)),
+            properties = listOf(MeasureProperty("s", MeasureOperation.AREA))
+        )
+        val inner = full.copy(shapes = listOf(MeasureShape.Circle(5, 5, 2)))
+        val ring = full.copy(shapes = listOf(MeasureShape.Circle(5, 5, 3, fill = false)))
+        assertEquals(
+            full.value(simulatorWith(full), "s")!! - inner.value(simulatorWith(inner), "s")!!,
+            ring.value(simulatorWith(ring), "s"),
+            "l'anneau est le disque plein moins le disque intérieur"
+        )
+    }
+
+    /** Le drapeau fill ne s'écrit que pour une forme vide ; un ancien fichier reste plein. */
+    @Test
+    fun theFillFlagIsWrittenOnlyWhenTheShapeIsHollow() {
+        val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
+        val model = GrainModel(
+            name = "m", grains = listOf(Grain(id = 0, name = "Proie")),
+            measures = listOf(zone().copy(shapes = listOf(
+                MeasureShape.Rect(0, 0, 4, 4),
+                MeasureShape.Rect(0, 0, 4, 4, fill = false),
+                MeasureShape.Circle(cx = 5, cy = 5, radius = 3),
+                MeasureShape.Circle(cx = 5, cy = 5, radius = 3, fill = false),
+            )))
+        )
+        val encoded = json.encodeToJsonElement(GrainModel.serializer(), model)
+        val shapes = encoded.jsonObject["measures"]!!.jsonArray[0].jsonObject["shapes"]!!.jsonArray
+        assertNull(shapes[0].jsonObject["fill"], "plein : le défaut ne s'écrit pas")
+        assertEquals("false", shapes[1].jsonObject["fill"]!!.jsonPrimitive.content)
+        assertNull(shapes[2].jsonObject["fill"])
+        assertEquals("false", shapes[3].jsonObject["fill"]!!.jsonPrimitive.content)
+        val loaded = json.decodeFromString(GrainModel.serializer(), encoded.toString())
+        assertEquals(model.measures.first().shapes, loaded.measures.first().shapes)
+
+        // un fichier écrit avant le drapeau : le rectangle est plein
+        val legacy = """{"type":"rect","x1":0,"y1":0,"x2":4,"y2":4}"""
+        assertTrue((json.decodeFromString(MeasureShape.serializer(), legacy) as MeasureShape.Rect).fill)
+    }
+
     private fun simulatorWith(measure: Measure): Simulator = Simulator(
         GrainModel(name = "masques", grains = listOf(Grain(id = 0, name = "Proie")), measures = listOf(measure)),
         createSimulation(size = 10) { -1 }
