@@ -62,6 +62,62 @@ class GeometryTest {
     }
 
     @Test
+    fun aSubShapeInALaterBoundaryCarvesAHoleInTheGeometry() {
+        val rect = Boundary(name = "plein", shapes = listOf(MeasureShape.Rect(10, 10, 29, 29)))
+        val hole = Boundary(
+            name = "trou",
+            shapes = listOf(MeasureShape.Circle(20, 20, 5, mode = MeasureShapeMode.SUB)),
+        )
+        val geometry = Geometry(id = 0, name = "G", boundaries = listOf(rect, hole))
+        var disc = 0
+        MeasureShape.Circle(20, 20, 5).forEachCell(40, 40) { disc += 1 }
+        val mask = geometry.mask(40, 40)
+        assertEquals(400 - disc, mask.count { it }, "rectangle moins le disque en retrait")
+
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+            geometries = listOf(geometry),
+        )
+        val simulator = Simulator(model, createSimulation(size = 40) { -1 })
+        val centre = 20 * 40 + 20
+        assertFalse(simulator.isBoundaryCell(centre), "le disque en retrait ouvre un trou")
+        assertFalse(simulator.boundaryBlocked(centre, 0))
+        assertTrue(simulator.isBoundaryCell(10 * 40 + 10), "le rectangle reste une frontière")
+        assertTrue(simulator.boundaryBlocked(10 * 40 + 10, 0), "défaut : imperméable")
+    }
+
+    @Test
+    fun theDesignCachesAreNotWrittenToTheFile() {
+        val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
+        val measure = Measure(id = 0, name = "m", shapes = listOf(MeasureShape.Rect(0, 0, 4, 4)))
+        measure.designMask(10, 10) // remplit le cache
+        val boundary = Boundary(shapes = listOf(MeasureShape.Rect(0, 0, 4, 4)))
+        boundary.designMask(10, 10)
+        val geometry = Geometry(id = 0, name = "G", boundaries = listOf(boundary))
+        geometry.mask(10, 10)
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie")),
+            measures = listOf(measure), geometries = listOf(geometry),
+        )
+        val text = json.encodeToString(GrainModel.serializer(), model)
+        assertTrue(
+            "designMaskCache" !in text && "designWidth" !in text && "designCellsCache" !in text,
+            "caches de design hors du fichier : ${text.take(200)}"
+        )
+        val loaded = json.decodeFromString(GrainModel.serializer(), text)
+        assertEquals(25, loaded.measures.single().designMask(10, 10).count { it })
+        assertEquals(25, loaded.geometries.single().mask(10, 10).count { it })
+    }
+
+    @Test
+    fun aCacheReadFromAnOldFileDoesNotOverrideTheShapes() {
+        val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
+        val legacy = """{"shapes":[{"type":"point","x":1,"y":1}],"targets":[],"designWidth":10,"designHeight":10,"designMaskCache":[true,true,true,true]}"""
+        val boundary = json.decodeFromString(Boundary.serializer(), legacy)
+        assertEquals(1, boundary.designMask(10, 10).count { it }, "le masque se recalcule depuis les formes")
+    }
+
+    @Test
     fun anAgentOnABoundaryCellIsKeptAndStaysPut() {
         // mur : la colonne x = 2 sur toute la hauteur
         val wall = Boundary(shapes = listOf(MeasureShape.Line(2, 0, 0, 4)))

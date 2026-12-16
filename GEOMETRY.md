@@ -68,9 +68,13 @@ Boundary(
   réduite à son contour (l'anneau du disque), comme dans la barre de dessin (`rectangleRows`,
   `circleRows`). La clé `fill` est absente du fichier quand la forme est pleine : un modèle écrit
   avant le drapeau garde son sens. L'éditeur crée les formes **vides** (`fill = false`).
-- Le masque **effectif** d'une géométrie est l'union ordonnée des masques de ses boundaries, chacune
-  appliquant ses propres conditions ; sur une case couverte par deux boundaries, la dernière
-  l'emporte.
+- Le masque **effectif** d'une géométrie est le **repli ordonné des formes de toutes ses
+  boundaries**, dans l'ordre (boundaries puis formes) : une forme `ADD` donne la case à sa boundary,
+  une forme `SUB` la retire de la géométrie — y compris quand elle est dans une boundary ultérieure
+  qui ne porte qu'elle : un disque en retrait perce donc un trou dans un rectangle plein. Sur une
+  case posée par deux boundaries, la dernière qui la pose l'emporte.
+- Les caches de design (`designMaskCache`, dimensions) ne sont jamais écrits dans le fichier : ils
+  sont `@Transient` et le masque se recalcule depuis les formes.
 - Une case-frontière est **infranchissable pour un type fermé** : un agent de ce type ne peut ni
   y entrer ni en sortir — le déplacement spontané (réaction vers une case vide voisine), `Move`,
   `Add`, `AddRect`, `AddCircle`, collage `Paste` et `AsAgent` la refusent. Un agent qui s'y
