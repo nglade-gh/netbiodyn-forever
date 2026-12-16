@@ -62,27 +62,83 @@ class GeometryTest {
     }
 
     @Test
-    fun aBoundaryCellIsOutsideTheDomain() {
-        val geometry = Geometry(
-            id = 0, name = "G",
-            boundaries = listOf(Boundary(shapes = listOf(MeasureShape.Point(2, 1)))),
-        )
+    fun anAgentOnABoundaryCellIsKeptAndStaysPut() {
+        // mur : la colonne x = 2 sur toute la hauteur
+        val wall = Boundary(shapes = listOf(MeasureShape.Line(2, 0, 0, 4)))
         val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
-            geometries = listOf(geometry),
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 1.0)),
+            geometries = listOf(Geometry(id = 0, name = "G", boundaries = listOf(wall))),
         )
-        val simulation = createSimulation(size = 5) { index ->
-            when (index) { 7 -> 0 /* (2,1) sur la frontière */; 8 -> 0 /* (3,1) */; else -> -1 }
-        }
+        // un agent sur la frontière (2,2) et un à côté (1,2)
+        val simulation = createSimulation(size = 5) { index -> if (index == 12 || index == 11) 0 else -1 }
         val simulator = Simulator(model, simulation)
         assertTrue(simulator.hasGeometry)
-        assertTrue(simulator.isBoundaryCell(7))
-        assertTrue(simulator.isBoundaryCellOf(7, 0))
-        assertFalse(simulator.isBoundaryCellOf(7, 1), "une autre géométrie ne revendique pas cette case")
-        assertEquals(-1, simulator.agents[7], "un agent initial sur une case-frontière est retiré")
-        assertEquals(0, simulator.agents[8], "son voisin reste en place")
-        assertTrue(simulator.boundaryBlocked(7, 0), "défaut : imperméable")
-        assertEquals(BoundaryFieldMode.NEUMANN, simulator.boundaryFieldState(7, 0)!!.first)
+        assertTrue(simulator.isBoundaryCell(12))
+        assertTrue(simulator.boundaryBlocked(12, 0), "défaut : imperméable")
+        assertEquals(0, simulator.agents[12], "l'agent posé sur la frontière n'est pas retiré")
+        repeat(40) {
+            simulator.oneStep()
+            assertEquals(0, simulator.agents[12], "l'agent de la frontière reste immobile")
+            for (cell in listOf(2, 7, 17, 22)) {
+                assertEquals(-1, simulator.agents[cell], "aucun agent n'entre sur le mur (case $cell)")
+            }
+            assertEquals(2, simulator.agents.count { it == 0 }, "toujours deux agents")
+        }
+    }
+
+    @Test
+    fun anOpenBoundaryLetsAgentsPass() {
+        val wall = Boundary(
+            shapes = listOf(MeasureShape.Line(2, 0, 0, 4)),
+            targets = listOf(BoundaryTarget.Agent(grain = 0, open = true)),
+        )
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 1.0)),
+            geometries = listOf(Geometry(id = 0, name = "G", boundaries = listOf(wall))),
+        )
+        val simulator = Simulator(model, createSimulation(size = 5) { if (it == 11) 0 else -1 })
+        assertFalse(simulator.boundaryBlocked(12, 0), "type ouvert : la case laisse passer")
+        val visited = mutableSetOf<Int>()
+        repeat(60) {
+            simulator.oneStep()
+            simulator.agents.indexOf(0).let { if (it >= 0) visited.add(it) }
+        }
+        assertTrue(visited.any { it in listOf(2, 7, 12, 17, 22) }, "l'agent traverse la colonne ouverte : $visited")
+    }
+
+    @Test
+    fun nothingIsBornOnAClosedBoundaryCell() {
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie")),
+            behaviours = listOf(Behaviour(name = "gen", id = 0, mainReactiveId = -1, mainProductId = 0)),
+            geometries = listOf(
+                Geometry(id = 0, name = "G", boundaries = listOf(Boundary(shapes = listOf(MeasureShape.Point(2, 2)))))
+            ),
+        )
+        val simulator = Simulator(model, createSimulation(size = 5) { -1 })
+        simulator.oneStep()
+        assertEquals(-1, simulator.agents[12], "pas de naissance sur une frontière fermée")
+        assertEquals(0, simulator.agents[3], "les cases ordinaires reçoivent leur produit")
+    }
+
+    @Test
+    fun aScriptedMoveCannotLeaveAClosedBoundary() {
+        val wall = Boundary(shapes = listOf(MeasureShape.Line(2, 0, 0, 4)))
+        val model = GrainModel(
+            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+            behaviours = listOf(
+                Behaviour(
+                    name = "move", id = 0, mainReactiveId = 0, mainProductId = 0,
+                    actions = "Move(0, 0, 0, 0, 1)"
+                )
+            ),
+            geometries = listOf(Geometry(id = 0, name = "G", boundaries = listOf(wall))),
+        )
+        // l'agent est sur la frontière (2,2) ; il veut descendre en (2,3), libre mais hors de sa case bloquée
+        val simulator = Simulator(model, createSimulation(size = 5) { if (it == 12) 0 else -1 })
+        simulator.oneStep()
+        assertEquals(0, simulator.agents[12], "un Move scripté ne sort pas d'une case-frontière fermée")
+        assertEquals(-1, simulator.agents[17])
     }
 
     @Test
@@ -117,7 +173,7 @@ class GeometryTest {
     }
 
     @Test
-    fun theDiagnosticWarnsOnOverlapAndRemovedAgents() {
+    fun theDiagnosticWarnsOnOverlap() {
         val open = listOf(BoundaryTarget.Agent(grain = 0, open = true))
         val first = Boundary(name = "A", shapes = listOf(MeasureShape.Rect(0, 0, 1, 0)))
         val second = Boundary(name = "B", shapes = listOf(MeasureShape.Point(1, 0)), targets = open)
@@ -130,13 +186,11 @@ class GeometryTest {
             name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
             geometries = listOf(geometry, other),
         )
-        val agents = List(25) { if (it == 1) 0 else -1 }
-        val problems = model.diagnose(English, width = 5, height = 5, initialAgents = agents)
+        val problems = model.diagnose(English, width = 5, height = 5)
         val overlap = problems.filter { it.message.contains("overlap") }
         assertTrue(overlap.any { it.message.contains("'A'") && it.message.contains("'B'") }, "recouvrement dans une géométrie")
         assertTrue(overlap.any { it.message.contains("'A'") && it.message.contains("'D'") }, "recouvrement entre géométries")
-        val removed = problems.filter { it.message.contains("Initial agents") }
-        assertTrue(removed.any { it.source === geometry && it.message.contains(": 1") }, "agent initial sur la frontière")
+        assertTrue(problems.none { it.message.contains("Initial agents") }, "plus d'avertissement de retrait : les agents restent")
         // mêmes conditions : le recouvrement ne mérite pas d'avertissement
         val twins = GrainModel(
             name = "t", grains = model.grains,

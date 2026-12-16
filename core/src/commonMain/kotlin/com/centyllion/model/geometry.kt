@@ -13,8 +13,9 @@ import kotlinx.serialization.json.JsonClassDiscriminator
  *
  * Une géométrie est un élément de modèle composé de **boundaries** éditables : chacune est un
  * masque de cases (mêmes formes que les mesures) plus une table de cibles qui dit ce qui traverse
- * la frontière ou ce qui y est bloqué. Les cases d'une boundary sont hors du domaine : aucun agent
- * ne s'y tient, les champs y voient une paroi (Neumann, transparente ou valeur imposée).
+ * la frontière ou ce qui y est bloqué. Un type fermé ne peut ni entrer sur une case-frontière ni
+ * en sortir — un agent qui s'y trouve déjà y reste immobile ; un type ouvert la traverse ; les
+ * champs y voient une paroi (Neumann, transparente ou valeur imposée).
  */
 
 /** État d'un champ sur une case-frontière (GEOMETRY.md §1). */

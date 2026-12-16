@@ -71,14 +71,14 @@ Boundary(
 - Le masque **effectif** d'une géométrie est l'union ordonnée des masques de ses boundaries, chacune
   appliquant ses propres conditions ; sur une case couverte par deux boundaries, la dernière
   l'emporte.
-- Une case-frontière **n'est pas une case du domaine** : elle ne porte jamais d'agent, ne compte
-  pas dans `count(...)`, et les champs ne s'y produisent ni ne s'y atténuent.
-- **Un agent posé sur une case-frontière dans la grille initiale** : le diagnostic le signale
-  (avertissement) et l'agent est retiré au démarrage ; règles de transformation (`Move`, `Add`,
-  `AddRect`, collage `Paste`, `AsAgent`) : une case-frontière est traitée comme occupée — aucune
-  écriture n'y a lieu.
-- **Agents** : le mouvement vérifie l'arrivée comme aujourd'hui un côté de grille : une case
-  voisine qui est frontière est infranchissable pour le type bloqué. Un type `ouvert` passe.
+- Une case-frontière est **infranchissable pour un type fermé** : un agent de ce type ne peut ni
+  y entrer ni en sortir — le déplacement spontané (réaction vers une case vide voisine), `Move`,
+  `Add`, `AddRect`, `AddCircle`, collage `Paste` et `AsAgent` la refusent. Un agent qui s'y
+  trouve déjà **n'est pas retiré** : il y reste immobile tant que la frontière lui est fermée
+  (aucun avertissement, il reste un agent comme les autres pour `count(...)` et les champs).
+- Un type **`ouvert`** passe : il entre sur la case-frontière, y séjourne et en sort librement.
+- Les champs voient la case-frontière comme une paroi (§ ci-dessous) ; ils ne s'y produisent ni
+  ne s'y atténuent.
 - **Champs** : quatre arêtes par case-frontière.
   - `N` : aucun flux entre la case de boundary et ses voisines ;
   - `T` : la case se comporte comme une case ordinaire (le champ la traverse) ;
@@ -138,8 +138,7 @@ Clé facultative `geometries`, absente si vide (comme `measures`) :
 - stencil illisible ; cercle de rayon < 1 (mêmes règles que les mesures) ;
 - cible `agent`/`field` citant un identifiant inexistant : erreur ;
 - `field` en `D` sans valeur : erreur ; valeur sur un mode non `D` : erreur ;
-- recouvrement de deux boundaries aux conditions différentes : avertissement (la dernière gagne) ;
-- agent initial sur une case-frontière : avertissement (l'agent est retiré).
+- recouvrement de deux boundaries aux conditions différentes : avertissement (la dernière gagne).
 
 ## 8. Performance
 

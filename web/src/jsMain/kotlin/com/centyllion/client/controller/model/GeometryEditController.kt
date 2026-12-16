@@ -428,7 +428,7 @@ class GeometryEditController(
     )
 
     private val help = Section(
-        p("Une géométrie pose des parois n'importe où dans la grille : ses cases-frontières sortent du domaine — aucun agent ne s'y tient, les champs y voient une paroi."),
+        p("Une géométrie pose des parois n'importe où dans la grille : un type fermé ne peut ni entrer sur une case-frontière ni en sortir — un agent qui s'y trouve déjà reste immobile — ; un type ouvert la traverse ; les champs y voient une paroi."),
         Table(
             body = listOf(
                 helpLine(page.i18n("Geometry"), "L'élément de modèle édité ici : un nom, une description et des boundaries."),

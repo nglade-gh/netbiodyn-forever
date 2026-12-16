@@ -1926,9 +1926,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </p>
   <ul>
     <li><b>Agents</b> : une cible <code>agent</code> nomme un type et dit s'il passe (<i>Open</i>) ou
-      s'il est bloqué (<i>Closed</i>). Sans cible correspondante, le type est bloqué ; aucune case de
-      boundary ne porte jamais d'agent (les agents posés dessus au départ sont retirés, avec un
-      avertissement au diagnostic).</li>
+      s'il est bloqué (<i>Closed</i>). Sans cible correspondante, le type est bloqué : il ne peut ni
+      entrer sur une case de boundary ni en sortir ; un agent déjà posé dessus n'est pas retiré, il
+      reste immobile. Un type <i>Open</i> entre, traverse et sort librement.</li>
     <li><b>Champs</b> : une cible <code>field</code> nomme un champ (ou tous) et son état — <code>N</code>
       (aucun flux, défaut), <code>T</code> (transparent : le champ traverse) ou <code>D</code> avec une
       valeur (la case est un ghost maintenu à cette valeur).</li>
