@@ -19,6 +19,7 @@ enum class ExpertiseMode(val labelKey: String) {
 
     val showsFields: Boolean get() = this != Beginner
     val showsGeometries: Boolean get() = this != Beginner
+    val showsExports: Boolean get() = this != Beginner
     val showsModifiers: Boolean get() = this == Expert
     val showsGraphicalPredicates: Boolean get() = this != Expert
     /** Field thresholds belong to the graphical predicates, available with the fields (Advanced). */

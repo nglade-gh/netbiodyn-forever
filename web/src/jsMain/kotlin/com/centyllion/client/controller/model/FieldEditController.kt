@@ -167,7 +167,7 @@ class FieldEditController (
             helpLine("SetBoundary(G, id, champ, Mode[, valeur])", "Changes the state of a field (or of all, field = -1) on geometry id: Mode N (no flux), T (transparent) or D with its value"),
             helpLine("GetBoundaryType(ObjectType, id, Boundary)", "0 closed, 1 toric, 2 Dirichlet — state test, modifier condition only"),
             helpLine("GetBoundaryValue(Boundary, id)", "Imposed value of that wall of a field, 0 when the wall is not of Dirichlet"),
-            helpLine("IsActive(B|M|F|S|G, id)", "1 when that behaviour, modifier, field, sensor or geometry is active"),
+            helpLine("IsActive(B|M|F|S|G|X, id)", "1 when that behaviour, modifier, field, sensor, geometry or export is active"),
             helpLine("IsVisible(id), IsToricSelectionOn(), IsOverwritingOn()", "State tests of the view"),
             helpLine("Pause(), Pause(t), RunOneStep, RunNStep(n), Rewind, Restart", "Control of the run"),
             helpLine("Capture(), AddRect, AddCircle, EraseRect, EraseCircle, DrawLine", "Capture and drawing on the grid"),

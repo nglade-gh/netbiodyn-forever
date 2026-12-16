@@ -914,6 +914,11 @@ data class GrainModel(
      * avant les géométries : un modèle sans `geometries` se charge exactement comme avant.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val geometries: List<Geometry> = emptyList(),
+    /**
+     * Exports de données personnalisés. Absent des fichiers écrits avant les exports : un modèle
+     * sans `exports` se charge exactement comme avant.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val exports: List<Export> = emptyList(),
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
 
@@ -974,6 +979,8 @@ data class GrainModel(
             ?: behaviours.find { it.uuid == uuid }
             ?: fields.find { it.uuid == uuid }
             ?: measures.find { it.uuid == uuid }
+            ?: geometries.find { it.uuid == uuid }
+            ?: exports.find { it.uuid == uuid }
 
     fun grainForId(id: Int) = grains.find { it.id == id }
 
@@ -1194,6 +1201,51 @@ data class GrainModel(
 
     fun dropGeometry(geometry: Geometry): GrainModel =
         copy(geometries = geometries.filter { it.uuid != geometry.uuid })
+
+    fun exportForId(id: Int) = exports.find { it.id == id }
+
+    fun availableExportName(prefix: String = "Export"): String =
+        availableName(exports.map(Export::name), prefix)
+
+    fun availableExportId(): Int = availableId(exports.map(Export::id))
+
+    fun newExport(prefix: String = "Export"): Export {
+        val id = availableExportId()
+        return Export(
+            id = id,
+            name = availableExportName(prefix),
+            fileName = "export_$id.csv"
+        )
+    }
+
+    /** Duplique un export : nouvel identifiant, nouvel uuid, nom `Nom_1` et nom de fichier copié. */
+    fun duplicateExport(source: Export): Export {
+        val names = exports.map { it.name }
+        val files = exports.map { it.fileName }
+        val extension = ".csv"
+        val stem = source.fileName.trim().let { if (it.endsWith(extension, true)) it.dropLast(extension.length) else it }
+        val copyStem = copyName(stem.ifBlank { "export" }, files.map { it.trim().let { f -> if (f.endsWith(extension, true)) f.dropLast(extension.length) else f } })
+        return source.copy(
+            name = copyName(source.name, names),
+            fileName = "$copyStem$extension",
+            id = availableExportId(),
+            uuid = uuid4()
+        )
+    }
+
+    fun exportIndex(export: Export) = exports.identityFirstIndexOf(export)
+
+    fun updateExport(old: Export, new: Export): GrainModel {
+        val index = exportIndex(old)
+        if (index < 0) return this
+
+        val newExports = exports.toMutableList()
+        newExports[index] = new
+        return copy(exports = newExports)
+    }
+
+    fun dropExport(export: Export): GrainModel =
+        copy(exports = exports.filter { it.uuid != export.uuid })
 
     /**
      * Does the given [grain] may change count over the course of a simulation ?
@@ -1759,6 +1811,15 @@ data class ModelAndSimulation(
 
     fun dropGeometry(geometry: Geometry): ModelAndSimulation =
         updateModel(model.dropGeometry(geometry))
+
+    fun addExport(export: Export): ModelAndSimulation =
+        updateModel(model.copy(exports = model.exports + export))
+
+    fun updateExport(old: Export, new: Export): ModelAndSimulation =
+        updateModel(model.updateExport(old, new))
+
+    fun dropExport(export: Export): ModelAndSimulation =
+        updateModel(model.dropExport(export))
 
     companion object {
         val empty = ModelAndSimulation(GrainModel.empty, Simulation.empty)

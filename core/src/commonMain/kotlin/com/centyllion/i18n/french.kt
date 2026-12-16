@@ -1188,6 +1188,96 @@ object French: Locale {
             "La propriété '%0' a besoin du nom d'une propriété d'agent"
         "No agent type declares the property '%0', read by the measure property '%1'" ->
             "Aucun type d'agent ne déclare la propriété '%0', lue par la propriété de mesure '%1'"
+
+        // exports de données personnalisés
+        "Data export" -> "Export de données"
+        "Exports" -> "Exports"
+        "File name" -> "Nom du fichier"
+        "Column separator" -> "Séparateur de colonnes"
+        "Decimal mark" -> "Marque décimale"
+        "Columns" -> "Colonnes"
+        "Preview" -> "Aperçu"
+        "Add a column" -> "Ajouter une colonne"
+        "Add-row predicate" -> "Prédicat d'ajout de ligne"
+        "Agent count" -> "Nombre d'agents"
+        "Total agents" -> "Total des agents"
+        "Mean X of agents" -> "Position X moyenne"
+        "Mean Y of agents" -> "Position Y moyenne"
+        "Agent property" -> "Propriété d'agent"
+        "Sensor property" -> "Propriété de mesure"
+        "Field aggregate" -> "Agrégat de champ"
+        "Number" -> "Nombre"
+        "Boolean" -> "Booléen"
+        "String" -> "Chaîne"
+        "Value" -> "Valeur"
+        "Vertical bar" -> "Barre verticale"
+        "Slash" -> "Barre oblique"
+        "%0 column" -> "%0 colonne"
+        "%0 columns" -> "%0 colonnes"
+        "Write the CSV of this export" -> "Écrire le CSV de cet export"
+        "No column yet" -> "Aucune colonne"
+        "Add a column to see the preview" -> "Ajouter une colonne pour voir l'aperçu"
+        "First %0 rows collected" -> "Premières %0 lignes collectées"
+        "Column names and type examples (no row collected yet)" ->
+            "Noms des colonnes et exemples par type (aucune ligne collectée pour l'instant)"
+        "Empty predicate: one row is added at every step. The formula is evaluated at the end of the step, outside any cell." ->
+            "Prédicat vide : une ligne est ajoutée à chaque pas. La formule est évaluée en fin de pas, hors de toute case."
+        "This predicate is not a conjunction of lines (||, !, arithmetic or another call): it can be edited in expert mode only." ->
+            "Ce prédicat n'est pas une conjonction de lignes (||, !, arithmétique ou autre appel) : il s'édite en mode expert seulement."
+        "An export needs a file name" -> "Un export a besoin d'un nom de fichier"
+        "A file name starts with a letter or _, then letters, digits, '.' or '-' (no space)" ->
+            "Un nom de fichier commence par une lettre ou _, puis lettres, chiffres, '.' ou '-' (sans espace)"
+        "An export column has no name" -> "Une colonne d'export n'a pas de nom"
+        "A column name starts with a letter or _, then letters, digits, '.' or '-' (no space)" ->
+            "Un nom de colonne commence par une lettre ou _, puis lettres, chiffres, '.' ou '-' (sans espace)"
+        "The formula is empty" -> "La formule est vide"
+        "No sensor" -> "Aucune mesure"
+        "No sensor property" -> "Aucune propriété de mesure"
+        "Export saved in %0." -> "Export enregistré dans %0."
+        "Export downloaded: %0 (no working folder)." -> "Export téléchargé : %0 (aucun dossier de travail)."
+        "Export downloaded: %0 (this browser has no access to a folder)." ->
+            "Export téléchargé : %0 (ce navigateur n'a pas accès à un dossier)."
+        "Export downloaded: %0 (the permission of the working folder must be renewed)." ->
+            "Export téléchargé : %0 (l'autorisation du dossier de travail doit être renouvelée)."
+        "Export downloaded: %0 (the working folder could not be written)." ->
+            "Export téléchargé : %0 (le dossier de travail n'a pas pu être écrit)."
+        // diagnostics des exports
+        "An export has no name" -> "Un export n'a pas de nom"
+        "The export name '%0' is used twice" -> "Le nom d'export '%0' est utilisé deux fois"
+        "The file name '%0' is invalid: a letter or _ first, then letters, digits, '.' or '-', no space" ->
+            "Le nom de fichier '%0' est invalide : une lettre ou _ d'abord, puis lettres, chiffres, '.' ou '-', sans espace"
+        "The file name '%0' is used twice; one file would overwrite the other" ->
+            "Le nom de fichier '%0' est utilisé deux fois ; un fichier écraserait l'autre"
+        "The column separator and the decimal mark are the same character: the CSV will be ambiguous" ->
+            "Le séparateur de colonnes et la marque décimale sont le même caractère : le CSV sera ambigu"
+        "The export '%0' has no column" -> "L'export '%0' n'a aucune colonne"
+        "The column name '%0' is invalid: a letter or _ first, then letters, digits, '.' or '-', no other character" ->
+            "Le nom de colonne '%0' est invalide : une lettre ou _ d'abord, puis lettres, chiffres, '.' ou '-', aucun autre caractère"
+        "The export declares the column '%0' twice" -> "L'export déclare deux fois la colonne '%0'"
+        "The column '%0' has an empty formula" -> "La colonne '%0' a une formule vide"
+        "Column '%0': %1" -> "Colonne '%0' : %1"
+        "Column '%0' is a number: its type must be Number" ->
+            "La colonne '%0' est numérique : son type doit être Nombre"
+        "Column '%0' needs an agent type" -> "La colonne '%0' a besoin d'un type d'agent"
+        "Column '%0' cites the agent type %1, which does not exist" ->
+            "La colonne '%0' cite le type d'agent %1, qui n'existe pas"
+        "Column '%0' needs an agent property name" -> "La colonne '%0' a besoin d'un nom de propriété d'agent"
+        "No agent type declares the property '%0', read by column '%1'" ->
+            "Aucun type d'agent ne déclare la propriété '%0', lue par la colonne '%1'"
+        "Column '%0' needs a numeric aggregate (sum, mean, min or max)" ->
+            "La colonne '%0' a besoin d'un agrégat numérique (somme, moyenne, min ou max)"
+        "Column '%0' needs a sensor" -> "La colonne '%0' a besoin d'une mesure"
+        "Column '%0' cites the sensor %1, which does not exist" ->
+            "La colonne '%0' cite la mesure %1, qui n'existe pas"
+        "Column '%0' needs a sensor property" -> "La colonne '%0' a besoin d'une propriété de mesure"
+        "The sensor '%0' has no property '%1'" -> "La mesure '%0' n'a pas la propriété '%1'"
+        "Column '%0' needs a field" -> "La colonne '%0' a besoin d'un champ"
+        "Column '%0' cites the field %1, which does not exist" ->
+            "La colonne '%0' cite le champ %1, qui n'existe pas"
+        "Formula must return a number" -> "La formule doit rendre un nombre"
+        "Formula must be a logical predicate returning true or false" ->
+            "La formule doit être un prédicat logique rendant vrai ou faux"
+        "Formula must return a string" -> "La formule doit rendre une chaîne"
         else -> null
     }
 }
