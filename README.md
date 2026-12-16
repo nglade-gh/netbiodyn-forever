@@ -1036,3 +1036,29 @@ bouton d'écriture CSV, duplication, suppression ; éditeur dans l'onglet **Mod�
   `IsActive(X)`, `WriteExport`), `help.html` §13, `README` §4.0/§4.13.
 
 `ActivationTargetsTest` couvre `Set(X, id, ON|OFF)` et ses codes.
+
+### 4.14 Tutoriels interactifs et galerie
+
+Tous les tutoriels demandent maintenant **au moins une action réelle par étape** : ils n'ont
+plus de parcours passif à boutons Suivant/Skip. Chaque étape avance seulement lorsque la
+sélection, le presse-papiers, l'ancre, un interrupteur, une écriture de formule, un ajout de
+forme ou de propriété, un ciblage ou un lancement a réellement changé le modèle.
+
+- **Getting started** : ouvrir l'onglet Simulation, dessiner un agent, annuler (Undo)/rétablir
+  (Redo), avancer d'un pas, rembobiner, ouvrir l'agent dans l'explorateur, lancer la simulation,
+  vider la grille.
+- **Cut, rotate, paste** : sélection au Shift+glisser, copier/couper, ancrer, relâcher, tourner,
+  symétriser, coller, activer Torique ? et Écraser ?, effacer la sélection.
+- **Load a stencil** : ouvrir la fenêtre Stencil, y copier le motif (bouton dédié), valider,
+  ancrer, coller, activer Écraser ? puis Torique ?, lancer.
+- **Measures and geometries** (nouveau, d'après `MASS_geom2.nbd2`) : créer un capteur, ouvrir
+  « Mesure masses », ajouter une forme, ajouter une propriété de mesure, ouvrir
+  « Géométrie_Cell », ajouter une forme, ouvrir « Géométrie_Mb » (prédicat de masse), ajouter
+  une cible, ouvrir puis lancer la simulation.
+- Les autres tutoriels (bactéries, champ, formules, actions, modificateurs, propriétés)
+  conservaient déjà une validation réelle à chaque étape.
+
+La galerie distribuée (`Gallery/gallery.json`) contient désormais **MASS_geom2.nbd2** (nom
+« Mass — mesures et géométries » : deux agents avec masse, trois capteurs, deux géométries et un
+export) et **nematics.netbiodyn** (« Nematics » : huit orientations, soixante comportements de
+collisions), avec leurs vignettes et leurs mots-clés.

@@ -49,6 +49,9 @@ class StencilDialog(
     /** The open dialogue, null when it was closed: a second click on the button opens a new one. */
     private var dialog: ModalCard? = null
 
+    /** Vrai quand la fenêtre est ouverte et active (lu par le tutoriel Stencil). */
+    val isOpen: Boolean get() = dialog?.active == true
+
     /** Opens the window (one at a time: an already open dialogue is brought back, not doubled). */
     fun show() {
         val existing = dialog
