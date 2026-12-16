@@ -62,6 +62,16 @@ fun <T: ModelElement> List<T>.filtered(filter: String) =
 
 fun createHr() = document.create.hr()
 
+/**
+ * Blue rule between the blocks of an editor, with some air above it, so that the
+ * information block, the mask and the boundary conditions of an editor read as separate.
+ */
+fun blockSeparator(): BulmaElement = HtmlWrapper(createHr().also {
+    it.classList.add("centy-block-separator")
+    it.style.marginTop = "1.5rem"
+    it.style.marginBottom = "0.5rem"
+})
+
 /** Nombre de paliers de saturation précalculés par type d'agent. */
 const val SATURATION_BINS = 32
 

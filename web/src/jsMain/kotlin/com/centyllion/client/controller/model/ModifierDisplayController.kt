@@ -29,7 +29,7 @@ class ModifierDisplayController(
 
     override var data: SimulationModifier by observable(modifier) { _, old, new ->
         if (old != new) {
-            titleLabel.text = "${new.name} (${new.id})"
+            titleLabel.text = "${new.name} (M,${new.id})"
             probabilityButton.text = new.probability.toString()
             enabledInput.checked = new.enabled
             refresh()
@@ -65,7 +65,7 @@ class ModifierDisplayController(
         }
     )
 
-    val titleLabel = Label("${modifier.name} (${modifier.id})")
+    val titleLabel = Label("${modifier.name} (M,${modifier.id})")
 
     /** Probability, displayed like the behaviour probabilities. */
     val probabilityButton: Button = textButton(
@@ -103,7 +103,7 @@ class ModifierDisplayController(
     )
 
     override fun refresh() {
-        titleLabel.text = "${data.name} (${data.id})"
+        titleLabel.text = "${data.name} (M,${data.id})"
         probabilityButton.text = data.probability.toString()
         enabledInput.checked = data.enabled
     }

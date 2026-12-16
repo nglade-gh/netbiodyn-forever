@@ -78,7 +78,7 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
         updateErrorIcon()
     }
 
-    val titleLabel = Label("${behaviour.name} (${behaviour.id})")
+    val titleLabel = Label("${behaviour.name} (B,${behaviour.id})")
 
     /** Called when the On/Off radio of the row is clicked. */
     var onToggleEnabled: (Boolean) -> Unit = { }
@@ -150,7 +150,7 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
     }
 
     override fun refresh() {
-        titleLabel.text = "${data.name} (${data.id})"
+        titleLabel.text = "${data.name} (B,${data.id})"
         enabledInput.checked = data.enabled
         val speed = data.probability
         speedValue.text = speed.toFixed()

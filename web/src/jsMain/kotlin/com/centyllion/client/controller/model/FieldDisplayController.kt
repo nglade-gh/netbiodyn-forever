@@ -55,7 +55,7 @@ open class FieldDisplayController(field: Field, val page: BulmaPage): NoContextC
         root.style.color = data.color
     }
 
-    val titleLabel = Label("${field.name} (${field.id})")
+    val titleLabel = Label("${field.name} (F,${field.id})")
     val invisibleIcon = Icon("eye-slash", color = TextColor.Primary)
     val movingIcon = Icon("walking", color = TextColor.Primary)
     val deathIcon = Icon("skull-crossbones", color = TextColor.Primary)
@@ -76,7 +76,7 @@ open class FieldDisplayController(field: Field, val page: BulmaPage): NoContextC
         // the visibility can also be changed by a meta-action, not only by this switch
         visibilitySwitch.checked = isVisible()
         icon.root.style.color = data.color
-        titleLabel.text = "${data.name} (${data.id})"
+        titleLabel.text = "${data.name} (F,${data.id})"
         invisibleIcon.hidden = !data.invisible
         movingIcon.hidden = data.speed <= 0.0
         deathIcon.hidden = data.halfLife <= 0

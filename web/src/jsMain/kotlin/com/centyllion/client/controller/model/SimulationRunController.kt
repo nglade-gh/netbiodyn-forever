@@ -540,6 +540,18 @@ class SimulationRunController(
             val id = input.getAttribute("data-behaviour-id")?.toIntOrNull() ?: continue
             input.checked = simulator.isRuntimeEnabled(id)
         }
+        val measures = document.querySelectorAll("input[data-measure-id]")
+        for (index in 0 until measures.length) {
+            val input = measures.item(index) as? HTMLInputElement ?: continue
+            val id = input.getAttribute("data-measure-id")?.toIntOrNull() ?: continue
+            input.checked = simulator.isMeasureActive(id)
+        }
+        val geometries = document.querySelectorAll("input[data-geometry-id]")
+        for (index in 0 until geometries.length) {
+            val input = geometries.item(index) as? HTMLInputElement ?: continue
+            val id = input.getAttribute("data-geometry-id")?.toIntOrNull() ?: continue
+            input.checked = simulator.isGeometryActive(id)
+        }
         val modifiers = document.querySelectorAll("input[data-modifier-id]")
         for (index in 0 until modifiers.length) {
             val input = modifiers.item(index) as? HTMLInputElement ?: continue

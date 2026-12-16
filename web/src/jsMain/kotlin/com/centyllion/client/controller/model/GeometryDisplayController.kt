@@ -4,11 +4,19 @@ import bulma.*
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.Geometry
 import com.centyllion.model.GrainModel
+import kotlinx.browser.document
+import org.w3c.dom.HTMLInputElement
+import org.w3c.dom.HTMLLabelElement
+import org.w3c.dom.events.Event
 import kotlin.properties.Delegates.observable
 
 /**
- * Ligne d'une géométrie dans l'explorateur, sous la section « Géométries » : nom, résumé
- * (boundaries, cibles), croix de suppression. Même anatomie que la ligne d'une mesure.
+ * Ligne d'une géométrie dans l'explorateur, sous la section « Géométries » : témoin d'activité,
+ * nom, résumé (formes, cibles), boutons de duplication et de suppression. Même anatomie que la
+ * ligne d'une mesure.
+ *
+ * Le témoin d'activité allume ou éteint la géométrie, exactement comme la case Active de son
+ * éditeur : une géométrie éteinte rend ses cases au domaine (GEOMETRY.md §4).
  */
 class GeometryDisplayController(
     val page: BulmaPage,
@@ -21,6 +29,9 @@ class GeometryDisplayController(
     /** Called when the copy button of the row is clicked (the controller creates the copy). */
     var onDuplicate: () -> Unit = { }
 
+    /** Called when the activity radio of the row is clicked. */
+    var onEnabledChange: (Boolean) -> Unit = { }
+
     override var data: Geometry by observable(geometry) { _, old, new ->
         if (old != new) refresh()
     }
@@ -30,11 +41,31 @@ class GeometryDisplayController(
     }
 
     override var readOnly: Boolean by observable(false) { _, _, new ->
+        enabledInput.disabled = new
         deleteButton.disabled = new
         duplicateButton.disabled = new
     }
 
-    val titleLabel = Label("${geometry.name} (${geometry.id})")
+    /**
+     * On/Off radio of the geometry. Native, because Bulma's Radio cannot be switched back by
+     * clicking it, and because the run loop finds these inputs by their data attribute.
+     */
+    private val enabledInput: HTMLInputElement =
+        (document.createElement("input") as HTMLInputElement).apply {
+            type = "radio"
+            name = "geometry-enabled-${geometry.uuid}"
+            checked = geometry.enabled
+            setAttribute("data-geometry-id", "${geometry.id}")
+        }
+
+    private val enabledToggle = HtmlWrapper(
+        (document.createElement("label") as HTMLLabelElement).apply {
+            classList.add("radio")
+            appendChild(enabledInput)
+        }
+    )
+
+    val titleLabel = Label("${geometry.name} (G,${geometry.id})")
 
     val summaryLabel = Label(summary(geometry)).apply {
         root.classList.add("is-size-7", "has-text-grey")
@@ -50,14 +81,20 @@ class GeometryDisplayController(
     }
 
     init {
-        duplicateButton.root.addEventListener("click", { event -> event.stopPropagation() })
-        deleteButton.root.addEventListener("click", { event -> event.stopPropagation() })
+        enabledInput.addEventListener("click", { event: Event ->
+            event.stopPropagation()
+            val target = !data.enabled
+            enabledInput.checked = target
+            onEnabledChange(target)
+        })
+        duplicateButton.root.addEventListener("click", { event: Event -> event.stopPropagation() })
+        deleteButton.root.addEventListener("click", { event: Event -> event.stopPropagation() })
     }
 
     override val container = Column(
         Box(
             Level(
-                left = listOf(Icon("vector-square"), titleLabel),
+                left = listOf(enabledToggle, Icon("vector-square"), titleLabel),
                 right = listOf(summaryLabel, duplicateButton, deleteButton),
                 mobile = true
             )
@@ -72,7 +109,8 @@ class GeometryDisplayController(
     }.joinToString(" · ")
 
     override fun refresh() {
-        titleLabel.text = "${data.name} (${data.id})"
+        titleLabel.text = "${data.name} (G,${data.id})"
         summaryLabel.text = summary(data)
+        enabledInput.checked = data.enabled
     }
 }

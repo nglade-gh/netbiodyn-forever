@@ -4,6 +4,10 @@ import bulma.*
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.GrainModel
 import com.centyllion.model.Measure
+import kotlinx.browser.document
+import org.w3c.dom.HTMLInputElement
+import org.w3c.dom.HTMLLabelElement
+import org.w3c.dom.events.Event
 import kotlin.properties.Delegates.observable
 
 /**
@@ -14,7 +18,8 @@ import kotlin.properties.Delegates.observable
  * exactement comme pour les autres objets.
  *
  * La ligne résume ce qui compte pour la lire d'un coup d'œil : combien de formes, combien de
- * propriétés, et la cadence quand elle n'est pas celle de chaque pas.
+ * propriétés, et la cadence quand elle n'est pas celle de chaque pas. Le témoin d'activité
+ * allume ou éteint la mesure, exactement comme la case Active de son éditeur.
  */
 class MeasureDisplayController(
     val page: BulmaPage,
@@ -27,6 +32,9 @@ class MeasureDisplayController(
     /** Called when the copy button of the row is clicked (the controller creates the copy). */
     var onDuplicate: () -> Unit = { }
 
+    /** Called when the activity radio of the row is clicked. */
+    var onEnabledChange: (Boolean) -> Unit = { }
+
     override var data: Measure by observable(measure) { _, old, new ->
         if (old != new) refresh()
     }
@@ -36,11 +44,31 @@ class MeasureDisplayController(
     }
 
     override var readOnly: Boolean by observable(false) { _, _, new ->
+        enabledInput.disabled = new
         deleteButton.disabled = new
         duplicateButton.disabled = new
     }
 
-    val titleLabel = Label("${measure.name} (${measure.id})")
+    /**
+     * On/Off radio of the measure. Native, because Bulma's Radio cannot be switched back by
+     * clicking it, and because the run loop finds these inputs by their data attribute.
+     */
+    private val enabledInput: HTMLInputElement =
+        (document.createElement("input") as HTMLInputElement).apply {
+            type = "radio"
+            name = "measure-enabled-${measure.uuid}"
+            checked = measure.enabled
+            setAttribute("data-measure-id", "${measure.id}")
+        }
+
+    private val enabledToggle = HtmlWrapper(
+        (document.createElement("label") as HTMLLabelElement).apply {
+            classList.add("radio")
+            appendChild(enabledInput)
+        }
+    )
+
+    val titleLabel = Label("${measure.name} (S,${measure.id})")
 
     /** « 2 formes · 3 propriétés · tous les 5 pas » — la cadence n'apparaît que si elle compte. */
     val summaryLabel = Label(summary(measure)).apply {
@@ -60,14 +88,20 @@ class MeasureDisplayController(
     }
 
     init {
-        duplicateButton.root.addEventListener("click", { event -> event.stopPropagation() })
-        deleteButton.root.addEventListener("click", { event -> event.stopPropagation() })
+        enabledInput.addEventListener("click", { event: Event ->
+            event.stopPropagation()
+            val target = !data.enabled
+            enabledInput.checked = target
+            onEnabledChange(target)
+        })
+        duplicateButton.root.addEventListener("click", { event: Event -> event.stopPropagation() })
+        deleteButton.root.addEventListener("click", { event: Event -> event.stopPropagation() })
     }
 
     override val container = Column(
         Box(
             Level(
-                left = listOf(Icon("crosshairs"), titleLabel),
+                left = listOf(enabledToggle, Icon("crosshairs"), titleLabel),
                 right = listOf(emptyIcon, summaryLabel, duplicateButton, deleteButton),
                 mobile = true
             )
@@ -83,8 +117,9 @@ class MeasureDisplayController(
     }.joinToString(" · ")
 
     override fun refresh() {
-        titleLabel.text = "${data.name} (${data.id})"
+        titleLabel.text = "${data.name} (S,${data.id})"
         summaryLabel.text = summary(data)
         emptyIcon.hidden = data.shapes.isNotEmpty()
+        enabledInput.checked = data.enabled
     }
 }

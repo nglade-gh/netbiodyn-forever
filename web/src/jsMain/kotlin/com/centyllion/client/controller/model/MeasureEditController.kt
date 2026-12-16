@@ -1,7 +1,10 @@
 package com.centyllion.client.controller.model
 
 import bulma.*
+import bulma.extension.Switch
 import com.centyllion.client.controller.utils.EditableStringController
+import com.centyllion.client.controller.utils.blockSeparator
+import com.centyllion.client.controller.utils.blockTitle
 import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.controller.utils.multiLineStringController
 import com.centyllion.client.page.BulmaPage
@@ -49,6 +52,7 @@ class MeasureEditController(
             nameController.data = new.name
             descriptionController.data = new.description
             cadenceController.data = "${new.cadence}"
+            enabledSwitch.checked = new.enabled
             onUpdate(old, new, this@MeasureEditController)
         }
         refresh()
@@ -62,6 +66,7 @@ class MeasureEditController(
         nameController.readOnly = new
         descriptionController.readOnly = new
         cadenceController.readOnly = new
+        enabledSwitch.disabled = new
         addPointButton.disabled = new
         addLineButton.disabled = new
         addStencilButton.disabled = new
@@ -71,6 +76,11 @@ class MeasureEditController(
     }
 
     // ------------------------------------------------------------------ identité
+
+    /** Allumée ou éteinte : une mesure éteinte cesse d'échantillonner (Set(S, id, OFF)). */
+    val enabledSwitch = Switch(
+        page.i18n("Active"), checked = data.enabled, rounded = true, outlined = true
+    ) { _, checked -> this.data = this.data.copy(enabled = checked) }
 
     val nameController = EditableStringController(data.name, page.i18n("Name")) { _, new, _ ->
         this.data = this.data.copy(name = new)
@@ -703,18 +713,6 @@ class MeasureEditController(
 
     // ------------------------------------------------------------------ montage
 
-    private val sensorHeader = Level(
-        left = listOf(SubTitle(page.i18n("Mask"))),
-        right = listOf(helpButton(), addPointButton, addLineButton, addStencilButton, addRectButton, addCircleButton),
-        mobile = true
-    )
-
-    private val propertiesHeader = Level(
-        left = listOf(SubTitle(page.i18n("Sensor properties"))),
-        right = listOf(addPropertyButton),
-        mobile = true
-    )
-
     init {
         renderShapes()
         renderProperties()
@@ -723,18 +721,25 @@ class MeasureEditController(
 
     override val container = editorBox(
         page.i18n("Sensor"), "crosshairs",
+        blockTitle(page.i18n("Informations")),
         HorizontalField(
             Label(page.i18n("Name")),
             nameController.container,
             BField(Control(Label("ID = ${data.id}"))),
             BField(Label(page.i18n("Cadence"))),
-            cadenceController.container
+            cadenceController.container,
+            BField(Control(helpButton()))
         ),
         HorizontalField(Label(page.i18n("Description")), descriptionController.container),
-        sensorHeader,
+        HorizontalField(Label(page.i18n("Active")), BField(enabledSwitch)),
+        blockSeparator(),
+        blockTitle(page.i18n("Mask")),
+        Level(right = listOf(addPointButton, addLineButton, addStencilButton, addRectButton, addCircleButton), mobile = true),
         shapesRows,
         Div(previewWrapper, previewCaption),
-        propertiesHeader,
+        blockSeparator(),
+        blockTitle(page.i18n("Sensor properties")),
+        Level(right = listOf(addPropertyButton), mobile = true),
         propertiesRows,
         problemsLabel
     )
