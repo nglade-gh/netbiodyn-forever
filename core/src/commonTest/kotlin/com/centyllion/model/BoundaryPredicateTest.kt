@@ -90,33 +90,53 @@ class BoundaryPredicateTest {
     }
 
     @Test
-    fun theLastMatchingLineWinsSoAnOpenLineThenAClosedPredicateLineBlocksOnlyTheHeavyAgents() {
+    fun aClosedLineWithAPredicateIsTheExactMirrorOfAnOpenLineWithTheOppositePredicate() {
+        val closedHeavy = BoundaryTarget.Agent(grain = null, open = false, predicate = "get(\"mass\") >= 16")
+        val openLight = BoundaryTarget.Agent(grain = null, open = true, predicate = "get(\"mass\") < 16")
+        fun passes(targets: List<BoundaryTarget>, mass: Double): Boolean {
+            val model = GrainModel(name = "g", grains = listOf(massGrain), geometries = listOf(wall(targets)))
+            val simulator = Simulator(model, createSimulation(size = 5) { if (it == 11) 0 else -1 })
+            simulator.setPropertyValue(11, "mass", PropertyValue.Real(mass))
+            return !simulator.boundaryBlocked(12, 0, from = 11)
+        }
+        // une seule ligne suffit : « fermé si masse >= 16 » bloque les lourds et laisse passer les autres
+        assertTrue(passes(listOf(closedHeavy), 15.0), "masse 15 : passe")
+        assertFalse(passes(listOf(closedHeavy), 25.0), "masse 25 : bloqué")
+        // le miroir exact : « ouvert si masse < 16 » donne la même réponse aux mêmes masses
+        assertTrue(passes(listOf(openLight), 15.0), "masse 15 : passe")
+        assertFalse(passes(listOf(openLight), 25.0), "masse 25 : bloqué")
+        // deux lignes : la dernière dont le type correspond décide ; ici Open pour tous l'emporte
         val openAll = BoundaryTarget.Agent(grain = null, open = true)
-        val blockHeavy = BoundaryTarget.Agent(grain = null, open = false, predicate = "get(\"mass\") > 20")
-        val model = GrainModel(
-            name = "g", grains = listOf(massGrain), geometries = listOf(wall(listOf(openAll, blockHeavy)))
-        )
-        val simulator = Simulator(model, createSimulation(size = 5) { if (it == 11) 0 else -1 })
-        simulator.setPropertyValue(11, "mass", PropertyValue.Real(15.0))
-        assertFalse(simulator.boundaryBlocked(12, 0, from = 11), "masse 15 : passe")
-        simulator.setPropertyValue(11, "mass", PropertyValue.Real(25.0))
-        assertTrue(simulator.boundaryBlocked(12, 0, from = 11), "masse 25 : bloqué")
+        assertTrue(passes(listOf(closedHeavy, openAll), 25.0), "la dernière ligne (Ouvert pour tous) l'emporte")
+        assertFalse(passes(listOf(openAll, closedHeavy), 25.0), "dans l'autre ordre, la ligne Fermé l'emporte sur les lourds")
+        assertTrue(passes(listOf(openAll, closedHeavy), 15.0), "et laisse passer les légers")
+        // un type qu'aucune ligne ne nomme reste fermé
+        val other = BoundaryTarget.Agent(grain = 1, open = true)
+        assertFalse(passes(listOf(other), 15.0), "grain 0 non nommé : défaut fermé")
+    }
 
-        // une seule ligne Closed avec prédicat ne laisse passer personne : le défaut est fermé
-        val single = GrainModel(
-            name = "g", grains = listOf(massGrain), geometries = listOf(wall(listOf(blockHeavy)))
-        )
-        val strict = Simulator(single, createSimulation(size = 5) { if (it == 11) 0 else -1 })
-        strict.setPropertyValue(11, "mass", PropertyValue.Real(15.0))
-        assertTrue(strict.boundaryBlocked(12, 0, from = 11), "sans ligne ouverte, le défaut fermé s'applique")
-
-        // l'ordre inverse (Closed puis Open) laisse tout passer
-        val reversed = GrainModel(
-            name = "g", grains = listOf(massGrain), geometries = listOf(wall(listOf(blockHeavy, openAll)))
-        )
-        val other = Simulator(reversed, createSimulation(size = 5) { if (it == 11) 0 else -1 })
-        other.setPropertyValue(11, "mass", PropertyValue.Real(25.0))
-        assertFalse(other.boundaryBlocked(12, 0, from = 11), "la dernière ligne (Open) l'emporte")
+    @Test
+    fun aFieldLineWithAPredicateFlipsBetweenNeumannAndTransparent() {
+        fun state(targets: List<BoundaryTarget>, value: Float): BoundaryFieldMode {
+            val model = GrainModel(
+                name = "g", grains = listOf(Grain(id = 0, name = "Proie")), fields = listOf(Field(id = 0, name = "F")),
+                geometries = listOf(Geometry(id = 0, name = "G", shapes = listOf(MeasureShape.Point(2, 2)), targets = targets)),
+            )
+            val simulator = Simulator(model, createSimulation(size = 5) { -1 })
+            simulator.fields[0]!![12] = value
+            return simulator.boundaryFieldState(12, 0)!!.first
+        }
+        val closedWhereLow = BoundaryTarget.Field(field = 0, mode = BoundaryFieldMode.NEUMANN, predicate = "field(0) <= 0.66")
+        assertEquals(BoundaryFieldMode.NEUMANN, state(listOf(closedWhereLow), 0.3f), "champ <= 0,66 : Neumann")
+        assertEquals(BoundaryFieldMode.TRANSPARENT, state(listOf(closedWhereLow), 0.9f), "champ > 0,66 : l'inverse, transparent")
+        // miroir exact de « transparent si le champ > 0,66 »
+        val openWhereHigh = BoundaryTarget.Field(field = 0, mode = BoundaryFieldMode.TRANSPARENT, predicate = "field(0) > 0.66")
+        assertEquals(BoundaryFieldMode.TRANSPARENT, state(listOf(openWhereHigh), 0.9f))
+        assertEquals(BoundaryFieldMode.NEUMANN, state(listOf(openWhereHigh), 0.3f))
+        // Dirichlet n'a pas de contraire : il ne s'applique que là où le prédicat est vrai
+        val ghostHigh = BoundaryTarget.Field(field = 0, mode = BoundaryFieldMode.DIRICHLET, value = 0.5, predicate = "field(0) > 0.66")
+        assertEquals(BoundaryFieldMode.DIRICHLET, state(listOf(ghostHigh), 0.9f))
+        assertEquals(BoundaryFieldMode.NEUMANN, state(listOf(ghostHigh), 0.3f), "prédicat faux : la ligne ne décide pas, défaut Neumann")
     }
 
     @Test

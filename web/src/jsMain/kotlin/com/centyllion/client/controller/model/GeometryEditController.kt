@@ -277,7 +277,7 @@ class GeometryEditController(
                     setTarget { BoundaryTarget.Agent(grain = v.toIntOrNull(), open = (it as BoundaryTarget.Agent).open, predicate = (it as BoundaryTarget.Agent).predicate) }
                 }
                 val openSelect = Select(
-                    listOf(Option(page.i18n("Open"), "open"), Option(page.i18n("Closed"), "closed")).let {
+                    listOf(Option(page.i18n("Opened"), "open"), Option(page.i18n("Closed"), "closed")).let {
                         if (target.open) it else it.reversed()
                     }, rounded = true
                 ) { _: Event, sel: List<Option> ->
@@ -540,10 +540,10 @@ class GeometryEditController(
                 helpLine(page.i18n("Geometry"), "L'élément de modèle édité ici : un nom, une description, un commutateur Active, un masque et des cibles."),
                 helpLine(page.i18n("Mask"), "Les formes de la géométrie (mêmes formes que les mesures), repliées dans l'ordre : Add pose la case, Sub la retire."),
                 helpLine(page.i18n("Boundary conditions"), "La table de cibles, valable pour tout le masque. La dernière cible nommée qui correspond l'emporte ; ce qui n'est pas nommé est imperméable des deux côtés."),
-                helpLine("agent", "Un type d'agent (ou tous) : Open le laisse passer, Closed le bloque."),
+                helpLine("agent", "Un type d'agent (ou tous) : Ouvert le laisse passer, Fermé le bloque. Avec un prédicat, la ligne donne cet état là où il est vrai et l'état opposé ailleurs : Fermé avec le prédicat get(\"masse\") >= 16 bloque les agents de masse >= 16 et laisse passer les autres — le miroir exact de Ouvert avec get(\"masse\") < 16."),
                 helpLine("field", "Un champ (ou tous) : N aucun flux, T transparent, D valeur imposée (la case est un ghost maintenu à cette valeur)."),
-                helpLine(page.i18n("Order"), "La table se parcourt de haut en bas, la dernière ligne qui correspond l'emporte, et ce qui n'est nommé par aucune ligne est fermé (agents) ou Neumann (champs). Pour laisser passer tout le monde sauf les agents de masse > 20 : ligne agent / tous / Open, puis ligne agent / tous / Closed avec le prédicat get(\"masse\") > 20 (boutons monter/descendre)."),
-                helpLine(page.i18n("Predicate"), "Facultatif. Mode normal : des lignes graphiques en conjonction — propriété de l'agent (ou champ) <op> valeur ; mode expert : la formule elle-même, get(\"masse\") < 20 && get(\"age\") > 10 pour un agent, field(1) > 0.66 pour un champ. La ligne ne correspond que là où le prédicat est vrai ; vide, elle correspond toujours. Pour un agent, la formule se lit sur sa case ; pour un champ, sur la case-frontière. Refusés : count(), countEmpty(), onAgent(), age(n), rand(), tests d'état ; en cas de naissance sur une case vide, get(\"propriété\") lit la valeur par défaut du type et get(\"age\") son âge initial."),
+                helpLine(page.i18n("Order"), "La table se parcourt de haut en bas ; pour un agent, la dernière ligne dont le type correspond décide (son prédicat vrai : son état ; faux : l'état opposé), et ce qu'aucune ligne ne nomme reste fermé (agents) ou Neumann (champs). Une ligne suffit donc : agent / tous / Fermé avec get(\"masse\") >= 16 laisse passer les autres ; la dernière ligne d'un même type l'emporte (boutons monter/descendre)."),
+                helpLine(page.i18n("Predicate"), "Facultatif. Mode normal : des lignes graphiques en conjonction — propriété de l'agent (ou champ) <op> valeur ; mode expert : la formule elle-même, get(\"masse\") < 20 && get(\"age\") > 10 pour un agent, field(1) > 0.66 pour un champ. Vrai : la ligne donne son état ; faux : l'état opposé (Ouvert <-> Fermé pour un agent, Neumann <-> transparent pour un champ ; Dirichlet ne s'applique que là où le prédicat est vrai). Vide : la ligne s'applique partout. Pour un agent, la formule se lit sur sa case ; pour un champ, sur la case-frontière. Refusés : count(), countEmpty(), onAgent(), age(n), rand(), tests d'état ; en cas de naissance sur une case vide, get(\"propriété\") lit la valeur par défaut du type et get(\"age\") son âge initial."),
             ),
             fullWidth = true, striped = true
         ),

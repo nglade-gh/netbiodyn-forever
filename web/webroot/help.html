@@ -1929,10 +1929,11 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     masque — un disque en retrait perce un trou dans un rectangle plein.
   </p>
   <ul>
-    <li><b>Agents</b> : une cible <code>agent</code> nomme un type et dit s'il passe (<i>Open</i>) ou
-      s'il est bloqué (<i>Closed</i>). Sans cible correspondante, le type est bloqué : il ne peut ni
-      entrer sur une case-frontière ni en sortir ; un agent déjà posé dessus n'est pas retiré, il
-      reste immobile. Un type <i>Open</i> entre, traverse et sort librement.</li>
+    <li><b>Agents</b> : une cible <code>agent</code> nomme un type et dit s'il passe (<i>Ouvert</i>,
+      en anglais <i>Opened</i>) ou s'il est bloqué (<i>Fermé</i>, <i>Closed</i>). Sans cible
+      correspondante, le type est bloqué : il ne peut ni entrer sur une case-frontière ni en sortir ;
+      un agent déjà posé dessus n'est pas retiré, il reste immobile. Un type <i>Ouvert</i> entre,
+      traverse et sort librement.</li>
     <li><b>Champs</b> : une cible <code>field</code> nomme un champ (ou tous) et son état — <code>N</code>
       (aucun flux, défaut), <code>T</code> (transparent : le champ traverse) ou <code>D</code> avec une
       valeur (la case est un ghost maintenu à cette valeur).</li>
@@ -1940,21 +1941,22 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       pose plusieurs géométries. Si deux géométries actives se recouvrent avec des conditions
       différentes, <b>la plus basse dans l'explorateur l'emporte</b> ; le diagnostic signale le
       recouvrement.</li>
-    <li><b>Prédicat</b> (facultatif, par ligne de cible) : la ligne ne correspond qu'aux agents (ou
-      aux cases) où le prédicat est vrai. Pour un agent, la formule se lit sur la case où il se
-      tient : <code>get("masse") &lt; 20 &amp;&amp; get("age") &gt; 10</code> ; pour un champ, sur
-      la case-frontière : <code>field(1) &gt; 0.66</code>. En mode normal, des lignes graphiques
-      (propriété ou champ &lt;op&gt; valeur, conjonction) ; en mode expert, la formule elle-même.
-      Refusés : <code>count()</code>, <code>countEmpty()</code>, <code>onAgent()</code>,
-      <code>age(n)</code>, <code>rand()</code>, tests d'état. À la naissance d'un agent sur une case
-      vide, <code>get("propriété")</code> lit la valeur par défaut de son type et
-      <code>get("age")</code> son âge initial. Vide : la ligne s'applique toujours (comportement
-      d'avant les prédicats). <b>Ordre</b> : la table se parcourt de haut en bas et la dernière
-      ligne qui correspond l'emporte ; ce qui n'est nommé par aucune ligne reste fermé (agents) ou
-      Neumann (champs). Pour laisser passer tout le monde sauf les agents de masse &gt; 20, placer
-      d'abord <i>agent / tous / Open</i>, puis <i>agent / tous / Closed</i> avec le prédicat
-      <code>get("masse") &gt; 20</code> (boutons monter/descendre des lignes) ; une seule ligne
-      <i>Closed</i> avec prédicat ne laisse passer personne, puisque le défaut est fermé.</li>
+    <li><b>Prédicat</b> (facultatif, par ligne de cible) : la ligne donne son état là où le prédicat
+      est vrai et <b>l'état opposé</b> là où il est faux — <i>Fermé</i> avec
+      <code>get("masse") &gt;= 16</code> bloque les agents de masse &gt;= 16 et laisse passer les
+      autres, exactement comme <i>Ouvert</i> avec <code>get("masse") &lt; 16</code>. Pour un agent,
+      la formule se lit sur la case où il se tient : <code>get("masse") &lt; 20 &amp;&amp;
+      get("age") &gt; 10</code> ; pour un champ, sur la case-frontière : <code>field(1) &gt;
+      0.66</code>, où <i>N</i> et <i>T</i> échangent et où <i>D</i> ne s'applique que si le prédicat
+      est vrai. En mode normal, des lignes graphiques (propriété ou champ &lt;op&gt; valeur,
+      conjonction) ; en mode expert, la formule elle-même. Refusés : <code>count()</code>,
+      <code>countEmpty()</code>, <code>onAgent()</code>, <code>age(n)</code>,
+      <code>rand()</code>, tests d'état. À la naissance d'un agent sur une case vide,
+      <code>get("propriété")</code> lit la valeur par défaut de son type et <code>get("age")</code>
+      son âge initial. Vide : la ligne s'applique partout (comportement d'avant les prédicats).
+      <b>Ordre</b> : la table se parcourt de haut en bas ; pour un agent, la dernière ligne dont le
+      type correspond décide, et un type qu'aucune ligne ne nomme reste fermé ; pour un champ, les
+      lignes se cumulent dans l'ordre (boutons monter/descendre des lignes).</li>
   </ul>
   <p>
     <b>Modificateurs</b> : <code>Set(G, id, ON|OFF)</code> allume ou éteint une géométrie (éteinte, ses

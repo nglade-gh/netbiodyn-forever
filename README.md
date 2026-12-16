@@ -961,9 +961,10 @@ interrupteur `Fill`, vide par défaut — un Sub perce un trou) et d'une **seule
 valable pour tout ce masque : agents par type (ouvert/fermé) et champs par champ (N/T/D + valeur) ;
 chaque cible peut porter un **prédicat** facultatif (formule booléenne, lue sur la case de l'agent
 `get("masse") < 20 && get("age") > 10`, ou de la case-frontière pour un champ `field(1) > 0.66` ;
-lignes graphiques en mode normal, formule en mode expert) ; par défaut imperméable des deux côtés.
-Les cibles se réordonnent (monter/descendre) : la dernière ligne qui correspond l'emporte — laisser
-passer tous sauf les agents de masse > 20 = `Open` pour tous, puis `Closed` avec le prédicat. Pour des conditions différentes selon l'endroit, on pose
+lignes graphiques en mode normal, formule en mode expert) : prédicat vrai = l'état de la ligne,
+faux = l'état opposé (Ouvert/Fermé pour un agent, N/T pour un champ) ; par défaut imperméable des
+deux côtés. Les cibles se réordonnent (monter/descendre) : pour un agent, la dernière ligne dont le
+type correspond décide — une seule ligne « Fermé, `get("masse") >= 16` » laisse passer les autres. Pour des conditions différentes selon l'endroit, on pose
 plusieurs géométries : la plus basse dans l'explorateur l'emporte là où elles se recouvrent. Une frontière fermée
 bloque tout déplacement d'un agent de son type, à l'entrée comme à la sortie : un agent déjà posé
 dessus reste immobile (il n'est pas retiré) ; un type ouvert la traverse. Côté champs : flux coupé

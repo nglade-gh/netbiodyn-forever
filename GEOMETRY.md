@@ -23,10 +23,11 @@ valable pour tout ce masque.
 2. **Cases épaisses** : le masque est un ensemble de formes comme ceux des mesures (point, ligne,
    stencil, rectangle, cercle, Add/Sub, ordre), `MeasureShape` réutilisé. Pas d'arêtes de cases :
    une case-frontière n'appartient plus au domaine.
-3. **Conditions** : celles des parois existantes. Agents : `fermé` (défaut) / `ouvert`. Champs :
-   `N` (aucun flux, défaut) / `T` (transparent) / `D` (valeur imposée). Chaque cible porte en plus
-   un **prédicat facultatif** : sans lui elle s'applique comme avant ; avec lui, elle ne correspond
-   qu'aux agents (ou aux cases) où il est vrai.
+3. **Conditions** : celles des parois existantes. Agents : `fermé` (défaut) / `ouvert` (en anglais
+   *closed* / *opened*). Champs : `N` (aucun flux, défaut) / `T` (transparent) / `D` (valeur
+   imposée). Chaque cible porte en plus un **prédicat facultatif** : sans lui elle s'applique comme
+   avant ; avec lui, la ligne donne son état là où il est vrai et l'**état opposé** là où il est
+   faux — « fermé si masse >= 16 » est le miroir exact de « ouvert si masse < 16 ».
 4. **Lettre d'activation** : `G`, pour la géométrie. `Set(G, id, ON|OFF)` et `IsActive(G, id)`.
 5. **Cibles nommées explicitement** : ce qui n'est pas nommé reçoit la règle par défaut,
    **imperméable pour tout, des deux côtés**.
@@ -56,9 +57,12 @@ Geometry(
     `predicate: String = ""` ;
   - `field` : `field: Int?` (null ou absent = tous les champs) + `mode: "n"|"t"|"d"` +
     `value: Double?` (pour `d`) + `predicate: String = ""`.
-- `predicate` : formule booléenne (vide = aucun prédicat, jamais écrite) ; voir §3. La ligne ne
-  correspond que si son prédicat est vrai en plus de son type/champ : « la dernière cible nommée
-  qui correspond l'emporte » se lit ligne par ligne, prédicat compris.
+- `predicate` : formule booléenne (vide = aucun prédicat, jamais écrite) ; voir §3. Prédicat vrai :
+  la ligne donne son état ; faux : l'état opposé. Pour un agent, la dernière ligne dont le **type**
+  correspond décide (prédicat vrai : son état, faux : l'opposé) ; ce qu'aucune ligne ne nomme reste
+  fermé. Pour un champ, les lignes se cumulent dans l'ordre : chacune donne son mode là où son
+  prédicat est vrai, le mode opposé (`N` <-> `T`) là où il est faux ; `D` n'a pas de contraire et ne
+  décide que là où son prédicat est vrai.
 - Règles de précédence dans la table : la dernière cible nommée qui correspond l'emporte (un
   `field: null` puis `field: 2` en `D` : le champ 2 est en Dirichlet, les autres en défaut).
 - Pas de cibles nommées = géométrie imperméable pour tout (cas courant : un mur).
@@ -80,12 +84,17 @@ Geometry(
 - **Prédicat d'agent** : évalué sur **l'agent concerné**, lu sur la case où il se tient (`x`, `y`
   de la formule) — `get("masse") < 20 && get("age") > 10`. Pour une entrée sur une case-frontière,
   c'est la case d'origine de l'agent (ses propriétés du moment) ; pour une sortie ou un agent déjà
-  sur la frontière, sa case ; pour `Move`, `Paste`, `AsAgent`, la case source. Il ne s'applique pas
-  au type mais à l'agent : deux agents du même type passent ou restent selon leurs propriétés.
+  sur la frontière, sa case ; pour `Move`, `Paste`, `AsAgent`, la case source. Prédicat vrai : la
+  ligne donne son état (`ouvert` / `fermé`) ; faux : l'état opposé. Exemple : une seule ligne
+  « tous, fermé, `get("masse") >= 16` » bloque les agents de masse >= 16 et laisse passer les
+  autres ; « tous, ouvert, `get("masse") < 16` » donne exactement le même résultat. La dernière
+  ligne dont le type correspond l'emporte ; un type non nommé reste fermé.
 - **Prédicat de champ** : évalué **par case**, au moment où l'état de la case-frontière est lu
   (`boundaryFieldState`) — `x`, `y` = la case-frontière, `field(f)` = la valeur courante du champ
-  f sur cette case. Exemple : `N` puis `T` avec prédicat `field(0) > 0.66` = perméable si le champ
-  dépasse 0,66, imperméable sinon ; chaque case décide pour elle-même.
+  f sur cette case. Prédicat vrai : le mode de la ligne ; faux : le mode opposé (`N` <-> `T`) ;
+  `D` n'a pas de contraire et ne s'applique que là où son prédicat est vrai. Exemple : ligne `T`
+  avec prédicat `field(0) > 0.66` = perméable si le champ dépasse 0,66, imperméable sinon ; ligne
+  `N` avec `field(0) <= 0.66` = le miroir exact. Chaque case décide pour elle-même.
 - **Langage** : celui des formules de comportement (`x`, `y`, `step`, `get("prop")`,
   `get("prop", dx, dy)`, `field(id)`, `field(id, dx, dy)`, `agent(x, y)`, `ageAt(x, y)`,
   `measure(...)`, arithmétique, comparaisons, `&&`, `||`, `!`). Refusés par
@@ -125,12 +134,12 @@ Geometry(
 - **Priorité** : un seul état effectif par case ; entre deux géométries qui se recouvrent, **la plus
   basse dans l'explorateur** (la dernière de la liste) l'emporte ; `Set(G, ...)` n'en change pas la
   priorité.
-- **Ordre des cibles** : la table se parcourt de haut en bas, la dernière ligne qui correspond
-  l'emporte, prédicat compris ; ce qu'aucune ligne ne nomme reste fermé (agents) ou Neumann
-  (champs). Exemple : laisser passer tous sauf les agents de masse > 20 = ligne `agent / tous /
-  Open` puis ligne `agent / tous / Closed` avec `get("masse") > 20`. Une seule ligne `Closed` avec
-  prédicat ne laisse passer personne (le défaut fermé s'applique aux non-correspondants). L'éditeur
-  a des boutons monter/descendre pour les lignes de cibles.
+- **Ordre des cibles** : la table se parcourt de haut en bas ; pour un agent, la dernière ligne
+  dont le type correspond décide (prédicat vrai : son état ; faux : l'opposé) ; un type non nommé
+  reste fermé. Une seule ligne suffit donc : `agent / tous / Fermé` avec `get("masse") >= 16`
+  laisse passer les autres. Deux lignes de même type : la dernière l'emporte (boutons
+  monter/descendre dans l'éditeur). Pour un champ, les lignes se cumulent dans l'ordre : la
+  dernière qui décide fixe mode et valeur.
 
 ## 5. Modèle de fichier (`.nbd2`)
 
