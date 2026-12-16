@@ -1062,3 +1062,19 @@ La galerie distribuée (`Gallery/gallery.json`) contient désormais **MASS_geom2
 « Mass — mesures et géométries » : deux agents avec masse, trois capteurs, deux géométries et un
 export) et **nematics.netbiodyn** (« Nematics » : huit orientations, soixante comportements de
 collisions), avec leurs vignettes et leurs mots-clés.
+
+### 4.15 Loupe de la fenêtre de grille (taille de la zone de tracé)
+
+Deux boutons loupe, dans la barre d'affichage à côté de « Recadrer la vue » et « Plein écran »,
+règlent la **taille de la fenêtre de la grille** sans toucher au zoom molette :
+
+- **loupe -** (`search-minus`) réduit la fenêtre de la grille par pas de 1,2 (facteur minimal
+  0,2 de la taille maximale) ; un **clic droit** sur l'une des deux loupes dézoome aussi ;
+- **loupe +** (`search-plus`) l'agrandit jusqu'à la largeur/hauteur maximale disponible.
+
+Le zoom molette reste interne au canevas : la fenêtre peut être réduite de 650 à 300 px de large
+(en gardant le rapport largeur/hauteur de la grille) tout en montrant **exactement les mêmes
+cases**, qui apparaissent simplement plus petites ; les cadres Édition et Journal remontent
+d'autant. En agrandissant, la zone reprend sa taille maximale et le contenu redescend. Le
+décalage de panoramique et l'échelle des cases suivent la fenêtre afin que la région visible ne
+bouge pas. Aide : infobulles des deux boutons ; `help.html` §15.

@@ -56,6 +56,12 @@ import kotlin.random.Random
  * project (see [StencilDialog] and [loadStencil]) — so a stencil is anchored, turned, mirrored
  * and pasted exactly like a copy.
  */
+/** Pas de la loupe de la fenêtre de grille (facteur multiplicatif par clic). */
+private const val WINDOW_SCALE_STEP = 1.2
+
+/** Facteur minimal de la fenêtre de grille par rapport à la taille maximale. */
+private const val WINDOW_SCALE_MIN = 0.2
+
 class SimulatorViewController(
     simulator: Simulator, val page: BulmaPage, readOnly: Boolean = true,
     initialSelectedGrain: Grain? = null,
@@ -290,10 +296,16 @@ class SimulatorViewController(
     /** Zoom applied inside the view: 1 = whole grid visible, above = magnified then panned. */
     private var zoom = 1.0
 
-    /** Pixels per cell of the fitted view (zoom 1): depends on the available box only. */
+    /**
+     * Size factor of the grid window itself (the canvas area), independent of the wheel zoom:
+     * 1 = largest fitted window, below = smaller window showing the very same cells, smaller.
+     */
+    private var windowScale = 1.0
+
+    /** Pixels per cell of the fitted view (zoom 1, window 1): depends on the available box only. */
     private var fitCell = 1.0
 
-    /** Pixels per cell actually painted (fitCell * zoom). */
+    /** Pixels per cell actually painted (fitCell * zoom * windowScale). */
     private var cellScale = 1.0
 
     /** Offset of the grid inside the canvas, in CSS pixels (0 or negative when panned). */
@@ -319,6 +331,30 @@ class SimulatorViewController(
         layout()
     }
 
+    /**
+     * Loupe +/- of the grid window: changes the size of the drawing area only. The wheel zoom
+     * and the viewed cells are untouched; the cell scale and the offsets follow the window so
+     * the same region stays visible, just smaller or larger. A right click on the loupe calls
+     * [shrinkGridWindow], as a dezoom shortcut.
+     */
+    fun shrinkGridWindow() = changeGridWindow(1.0 / WINDOW_SCALE_STEP)
+
+    fun enlargeGridWindow() = changeGridWindow(WINDOW_SCALE_STEP)
+
+    private fun changeGridWindow(factor: Double) {
+        val next = (windowScale * factor).coerceIn(WINDOW_SCALE_MIN, 1.0)
+        if (next == windowScale) return
+        val ratio = next / windowScale
+        windowScale = next
+        // same cells stay on screen: offsets and cell scale shrink or grow together
+        offsetX *= ratio
+        offsetY *= ratio
+        layout()
+    }
+
+    /** Current window size factor (1 = max), for the controls and the tutorials. */
+    val gridWindowScale: Double get() = windowScale
+
     private var cssWidth = 0.0
     private var cssHeight = 0.0
 
@@ -332,9 +368,9 @@ class SimulatorViewController(
         // the canvas keeps the fitted size: zoom magnifies inside it, so a square grid
         // stays square and never grows beyond the available box
         fitCell = max(0.2, min(availableWidth.toDouble() / cellsW, availableHeight.toDouble() / cellsH))
-        cellScale = fitCell * zoom
-        cssWidth = max(1.0, cellsW * fitCell)
-        cssHeight = max(1.0, cellsH * fitCell)
+        cellScale = fitCell * zoom * windowScale
+        cssWidth = max(1.0, cellsW * fitCell * windowScale)
+        cssHeight = max(1.0, cellsH * fitCell * windowScale)
 
         display.style.width = "${cssWidth.roundToInt()}px"
         // La hauteur suit la largeur, mais le rapport est celui de la **grille**, pas 1:1 : une
@@ -874,7 +910,7 @@ class SimulatorViewController(
             val anchorX = (mouseX - offsetX) / cellScale
             val anchorY = (mouseY - offsetY) / cellScale
             zoom = newZoom
-            cellScale = fitCell * zoom
+            cellScale = fitCell * zoom * windowScale
             offsetX = mouseX - anchorX * cellScale
             offsetY = mouseY - anchorY * cellScale
             clampOffset()

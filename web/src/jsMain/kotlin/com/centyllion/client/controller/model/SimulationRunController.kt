@@ -162,6 +162,16 @@ class SimulationRunController(
         simulationViewController.resetCamera()
     }
 
+    /** Loupe - : réduit la fenêtre de la grille (les cases affichées restent les mêmes). */
+    val reduceGridWindowButton = iconButton(Icon("search-minus"), rounded = true) {
+        simulationViewController.shrinkGridWindow()
+    }
+
+    /** Loupe + : agrandit la fenêtre de la grille jusqu'à sa taille maximale. */
+    val enlargeGridWindowButton = iconButton(Icon("search-plus"), rounded = true) {
+        simulationViewController.enlargeGridWindow()
+    }
+
     val fullscreenButton = iconButton(Icon("expand-arrows-alt"), rounded = true) {
         val fullscreen = toggleElementToFullScreen(container.root)
         if (fullscreen) {
@@ -407,6 +417,7 @@ class SimulationRunController(
             geometryField
         ),
         right = listOf(
+            BField(Control(reduceGridWindowButton), Control(enlargeGridWindowButton), grouped = true),
             BField(Control(resetOrbitButton), Control(fullscreenButton), grouped = true)
         )
     )
@@ -461,7 +472,16 @@ class SimulationRunController(
         stepButton.withTooltip(page.i18n("One step forward"))
         stopButton.withTooltip(page.i18n("Pause the simulation"))
         resetOrbitButton.withTooltip(page.i18n("Reset the view (camera and zoom)"))
+        reduceGridWindowButton.withTooltip(page.i18n("Reduce the grid window (right click: dezoom)"))
+        enlargeGridWindowButton.withTooltip(page.i18n("Enlarge the grid window (right click: dezoom)"))
         fullscreenButton.withTooltip(page.i18n("Full screen: give the grid the whole window"))
+        // un clic droit sur l'une des deux loupes dézoome la fenêtre de grille
+        listOf(reduceGridWindowButton, enlargeGridWindowButton).forEach { button ->
+            button.root.addEventListener("contextmenu", { event ->
+                event.preventDefault()
+                simulationViewController.shrinkGridWindow()
+            })
+        }
         fpsLabel.withTooltip(page.i18n("Number of simulation steps per second"))
         stepLabel.withTooltip(page.i18n("Current iteration"))
         updateParallelLook()
