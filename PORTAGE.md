@@ -41,6 +41,13 @@ des appels d'action et tout le chantier `GEOMETRY.md` (noyau, modificateurs,
 éditeur, superposition, aide). Les deux dépôts sont sur `main` ; EB ajoute `E`
 (code 2) aux `ActivationTarget`, d'où `S` = 4 et `G` = 5 contre 3 et 4 dans Forever.
 
+**Portage du 16 décembre 2026 (loupe de grille)** : ajout de la loupe +/- de la fenêtre de
+tracé (indépendante du zoom molette, clic droit pour dézoomer, facteur 1,2 par clic, minimum 0,2),
+avec suivi de l'échelle et du panoramique pour conserver les mêmes cases affichées ; Édition et
+Journal remontent/redescendent. Aide contextuelle (infobulles FR/EN) et sections README §4.15 /
+help.html §15 dans les deux dépôts. Traductions françaises des nouveaux textes de tutoriels
+ajoutées. État : NF `48acfde0`, EB `335571d49` ; tests 632 / 652 verts.
+
 **Portage du 16 décembre 2026 (tutoriels)** : tutoriels interactifs à une action réelle par
 étape (premier contact, sélection/édition, stencil, nouveau tutoriel Mesures et géométries
 d'après `MASS_geom2.nbd2`), galerie enrichie de `MASS_geom2.nbd2` et `nematics.netbiodyn` avec
