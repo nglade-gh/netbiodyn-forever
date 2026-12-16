@@ -381,6 +381,14 @@ class ModelController(
                     data = data.dropBehaviour(controller.data)
                     selected = null
                 }
+                controller.onDuplicate = {
+                    val copy = data.model.duplicateBehaviour(controller.data)
+                    data = data.updateModel(
+                        data.model.copy(behaviours = data.model.behaviours.withCopyAfter(controller.data, copy))
+                    )
+                    selected = copy
+                    editionTabPages.selectedPage = editionItem
+                }
                 Column(controller.container, size = ColumnSize.Full)
             }
         }
@@ -441,6 +449,14 @@ class ModelController(
         )
     }
 
+    /** Inserts [copy] right after [source] in [list], or at the end when the source is gone. */
+    private fun <T> List<T>.withCopyAfter(source: T, copy: T): List<T> {
+        val index = identityFirstIndexOf(source)
+        val result = toMutableList()
+        result.add(if (index in indices) index + 1 else result.size, copy)
+        return result
+    }
+
     val addModifierButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
         val modifier = data.model.newModifier(page.i18n("Modifier"))
         this.data = data.copy(model = data.model.copy(modifiers = data.model.modifiers + modifier))
@@ -464,6 +480,14 @@ class ModelController(
                     data = data.copy(
                         model = data.model.updateModifier(controller.data, controller.data.copy(enabled = enabled))
                     )
+                }
+                controller.onDuplicate = {
+                    val copy = data.model.duplicateModifier(controller.data)
+                    data = data.updateModel(
+                        data.model.copy(modifiers = data.model.modifiers.withCopyAfter(controller.data, copy))
+                    )
+                    selected = copy
+                    editionTabPages.selectedPage = editionItem
                 }
                 Column(controller.container, size = ColumnSize.Full)
             }
@@ -495,6 +519,14 @@ class ModelController(
                     data = data.dropMeasure(controller.data)
                     selected = null
                 }
+                controller.onDuplicate = {
+                    val copy = data.model.duplicateMeasure(controller.data)
+                    data = data.updateModel(
+                        data.model.copy(measures = data.model.measures.withCopyAfter(controller.data, copy))
+                    )
+                    selected = copy
+                    editionTabPages.selectedPage = editionItem
+                }
                 Column(controller.container, size = ColumnSize.Full)
             }
         }
@@ -520,6 +552,14 @@ class ModelController(
                 controller.onDelete = {
                     data = data.dropGeometry(controller.data)
                     selected = null
+                }
+                controller.onDuplicate = {
+                    val copy = data.model.duplicateGeometry(controller.data)
+                    data = data.updateModel(
+                        data.model.copy(geometries = data.model.geometries.withCopyAfter(controller.data, copy))
+                    )
+                    selected = copy
+                    editionTabPages.selectedPage = editionItem
                 }
                 Column(controller.container, size = ColumnSize.Full)
             }

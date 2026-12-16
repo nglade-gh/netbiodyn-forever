@@ -45,6 +45,23 @@ fun availableName(existing: Collection<String>, prefix: String): String = existi
     return "$prefix ${existing.size + 1}"
 }
 
+/** Root of a name without the " (id)" suffixes the editor appended: `Translation (2) (3)` -> `Translation`. */
+fun copyBaseName(name: String): String =
+    name.replace(Regex("""(\s*\(\d+\))+$"""), "").trim().ifBlank { name }
+
+/** First free copy number for [base] among [existing] names: 1, 2, ... */
+fun nextCopyNumber(base: String, existing: Collection<String>): Int {
+    val root = copyBaseName(base)
+    val taken = existing.map { copyBaseName(it) }.toSet()
+    var number = 1
+    while ("${root}_${number}" in taken) number += 1
+    return number
+}
+
+/** Name of the next copy of [base] among [existing]: the UI appends " (id)". */
+fun copyName(base: String, existing: Collection<String>): String =
+    "${copyBaseName(base)}_${nextCopyNumber(base, existing)}"
+
 /**
  * Vivid, well separated colours for new agents and fields.
  *

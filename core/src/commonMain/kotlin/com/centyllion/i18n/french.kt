@@ -601,6 +601,8 @@ object French: Locale {
         "Model updated in the gallery." -> "Modèle mis à jour dans la galerie."
         "Edit" -> "Modifier"
         "Delete" -> "Supprimer"
+        "Duplicate" -> "Dupliquer"
+        "Remove" -> "Retirer"
         "Save" -> "Enregistrer"
         "Title" -> "Titre"
         "Model file (.nbd2 or .netbiodyn)" -> "Fichier de modèle (.nbd2 ou .netbiodyn)"
