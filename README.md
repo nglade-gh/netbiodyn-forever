@@ -1084,11 +1084,11 @@ bouge pas. Aide : infobulles des deux boutons ; `help.html` §15.
 Un agent qui définit une **demi-vie** non nulle ou une **vitesse** de déplacement non nulle
 engendre immédiatement deux comportements ordinaires dans la liste des comportements :
 
-- **« Déplacement NomAgent »** : permutation de l'agent central avec une case vide voisine,
+- **« Déplacement NomAgent (A,id) - from proxy »** : permutation de l'agent central avec une case vide voisine,
   probabilité égale à la vitesse, directions égales aux directions autorisées et mêmes influences
   de champs. Le produit principal est vide (`mainProductId = -1`), la ligne de réaction va d'une
   case vide vers l'agent (`reactiveId = -1`, `productId = id de l'agent`).
-- **« Demi-vie NomAgent »** : mort de l'agent (`mainProductId = -1`) à la probabilité par pas
+- **« Demi-vie NomAgent (A,id) - from proxy »** : mort de l'agent (`mainProductId = -1`) à la probabilité par pas
   `1 - 2^(-1/demi-vie)`, sans ligne de réaction.
 
 Ces comportements partagent donc la sélection probabiliste avec les autres comportements de
@@ -1107,6 +1107,9 @@ anciens fichiers restent inchangés et `migrated()` crée les comportements manq
   l'onglet Modèle). La copie d'un comportement engendré est un comportement ordinaire non lié.
 - Un comportement engendré est instancié dans le **premier bloc d'exécution** (`executionBlocks[0]`)
   lorsque le modèle en porte, et y est mis à jour ou retiré avec le proxy.
+- Le nom d'un comportement engendré porte le suffixe ` - from proxy` et l'agent `(A,id)` ; quand le
+  lien est coupé (édition hors proxy ou duplication), le suffixe est retiré et un proxy réactivé
+  engendre un nouveau comportement distinct.
 - Protéger les comportements de base : modifier dans l'éditeur de comportement un champ hors des
   paramètres du proxy (prédicat, formule, action, réaction/produit, propriété, parois) ouvre un
   avertissement ; **Annuler** rétablit l'éditeur, **Continuer** coupe le lien (`grainProxy = null`),

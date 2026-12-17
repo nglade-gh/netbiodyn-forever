@@ -202,8 +202,8 @@ class GrainEditController(
         p("Un agent décrit un type d'agent : son apparence, ses propriétés, et deux proxy de comportement : la demi-vie et le déplacement."),
         Table(
             body = listOf(
-                helpLine(page.i18n("Half-life"), "Durée de vie exponentielle en pas : chaque pas, l'agent meurt avec la probabilité 1 - 2^(-1/demi-vie). Une demi-vie non nulle engendre un comportement explicite « Demi-vie Nom » dans la liste des comportements, qui partage sa probabilité avec les autres comportements de l'agent ; la mettre à 0 le retire."),
-                helpLine(page.i18n("Movement"), "Probabilité de déplacement par pas et directions autorisées. Une vitesse non nulle engendre un comportement explicite « Déplacement Nom » : permutation de l'agent avec une case vide voisine. La mettre à 0 retire le comportement."),
+                helpLine(page.i18n("Half-life"), "Durée de vie exponentielle en pas : chaque pas, l'agent meurt avec la probabilité 1 - 2^(-1/demi-vie). Une demi-vie non nulle engendre un comportement explicite « Demi-vie Nom (A,id) - from proxy » dans la liste des comportements, qui partage sa probabilité avec les autres comportements de l'agent ; la mettre à 0 le retire."),
+                helpLine(page.i18n("Movement"), "Probabilité de déplacement par pas et directions autorisées. Une vitesse non nulle engendre un comportement explicite « Déplacement Nom (A,id) - from proxy » : permutation de l'agent avec une case vide voisine. La mettre à 0 retire le comportement."),
                 helpLine(page.i18n("Properties"), "Les propriétés déclarées sur ce type, en plus de l'âge intégré ; chaque nom est unique et typé dans tout le modèle."),
             ),
             fullWidth = true, striped = true
