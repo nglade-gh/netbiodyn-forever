@@ -309,11 +309,11 @@ data class Grain(
         return copy(fieldPermeable = newFields)
     }
 
-    /** Nom canonique du comportement de déplacement engendré par le proxy de mouvement. */
-    fun movementBehaviourName(): String = "Déplacement ${label()} (A,$id)$GRAIN_PROXY_SUFFIX"
+    /** Nom affiché du comportement de déplacement engendré par le proxy de mouvement. */
+    fun movementBehaviourName(): String = "$GRAIN_PROXY_PREFIX ${label()} (A,$id)] Déplacement"
 
-    /** Nom canonique du comportement de demi-vie engendré par le proxy de demi-vie. */
-    fun halfLifeBehaviourName(): String = "Demi-vie ${label()} (A,$id)$GRAIN_PROXY_SUFFIX"
+    /** Nom affiché du comportement de demi-vie engendré par le proxy de demi-vie. */
+    fun halfLifeBehaviourName(): String = "$GRAIN_PROXY_PREFIX ${label()} (A,$id)] Demi-vie"
 
     /**
      * Comportement de déplacement : permutation de l'agent central avec une case vide voisine
@@ -365,11 +365,19 @@ fun halfLifeFromDeathProbability(probability: Double): Int {
     return raw.roundToInt().coerceAtLeast(1)
 }
 
-/** Suffixe des comportements engendrés, retiré quand le lien avec le proxy est coupé. */
+/** Préfixe des comportements engendrés, retiré quand le lien avec le proxy est coupé. */
+const val GRAIN_PROXY_PREFIX = "[From proxy"
+
+/** Ancien suffixe (avant le passage au préfixe), retiré aussi pour un modèle déjà enregistré. */
 const val GRAIN_PROXY_SUFFIX = " - from proxy"
 
-/** Retire le suffixe des comportements engendrés s'il termine le nom. */
-fun String.withoutGrainProxySuffix(): String = removeSuffix(GRAIN_PROXY_SUFFIX)
+/** Retire le préfixe (ou l'ancien suffixe) des comportements engendrés. */
+fun String.withoutGrainProxyMarker(): String {
+    val withoutSuffix = removeSuffix(GRAIN_PROXY_SUFFIX)
+    if (!withoutSuffix.startsWith(GRAIN_PROXY_PREFIX)) return withoutSuffix
+    val close = withoutSuffix.indexOf("] ")
+    return if (close >= 0) withoutSuffix.substring(close + 2) else withoutSuffix.removePrefix(GRAIN_PROXY_PREFIX).trimStart()
+}
 
 /** Type de comportement engendré par un proxy d'agent (déplacement ou demi-vie). */
 @Serializable
@@ -1208,7 +1216,7 @@ data class GrainModel(
         val current = behaviours.firstOrNull { it.uuid == old.uuid } ?: return this
         val proxy = current.grainProxy ?: return updateBehaviour(current, edited)
         val detached = edited.copy(
-            grainProxy = null, id = current.id, name = edited.name.withoutGrainProxySuffix()
+            grainProxy = null, id = current.id, name = edited.name.withoutGrainProxyMarker()
         )
         val updated = updateBehaviour(current, detached)
         val cleared = updated.grains.map { grain ->
@@ -1429,7 +1437,7 @@ data class GrainModel(
     fun duplicateBehaviour(source: Behaviour): Behaviour {
         val newId = (behaviours.maxOfOrNull { it.id } ?: -1) + 1
         return source.copy(
-            name = copyName(source.name.withoutGrainProxySuffix(), behaviours.map { it.name }),
+            name = copyName(source.name.withoutGrainProxyMarker(), behaviours.map { it.name }),
             id = newId,
             uuid = uuid4(),
             // une copie est un comportement ordinaire : elle ne pilote pas le proxy de l'agent

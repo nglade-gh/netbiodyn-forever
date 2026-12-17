@@ -253,7 +253,7 @@ class ModelController(
                     val detachedModel = data.model.detachGrainProxy(current, proposed)
                     data = data.updateModel(detachedModel)
                     controller.data = detachedModel.behaviours.firstOrNull { it.uuid == current.uuid }
-                        ?: proposed.copy(grainProxy = null, name = proposed.name.withoutGrainProxySuffix())
+                        ?: proposed.copy(grainProxy = null, name = proposed.name.withoutGrainProxyMarker())
                 }
             )
             return

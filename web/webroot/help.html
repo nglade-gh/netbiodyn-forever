@@ -2191,9 +2191,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   <p>
     Dans l'éditeur d'un agent, une <b>demi-vie</b> non nulle ou une <b>vitesse</b> de déplacement non
     nulle engendre immédiatement un comportement ordinaire dans la liste des comportements :
-    <b>« Déplacement NomAgent (A,id) - from proxy »</b> (permutation de l'agent avec une case vide voisine, probabilité
+    <b>« [From proxy NomAgent (A,id)] Déplacement »</b> (permutation de l'agent avec une case vide voisine, probabilité
     égale à la vitesse, directions autorisées et influences de champs recopiées) ou
-    <b>« Demi-vie NomAgent (A,id) - from proxy »</b> (mort de l'agent à la probabilité par pas
+    <b>« [From proxy NomAgent (A,id)] Demi-vie »</b> (mort de l'agent à la probabilité par pas
     <code>1 - 2^(-1/demi-vie)</code>). Ces comportements partagent la sélection probabiliste avec
     les autres comportements de l'agent.
   </p>
@@ -2208,9 +2208,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       l'onglet Modèle). Une copie par duplication est un comportement ordinaire, non lié.</li>
     <li>Lorsqu'un modèle porte des blocs d'exécution, le comportement engendré est instancié dans le
       <b>premier bloc</b> et y est mis à jour ou retiré avec le proxy.</li>
-    <li>Le comportement engendré est nommé avec l'agent <code>(A,id)</code> et le suffixe
-      <code> - from proxy</code> ; couper le lien (édition hors proxy ou duplication) retire ce suffixe,
-      et réactiver le proxy recrée un comportement distinct.</li>
+    <li>Le comportement engendré s'affiche <code>[From proxy NomAgent (A,id)] Déplacement</code> ou
+      <code>[From proxy NomAgent (A,id)] Demi-vie</code>, suivi de <code>(B,id)</code> dans
+      l'explorateur ; couper le lien (édition hors proxy ou duplication) retire le préfixe.</li>
     <li>Protection : modifier dans l'éditeur de comportement autre chose que les paramètres du
       proxy (prédicat, formule, action, réaction ou produit, propriété, parois) ouvre un
       avertissement. <b>Annuler</b> rétablit l'éditeur sans rien changer ; <b>Continuer</b> coupe le
