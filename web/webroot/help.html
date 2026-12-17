@@ -2223,10 +2223,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
 <section id="bugreport">
   <h2>17. Signaler un bug</h2>
   <p>
-    Le bouton <b>Signaler un bug</b> de la barre supérieure ouvre une fenêtre de signalement. Elle
-    envoie un rapport au service du site (script <code>report.php</code> placé à côté des dossiers
-    <code>release-…</code>) ; les rapports sont conservés hors de la racine web et notifiés par
-    e-mail aux administrateurs.
+    Le bouton <b>Signaler un bug</b> de la barre supérieure ouvre une fenêtre de signalement.
+    Le rapport est envoyé aux concepteurs du site ; les informations techniques jointes
+    permettent de reproduire le problème.
   </p>
   <ul>
     <li><b>Description</b> (obligatoire), <b>étapes de reproduction</b> et <b>contact</b>
@@ -2241,11 +2240,6 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       restent toujours disponibles : si l'envoi échoue (site hors ligne ou servi localement), le
       rapport n'est jamais perdu et peut être envoyé par e-mail.</li>
   </ul>
-  <p>
-    Côté site, <code>admin.php</code> permet aux administrateurs connectés de consulter les
-    rapports, de les marquer comme traités, de télécharger le modèle joint et de gérer les
-    comptes co-administrateurs et les adresses de notification.
-  </p>
 </section>
 
 </main>

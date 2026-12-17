@@ -1140,6 +1140,4 @@ caractères ; au-delà, utiliser **Télécharger le modèle**).
 
 L'envoi fait un `POST` JSON vers `report.php`, placé à côté des dossiers `release-<sha>/` du site
 (`/forever/report.php`). En cas d'échec ou hors ligne, le rapport reste disponible par **Copier le
-rapport** et **Télécharger le rapport**. Côté serveur (TuxFamily), le service PHP, son déploiement,
-la création du premier compte (`setup.php`), la consultation (`admin.php`) et l'ajout de
-co-administrateurs sont documentés dans `tools/bugreport/README.md` et `help.html` §17.
+rapport** et **Télécharger le rapport**.
