@@ -460,7 +460,7 @@ contrôle statique (réactif « n'importe quel agent ») laisse l'opération san
 Un `Behaviour` possède un champ `actions` : une liste de commandes, exécutées **après** les réactions lorsque le comportement s'applique. Une commande par ligne, sans rien à la fin ; deux commandes sur la même ligne se séparent par `;`. La virgule ne sépare plus deux commandes : elle est refusée avec la forme attendue dans le message ; seuls une virgule finale sans rien derrière, une ligne vide ou un `;;` sont ignorés :
 
 ```
-Add(0, 1, 0)
+AddProduct(0, 1, 0)
 Remove(1, 0, 0)
 Move(0, 0, 0, 1, 0); SetField(2, 0, 0, 0.5)
 ```
@@ -469,7 +469,7 @@ Les modèles enregistrés avant cette règle se convertissent avec `NetBioDyn_Si
 
 | Action | Effet |
 |---|---|
-| `Add(id, dx, dy)` | Crée un agent de type `id` à l'offset (dx, dy) (case cible vide uniquement) |
+| `AddProduct(id, dx, dy)` | Crée un agent de type `id` à l'offset (dx, dy) (case cible vide uniquement) |
 | `Remove(id, dx, dy)` | Détruit l'agent de type `id` à l'offset (dx, dy) |
 | `Move(id, dx1, dy1, dx2, dy2)` | Déplace l'agent de type `id` de l'offset (dx1, dy1) à (dx2, dy2) (cible vide ou même type : échange) |
 | `SetField(id, dx, dy, valeur)` | Fixe la valeur du champ `id` à l'offset (dx, dy) (bornée [0, 1]) |
@@ -498,7 +498,7 @@ une fois par pas, hors de toute case, **au début du pas, avant les comportement
 |---|---|
 | Boucle de course | `Pause()`, `Pause(t)`, `RunOneStep()`, `RunNStep(N)`, `Rewind()`, `Restart()` |
 | Captures | `Capture()` |
-| Population / activation | `Add(id, N)`, `AddRect(id, N, x1, y1, x2, y2[, fill])`, `AddCircle(id, N, x, y, radius[, fill])`, `DrawLine(id, x1, y1, x2, y2)`, `EraseRect(x1, y1, x2, y2[, fill])`, `EraseRect(id, x1, y1, x2, y2[, fill])`, `EraseCircle(x, y, radius[, fill])`, `EraseCircle(id, x, y, radius[, fill])`, `Erase(id)`, `Activate(id)`, `Inactivate(id)`, `Use(id)`, `Unuse(id)` |
+| Population / activation | `AddAgent(world, id, N)`, `AddAgent(rect, 0, id, N, x1, y1, x2, y2[, fill])`, `AddAgent(circle, 0, id, N, x, y, radius[, fill])`, `AddAgent(line, 0, id, 1000, x1, y1, x2, y2)`, `EraseAgent(rect, 0, x1, y1, x2, y2[, fill])`, `EraseAgent(rect, 0, id, x1, y1, x2, y2[, fill])`, `EraseAgent(circle, 0, x, y, radius[, fill])`, `EraseAgent(circle, 0, id, x, y, radius[, fill])`, `EraseAgent(world, id)`, `Activate(id)`, `Inactivate(id)`, `Use(id)`, `Unuse(id)` |
 | Commandes de grille | `Show(id)`, `Hide(id)`, `Select(x1, y1, x2, y2)`, `Cut()`, `Copy()`, `EraseSelection()`, `Paste(x, y, overwrite)`, `FlushSelection()`, `Unselect()`, `PasteAndFlush(x, y, overwrite)`, `Rotate(N)`, `FlipX()`, `FlipY()`, `AllowToricSelection(enabled)`, `AllowOverwriting(enabled)` |
 | Tests d'état (condition seulement) | `IsActive(B|M|F, id)` (type d'abord), `IsToricSelectionOn()`, `IsOverwritingOn()`, `IsVisible(id)` ; `IsBehaviourActive(id)` et `IsModifierActive(id)` restent acceptés.
 
@@ -517,12 +517,12 @@ l'affichage — `FlushSelection()` vide la mémoire (le presse-papiers) et ne mo
 alias.
 
 **Le drapeau `fill`** des quatre formes est un **littéral** `true` / `false`, écrit après les
-autres arguments (`AddRect(1, 10, 0, 0, 9, 9, false)`), comme le booléen de
+autres arguments (`AddAgent(rect, 0, 1, 10, 0, 0, 9, 9, false)`), comme le booléen de
 `Paste(x, y, overwrite)` : il n'est pas évalué comme une expression, et un argument non booléen à
 cette place est refusé avec un message qui nomme `fill` et demande `true` ou `false`. Omis, il vaut
 `true` (forme pleine), le comportement d'avant le drapeau : aucune formule existante ne change de
-sens. `EraseRect(x1, y1, x2, y2, false)` reste distinguishable de la forme typée
-`EraseRect(id, x1, y1, x2, y2)` : c'est le **littéral** en dernière position qui marque le drapeau.
+sens. `EraseAgent(rect, 0, x1, y1, x2, y2, false)` reste distinguishable de la forme typée
+`EraseAgent(rect, 0, id, x1, y1, x2, y2)` : c'est le **littéral** en dernière position qui marque le drapeau.
 
 **Deux canaux distincts, à ne pas confondre** :
 
@@ -884,7 +884,7 @@ et la barre d'édition.
   `executeMetaActions()` ajoute une ligne `META` **après l'exécution réussie** de chaque
   méta-action, avec le numéro de pas **affiché** (`step + 1`, car les modificateurs tournent avant
   l'incrément du compteur, même règle que le nom d'une capture) et le libellé évalué
-  (`describeMetaAction` : `Pause(2)`, `AddRect(0, 10, 2, 2, 8, 8)`…). Une action ignorée
+  (`describeMetaAction` : `Pause(2)`, `AddAgent(rect, 0, 0, 10, 2, 2, 8, 8)`…). Une action ignorée
   (`RunNStep(0)`, grain inconnu) ne laisse aucune ligne ; un rembobinage ne vide pas le journal.
 - Fonctions pures, testées en `:core:jvmTest` : `formatJournal(entries, modelName, date)` (en-tête
   « Journal — modèle — date », puis une ligne par entrée `niveau\tpas\tmessage`),
@@ -1248,7 +1248,7 @@ Le bouton **Tutorial** ouvre une boîte de dialogue contenant une **liste dérou
 **Expert** (l'agent et la structure sont créés par `prepare()`, l'utilisateur écrit les formules)
 
 - **GameOfLifeTutorial** : le jeu de la vie de Conway avec `count(0)` — survie (`count(0) == 2 || count(0) == 3`), mort (`count(0) < 2 || count(0) > 3`, produit principal « aucun ») et naissance par génération spontanée (réactif principal « aucun », `count(0) == 3`). Recette vérifiée par `GameOfLifeTest` (clignotant de période 2, bloc stable, planeur translaté d'une case en 4 pas).
-- **ActionsTutorial** : un agent mobile laisse une piste (`Add(1, 0, 1)`) et la miette disparaît au bout de six pas (`age(1) > 5`, produit « aucun »). Vérifié par `ExpertRecipesTest`.
+- **ActionsTutorial** : un agent mobile laisse une piste (`AddProduct(1, 0, 1)`) et la miette disparaît au bout de six pas (`age(1) > 5`, produit « aucun »). Vérifié par `ExpertRecipesTest`.
 - **FieldFormulaTutorial** : un champ piloté par `0.5 + 0.5 * sin(x / 10 + step / 5)` — gradient qui varie en espace et en temps. Vérifié par `ExpertRecipesTest`.
 
 Chaque étape est une classe `TutorialStep` avec `title`, `content`, `selector` (éléments DOM à attendre), `validated` (condition booléenne) et `nextCallback` (action). `TutorialLayer` orchestre le succès et la navigation et supprime ses widgets avant un redémarrage (`next` ou nouveau choix dans le menu).
@@ -1275,7 +1275,7 @@ Les tests couvrent notamment les nouvelles fonctionnalités de l'extension :
 - `testConditionExpression`, `testConditionExpressionFalse` : expressions de condition
 - `testParallelUpdate` : mise à jour parallèle vs séquentielle
 - `GameOfLifeTest` : recettes du jeu de la vie (clignotant, bloc, planeur, formule sans naissance)
-- `ExpertRecipesTest` : piste de miettes qui s'efface (`Add(1, 0, 1)` + `age(1) > 5`) et gradient de champ animé
+- `ExpertRecipesTest` : piste de miettes qui s'efface (`AddProduct(1, 0, 1)` + `age(1) > 5`) et gradient de champ animé
 - `RecordingSettingsTest` : réglages de l'onglet Enregistrements — bornes et pas de la qualité JPEG, pixels par cellule 1-8, séparateur inconnu → tabulation, valeur stockée corrompue → défauts, aller-retour de sérialisation, échappement CSV, extension `.jpg`/`.png` du nom de capture
 
 ---

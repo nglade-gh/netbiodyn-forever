@@ -88,7 +88,7 @@ class FormulaVariablesTest {
 
     @Test
     fun testAgeInAction() {
-        // Add(2, 1, age(2) + 5): the target row depends on the reaction
+        // AddProduct(2, 1, age(2) + 5): the target row depends on the reaction
         // neighbour's age. B is generated at (1,0) during call 2 (step == 1)
         // with age 0; A ages with sourceReactive = 0. The B -> B reaction has
         // sourceReactive = 0, so B inherits the main agent's age each step.
@@ -110,7 +110,7 @@ class FormulaVariablesTest {
                 Behaviour(name = "add C below B", mainReactiveId = 0, mainProductId = 0,
                     sourceReactive = 0, probability = 1.0,
                     reaction = listOf(Reaction(reactiveId = 1, productId = 1, sourceReactive = 0)),
-                    actions = "Add(2, 1, age(2) + 5)")
+                    actions = "AddProduct(2, 1, age(2) + 5)")
             )
         )
         // A at (0,0)

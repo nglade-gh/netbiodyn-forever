@@ -52,7 +52,7 @@ class ExpertModeTest {
 
     @Test
     fun testActionsRequireExpertMode() {
-        assertTrue(expert(modelWith(Behaviour(name = "b", actions = "Add(0, 1, 0)"))))
+        assertTrue(expert(modelWith(Behaviour(name = "b", actions = "AddProduct(0, 1, 0)"))))
     }
 
     @Test

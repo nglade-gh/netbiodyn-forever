@@ -151,11 +151,11 @@ class FieldEditController (
             helpLine("set(\"masse\", product(1), 5)", "Writes 5 on product 1; created(1) is the first agent added by Add"),
             helpLine("transfer(\"masse\", reactive(2), product(1))", "Same, and reactive 2 goes back to its default value"),
             helpLine("add(\"masse\", reactive(2), product(1)) / sub(…)", "Product 1 receives its value plus, or minus, the value of reactive 2"),
-            helpLine("Reading and writing are separate", "get reads reactives only (get(\"masse\", reactive(2))); set, copy, transfer, add and sub write products only (product(1)) or an agent created by Add (created(1)). Writing on a reactive or reading a product is refused."),
+            helpLine("Reading and writing are separate", "get reads reactives only (get(\"masse\", reactive(2))); set, copy, transfer, add and sub write products only (product(1)) or an agent created by AddProduct(created(1)). Writing on a reactive or reading a product is refused."),
             helpLine("copy(\"masse\", dx1, dy1, dx2, dy2)", "Same actions with offsets instead of reactives: from (dx1, dy1) to (dx2, dy2)"),
             helpLine("set(\"masse\", 2, 5)", "Writes a value on a reactive: set(property, reactive, value)"),
             helpLine("set(\"masse\", 1, 0, 5)", "Writes a value at an offset: set(property, dx, dy, value)"),
-            helpLine("Actions are separated by ;", "Actions of a behaviour are written on one line, separated by a semicolon: Add(0, 1, 0); set(\"masse\", 1, 2)"),
+            helpLine("Actions are separated by ;", "Actions of a behaviour are written on one line, separated by a semicolon: AddProduct(0, 1, 0); set(\"masse\", 1, 2)"),
         ),
         fullWidth = true, striped = true
     )

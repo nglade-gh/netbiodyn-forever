@@ -132,7 +132,7 @@ class AgentPropertiesTest {
             grains = listOf(Grain(id = 0, name = "A", initialAge = 20), Grain(id = 1, name = "B", initialAge = 5)),
             behaviours = listOf(
                 Behaviour(name = "seed B", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
-                    formula = "step == 1", actions = "Add(1, 1, 0)", probability = 1.0)
+                    formula = "step == 1", actions = "AddProduct(1, 1, 0)", probability = 1.0)
             )
         )
         val simulation = createSimulation(size = 10) { if (it == 0) 0 else -1 }
@@ -357,7 +357,7 @@ class AgentPropertiesTest {
         ),
         behaviours = listOf(
             Behaviour(name = "seed", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
-                formula = "step == 1", actions = "Add(1, 1, 0)", probability = 1.0)
+                formula = "step == 1", actions = "AddProduct(1, 1, 0)", probability = 1.0)
         )
     )
 

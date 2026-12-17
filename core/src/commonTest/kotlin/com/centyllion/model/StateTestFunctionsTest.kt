@@ -105,7 +105,7 @@ class StateTestFunctionsTest {
                 // first modifier turns the switch on...
                 SimulationModifier(name = "on", id = 0, formula = "", actions = "AllowOverwriting(true)"),
                 // ...the second one only draws when it sees it on
-                SimulationModifier(name = "draw", id = 1, formula = "IsOverwritingOn()", actions = "DrawLine(0, 0, 0, 3, 0)"),
+                SimulationModifier(name = "draw", id = 1, formula = "IsOverwritingOn()", actions = "AddAgent(line, 0, 0, 1000, 0, 0, 3, 0)"),
             ),
         )
         val simulator = Simulator(model, simulation())
@@ -154,7 +154,7 @@ class StateTestFunctionsTest {
                 // the first modifier hides the grain...
                 SimulationModifier(name = "hide", id = 0, formula = "", actions = "Hide(0)"),
                 // ...so the second one, evaluated later in the same step, does not draw
-                SimulationModifier(name = "draw", id = 1, formula = "IsVisible(0)", actions = "DrawLine(0, 0, 0, 3, 0)"),
+                SimulationModifier(name = "draw", id = 1, formula = "IsVisible(0)", actions = "AddAgent(line, 0, 0, 1000, 0, 0, 3, 0)"),
             ),
         )
         val hidden = Simulator(model, simulation())
@@ -163,7 +163,7 @@ class StateTestFunctionsTest {
 
         // with nothing hidden the same modifier draws: IsVisible(0) is true by default
         val visible = Simulator(
-            model("IsVisible(0)", "DrawLine(0, 0, 0, 3, 0)"),
+            model("IsVisible(0)", "AddAgent(line, 0, 0, 1000, 0, 0, 3, 0)"),
             simulation()
         )
         visible.oneStep()
@@ -209,12 +209,12 @@ class StateTestFunctionsTest {
         assertTrue(message.contains("state test"), "clear message expected, got: $message")
         assertTrue(message.contains("condition of a simulation modifier"))
         assertTrue(validateModifierActions("IsVisible(0)")!!.contains("state test"))
-        assertTrue(validateModifierActions("Add(0, 2); IsToricSelectionOn()")!!.contains("state test"))
+        assertTrue(validateModifierActions("AddAgent(world, 0, 2); IsToricSelectionOn()")!!.contains("state test"))
         // an action argument may not contain one either
-        assertTrue(validateModifierActions("Add(0, IsBehaviourActive(0), 1)")!!.contains("state test"))
+        assertTrue(validateModifierActions("AddProduct(0, IsBehaviourActive(0), 1)")!!.contains("state test"))
         // a behaviour action list refuses them the same way
         assertTrue(validateActionFormula("IsBehaviourActive(0)")!!.contains("state test"))
-        assertTrue(validateActionFormula("DrawLine(0, 0, 0, IsVisible(0), 1)")!!.contains("state test"))
+        assertTrue(validateActionFormula("AddProduct(0, IsVisible(0), 1)")!!.contains("state test"))
     }
 
     @Test

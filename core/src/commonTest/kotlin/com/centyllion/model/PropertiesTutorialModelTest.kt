@@ -82,7 +82,7 @@ class PropertiesTutorialModelTest {
             Behaviour(
                 name = "Division (proie)", id = 1, mainReactiveId = 0, mainProductId = 0,
                 formula = "get(\"masse\", 1) >= 2",
-                actions = "Add(0, 1, 0); set(\"masse\", product(1), get(\"masse\", reactive(1)) / 2); " +
+                actions = "AddProduct(0, 1, 0); set(\"masse\", product(1), get(\"masse\", reactive(1)) / 2); " +
                         "set(\"masse\", created(1), get(\"masse\", reactive(1)) / 2)"
             )
         )

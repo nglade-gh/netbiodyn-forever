@@ -7,9 +7,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Les commandes des modificateurs en portée capteur : `Within(S, { … })`, le tirage au hasard
- * (`AddRect(id, N, …)`), le passage agents → capteurs (`Cut` puis `Paste(id, …)`) et l'inverse
- * (`AsAgent(type, Paste(…))`). Voir MESURES.md §20.
+ * Les commandes des modificateurs sur les capteurs : `AddSensor` / `EraseSensor`, le tirage au
+ * hasard (`AddSensor(rect, id, sensor, N, …)`), le passage agents → capteurs (`Cut` puis
+ * `PasteSensor(sensor, …)`) et l'inverse (`AsAgent(type, Paste(…))`). Voir MESURES.md §20.
  */
 class SensorCommandsTest {
 
@@ -26,37 +26,40 @@ class SensorCommandsTest {
     )
 
     @Test
-    fun withinSensorParsesItsDrawingVerbs() {
-        assertNull(validateModifierActions("Within(S, { AddRect(0, 5, 0, 0, 4, 4); Erase(0) })"))
+    fun sensorCommandsParseWithoutWithin() {
+        assertNull(validateModifierActions("AddSensor(rect, 0, 0, 5, 0, 0, 4, 4); EraseSensor(world, 0, 0)"))
         assertNull(
             validateModifierActions(
-                "Within(A, { Select(0, 0, 2, 2); Copy() }); Within(S, { Paste(0, 3, 3, true) })"
+                "Select(0, 0, 2, 2); CopySensor(); PasteSensor(0, 3, 3, true)"
             )
         )
-        assertNull(validateModifierActions("Within(S, { Select(0, 0, 2, 2); Copy() }); AsAgent(1, Paste(4, 4, true))"))
-        // un verbe du monde des agents n'existe pas en portée capteur, et réciproquement
-        assertNotNull(validateModifierActions("Within(S, { Show(0) })"))
-        assertNotNull(validateModifierActions("Within(S, { SetField(0, 0, 0, 1) })"))
-        // Paste(sensor, x, y, overwrite) : quatre arguments en portée capteur
-        assertNotNull(validateModifierActions("Within(S, { Paste(50, 50, true) })"))
+        assertNull(validateModifierActions("SelectSensor(0, 0, 2, 2); CopySensor(); AsAgent(1, Paste(4, 4, true))"))
+        // Within n'existe plus : les commandes capteur sont explicites
+        val within = validateModifierActions("Within(S, { Show(0) })")
+        assertNotNull(within)
+        assertTrue(within.contains("Within no longer exists"), within)
+        // les commandes capteur sont des méta-actions
+        assertNotNull(validateActionFormula("AddSensor(rect, 0, 0, 5, 0, 0, 4, 4)"))
+        // PasteSensor(sensor, x, y, overwrite) : quatre arguments
+        assertNotNull(validateModifierActions("PasteSensor(50, 50, true)"))
     }
 
-    /** Un groupe s'écrit sur plusieurs lignes : le motif des appels doit traverser les sauts. */
+    /** Les commandes explicites s'écrivent sur plusieurs lignes. */
     @Test
-    fun withinAcceptsAMultiLineGroup() {
-        val text = "Within(S, {\n  AddRect(0, 3, 0, 0, 9, 9);\n  Erase(0)\n})"
+    fun sensorCommandsAcceptMultilineGroups() {
+        val text = "AddSensor(rect, 0, 0, 3, 0, 0, 9, 9);\nEraseSensor(world, 0, 0)"
         assertNull(validateModifierActions(text))
         val measure = Measure(id = 0, name = "s")
         val simulator = Simulator(model(text, listOf(measure)), createSimulation(size = 10) { -1 })
         simulator.oneStep()
-        assertEquals(0, simulator.sensorMask(measure).count, "AddRect puis Erase : le masque est vidé")
+        assertEquals(0, simulator.sensorMask(measure).count, "AddSensor puis EraseSensor : le masque est vidé")
     }
 
     @Test
     fun addRectDrawsRandomSensorCells() {
         val measure = Measure(id = 0, name = "s")
         val simulator = Simulator(
-            model("Within(S, { AddRect(0, 4, 0, 0, 9, 9) })", listOf(measure)),
+            model("AddSensor(rect, 0, 0, 4, 0, 0, 9, 9)", listOf(measure)),
             createSimulation(size = 10) { -1 }
         )
         simulator.oneStep()
@@ -68,7 +71,7 @@ class SensorCommandsTest {
         val measure = Measure(id = 0, name = "s")
         val simulation = createSimulation(size = 10) { index -> if (index == 11 || index == 12) 0 else -1 }
         val simulator = Simulator(
-            model("Select(0, 0, 2, 2); Cut(); Within(S, { Paste(0, 5, 5, true) })", listOf(measure)),
+            model("Select(0, 0, 2, 2); Cut(); PasteSensor(0, 5, 5, true)", listOf(measure)),
             simulation
         )
         simulator.oneStep()
@@ -87,7 +90,7 @@ class SensorCommandsTest {
             shapes = listOf(MeasureShape.Point(1, 1), MeasureShape.Point(3, 1))
         )
         val simulator = Simulator(
-            model("Within(S, { Select(0, 0, 5, 5); Copy() }); AsAgent(1, Paste(5, 5, true))", listOf(measure)),
+            model("SelectSensor(0, 0, 5, 5); CopySensor(); AsAgent(1, Paste(5, 5, true))", listOf(measure)),
             createSimulation(size = 10) { -1 }
         )
         simulator.oneStep()

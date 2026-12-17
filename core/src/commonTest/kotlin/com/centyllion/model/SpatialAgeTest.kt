@@ -155,7 +155,7 @@ class SpatialAgeTest {
             grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B"), Grain(id = 2, name = "C")),
             behaviours = listOf(
                 Behaviour(name = "seed B", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
-                    formula = "step == 1", actions = "Add(1, 1, 0)", probability = 1.0),
+                    formula = "step == 1", actions = "AddProduct(1, 1, 0)", probability = 1.0),
                 Behaviour(name = "A->C when the right neighbour is 2", mainReactiveId = 0,
                     mainProductId = 2, sourceReactive = 0, formula = "age(1, 0) == 2", probability = 1.0)
             )

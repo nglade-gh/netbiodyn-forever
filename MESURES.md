@@ -448,34 +448,33 @@ construit une forme, la mesure éteinte enregistre ce dessin dans son masque —
 stencil —, puis on l'allume pour la suite. Pendant l'extinction, `measure(id, prop)` rend le dernier
 échantillon (0 s'il n'y en a jamais eu).
 
-**Commandes.** Dans un modificateur, le monde par défaut reste les agents : l'identifiant en premier
-argument est un type d'agent. `Within(S, { … })` désigne le monde des capteurs — le **type** de cet
-identifiant devient un identifiant de mesure —, `Within(A, { … })` explicite le monde des agents.
-La portée est connue de la validation comme de l'exécution. Les verbes et leurs formes d'appel sont
-les mêmes dans les deux mondes : le monde dit seulement de quel type est l'identifiant :
+**Commandes.** Dans un modificateur, le monde des agents s'écrit avec `AddAgent` / `EraseAgent` ;
+le monde des capteurs avec `AddSensor` / `EraseSensor`. Chaque forme prend l'id du monde (0, implicite,
+et facultatif pour la seule forme `world`) ; la forme `world` désigne tout le monde si `fill` est vrai,
+son contour sinon. Les verbes et leurs arguments sont les mêmes dans les deux mondes : le nom du verbe
+dit seulement de quel type est l'identifiant (grain contre mesure) :
 
-| Commande | monde agents | monde capteurs (`Within(S, { … })`) |
+| Commande | monde agents | monde capteurs |
 |---|---|---|
-| `AddRect` | `AddRect(grain, N, x1, y1, x2, y2[, fill])` | `AddRect(id, N, x1, y1, x2, y2[, fill])` — `N` capteurs élémentaires tirés au hasard dans la forme |
-| `AddCircle` | `AddCircle(grain, N, x, y, r[, fill])` | `AddCircle(id, N, x, y, r[, fill])` — idem |
-| `DrawLine` | `DrawLine(grain, x1, y1, x2, y2)` | `DrawLine(id, x1, y1, x2, y2)` |
-| `EraseRect`, `EraseCircle` | `([grain,] …)` | idem ; sans id : toutes les mesures |
-| `Erase` | `Erase(grain)` | `Erase(id)` vide le masque de la mesure |
-| `Paste`, `PasteAndFlush` | `(x, y, overwrite)` | `(id, x, y, overwrite)` — `id` = identifiant de la mesure cible : une case de capteur n'a pas de type, la cible ne peut pas venir du presse-papiers |
-| `Select`, `Copy`, `Cut`, `Unselect`, `EraseSelection`, `FlushSelection`, `Rotate`, `FlipX`, `FlipY`, `AllowToricSelection`, `AllowOverwriting` | inchangés | inchangés (sans id) |
-| `Add(id, N)`, `Show`, `Hide` | oui | refusés |
-| `Set(S\|B\|M\|F, id, ON\|OFF)` | oui | oui (sa lettre dit ce qu'il vise) |
+| rectangle | `AddAgent(rect, id, grain, N, x1, y1, x2, y2[, fill])` | `AddSensor(rect, id, sensor, N, x1, y1, x2, y2[, fill])` |
+| cercle | `AddAgent(circle, id, grain, N, x, y, r[, fill])` | `AddSensor(circle, id, sensor, N, x, y, r[, fill])` |
+| ligne | `AddAgent(line, id, grain, N, x1, y1, x2, y2)` | `AddSensor(line, id, sensor, N, x1, y1, x2, y2)` |
+| point | `AddAgent(point, id, grain, x, y)` | `AddSensor(point, id, sensor, x, y)` |
+| monde | `AddAgent(world, [id,] grain, N[, fill])` | `AddSensor(world, [id,] sensor, N[, fill])` |
+| effacement | `EraseAgent(rect|circle|line|point, id, [grain,] …)` | `EraseSensor(rect|circle|line|point, id, [sensor,] …)` |
+| effacement monde | `EraseAgent(world, [id,] grain[, fill])` | `EraseSensor(world, [id,] sensor[, fill])` |
+| presse-papiers | `Select/Copy/Cut/EraseSelection/FlushSelection/Unselect/Paste/PasteAndFlush` | `SelectSensor/CopySensor/CutSensor/EraseSelectionSensor/FlushSelectionSensor/UnselectSensor/PasteSensor/PasteAndFlushSensor` |
+| conversion | `AsAgent(type, Paste(x, y, overwrite))` | — |
 
-Les formes d'appel sont donc **les mêmes dans les deux mondes** : seul le type de l'identifiant
-change. `N` garde son sens exactement comme pour les agents — un tirage sans remise, avec le
-générateur du simulateur (donc reproductible depuis la graine), de `min(N, candidats)` cases ; `N = 0`
-ne fait rien ; `fill` faux restreint la forme à son bord. La différence est la définition du candidat :
-une case **vide** pour les agents, une case du masque encore **FALSE** pour un capteur (une case déjà
-captée ne l'est qu'une fois). Un `AddRect(id, N, …)` écrit dans une portée capteur remplit donc la
-zone de `N` capteurs au hasard ; `Erase*` reste la gomme sans compteur.
+La portée `Within(S, { … })` a été supprimée : les commandes capteur sont explicites et sans
+ambiguïté. `N` est un tirage sans remise, avec le générateur du simulateur (reproductible depuis la
+graine), de `min(N, candidats)` cases ; `N = 0` ne fait rien ; `fill` faux restreint la forme à son
+bord (ou son anneau). Le candidat est une case **vide** pour les agents, une case du masque encore
+**FALSE** pour un capteur. Les méta-formes (`AddAgent`, `EraseAgent`, `AddSensor`, `EraseSensor`)
+travaillent en coordonnées absolues et **ne replient jamais** : une cellule hors grille est perdue.
 
-Un seul presse-papiers : `Copy` dans une portée et `Paste` dans l'autre convertissent les cases
-(agents → capteurs : cases TRUE ; capteurs → agents : `AsAgent(id, Paste(x, y, overwrite))`).
+Un seul presse-papiers : `Copy` / `CopySensor` partagent le même presse-papiers et la conversion se fait au collage
+(agents → capteurs par `PasteSensor` : cases TRUE ; capteurs → agents par `AsAgent(grain, Paste(x, y, overwrite))`).
 Conséquence à écrire dans l'aide : coller un presse-papiers d'agents dans un capteur perd le type
 d'agent, c'est le but.
 
@@ -496,4 +495,5 @@ d'agent, c'est le but.
   liste déroulante ;
 - c. `enabled`, `Set(S, …)`, `IsActive(S, …)`, renommage anglais `Sensor` ;
 - d. sélection et presse-papiers partagés dans le noyau, la vue branchée dessus ;
-- e. `Within(S, { … })`, verbes homogènes, `AsAgent(…)`, table d'autorisation, aide et `help.html`.
+- e. commandes capteur explicites (`AddSensor`/`EraseSensor`, `PasteSensor`…), `AsAgent(…)`, table d'autorisation, aide et `help.html`
+- f. harmonisation du langage : `AddAgent`/`EraseAgent`/`AddSensor`/`EraseSensor` à formes et id du monde, `AddProduct`, suppression de `Within` et des anciens noms.

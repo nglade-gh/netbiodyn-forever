@@ -166,7 +166,7 @@ class BehaviourEditController(
 
     val actionsController = formulaStringController(
         initialData = data.actions,
-        placeHolder = page.i18n("Actions (e.g. Add(0, 1, 0); Remove(1, 0, 0))"),
+        placeHolder = page.i18n("Actions (e.g. AddProduct(0, 1, 0); Remove(1, 0, 0))"),
         isValid = { value -> if (value.isBlank()) null else validateActionFormula(value) },
         onUpdate = { _, new, _ ->
             data = data.copy(actions = new)
@@ -354,7 +354,7 @@ class BehaviourEditController(
         SubTitle(page.i18n("Actions")),
         Table(
             body = listOf(
-                helpLine("Add(id, dx, dy) / Add(id, N)", "Ajoute un agent id au décalage (dx, dy) — case libre seulement — ou N agents id au hasard dans tout l'environnement"),
+                helpLine("AddProduct(id, dx, dy) / AddAgent(world, id, N)", "Ajoute un agent id au décalage (dx, dy) — case libre seulement — ou N agents id au hasard dans tout l'environnement"),
                 helpLine("Remove(id, dx, dy)", "Removes the agent of type id at offset (dx, dy) from the behaviour cell"),
                 helpLine("Move(id, dx1, dy1, dx2, dy2)", "Moves the agent of type id from offset (dx1, dy1) to offset (dx2, dy2) of the behaviour cell (empty target or same type)"),
                 helpLine("SetField(id, dx, dy, value)", "Sets the value of field id at offset (dx, dy) to value (clamped between 0 and 1)"),
@@ -405,7 +405,7 @@ class BehaviourEditController(
             body = listOf(
                 helpLine("None -> A", page.i18n("main reaction, on the empty central cell")),
                 helpLine("B -> B", page.i18n("reaction, B allowed only to the left at (-1,0)")),
-                helpLine("Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)", page.i18n("actions, in this order")),
+                helpLine("Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)", page.i18n("actions, in this order")),
             ),
             fullWidth = true, striped = true
         ),
@@ -416,7 +416,7 @@ class BehaviourEditController(
                 helpLine("2. B -> B", page.i18n("B at (-1,0) stays B (identity)")),
                 helpLine("3. Remove(0,0,0)", page.i18n("removes the A from the centre (placed by the main reaction) -> empty cell")),
                 helpLine("4. Remove(1,-1,0)", page.i18n("removes the B at (-1,0) -> empty")),
-                helpLine("5. Add(0,0,0)", page.i18n("places A in the centre (empty) -> A")),
+                helpLine("5. AddProduct(0,0,0)", page.i18n("places A in the centre (empty) -> A")),
             ),
             fullWidth = true, striped = true
         ),

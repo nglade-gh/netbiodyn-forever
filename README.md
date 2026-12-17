@@ -351,17 +351,19 @@ Un comportement peut définir des actions exécutées **après** les réactions,
 ligne **Actions** (après « Reactions », avant les effets de champs) :
 
 ```
-Add(0, 1, 0), Remove(1, 0, 0), Move(0, 0, 0, 1, 0), SetField(2, 0, 0, 0.5)
+AddProduct(0, 1, 0), Remove(1, 0, 0), Move(0, 0, 0, 1, 0), SetField(2, 0, 0, 0.5)
 ```
 
-- `Add(id, dx, dy)` : crée un agent de type `id` à l'offset (dx, dy) (case cible vide uniquement)
+- `AddProduct(id, dx, dy)` : crée un agent de type `id` à l'offset (dx, dy) (case cible vide uniquement)
+- `AddProduct(id, N)` : ajoute jusqu'à `N` agents de type `id` dans les 8 cases voisines vides (tirage sans remise)
 - `Remove(id, dx, dy)` : détruit l'agent de type `id` à l'offset (dx, dy)
 - `Move(id, dx1, dy1, dx2, dy2)` : déplace l'agent de type `id` de (dx1, dy1) à (dx2, dy2)
   (cible vide, ou même type : échange de cases)
 - `SetField(id, dx, dy, valeur)` : fixe la valeur du champ `id` (bornée [0, 1])
 - `AddField(id, dx, dy, delta)` : ajoute `delta` à la valeur du champ `id` (résultat borné [0, 1])
 - `ClearField(id, dx, dy)` : remet la valeur du champ `id` à 0
-- Les offsets sont relatifs à la case du comportement et **toriques** (modulo, comme `moveIndex`)
+- Les offsets sont relatifs à la case du comportement et suivent ses **conditions aux limites** : une paroi ouverte (torique, défaut) replie la case modulo la grille, une paroi fermée la rend inatteignable ; `AddProduct(id, N)` tire parmi les voisins visibles selon ces mêmes parois
+- Les anciennes formes `Add(...)` / `Add(id, N)` de comportement sont refusées : écrire `AddProduct(grain, dx, dy)` ou `AddProduct(grain, N)` (côté modificateur : `AddAgent(world, grain, N)`)
 - Les arguments sont des expressions numériques (`step`, `x`, `y`, `count(grainId)`, `field(id, dx, dy)`, fonctions mathématiques)
 - Validation automatique dans l'interface (champ **Actions** + aide) et dans le diagnostic du modèle
 
@@ -445,19 +447,23 @@ un onglet d'arrière-plan. Un `Pause()` ou un `Pause(t)` émis par un modificate
 `notification is-warning` au-dessus de la vue de simulation ; celui d'une pause minutée disparaît à
 la reprise automatique.
 
-**Population et activation** : `Add(id, N)`, `AddRect(id, N, x1, y1, x2, y2[, fill])`,
-`AddCircle(id, N, x, y, radius[, fill])`, `DrawLine(id, x1, y1, x2, y2)`,
-`EraseRect(x1, y1, x2, y2[, fill])` / `EraseRect(id, x1, y1, x2, y2[, fill])`,
-`EraseCircle(x, y, radius[, fill])` / `EraseCircle(id, x, y, radius[, fill])`, `Erase(id)`,
-`Set(B|M|F, id, ON|OFF)` — le type d'abord, l'identifiant ensuite, l'interrupteur en dernier :
+**Population et activation** : `AddAgent(world, [id,] grain, N[, fill])` (forme courte sans id du monde 0),
+`AddAgent(rect, id, grain, N, x1, y1, x2, y2[, fill])`, `AddAgent(circle, id, grain, N, x, y, radius[, fill])`,
+`AddAgent(line, id, grain, N, x1, y1, x2, y2)` (N agents tirés sur la ligne), `AddAgent(point, id, grain, x, y)`,
+`EraseAgent(rect, id, [grain,] x1, y1, x2, y2[, fill])`, `EraseAgent(circle, id, [grain,] x, y, radius[, fill])`,
+`EraseAgent(line, id, [grain,] x1, y1, x2, y2)`, `EraseAgent(point, id, [grain,] x, y)`, `EraseAgent(world, [id,] grain[, fill])`,
+`Set(B|M|F|S|G|X, id, ON|OFF)` — le type d'abord, l'identifiant ensuite, l'interrupteur en dernier :
 `Set(B, 2, OFF)` éteint le comportement 2, `Set(M, 0, ON)` rallume le modificateur 0,
 `Set(F, 1, OFF)` gèle le champ 1 (il garde ses valeurs, ne produit plus, ne diffuse plus, ne
-décroît plus ; `Set(F, 1, ON)` le reprend). Les anciennes formes `Activate(id)`,
-`Inactivate(id)`, `Use(id)`, `Unuse(id)` restent lisibles et désignent la même cible ; le journal
-les réécrit en `Set(...)`.
+décroît plus ; `Set(F, 1, ON)` le reprend). Les formes courtes `r/c/l/p/w` sont acceptées pour
+`rect/circle/line/point/world`. `world` est l'entité monde d'id 0 (implicite, absente du JSON tant
+qu'il n'y a qu'un layer ; l'écrire est facultatif pour la seule forme `world`). Les méta-formes ne
+replient **jamais** les coordonnées : une cellule hors grille est perdue. Les anciennes formes
+`AddRect`, `AddCircle`, `DrawLine`, `EraseRect`, `EraseCircle`, `Erase`, `AddDisc`, `EraseDisc` et
+`Within` sont refusées avec un message qui rappelle la réécriture ; les modèles du dépôt ont été portés.
 
-Le drapeau **`fill`** des quatre formes est un **littéral** `true` / `false`, écrit en dernier
-(`AddRect(1, 10, 0, 0, 9, 9, false)`) : `true` (le défaut quand il est omis) trace la forme pleine,
+Le drapeau **`fill`** des formes (rect, circle, world) est un **littéral** `true` / `false`, écrit en dernier
+(`AddAgent(rect, 0, 1, 10, 0, 0, 9, 9, false)`) : `true` (le défaut quand il est omis) trace la forme pleine,
 `false` son contour seul. Un argument non booléen à cette place est refusé avec un message explicite.
 Le contour est calculé à partir du plein de la même forme — rectangle des mêmes coins moins son
 intérieur, disque de rayon `r` moins celui de rayon `r − 1` — par les deux fonctions pures
@@ -723,11 +729,12 @@ CentyllionExtend/
 - **Superposition** : liste **Masque** dans la barre d'affichage (à côté de *Propriété*), elle teinte
   le masque courant d'une mesure sur la grille (le masque d'exécution, pas le design) ; son entrée
   **All** superpose en même temps les masques de toutes les mesures, de la même teinte.
-- **Modificateurs** : `Within(S, { … })` / `Within(A, { … })` pour passer dans le monde des
-  capteurs (l'identifiant y est celui de la mesure), verbes de dessin homonymes (`AddRect(id, N, …)`
-  tire N capteurs au hasard, `DrawLine`, `EraseRect/Circle/Erase`), `Paste(id, x, y, overwrite)`,
-  `AsAgent(type, Paste(…))`, un seul presse-papiers partagé ; les commandes s'exécutent dans le
-  noyau pendant la phase des modificateurs.
+- **Modificateurs** : `AddSensor(rect|circle|line|point|world, [id,] sensor, N, …)` et
+  `EraseSensor(...)` (même grammaire que les agents, avec l'identifiant de la mesure),
+  `SelectSensor`, `CopySensor`, `CutSensor`, `EraseSelectionSensor`, `FlushSelectionSensor`,
+  `UnselectSensor`, `PasteSensor(sensor, x, y, overwrite)`, `PasteAndFlushSensor(...)`,
+  `AsAgent(type, Paste(…))`, un seul presse-papiers partagé ; la portée `Within` a été supprimée.
+  Les commandes s'exécutent dans le noyau pendant la phase des modificateurs.
 - Pas encore là : les populations de capteurs et le suivi positionnel.
 
 ### Modules

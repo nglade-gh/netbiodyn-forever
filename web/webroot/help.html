@@ -330,7 +330,7 @@ get("masse", 2)              ...d'un réactif
 get("masse", dx, dy)         ...de la case au décalage (dx, dy)</code></pre>
   <p>
     Les actions d'un comportement s'écrivent sur une seule ligne, séparées par des
-    <strong>points-virgules</strong> : <code>Add(0, 1, 0); set("masse", 1, 2)</code>.
+    <strong>points-virgules</strong> : <code>AddProduct(0, 1, 0); set("masse", 1, 2)</code>.
   </p>
 </section>
 
@@ -455,14 +455,15 @@ Voisin (Any) : Any → D</code></pre>
     refusée, avec la forme attendue dans le message. Seule une virgule finale, sans rien derrière,
     est ignorée, et une ligne vide ne rend pas la formule invalide :
   </p>
-  <pre><code>Add(0, 1, 0)
+  <pre><code>AddProduct(0, 1, 0)
 Remove(1, 0, 0)
-AddCircle(1, 5, 10, 10, 3)</code></pre>
+AddProduct(1, 0, 1)
+Move(0, 0, 0, 0, 1)</code></pre>
   <table>
     <tr><th>Action</th><th>Effet</th></tr>
     <tr>
-      <td><code>Add(id, dx, dy)</code> · <code>Add(id, N)</code></td>
-      <td>Crée un agent de type <code>id</code> à l'offset (dx, dy) depuis la case du comportement (case cible vide uniquement), ou <code>N</code> agents <code>id</code> au hasard dans tout l'environnement.</td>
+      <td><code>AddProduct(id, dx, dy)</code> · <code>AddProduct(id, N)</code></td>
+      <td>Crée un agent de type <code>id</code> à l'offset (dx, dy) depuis la case du comportement (case cible vide uniquement), ou jusqu'à <code>N</code> agents <code>id</code> tirés dans les 8 cases voisines vides ; les offsets suivent les parois du comportement (toriques si ouvertes, inatteignables si fermées).</td>
     </tr>
     <tr>
       <td><code>Remove(id, dx, dy)</code></td>
@@ -489,8 +490,8 @@ AddCircle(1, 5, 10, 10, 3)</code></pre>
     <strong>Ce tableau ne contient que les actions d'un comportement</strong>, celles qui agissent
     sur la case ou sur son voisinage immédiat. Les <strong>méta-actions</strong> — boucle
     (<code>Pause</code>, <code>RunOneStep</code>, <code>Rewind</code>…), formes
-    (<code>AddRect</code>, <code>EraseCircle</code>…), <code>Erase(id)</code>,
-    <code>DrawLine</code>, <code>Set</code>, <code>SetBoundary</code>, commandes de sélection —
+    (<code>AddAgent</code>, <code>EraseAgent</code>…), <code>Set</code>,
+    <code>SetBoundary</code>, commandes de sélection —
     n'ont de sens que dans la formule d'actions d'un <strong>modificateur</strong> : voir
     <a href="#loop">8</a> et <a href="#grid">7</a>. L'analyseur les refuse dans une formule de
     comportement, avec un message qui le dit.
@@ -571,7 +572,7 @@ get("poids", 1, 0)                        lit la case au décalage (1, 0)</code>
   <div class="card example">
     <h4>Exemple : émission d'un signal</h4>
     <pre><code>Predicate : count(1) &gt; 2
-Actions   : AddField(0, 0, 0, 0.2), Add(1, 0, 1)</code></pre>
+Actions   : AddField(0, 0, 0, 0.2), AddProduct(1, 0, 1)</code></pre>
     <p>
       Si un agent <code>A</code> compte plus de deux voisins <code>B</code>, il augmente le champ
       <code>0</code> de 0,2 dans sa case et crée un agent <code>B</code> au-dessus de lui.
@@ -600,14 +601,14 @@ Actions   : AddField(0, 0, 0, 0.2), Add(1, 0, 1)</code></pre>
     <pre><code>Case centrale : vide ; voisin B à gauche en (-1,0)
 Réaction principale : None -&gt; A
 Réaction          : B -&gt; B (B autorisé uniquement à gauche)
-Actions           : Remove(0,0,0), Remove(1,-1,0), Add(0,0,0)</code></pre>
+Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre>
     <p>Application (si le comportement est tiré au sort) :</p>
     <ol>
       <li>Réaction principale : centre → A ;</li>
       <li>Réaction : B à (-1,0) → B (identité) ;</li>
       <li><code>Remove(0,0,0)</code> : retire l'A du centre (celui posé par la réaction principale) → case vide ;</li>
       <li><code>Remove(1,-1,0)</code> : retire le B de (-1,0) → vide ;</li>
-      <li><code>Add(0,0,0)</code> : pose A au centre (vide) → A.</li>
+      <li><code>AddProduct(0,0,0)</code> : pose A au centre (vide) → A.</li>
     </ol>
     <p>
       Bilan net : centre = A, B à gauche supprimé. <code>Remove(0,0,0)</code> n'a d'effet que parce
@@ -1332,7 +1333,7 @@ Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) 
     <li><code>Unselect()</code> — lâche le rectangle de sélection, et rien d'autre : ni la grille ni la mémoire ne changent. L'action « Déselectionner » existe donc déjà, dans la barre d'édition (bouton, Ctrl+Maj+S, clic droit dans la sélection) comme dans les formules.</li>
   </ul>
   <p><code>Copy()</code> et <code>Cut()</code> remplissent la mémoire, <code>Paste(x, y, overwrite)</code> la colle, <code>PasteAndFlush(x, y, overwrite)</code> colle puis vide la mémoire et lâche le rectangle de sélection. <code>Select(x1, y1, x2, y2)</code> définit la zone, <code>Rotate(N)</code>, <code>FlipX()</code> et <code>FlipY()</code> transforment la mémoire, <code>Show(id)</code> et <code>Hide(id)</code> changent la visibilité des agents. Ces commandes s'exécutent pendant la phase des modificateurs, dans l'ordre de la formule.</p>
-  <p>Le même vocabulaire sert à dessiner dans le masque d'une mesure, avec <code>Within(S, { ... })</code> : voir §11.9.</p>
+  <p>Le monde des capteurs a ses propres verbes explicites : <code>AddSensor</code>, <code>EraseSensor</code>, <code>SelectSensor</code>, <code>CopySensor</code>, <code>PasteSensor</code>… : voir §11.9.</p>
 
   <h3>7.1 Les interrupteurs de la barre d'édition</h3>
   <p>Deux commandes agissent sur les interrupteurs « Torique ? » et « Écraser ? » de la barre d'édition, exactement comme un clic sur l'interrupteur : le widget change d'état, et le choix vaut pour les collages suivants.</p>
@@ -1400,32 +1401,32 @@ Actions   : SetBoundary(F, 0, L, D, 0.8), SetBoundary(A, 2, U, N), SetBoundary(B
   <pre><code>Condition : GetBoundaryType(F, 0, L) == 2 &amp;&amp; GetBoundaryValue(L, 0) &lt; 0.5
 Actions   : SetBoundary(F, 0, L, T)</code></pre>
 
-  <h3>7.3 Les formes : rectangle et cercle, le drapeau <code>fill</code></h3>
-  <p>Quatre méta-actions tracent ou effacent une <b>forme</b> dans la zone du modificateur. Elles acceptent toutes un drapeau <code>fill</code> <b>facultatif</b>, écrit en dernier, sous la forme littérale <code>true</code> ou <code>false</code> — jamais une expression, jamais <code>0</code>/<code>1</code> :</p>
+  <h3>7.3 Les formes, l'id du monde et le drapeau <code>fill</code></h3>
+  <p>Les méta-actions de forme s'écrivent <code>AddAgent</code> / <code>EraseAgent</code> pour les agents et <code>AddSensor</code> / <code>EraseSensor</code> pour les capteurs. Le premier argument est le mot de forme — <code>rect</code>, <code>circle</code>, <code>line</code>, <code>point</code> ou <code>world</code> (raccourcis <code>r</code>, <code>c</code>, <code>l</code>, <code>p</code>, <code>w</code>) —, suivi de l'id du monde (0 : monde implicite), puis du type (grain ou mesure), puis de <code>N</code> et des coordonnées :</p>
   <table>
     <tr><th>Action</th><th>Effet</th></tr>
-    <tr><td><code>AddRect(id, N, x1, y1, x2, y2[, fill])</code></td><td>Ajoute jusqu'à N agents de type <code>id</code> sur les cellules vides du rectangle (x1, y1)-(x2, y2), coins dans n'importe quel ordre.</td></tr>
-    <tr><td><code>DrawLine(id, x1, y1, x2, y2)</code></td><td>Trace une ligne d'agents de type <code>id</code> entre les deux cases, extrémités comprises.</td></tr>
-    <tr><td><code>AddCircle(id, N, x, y, radius[, fill])</code></td><td>Ajoute jusqu'à N agents de type <code>id</code> sur les cellules vides du disque centré sur (x, y).</td></tr>
-    <tr><td><code>EraseRect(x1, y1, x2, y2[, fill])</code><br><code>EraseRect(id, x1, y1, x2, y2[, fill])</code></td><td>Efface tous les agents du rectangle, ou seulement ceux de type <code>id</code>.</td></tr>
-    <tr><td><code>EraseCircle(x, y, radius[, fill])</code><br><code>EraseCircle(id, x, y, radius[, fill])</code></td><td>Efface tous les agents du disque, ou seulement ceux de type <code>id</code>.</td></tr>
-    <tr><td><code>Erase(id)</code></td><td>Efface tous les agents de type <code>id</code>, dans tout l'environnement. C'est la seule forme d'effacement <b>typée</b> hors d'une zone, et il n'existe pas d'<code>EraseAll()</code> : pour vider une zone, écrire <code>EraseRect(x1, y1, x2, y2)</code>.</td></tr>
+    <tr><td><code>AddAgent(rect, id, grain, N, x1, y1, x2, y2[, fill])</code></td><td>Ajoute jusqu'à N agents de type <code>grain</code> sur les cellules vides du rectangle (x1, y1)-(x2, y2), coins dans n'importe quel ordre.</td></tr>
+    <tr><td><code>AddAgent(circle, id, grain, N, x, y, radius[, fill])</code></td><td>Ajoute jusqu'à N agents sur les cellules vides du disque centré sur (x, y).</td></tr>
+    <tr><td><code>AddAgent(line, id, grain, N, x1, y1, x2, y2)</code></td><td>Tire jusqu'à N agents sur la ligne entre les deux cases ; les cellules hors grille sont perdues.</td></tr>
+    <tr><td><code>AddAgent(point, id, grain, x, y)</code></td><td>Ajoute un agent sur la case absolue (x, y) si elle est vide.</td></tr>
+    <tr><td><code>AddAgent(world, [id,] grain, N[, fill])</code></td><td>Ajoute jusqu'à N agents dans tout le monde (fill vrai) ou son contour (fill faux) ; l'id du monde est facultatif pour cette seule forme.</td></tr>
+    <tr><td><code>EraseAgent(rect|circle|line|point, id, [grain,] …[, fill])</code></td><td>Efface tous les agents de la forme, ou seulement ceux de type <code>grain</code>.</td></tr>
+    <tr><td><code>EraseAgent(world, [id,] grain[, fill])</code></td><td>Efface tous les agents de type <code>grain</code> dans le monde ou son contour.</td></tr>
+    <tr><td><code>AddSensor</code> / <code>EraseSensor</code></td><td>Même grammaire avec l'identifiant d'une mesure à la place du grain : voir §11.9.</td></tr>
   </table>
-  <p><code>fill</code> vaut <code>true</code> par défaut, c'est-à-dire la <b>forme pleine</b> : une formule écrite avant l'existence du drapeau garde donc exactement le même sens. Écrit à <code>false</code>, il ne garde que le <b>contour</b> :</p>
-  <pre><code>AddRect(1, 40, 10, 10, 30, 30, false)
-# le bord du rectangle seulement, pas son intérieur
-EraseCircle(0, 50, 50, 20, false)
-# l'anneau du disque : le centre et l'intérieur gardent leurs agents</code></pre>
-  <p>Le contour n'est pas une seconde définition de la forme : c'est le <b>plein de la même forme moins son intérieur</b>. Pour le rectangle, les lignes du haut et du bas sont émises entières et chaque ligne intermédiaire ne garde que ses deux cellules de bord ; pour le cercle, chaque ligne émet la portée du rayon <code>r</code> <b>moins</b> la portée du rayon <code>r − 1</code>. Un rayon de 0 est une seule cellule, dont le contour est cette cellule. Les deux formes sont calculées par les fonctions pures <code>rectangleRows</code> et <code>circleRows</code> du noyau (<code>shapes.kt</code>), que la barre de dessin utilise aussi : il n'existe qu'une seule définition du disque dans l'application.</p>
-  <p>Un argument non booléen à la place de <code>fill</code> est <b>refusé</b> à l'écriture, avec un message qui nomme le drapeau et demande <code>true</code> ou <code>false</code> ; par exemple <code>AddRect(1, 10, 0, 0, 9, 9, 1)</code> est rejeté. Le littéral en dernière position est le seul marqueur du drapeau, ce qui laisse la forme typée intacte : <code>EraseRect(1, 0, 0, 9, 9)</code> efface les agents de type 1 dans le rectangle, tandis que <code>EraseRect(0, 0, 9, 9, false)</code> efface le bord du rectangle pour tous les types.</p>
-  <p><b>Noms obsolètes</b> : <code>AddDisc</code> et <code>EraseDisc</code> sont les anciens noms de <code>AddCircle</code> et <code>EraseCircle</code>. Ils restent <b>acceptés</b>, avec les mêmes arguments et le même sens (drapeau <code>fill</code> compris), pour que les modèles déjà enregistrés continuent de se charger et de se comporter à l'identique ; ils sont en revanche <b>obsolètes</b>, et c'est le nom du cercle qu'affiche l'aide contextuelle. Comme <code>pause()</code> pour <code>Pause()</code>, ils ne sont conservés que pour la compatibilité.</p>
+  <p><code>fill</code> vaut <code>true</code> par défaut (forme pleine) ; écrit <code>false</code> en dernier il ne garde que le contour ou l'anneau. Un argument non booléen à cette place est refusé. Les méta-formes travaillent en coordonnées absolues et ne replient jamais : une cellule hors grille est perdue.</p>
+  <pre><code>AddAgent(rect, 0, 1, 40, 10, 10, 30, 30, false)
+EraseAgent(circle, 0, 0, 50, 50, 20, false)
+AddAgent(world, 1, 20)
+AddAgent(world, 0, 1, 20, true)</code></pre>
+  <p><b>Anciens noms</b> : <code>AddRect</code>, <code>AddCircle</code>, <code>DrawLine</code>, <code>AddDisc</code>, <code>EraseRect</code>, <code>EraseCircle</code>, <code>EraseDisc</code>, <code>Erase</code> et <code>Within</code> ne sont plus acceptés : le message d'erreur donne la forme actuelle à écrire.</p>
 
   <h3 id="dessin">7.4 La barre de dessin</h3>
   <p>La barre sous la vue de simulation aligne, de gauche à droite, les <b>outils</b> (stylo, ligne, rectangle, cercle, spray, gomme, déplacement), leur interrupteur <b>« Fill ? »</b> (« Remplir ? »), la <b>taille</b> du pinceau, l'ajout aléatoire d'agents et l'effacement total.</p>
   <ul>
     <li><b>Rectangle</b> (<code>fa-square</code>) et <b>cercle</b> (<code>fa-circle</code>) s'<b>ancrent</b> sur la cellule où le bouton est enfoncé et se tracent au <b>relâchement</b> : le rectangle va de la cellule d'appui à celle du pointeur, le rayon du cercle est la <b>distance</b> entre les deux.</li>
     <li>L'interrupteur <b>« Fill ? » / « Remplir ? »</b>, dans le style de « Torique ? » et « Écraser ? » de la barre d'édition, décide pour ces deux outils entre <b>forme pleine</b> (allumé, le défaut) et <b>contour</b> (éteint). Il s'applique aux deux formes à la fois.</li>
-    <li>Les cellules tracées sont celles des fonctions pures du noyau, les mêmes que celles des méta-actions <code>AddRect</code>/<code>AddCircle</code> : un rectangle tracé à la main et un <code>AddRect</code> de mêmes coordonnées couvrent exactement les mêmes cellules.</li>
+    <li>Les cellules tracées sont celles des fonctions pures du noyau, les mêmes que celles des méta-actions <code>AddAgent(rect, …)</code>/<code>AddAgent(circle, …)</code> : un rectangle tracé à la main et un <code>AddAgent(rect, …)</code> de mêmes coordonnées couvrent exactement les mêmes cellules.</li>
     <li><b>Débordement</b> : une cellule de la forme qui sort de la grille est <b>repliée</b> sur le côté opposé (coordonnées modulo la largeur et la hauteur) quand l'interrupteur <b>« Torique ? »</b> est actif, et <b>perdue</b> sinon — la règle du collage.</li>
     <li>Les autres outils sont des pinceaux : le stylo pose l'agent sélectionné, le spray en pose au hasard, la gomme efface ; leur disque suit la <b>taille</b> choisie.</li>
   </ul>
@@ -1898,45 +1899,42 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     règles propres) et le <b>suivi positionnel</b>.
   </p>
 
-  <h3>11.9 Dessiner le masque depuis un modificateur</h3>
+  <h3 id="sensors">11.9 Dessiner le masque depuis un modificateur</h3>
   <p>
     Les commandes qui dessinent dans un masque s'écrivent dans les actions d'un
-    <b>modificateur de simulation</b> (mode expert), jamais dans la mesure. Dans un modificateur,
-    le monde par défaut reste celui des <b>agents</b> : l'identifiant en premier argument d'un verbe
-    est un type d'agent. <code>Within(S, { ... })</code> passe ses commandes dans le monde des
-    <b>capteurs</b> : le type de cet identifiant devient celui d'une <b>mesure</b>.
-    <code>Within(A, { ... })</code> explicite le monde des agents.
+    <b>modificateur de simulation</b>, jamais dans la mesure. Le monde des capteurs a ses verbes
+    explicites <code>AddSensor</code> / <code>EraseSensor</code> et ses commandes de sélection et
+    de presse-papiers explicites, sans portée <code>Within</code> : après le mot de forme vient
+    l'id du monde (0), puis celui de la mesure. Pour la forme <code>world</code> seule l'id du
+    monde est facultatif.
   </p>
   <table>
-    <thead><tr><th>Commande</th><th>Dans <code>Within(S, { ... })</code></th></tr></thead>
+    <thead><tr><th>Commande capteur</th><th>Effet</th></tr></thead>
     <tbody>
-      <tr><td><code>AddRect(id, N, x1, y1, x2, y2[, fill])</code></td>
-        <td>Tire au hasard <b>N</b> capteurs élémentaires parmi les cases encore libres du rectangle
-          de la mesure <code>id</code> ; <code>fill</code> faux : le bord seul</td></tr>
-      <tr><td><code>AddCircle(id, N, x, y, r[, fill])</code></td><td>Idem dans le disque</td></tr>
-      <tr><td><code>DrawLine(id, x1, y1, x2, y2)</code></td><td>Trace une ligne de capteurs</td></tr>
-      <tr><td><code>EraseRect([id,] x1, y1, x2, y2[, fill])</code>, <code>EraseCircle</code></td>
-        <td>Gomme une zone du masque ; sans identifiant : toutes les mesures</td></tr>
-      <tr><td><code>Erase(id)</code></td><td>Vide le masque de la mesure <code>id</code></td></tr>
-      <tr><td><code>Paste(id, x, y, overwrite)</code>, <code>PasteAndFlush(id, x, y, overwrite)</code></td>
-        <td>Colle les cases du presse-papiers dans le masque de la mesure <code>id</code> : une case
-          non vide devient un capteur, une case vide l'efface si <code>overwrite</code> est vrai</td></tr>
-      <tr><td><code>Select</code>, <code>Copy</code>, <code>Cut</code>, <code>EraseSelection</code>,
-        <code>FlushSelection</code>, <code>Unselect</code></td>
-        <td>Sans identifiant, comme dans le monde des agents : ils portent sur la sélection et le
-          presse-papiers courants</td></tr>
-      <tr><td><code>AsAgent(type, Paste(x, y, overwrite))</code></td>
-        <td>Hors portée capteur : colle le presse-papiers en agents du type donné — par exemple des
-          capteurs copiés dans une mesure</td></tr>
+      <tr><td><code>AddSensor(rect, id, sensor, N, x1, y1, x2, y2[, fill])</code></td>
+        <td>Tire au hasard <b>N</b> capteurs élémentaires parmi les cases encore libres du rectangle de la mesure <code>sensor</code> ; <code>fill</code> faux : le bord seul</td></tr>
+      <tr><td><code>AddSensor(circle, id, sensor, N, x, y, r[, fill])</code></td><td>Idem dans le disque</td></tr>
+      <tr><td><code>AddSensor(line, id, sensor, N, x1, y1, x2, y2)</code></td><td>Tire jusqu'à N capteurs sur la ligne, cellules hors grille perdues</td></tr>
+      <tr><td><code>AddSensor(point, id, sensor, x, y)</code></td><td>Ajoute un capteur sur la case (x, y)</td></tr>
+      <tr><td><code>AddSensor(world, [id,] sensor, N[, fill])</code></td><td>Tire jusqu'à N capteurs dans tout le monde ou son contour</td></tr>
+      <tr><td><code>EraseSensor(rect|circle|line|point, id, [sensor,] …[, fill])</code></td>
+        <td>Gomme une zone du masque ; sans <code>sensor</code> : toutes les mesures</td></tr>
+      <tr><td><code>EraseSensor(world, [id,] sensor[, fill])</code></td><td>Vide le masque de la mesure <code>sensor</code> (ou son contour)</td></tr>
+      <tr><td><code>SelectSensor(x1, y1, x2, y2)</code>, <code>CopySensor()</code>, <code>CutSensor()</code>,
+        <code>EraseSelectionSensor()</code>, <code>FlushSelectionSensor()</code>, <code>UnselectSensor()</code></td>
+        <td>Sélection et presse-papiers des capteurs, sans identifiant, explicites</td></tr>
+      <tr><td><code>PasteSensor(sensor, x, y, overwrite)</code>, <code>PasteAndFlushSensor(sensor, x, y, overwrite)</code></td>
+        <td>Colle les cases du presse-papiers dans le masque de la mesure <code>sensor</code></td></tr>
+      <tr><td><code>AsAgent(grain, Paste(x, y, overwrite))</code></td>
+        <td>Colle le presse-papiers en agents du type donné — par exemple des capteurs copiés</td></tr>
     </tbody>
   </table>
   <p>
-    <b>Un seul presse-papiers</b> pour les deux mondes :
-    <code>Select(0, 0, 20, 20); Copy()</code> copie les agents (ou les capteurs, dans
-    <code>Within(S, { ... })</code>), et <code>Within(S, { Paste(0, 10, 10, true) })</code> les colle
-    en capteurs de la mesure 0. <code>Cut()</code> retire les agents de la grille avant le collage.
-    Une mesure éteinte reste une cible de collage : <code>Set(S, id, ON|OFF)</code> n'arrête que
-    l'échantillonnage.
+    <b>Un seul presse-papiers</b> pour les deux mondes : <code>Select(0, 0, 20, 20); Copy()</code>
+    copie les agents, <code>SelectSensor(0, 0, 20, 20); CopySensor()</code> copie les capteurs, et
+    <code>PasteSensor(0, 10, 10, true)</code> colle en capteurs de la mesure 0.
+    <code>Cut()</code> / <code>CutSensor()</code> retirent avant le collage. Une mesure éteinte reste
+    une cible de collage : <code>Set(S, id, ON|OFF)</code> n'arrête que l'échantillonnage.
   </p>
   <p>
     Les commandes d'un modificateur s'exécutent <b>pendant la phase des modificateurs</b>, dans

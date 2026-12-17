@@ -219,7 +219,7 @@ object English: Locale {
         "Sliding window" -> "Sliding window"
         "Window" -> "Window"
         "Predicate (e.g. count(1) > 2 && count(2) == 1)" -> "Predicate (e.g. count(1) > 2 && count(2) == 1)"
-        "Actions (e.g. Add(0, 1, 0), Remove(1, 0, 0))" -> "Actions (e.g. Add(0, 1, 0), Remove(1, 0, 0))"
+        "Actions (e.g. AddProduct(0, 1, 0), Remove(1, 0, 0))" -> "Actions (e.g. AddProduct(0, 1, 0), Remove(1, 0, 0))"
         "Actions are executed when the behaviour is applied, after the reactions." -> "Actions are executed when the behaviour is applied, after the reactions."
         "Adds an agent of type id at offset (dx, dy) from the behaviour cell (only if the target cell is empty)" -> "Adds an agent of type id at offset (dx, dy) from the behaviour cell (only if the target cell is empty)"
         "Removes the agent of type id at offset (dx, dy) from the behaviour cell" -> "Removes the agent of type id at offset (dx, dy) from the behaviour cell"
@@ -541,8 +541,8 @@ object English: Locale {
         "Grid commands" -> "Grid commands"
         "The identifiers are those displayed in the explorer, after the name: name (id). Arguments can be expressions built on the condition functions." ->
             "The identifiers are those displayed in the explorer, after the name: name (id). Arguments can be expressions built on the condition functions."
-        "AddRect and AddCircle draw their positions among the empty cells of the zone: asking for more agents than there are free cells adds only the free ones." ->
-            "AddRect and AddCircle draw their positions among the empty cells of the zone: asking for more agents than there are free cells adds only the free ones."
+        "AddAgent draws its positions among the empty cells of the zone: asking for more agents than there are free cells adds only the free ones." ->
+            "AddAgent draws its positions among the empty cells of the zone: asking for more agents than there are free cells adds only the free ones."
         "Adds N agents of type id on the cells of the rectangle (x1, y1)-(x2, y2): fill true (the default) for the whole rectangle, false for its border only, for instance %0." ->
             "Adds N agents of type id on the cells of the rectangle (x1, y1)-(x2, y2): fill true (the default) for the whole rectangle, false for its border only, for instance %0."
         "Adds N agents of type id on the cells of the disc centred on (x, y): fill true (the default) for the whole disc, false for its ring only, for instance %0." ->
@@ -551,10 +551,10 @@ object English: Locale {
             "Erases every agent of the rectangle, or only the agents of type id; fill false erases the border only, for instance %0."
         "Erases every agent of the disc, or only the agents of type id; fill false erases the ring only, for instance %0." ->
             "Erases every agent of the disc, or only the agents of type id; fill false erases the ring only, for instance %0."
-        "fill is written after the other arguments, as the literal true or false: AddRect(1, 10, 0, 0, 9, 9, false) draws the border of the rectangle and EraseCircle(50, 50, 10, false) erases the ring of the disc. Omitting it means true, the solid shape, so a formula written before the flag existed keeps its meaning." ->
-            "fill is written after the other arguments, as the literal true or false: AddRect(1, 10, 0, 0, 9, 9, false) draws the border of the rectangle and EraseCircle(50, 50, 10, false) erases the ring of the disc. Omitting it means true, the solid shape, so a formula written before the flag existed keeps its meaning."
-        "AddDisc and EraseDisc are the former names of AddCircle and EraseCircle: they are still accepted for the models already recorded, but they are obsolete: write the circle names." ->
-            "AddDisc and EraseDisc are the former names of AddCircle and EraseCircle: they are still accepted for the models already recorded, but they are obsolete: write the circle names."
+        "fill is written after the other arguments, as the literal true or false: AddAgent(rect, 0, 1, 10, 0, 0, 9, 9, false) draws the border of the rectangle and EraseAgent(circle, 0, 50, 50, 10, false) erases the ring of the disc. Omitting it means true, the solid shape, so a formula written before the flag existed keeps its meaning." ->
+            "fill is written after the other arguments, as the literal true or false: AddAgent(rect, 0, 1, 10, 0, 0, 9, 9, false) draws the border of the rectangle and EraseAgent(circle, 0, 50, 50, 10, false) erases the ring of the disc. Omitting it means true, the solid shape, so a formula written before the flag existed keeps its meaning."
+        "The former shape names (AddRect, AddCircle, DrawLine, EraseRect, EraseCircle, Erase) and Within are no longer accepted: they were replaced by AddAgent, EraseAgent, AddSensor and EraseSensor with an explicit shape word and world id." ->
+            "The former shape names (AddRect, AddCircle, DrawLine, EraseRect, EraseCircle, Erase) and Within are no longer accepted: they were replaced by AddAgent, EraseAgent, AddSensor and EraseSensor with an explicit shape word and world id."
         "The rectangle and the circle are the same shapes as in the drawing bar: the Fill ? switch of the bar traces them solid or outlined, with the same functions as the meta-actions." ->
             "The rectangle and the circle are the same shapes as in the drawing bar: the Fill ? switch of the bar traces them solid or outlined, with the same functions as the meta-actions."
         "Pauses the simulation at the end of the current step, for good: only the reader starts it again, for instance %0." ->
