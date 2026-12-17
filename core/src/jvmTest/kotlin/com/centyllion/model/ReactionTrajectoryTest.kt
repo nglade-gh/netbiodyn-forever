@@ -39,14 +39,17 @@ class ReactionTrajectoryTest {
                 "-8068449818507140402 3828611981042524078 -1139990811438617457",
         "cellules_excitables.netbiodyn" to
                 "-60917564783359531 4184177252594261381 1395406493166820342",
+        // la demi-vie est désormais un comportement explicite, en concurrence avec les autres
+        // comportements de l'agent : les trois modèles qui en portent une changent de trajectoire
+        // (décision de conception, pas une régression du moteur de réactions)
         "classe_covid_particules.netbiodyn" to
-                "4401621452539813960 5117013010380228680 -8402543266420512381",
+                "4401621452539813960 -6936963048068272205 2020115109357318616",
         "patee_fourmis.netbiodyn" to
-                "6325339754560300606 1143717251328311767 9114991840912859163",
+                "-5490808043392317799 1361969097044881129 -4354712046291607442",
         "neurone_ntA_ntI_2.netbiodyn" to
                 "-2993894717052397351 1352818905373959322 1328936281295477786",
         "modele_complique_zombies.netbiodyn" to
-                "-3971113154746041444 1156280455289971478 5181550485209671702",
+                "-1209802870422063780 1683376760159026844 4526535565154224086",
     )
 
     private fun modelsFolder(): File? {

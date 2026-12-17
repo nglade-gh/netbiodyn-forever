@@ -193,13 +193,37 @@ class GrainEditController(
     /** Trait de séparation entre les sections de l'éditeur, comme dans un comportement. */
     private val sectionSeparator = HtmlWrapper(createHr())
 
+    private fun helpLine(name: String, description: String) = TableRow(
+        TableCell(name).apply { root.classList.add("has-text-weight-bold") },
+        TableCell(description),
+    )
+
+    private val help = Section(
+        p("Un agent décrit un type d'agent : son apparence, ses propriétés, et deux proxy de comportement : la demi-vie et le déplacement."),
+        Table(
+            body = listOf(
+                helpLine(page.i18n("Half-life"), "Durée de vie exponentielle en pas : chaque pas, l'agent meurt avec la probabilité 1 - 2^(-1/demi-vie). Une demi-vie non nulle engendre un comportement explicite « [From proxy Nom (A,id)] Demi-vie » dans la liste des comportements, qui partage sa probabilité avec les autres comportements de l'agent ; la mettre à 0 le retire."),
+                helpLine(page.i18n("Movement"), "Probabilité de déplacement par pas et directions autorisées. Une vitesse non nulle engendre un comportement explicite « [From proxy Nom (A,id)] Déplacement » : permutation de l'agent avec une case vide voisine. La mettre à 0 retire le comportement."),
+                helpLine(page.i18n("Properties"), "Les propriétés déclarées sur ce type, en plus de l'âge intégré ; chaque nom est unique et typé dans tout le modèle."),
+            ),
+            fullWidth = true, striped = true
+        ),
+        p("Modifier la demi-vie ou la vitesse ici met à jour immédiatement le comportement correspondant ; modifier sa probabilité, ses directions ou ses influences dans l'éditeur de comportement met à jour ces champs ici. Supprimer le comportement engendré remet le proxy correspondant à zéro, et une probabilité mise à 0 dans l'éditeur de comportement supprime la ligne à sa fermeture."),
+        p("Ces comportements engendrés sont des comportements ordinaires dans l'explorateur et le moteur : ils peuvent être activés, désactivés, dupliqués (la copie n'est plus liée au proxy) ou édités. Modifier dans l'éditeur de comportement autre chose que les paramètres du proxy (prédicat, formule, action, réaction ou produit, propriété, parois) demande confirmation : couper le lien remet la demi-vie ou la vitesse de l'agent à 0 et conserve le comportement comme comportement ordinaire."),
+    )
+
+    private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {
+        page.modalDialog(page.i18n("Grain"), listOf(help), Button(page.i18n("Close"), color = ElementColor.Primary) {})
+    }
+
     override val container = editorBox(page.i18n("Grain"), grainIcon,
         // 1. Informations : tout ce qui décrit le type, jusqu'à la description incluse
         blockTitle(page.i18n("Informations")),
         HorizontalField(
             Label(page.i18n("Name")),
             nameController.container,
-            BField(Control(Label("ID = ${data.id}")))
+            BField(Control(Label("ID = ${data.id}"))),
+            BField(Control(helpButton()))
         ),
         HorizontalField(
             Label(page.i18n("Display")),

@@ -2186,6 +2186,41 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </p>
 </section>
 
+<section id="proxies-comportements">
+  <h2>16. Déplacement et demi-vie : comportements explicites engendrés par les proxies</h2>
+  <p>
+    Dans l'éditeur d'un agent, une <b>demi-vie</b> non nulle ou une <b>vitesse</b> de déplacement non
+    nulle engendre immédiatement un comportement ordinaire dans la liste des comportements :
+    <b>« [From proxy NomAgent (A,id)] Déplacement »</b> (permutation de l'agent avec une case vide voisine, probabilité
+    égale à la vitesse, directions autorisées et influences de champs recopiées) ou
+    <b>« [From proxy NomAgent (A,id)] Demi-vie »</b> (mort de l'agent à la probabilité par pas
+    <code>1 - 2^(-1/demi-vie)</code>). Ces comportements partagent la sélection probabiliste avec
+    les autres comportements de l'agent.
+  </p>
+  <ul>
+    <li>Modifier la demi-vie, la vitesse, les directions, les influences ou le nom de l'agent met à
+      jour le comportement engendré ; modifier sa probabilité, ses directions ou ses influences dans
+      l'éditeur de comportement met à jour le proxy de l'agent.</li>
+    <li>Mettre la demi-vie ou la vitesse à 0, ou supprimer le comportement dans la liste, retire le
+      comportement ; supprimer le comportement remet le proxy correspondant à zéro.</li>
+    <li>Mettre la probabilité d'un comportement engendré à 0 le laisse dans la liste tant que son
+      éditeur est ouvert ; il est supprimé à sa fermeture (autre objet sélectionné ou sortie de
+      l'onglet Modèle). Une copie par duplication est un comportement ordinaire, non lié.</li>
+    <li>Lorsqu'un modèle porte des blocs d'exécution, le comportement engendré est instancié dans le
+      <b>premier bloc</b> et y est mis à jour ou retiré avec le proxy.</li>
+    <li>Le comportement engendré s'affiche <code>[From proxy NomAgent (A,id)] Déplacement</code> ou
+      <code>[From proxy NomAgent (A,id)] Demi-vie</code>, suivi de <code>(B,id)</code> dans
+      l'explorateur ; couper le lien (édition hors proxy ou duplication) retire le préfixe.</li>
+    <li>Protection : modifier dans l'éditeur de comportement autre chose que les paramètres du
+      proxy (prédicat, formule, action, réaction ou produit, propriété, parois) ouvre un
+      avertissement. <b>Annuler</b> rétablit l'éditeur sans rien changer ; <b>Continuer</b> coupe le
+      lien, remet la demi-vie ou la vitesse de l'agent à 0 et garde le comportement comme
+      comportement ordinaire.</li>
+    <li>En JSON, le lien est porté par <code>grainProxy</code> (omis pour un comportement ordinaire) ;
+      les anciens fichiers sont complétés à l'ouverture.</li>
+  </ul>
+</section>
+
 </main>
 </body>
 </html>
