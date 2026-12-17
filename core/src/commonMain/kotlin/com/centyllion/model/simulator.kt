@@ -2794,8 +2794,8 @@ class Simulator(
         val targets = ArrayList<Int>(8)
         for (dx in -1..1) for (dy in -1..1) {
             if (dx == 0 && dy == 0) continue
-            val target = offsetIndexFor(behaviour, index, dx, dy) ?: continue
-            if (target !in targets && empty(target)) targets.add(target)
+            val target = offsetIndex(index, dx, dy)
+            if (empty(target) && target !in targets) targets.add(target)
         }
         return targets
     }
@@ -2901,7 +2901,7 @@ class Simulator(
                     is Action.Add -> {
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
-                        val target = offsetIndexFor(behaviour, index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator)) ?: continue
+                        val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
                         if (targetAgents[target] < 0 && !(hasGeometry && boundaryBlocked(target, id, emptyCell = true))) {
                             targetAgents[target] = id
                             targetAges[target] = model.initialAgeOf(id)
@@ -2929,7 +2929,7 @@ class Simulator(
 
                     is Action.Remove -> {
                         val id = action.grain.evalInt(evaluator)
-                        val target = offsetIndexFor(behaviour, index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator)) ?: continue
+                        val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
                         if (targetAgents[target] == id) {
                             targetAgents[target] = -1
                             targetAges[target] = -1
