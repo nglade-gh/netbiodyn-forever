@@ -251,6 +251,10 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         i18n("About"), Icon("info"), color = ElementColor.Success
     ) { showAbout() })
 
+    val bugReportControl = Control(Button(
+        i18n("Report a bug"), Icon("bug"), color = ElementColor.Warning
+    ) { showBugReport() })
+
     /** Expertise level list (Beginner, Advanced, Expert), default Beginner. */
     val modeSelect = Select(
         options = ExpertiseMode.entries.map { Option(i18n(it.labelKey), it.name) },
@@ -271,6 +275,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         tutorialControl,
         helpControl,
         aboutControl,
+        bugReportControl,
         // Annuler, rétablir et le mode expert ont quitté cette barre : ils vivent au-dessus de la
         // zone des courbes, au niveau des onglets (voir ModelController.chartsToolsRow).
         grouped = true, groupedMultiline = true
@@ -341,6 +346,11 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             listOf(body),
             Button(i18n("Close"), color = ElementColor.Primary) {}
         )
+    }
+
+    /** Opens the "Report a bug" window, with the version of the running bundle. */
+    fun showBugReport() {
+        BugReportDialog(this, model, versionSha, versionDate, distributionName).show()
     }
 
     private fun startTutorial(tutorial: Tutorial<ShowPage>) {
