@@ -13,8 +13,19 @@ Endless Bloom seulement.
 
 | | Endless Bloom | NetBioDyn Forever |
 |---|---|---|
-| Tests du noyau | 662 | 642 |
+| Tests du noyau | 662 (669 après portage du langage) | 649 |
 | Build web | vert | vert |
+
+**Chantier du 17 décembre 2026 (harmonisation du langage) — NF livré, EB à porter.** Forever est
+sur `main = ab57a005` (branche `language-harmonisation`), 649 tests verts : `AddAgent`/`EraseAgent`/
+`AddSensor`/`EraseSensor` à forme explicite (`rect|circle|line|point|world`, raccourcis `r|c|l|p|w`) et
+id du monde (0 implicite, forme courte pour `world` seule), `AddProduct(grain, dx, dy)` et
+`AddProduct(grain, N)` selon les parois du comportement, `Within` supprimé au profit des commandes
+capteur explicites, anciens noms refusés avec message de réécriture, modèles portés, aide/README/
+help.html/MESURES.md/i18n à jour. Pour Endless Bloom : porter `actions.kt`, `simulator.kt` (en
+préservant `executionBlocks`), tests (`SensorCommandsTest`, `ShapeActionsTest`, `ActionTest`,
+`LanguageHarmonisationTest`), modèles Gallery/webroot, aide et docs ; remettre ce fichier identique
+dans les deux dépôts et passer le build EB (attendu ~669 tests).
 
 L'écart de 25 tests est dû aux tests propres aux blocs d'exécution d'Endless Bloom
 (`ExecutionBlockTest.kt`, `ExecutionBlockRunTest.kt`, `DuplicateCopyTest.kt`,
