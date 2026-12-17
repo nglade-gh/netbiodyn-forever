@@ -35,12 +35,12 @@ class GridCommandTest {
 
     @Test
     fun testGridCommandsMixWithTheOtherMetaActions() {
-        assertNull(validateModifierActions("Select(0, 0, 4, 3); Copy(); Add(0, 2); Rotate(1); Paste(6, 0, false)"))
+        assertNull(validateModifierActions("Select(0, 0, 4, 3); Copy(); AddAgent(world, 0, 2); Rotate(1); Paste(6, 0, false)"))
     }
 
     @Test
     fun testTheOrderOfTheFormulaIsKept() {
-        val actions = "Add(0, 2); Select(0, 0, 2, 2); Copy()".parseModifierActions()
+        val actions = "AddAgent(world, 0, 2); Select(0, 0, 2, 2); Copy()".parseModifierActions()
         assertEquals(3, actions.size)
         assertTrue(actions[0] is Action.AddMany)
         assertEquals("Select", (actions[1] as Action.Grid).call.name)
@@ -92,7 +92,7 @@ class GridCommandTest {
         assertTrue(validateActionFormula("Paste(1, 2, true)")!!.contains("meta-action"))
         assertTrue(validateActionFormula("EraseSelection()")!!.contains("meta-action"))
         // a cell action is still accepted
-        assertNull(validateActionFormula("Add(0, 1, 0)"))
+        assertNull(validateActionFormula("AddProduct(0, 1, 0)"))
     }
 
     // ---- resolution of the arguments ----

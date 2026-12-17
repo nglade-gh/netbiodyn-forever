@@ -621,7 +621,26 @@ class Simulator(
 
     private fun allSensorMasks(): List<SensorMask> = model.measures.map { sensorMask(it) }
 
-    /** `AddRect(sensor, N, x1, y1, x2, y2[, fill])` : N capteurs tirés au hasard dans la forme. */
+    private fun sensorPrint(sensorId: Int?) = sensorId
+
+    private fun sensorEraseRows(sensorId: Int?, rows: List<CellRow>) {
+        val masks = if (sensorId == null) allSensorMasks() else listOfNotNull(sensorMaskFor(sensorId))
+        if (masks.isEmpty()) return
+        forEachShapeCell(rows) { slot -> masks.forEach { it.set(slot, false) } }
+    }
+
+    /** `AddSensor(world, [id,] sensor, N[, fill])`. */
+    private fun sensorAddWorld(sensorId: Int, count: Int, fill: Boolean) {
+        val mask = sensorMaskFor(sensorId) ?: return
+        val candidates = ArrayList<Int>()
+        forEachShapeCell(worldRows(fill)) { slot -> if (!mask.contains(slot)) candidates.add(slot) }
+        repeat(minOf(count, candidates.size)) {
+            val slot = candidates.removeAt(random.nextInt(0, candidates.size))
+            mask.set(slot, true)
+        }
+    }
+
+    /** `AddSensor(rect, id, sensor, N, x1, y1, x2, y2[, fill])` : N capteurs tirés au hasard. */
     private fun sensorAddRect(sensorId: Int, count: Int, x1: Int, y1: Int, x2: Int, y2: Int, fill: Boolean) {
         val mask = sensorMaskFor(sensorId) ?: return
         val candidates = ArrayList<Int>()
@@ -642,22 +661,41 @@ class Simulator(
         }
     }
 
-    private fun sensorDrawLine(sensorId: Int, x1: Int, y1: Int, x2: Int, y2: Int) {
+    /** `AddSensor(line, id, sensor, N, x1, y1, x2, y2)` : N cases tirées sur la ligne. */
+    private fun sensorDrawLine(sensorId: Int, count: Int, x1: Int, y1: Int, x2: Int, y2: Int) {
         val mask = sensorMaskFor(sensorId) ?: return
+        val candidates = ArrayList<Int>()
         MeasureShape.Line(x1, y1, x2 - x1, y2 - y1)
-            .forEachCell(simulation.width, simulation.height) { slot -> mask.set(slot, true) }
+            .forEachCell(simulation.width, simulation.height) { slot -> if (!mask.contains(slot)) candidates.add(slot) }
+        repeat(minOf(count, candidates.size)) {
+            val slot = candidates.removeAt(random.nextInt(0, candidates.size))
+            mask.set(slot, true)
+        }
     }
 
-    private fun sensorEraseRect(sensorId: Int?, x1: Int, y1: Int, x2: Int, y2: Int, fill: Boolean) {
+    private fun sensorEraseRect(sensorId: Int?, x1: Int, y1: Int, x2: Int, y2: Int, fill: Boolean) =
+        sensorEraseRows(sensorId, rectangleRows(x1, y1, x2, y2, fill))
+
+    private fun sensorEraseCircle(sensorId: Int?, x: Int, y: Int, radius: Int, fill: Boolean) =
+        sensorEraseRows(sensorId, circleRows(x, y, radius, fill))
+
+    private fun sensorEraseLine(sensorId: Int?, x1: Int, y1: Int, x2: Int, y2: Int) {
         val masks = if (sensorId == null) allSensorMasks() else listOfNotNull(sensorMaskFor(sensorId))
         if (masks.isEmpty()) return
-        forEachShapeCell(rectangleRows(x1, y1, x2, y2, fill)) { slot -> masks.forEach { it.set(slot, false) } }
+        MeasureShape.Line(x1, y1, x2 - x1, y2 - y1)
+            .forEachCell(simulation.width, simulation.height) { slot -> masks.forEach { it.set(slot, false) } }
     }
 
-    private fun sensorEraseCircle(sensorId: Int?, x: Int, y: Int, radius: Int, fill: Boolean) {
+    private fun sensorErasePoint(sensorId: Int?, x: Int, y: Int) {
+        if (x !in 0 until simulation.width || y !in 0 until simulation.height) return
+        val slot = y * simulation.width + x
         val masks = if (sensorId == null) allSensorMasks() else listOfNotNull(sensorMaskFor(sensorId))
-        if (masks.isEmpty()) return
-        forEachShapeCell(circleRows(x, y, radius, fill)) { slot -> masks.forEach { it.set(slot, false) } }
+        masks.forEach { it.set(slot, false) }
+    }
+
+    private fun sensorEraseWorld(sensorId: Int, fill: Boolean) {
+        val mask = sensorMaskFor(sensorId) ?: return
+        forEachShapeCell(worldRows(fill)) { slot -> mask.set(slot, false) }
     }
 
     /** Copie la sélection en portée capteur : 1 pour une case captée par une mesure, -1 sinon. */
@@ -1121,6 +1159,14 @@ class Simulator(
         val width = simulation.width
         rows.forEachCell(width, simulation.height) { x, y -> block(y * width + x) }
     }
+
+    /** Forme `world` : tout le monde si [fill], son contour sinon ; les cases hors grille sont perdues. */
+    private fun worldRows(fill: Boolean): List<CellRow> =
+        rectangleRows(0, 0, simulation.width - 1, simulation.height - 1, fill)
+
+    /** True for the implicit world 0; a later layer will be matched once the model carries layers. */
+    private fun worldMatches(worldId: Expression?, evaluator: NetbioDynEvaluator): Boolean =
+        (worldId?.evalInt(evaluator) ?: 0) == 0
 
     /** Collector reused by the sequential path (no map, no per-step allocation). */
     private val sequentialCollector = FastCollector(simulation.dataSize)
@@ -2199,6 +2245,8 @@ class Simulator(
         fun int(expression: Expression): String = expression.evalInt(evaluator).toString()
         fun shape(name: String, arguments: List<String>, fill: Boolean): String =
             metaActionCall(name, if (fill) arguments else arguments + "false")
+        fun worldId(expression: Expression?, evaluator: NetbioDynEvaluator): String =
+            (expression?.evalInt(evaluator) ?: 0).toString()
         return when (action) {
             Action.Pause -> metaActionCall("Pause")
             is Action.TimedPause ->
@@ -2213,37 +2261,74 @@ class Simulator(
                 "SetBoundary",
                 listOf(action.kind.code, action.side.code, action.mode.code)
             )
-            is Action.AddMany -> metaActionCall("Add", listOf(int(action.grain), int(action.count)))
+            is Action.AddMany -> shape(
+                "AddAgent",
+                listOf("world", worldId(action.worldId, evaluator), int(action.grain), int(action.count)),
+                action.fill
+            )
             is Action.AddRect -> shape(
-                "AddRect",
-                listOf(int(action.grain), int(action.count), int(action.x1), int(action.y1), int(action.x2), int(action.y2)),
+                "AddAgent",
+                listOf("rect", worldId(action.worldId, evaluator), int(action.grain), int(action.count),
+                    int(action.x1), int(action.y1), int(action.x2), int(action.y2)),
                 action.fill
             )
             is Action.AddCircle -> shape(
-                "AddCircle",
-                listOf(int(action.grain), int(action.count), int(action.x), int(action.y), int(action.radius)),
+                "AddAgent",
+                listOf("circle", worldId(action.worldId, evaluator), int(action.grain), int(action.count),
+                    int(action.x), int(action.y), int(action.radius)),
                 action.fill
             )
+            is Action.AddPoint -> metaActionCall(
+                "AddAgent",
+                listOf("point", worldId(action.worldId, evaluator), int(action.grain), int(action.x), int(action.y))
+            )
             is Action.EraseRectAll -> shape(
-                "EraseRect",
-                listOf(int(action.x1), int(action.y1), int(action.x2), int(action.y2)), action.fill
+                "EraseAgent",
+                listOf("rect", worldId(action.worldId, evaluator),
+                    int(action.x1), int(action.y1), int(action.x2), int(action.y2)), action.fill
             )
             is Action.EraseCircleAll -> shape(
-                "EraseCircle", listOf(int(action.x), int(action.y), int(action.radius)), action.fill
+                "EraseAgent",
+                listOf("circle", worldId(action.worldId, evaluator),
+                    int(action.x), int(action.y), int(action.radius)), action.fill
             )
             is Action.EraseRect -> shape(
-                "EraseRect",
-                listOf(int(action.grain), int(action.x1), int(action.y1), int(action.x2), int(action.y2)),
+                "EraseAgent",
+                listOf("rect", worldId(action.worldId, evaluator), int(action.grain),
+                    int(action.x1), int(action.y1), int(action.x2), int(action.y2)),
                 action.fill
             )
             is Action.EraseCircle -> shape(
-                "EraseCircle",
-                listOf(int(action.grain), int(action.x), int(action.y), int(action.radius)), action.fill
+                "EraseAgent",
+                listOf("circle", worldId(action.worldId, evaluator), int(action.grain),
+                    int(action.x), int(action.y), int(action.radius)), action.fill
             )
-            is Action.EraseGrain -> metaActionCall("Erase", listOf(int(action.grain)))
+            is Action.EraseGrain -> shape(
+                "EraseAgent",
+                listOf("world", worldId(action.worldId, evaluator), int(action.grain)), action.fill
+            )
             is Action.DrawLine -> metaActionCall(
-                "DrawLine",
-                listOf(int(action.grain), int(action.x1), int(action.y1), int(action.x2), int(action.y2))
+                "AddAgent",
+                listOf("line", worldId(action.worldId, evaluator), int(action.grain), int(action.count),
+                    int(action.x1), int(action.y1), int(action.x2), int(action.y2))
+            )
+            is Action.EraseLineAll -> metaActionCall(
+                "EraseAgent",
+                listOf("line", worldId(action.worldId, evaluator),
+                    int(action.x1), int(action.y1), int(action.x2), int(action.y2))
+            )
+            is Action.EraseLine -> metaActionCall(
+                "EraseAgent",
+                listOf("line", worldId(action.worldId, evaluator), int(action.grain),
+                    int(action.x1), int(action.y1), int(action.x2), int(action.y2))
+            )
+            is Action.ErasePointAll -> metaActionCall(
+                "EraseAgent",
+                listOf("point", worldId(action.worldId, evaluator), int(action.x), int(action.y))
+            )
+            is Action.ErasePoint -> metaActionCall(
+                "EraseAgent",
+                listOf("point", worldId(action.worldId, evaluator), int(action.grain), int(action.x), int(action.y))
             )
             is Action.SetActivation -> metaActionCall(
                 "Set", listOf(action.target.code, int(action.targetId), if (action.on) "ON" else "OFF")
@@ -2262,12 +2347,16 @@ class Simulator(
                 it is Action.AddMany || it is Action.AddRect || it is Action.AddCircle ||
                     it is Action.EraseRectAll || it is Action.EraseCircleAll ||
                     it is Action.EraseRect || it is Action.EraseCircle || it is Action.EraseGrain ||
-                    it is Action.DrawLine || it is Action.SetBoundary ||
+                    it is Action.DrawLine || it is Action.SetBoundary || it is Action.AddPoint ||
+                    it is Action.EraseLineAll || it is Action.EraseLine ||
+                    it is Action.ErasePointAll || it is Action.ErasePoint ||
                     // a grid command changes the view (selection, clipboard, visibility): the
                     // run loop must then call the view, which drains the queue
                     it is Action.Grid || it is Action.SensorAddRect || it is Action.SensorAddCircle ||
+                    it is Action.SensorAddPoint || it is Action.SensorAddWorld ||
                     it is Action.SensorDrawLine || it is Action.SensorEraseRect ||
-                    it is Action.SensorEraseCircle || it is Action.SensorErase ||
+                    it is Action.SensorEraseCircle || it is Action.SensorEraseLine ||
+                    it is Action.SensorErasePoint || it is Action.SensorErase ||
                     it is Action.SensorGrid || it is Action.SensorPaste || it is Action.AsAgent
             }
         ) modifiersChanged = true
@@ -2313,22 +2402,22 @@ class Simulator(
                     }
 
                     is Action.AddMany -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
-                        var remaining = action.count.evalInt(evaluator)
-                        var guard = 0
-                        while (remaining > 0 && guard < agents.size * 4) {
-                            val slot = random.nextInt(0, agents.size)
-                            if (agents[slot] < 0 && !(hasGeometry && boundaryBlocked(slot, id, emptyCell = true))) {
-                                agents[slot] = id
-                                ages[slot] = 0
-                                remaining -= 1
-                            }
-                            guard += 1
+                        val candidates = ArrayList<Int>()
+                        forEachShapeCell(worldRows(action.fill)) { slot ->
+                            if (agents[slot] < 0 && !(hasGeometry && boundaryBlocked(slot, id, emptyCell = true))) candidates.add(slot)
+                        }
+                        repeat(minOf(action.count.evalInt(evaluator), candidates.size)) {
+                            val slot = candidates.removeAt(random.nextInt(0, candidates.size))
+                            agents[slot] = id
+                            ages[slot] = 0
                         }
                     }
 
                     is Action.AddRect -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
                         val candidates = ArrayList<Int>()
@@ -2346,6 +2435,7 @@ class Simulator(
                     }
 
                     is Action.AddCircle -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
                         val candidates = ArrayList<Int>()
@@ -2362,21 +2452,42 @@ class Simulator(
                         }
                     }
 
-                    is Action.EraseRectAll -> forEachShapeCell(
-                        rectangleRows(
-                            action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
-                            action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
-                        )
-                    ) { slot -> agents[slot] = -1; ages[slot] = -1 }
+                    is Action.AddPoint -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        val id = action.grain.evalInt(evaluator)
+                        if (grainForId(id) == null) continue
+                        val x = action.x.evalInt(evaluator)
+                        val y = action.y.evalInt(evaluator)
+                        if (x !in 0 until simulation.width || y !in 0 until simulation.height) continue
+                        val slot = y * simulation.width + x
+                        if (agents[slot] < 0 && !(hasGeometry && boundaryBlocked(slot, id, emptyCell = true))) {
+                            agents[slot] = id
+                            ages[slot] = 0
+                        }
+                    }
 
-                    is Action.EraseCircleAll -> forEachShapeCell(
-                        circleRows(
-                            action.x.evalInt(evaluator), action.y.evalInt(evaluator),
-                            action.radius.evalInt(evaluator), action.fill
-                        )
-                    ) { slot -> agents[slot] = -1; ages[slot] = -1 }
+                    is Action.EraseRectAll -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        forEachShapeCell(
+                            rectangleRows(
+                                action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                                action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
+                            )
+                        ) { slot -> agents[slot] = -1; ages[slot] = -1 }
+                    }
+
+                    is Action.EraseCircleAll -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        forEachShapeCell(
+                            circleRows(
+                                action.x.evalInt(evaluator), action.y.evalInt(evaluator),
+                                action.radius.evalInt(evaluator), action.fill
+                            )
+                        ) { slot -> agents[slot] = -1; ages[slot] = -1 }
+                    }
 
                     is Action.EraseRect -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         forEachShapeCell(
                             rectangleRows(
@@ -2387,6 +2498,7 @@ class Simulator(
                     }
 
                     is Action.EraseCircle -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         forEachShapeCell(
                             circleRows(
@@ -2396,19 +2508,74 @@ class Simulator(
                         ) { slot -> if (agents[slot] == id) { agents[slot] = -1; ages[slot] = -1 } }
                     }
 
+                    is Action.EraseLineAll -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        val cells = ArrayList<Int>()
+                        MeasureShape.Line(
+                            action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                            action.x2.evalInt(evaluator) - action.x1.evalInt(evaluator),
+                            action.y2.evalInt(evaluator) - action.y1.evalInt(evaluator)
+                        ).forEachCell(simulation.width, simulation.height) { cells.add(it) }
+                        for (slot in cells) { agents[slot] = -1; ages[slot] = -1 }
+                    }
+
+                    is Action.EraseLine -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        val id = action.grain.evalInt(evaluator)
+                        MeasureShape.Line(
+                            action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                            action.x2.evalInt(evaluator) - action.x1.evalInt(evaluator),
+                            action.y2.evalInt(evaluator) - action.y1.evalInt(evaluator)
+                        ).forEachCell(simulation.width, simulation.height) {
+                            if (agents[it] == id) { agents[it] = -1; ages[it] = -1 }
+                        }
+                    }
+
+                    is Action.ErasePointAll -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        val x = action.x.evalInt(evaluator); val y = action.y.evalInt(evaluator)
+                        if (x in 0 until simulation.width && y in 0 until simulation.height) {
+                            val slot = y * simulation.width + x
+                            agents[slot] = -1; ages[slot] = -1
+                        }
+                    }
+
+                    is Action.ErasePoint -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        val id = action.grain.evalInt(evaluator)
+                        val x = action.x.evalInt(evaluator); val y = action.y.evalInt(evaluator)
+                        if (x in 0 until simulation.width && y in 0 until simulation.height) {
+                            val slot = y * simulation.width + x
+                            if (agents[slot] == id) { agents[slot] = -1; ages[slot] = -1 }
+                        }
+                    }
+
                     is Action.DrawLine -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         modifiersChanged = true
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
-                        drawLine(
-                            id, action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
-                            action.x2.evalInt(evaluator), action.y2.evalInt(evaluator)
-                        )
+                        val candidates = ArrayList<Int>()
+                        MeasureShape.Line(
+                            action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                            action.x2.evalInt(evaluator) - action.x1.evalInt(evaluator),
+                            action.y2.evalInt(evaluator) - action.y1.evalInt(evaluator)
+                        ).forEachCell(simulation.width, simulation.height) { slot ->
+                            if (agents[slot] < 0 && !(hasGeometry && boundaryBlocked(slot, id, emptyCell = true))) candidates.add(slot)
+                        }
+                        repeat(minOf(action.count.evalInt(evaluator), candidates.size)) {
+                            val slot = candidates.removeAt(random.nextInt(0, candidates.size))
+                            agents[slot] = id
+                            ages[slot] = 0
+                        }
                     }
 
                     is Action.EraseGrain -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
-                        for (slot in agents.indices) if (agents[slot] == id) { agents[slot] = -1; ages[slot] = -1 }
+                        forEachShapeCell(worldRows(action.fill)) { slot ->
+                            if (agents[slot] == id) { agents[slot] = -1; ages[slot] = -1 }
+                        }
                     }
 
                     is Action.SetActivation -> setActivation(
@@ -2425,34 +2592,81 @@ class Simulator(
                         gridCommands.add(command)
                     }
 
-                    is Action.SensorAddRect -> sensorAddRect(
-                        action.sensor.evalInt(evaluator), action.count.evalInt(evaluator),
-                        action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
-                        action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
-                    )
+                    is Action.SensorAddRect -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorAddRect(
+                            action.sensor.evalInt(evaluator), action.count.evalInt(evaluator),
+                            action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                            action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
+                        )
+                    }
 
-                    is Action.SensorAddCircle -> sensorAddCircle(
-                        action.sensor.evalInt(evaluator), action.count.evalInt(evaluator),
-                        action.x.evalInt(evaluator), action.y.evalInt(evaluator),
-                        action.radius.evalInt(evaluator), action.fill
-                    )
+                    is Action.SensorAddCircle -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorAddCircle(
+                            action.sensor.evalInt(evaluator), action.count.evalInt(evaluator),
+                            action.x.evalInt(evaluator), action.y.evalInt(evaluator),
+                            action.radius.evalInt(evaluator), action.fill
+                        )
+                    }
 
-                    is Action.SensorDrawLine -> sensorDrawLine(
-                        action.sensor.evalInt(evaluator), action.x1.evalInt(evaluator),
-                        action.y1.evalInt(evaluator), action.x2.evalInt(evaluator), action.y2.evalInt(evaluator)
-                    )
+                    is Action.SensorAddPoint -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        val x = action.x.evalInt(evaluator); val y = action.y.evalInt(evaluator)
+                        if (x in 0 until simulation.width && y in 0 until simulation.height) {
+                            sensorMaskFor(action.sensor.evalInt(evaluator))?.set(y * simulation.width + x, true)
+                        }
+                    }
 
-                    is Action.SensorEraseRect -> sensorEraseRect(
-                        action.sensor?.evalInt(evaluator), action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
-                        action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
-                    )
+                    is Action.SensorAddWorld -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorAddWorld(action.sensor.evalInt(evaluator), action.count.evalInt(evaluator), action.fill)
+                    }
 
-                    is Action.SensorEraseCircle -> sensorEraseCircle(
-                        action.sensor?.evalInt(evaluator), action.x.evalInt(evaluator),
-                        action.y.evalInt(evaluator), action.radius.evalInt(evaluator), action.fill
-                    )
+                    is Action.SensorDrawLine -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorDrawLine(
+                            action.sensor.evalInt(evaluator), action.count.evalInt(evaluator),
+                            action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                            action.x2.evalInt(evaluator), action.y2.evalInt(evaluator)
+                        )
+                    }
 
-                    is Action.SensorErase -> sensorMaskFor(action.sensor.evalInt(evaluator))?.clear()
+                    is Action.SensorEraseRect -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorEraseRect(
+                            action.sensor?.evalInt(evaluator), action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                            action.x2.evalInt(evaluator), action.y2.evalInt(evaluator), action.fill
+                        )
+                    }
+
+                    is Action.SensorEraseCircle -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorEraseCircle(
+                            action.sensor?.evalInt(evaluator), action.x.evalInt(evaluator),
+                            action.y.evalInt(evaluator), action.radius.evalInt(evaluator), action.fill
+                        )
+                    }
+
+                    is Action.SensorEraseLine -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorEraseLine(
+                            action.sensor?.evalInt(evaluator), action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
+                            action.x2.evalInt(evaluator), action.y2.evalInt(evaluator)
+                        )
+                    }
+
+                    is Action.SensorErasePoint -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorErasePoint(
+                            action.sensor?.evalInt(evaluator), action.x.evalInt(evaluator), action.y.evalInt(evaluator)
+                        )
+                    }
+
+                    is Action.SensorErase -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
+                        sensorEraseWorld(action.sensor.evalInt(evaluator), action.fill)
+                    }
 
                     is Action.SensorGrid -> {
                         val command = action.call.resolve(evaluator)
@@ -2545,6 +2759,45 @@ class Simulator(
             target = simulation.moveIndex(target, if (dy < 0) Direction.Up else Direction.Down, abs(dy))
         }
         return target
+    }
+
+    /**
+     * Case voisine d'un comportement à l'offset (dx, dy) : elle suit les parois du comportement —
+     * ouverte (torique) la case se replie modulo la grille, fermée l'action ne l'atteint pas.
+     */
+    private fun offsetIndexFor(behaviour: Behaviour, index: Int, dx: Int, dy: Int): Int? {
+        val width = simulation.width
+        val height = simulation.height
+        var position = simulation.toPosition(index)
+        var target = index
+        if (dx != 0) {
+            val direction = if (dx < 0) Direction.Left else Direction.Right
+            repeat(abs(dx)) {
+                if (boundaryOf(behaviour).crossed(position, direction, width, height)) return null
+                target = simulation.moveIndex(target, direction, 1)
+                position = simulation.toPosition(target)
+            }
+        }
+        if (dy != 0) {
+            val direction = if (dy < 0) Direction.Up else Direction.Down
+            repeat(abs(dy)) {
+                if (boundaryOf(behaviour).crossed(position, direction, width, height)) return null
+                target = simulation.moveIndex(target, direction, 1)
+                position = simulation.toPosition(target)
+            }
+        }
+        return target
+    }
+
+    /** Cases vides du voisinage (8 directions) visibles selon les parois du comportement. */
+    private fun nearbyTargets(behaviour: Behaviour, index: Int, empty: (Int) -> Boolean): MutableList<Int> {
+        val targets = ArrayList<Int>(8)
+        for (dx in -1..1) for (dy in -1..1) {
+            if (dx == 0 && dy == 0) continue
+            val target = offsetIndexFor(behaviour, index, dx, dy) ?: continue
+            if (target !in targets && empty(target)) targets.add(target)
+        }
+        return targets
     }
 
     /** Valeur d'une expression pour `set(...)` : nombre, booléen ou texte. */
@@ -2648,8 +2901,25 @@ class Simulator(
                     is Action.Add -> {
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
-                        val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
+                        val target = offsetIndexFor(behaviour, index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator)) ?: continue
                         if (targetAgents[target] < 0 && !(hasGeometry && boundaryBlocked(target, id, emptyCell = true))) {
+                            targetAgents[target] = id
+                            targetAges[target] = model.initialAgeOf(id)
+                            resetPropertyValues(target, id)
+                            createdCells.add(target)
+                        }
+                    }
+
+                    is Action.AddNearby -> {
+                        val id = action.grain.evalInt(evaluator)
+                        if (grainForId(id) == null) continue
+                        val count = action.count.evalInt(evaluator)
+                        if (count <= 0) continue
+                        val candidates = nearbyTargets(behaviour, index) { cell ->
+                            targetAgents[cell] < 0 && !(hasGeometry && boundaryBlocked(cell, id, emptyCell = true))
+                        }
+                        repeat(minOf(count, candidates.size)) {
+                            val target = candidates.removeAt(random.nextInt(index, candidates.size))
                             targetAgents[target] = id
                             targetAges[target] = model.initialAgeOf(id)
                             resetPropertyValues(target, id)
@@ -2659,7 +2929,7 @@ class Simulator(
 
                     is Action.Remove -> {
                         val id = action.grain.evalInt(evaluator)
-                        val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
+                        val target = offsetIndexFor(behaviour, index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator)) ?: continue
                         if (targetAgents[target] == id) {
                             targetAgents[target] = -1
                             targetAges[target] = -1
@@ -2701,8 +2971,8 @@ class Simulator(
 
                     is Action.Move -> {
                         val id = action.grain.evalInt(evaluator)
-                        val source = offsetIndex(index, action.dx1.evalInt(evaluator), action.dy1.evalInt(evaluator))
-                        val target = offsetIndex(index, action.dx2.evalInt(evaluator), action.dy2.evalInt(evaluator))
+                        val source = offsetIndexFor(behaviour, index, action.dx1.evalInt(evaluator), action.dy1.evalInt(evaluator)) ?: continue
+                        val target = offsetIndexFor(behaviour, index, action.dx2.evalInt(evaluator), action.dy2.evalInt(evaluator)) ?: continue
                         // géométries : une case-frontière fermée pour ce type refuse le mouvement,
                         // à l'arrivée comme au départ (un agent dessus reste immobile)
                         if (targetAgents[source] == id &&
@@ -2765,23 +3035,22 @@ class Simulator(
                     Action.Restart -> restartRequested = true
 
                     is Action.AddMany -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
-                        var remaining = action.count.evalInt(evaluator)
-                        var guard = 0
-                        while (remaining > 0 && guard < targetAgents.size * 4) {
-                            val slot = random.nextInt(index, targetAgents.size)
-                            if (targetAgents[slot] < 0) {
-                                targetAgents[slot] = id
-                                targetAges[slot] = model.initialAgeOf(id)
-                                resetPropertyValues(slot, id)
-                                remaining -= 1
-                            }
-                            guard += 1
+                        val candidates = ArrayList<Int>()
+                        forEachShapeCell(worldRows(action.fill)) { slot ->
+                            if (targetAgents[slot] < 0) candidates.add(slot)
+                        }
+                        repeat(minOf(action.count.evalInt(evaluator), candidates.size)) {
+                            val slot = candidates.removeAt(random.nextInt(index, candidates.size))
+                            targetAgents[slot] = id
+                            targetAges[slot] = 0
                         }
                     }
 
                     is Action.AddRect -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
                         // N positions drawn among the empty cells of the zone (selection sampling)
@@ -2800,6 +3069,7 @@ class Simulator(
                     }
 
                     is Action.AddCircle -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
                         // N positions drawn among the empty cells of the disc (selection sampling)
@@ -2818,6 +3088,7 @@ class Simulator(
                     }
 
                     is Action.EraseRectAll -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         forEachShapeCell(
                             rectangleRows(
                                 action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
@@ -2830,6 +3101,7 @@ class Simulator(
                     }
 
                     is Action.EraseCircleAll -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         forEachShapeCell(
                             circleRows(
                                 action.x.evalInt(evaluator), action.y.evalInt(evaluator),
@@ -2842,6 +3114,7 @@ class Simulator(
                     }
 
                     is Action.EraseRect -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         forEachShapeCell(
                             rectangleRows(
@@ -2857,6 +3130,7 @@ class Simulator(
                     }
 
                     is Action.EraseCircle -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
                         forEachShapeCell(
                             circleRows(
@@ -2872,8 +3146,9 @@ class Simulator(
                     }
 
                     is Action.EraseGrain -> {
+                        if (!worldMatches(action.worldId, evaluator)) continue
                         val id = action.grain.evalInt(evaluator)
-                        for (slot in targetAgents.indices) {
+                        forEachShapeCell(worldRows(action.fill)) { slot ->
                             if (targetAgents[slot] == id) {
                                 targetAgents[slot] = -1
                                 targetAges[slot] = -1
@@ -2886,9 +3161,13 @@ class Simulator(
                     )
 
                     is Action.DrawLine, is Action.Grid, Action.Capture, is Action.WriteExport,
-                    is Action.Within, is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
+                    is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
+                    is Action.SensorAddPoint, is Action.SensorAddWorld,
                     is Action.SensorDrawLine, is Action.SensorEraseRect, is Action.SensorEraseCircle,
-                    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste, is Action.SetGeometryBoundary -> {
+                    is Action.SensorEraseLine, is Action.SensorErasePoint,
+                    is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste,
+                    is Action.SetGeometryBoundary, is Action.AddPoint,
+                    is Action.EraseLineAll, is Action.EraseLine, is Action.ErasePointAll, is Action.ErasePoint -> {
                         /* meta-actions: they belong to the simulation modifiers */
                     }
 

@@ -12,7 +12,7 @@ import kotlinx.html.*
  * Expert tutorial: actions and age predicates.
  *
  * A "runner" agent moves and, at every step, leaves a "crumb" behind it
- * (`Add(1, 0, 1)`); the crumb disappears after six steps (`age(1) > 5` with the
+ * (`AddProduct(1, 0, 1)`); the crumb disappears after six steps (`age(1) > 5` with the
  * main product set to none). The two formulas are typed by the user.
  */
 class ActionsTutorial(
@@ -21,12 +21,12 @@ class ActionsTutorial(
 
     override val name = i18n("Actions: a trail that fades (expert mode)")
 
-    private val addAction = "Add(1, 0, 1)"
+    private val addAction = "AddProduct(1, 0, 1)"
     private val fadeFormula = "age(1) > 5"
 
     override val introduction: List<BulmaElement> = listOf(
         p(i18n("With this tutorial you will use actions to make an agent leave a trail of crumbs behind it, and an age predicate to make the trail fade.")),
-        p(i18n("Actions are a list of calls, one per line or separated by a semicolon, executed when the behaviour is applied: Add(agent, dx, dy); Remove(agent, dx, dy); Move(agent, dx1, dy1, dx2, dy2); SetField(field, dx, dy, value); AddField(field, dx, dy, delta) and ClearField(field, dx, dy).")),
+        p(i18n("Actions are a list of calls, one per line or separated by a semicolon, executed when the behaviour is applied: AddProduct(agent, dx, dy); Remove(agent, dx, dy); Move(agent, dx1, dy1, dx2, dy2); SetField(field, dx, dy, value); AddField(field, dx, dy, delta) and ClearField(field, dx, dy).")),
         p(i18n("dx and dy are offsets in cells around the behaviour cell, and can be formulas (x, y, step, count(id), age(n)…)."))
     )
 
@@ -102,7 +102,7 @@ class ActionsTutorial(
             i18n("Leave a crumb"),
             listOf(
                 p(i18n("In the actions field, write: %0", addAction)),
-                p(i18n("Add(1, 0, 1) creates an agent of type 1 (the crumb) one cell below the runner, if that cell is empty."))
+                p(i18n("AddProduct(1, 0, 1) creates an agent of type 1 (the crumb) one cell below the runner, if that cell is empty."))
             ),
             { actionsInput() },
             { actionAddsGrain(behaviour("run")?.actions ?: "", 1) }
@@ -151,7 +151,7 @@ class ActionsTutorial(
                 li { +i18n("Eat a crumb above the runner with Remove(1, 0, -1).") }
                 li { +i18n("Make the crumbs fall with Move(1, 0, 0, 0, 1) in a behaviour applied to the crumb.") }
                 li { +i18n("Paint a field where the runner passes with AddField(0, 0, 0, 0.2) (a field must exist).") }
-                li { +i18n("Use a formula in an action: Add(1, 0, max(1, count(0))) spreads the crumbs further in crowded places.") }
+                li { +i18n("Use a formula in an action: AddProduct(1, 0, max(1, count(0))) spreads the crumbs further in crowded places.") }
             }
         }
     )

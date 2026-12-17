@@ -693,7 +693,7 @@ class MeasureEditController(
             fullWidth = true, striped = true
         ),
         SubTitle(page.i18n("Not available yet")),
-        p("Les modificateurs de simulation peuvent dessiner dans le masque (Within(S, { ... })) : c'est l'étape suivante. La superposition du masque sur la grille de simulation et les populations de capteurs (grille propre, règles propres) viendront ensuite."),
+        p("Les modificateurs de simulation peuvent dessiner dans le masque avec AddSensor et EraseSensor : voir la section Capteurs de l'aide des modificateurs. La superposition du masque sur la grille de simulation et les populations de capteurs (grille propre, règles propres) viendront ensuite."),
     )
 
     private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {

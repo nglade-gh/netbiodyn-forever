@@ -31,7 +31,7 @@ class AuthorisationTest {
     // --- actions de comportement ------------------------------------------------------------
     @Test
     fun theBehaviourActionsAcceptLocalWrites() {
-        assertNull(validateActionFormula("""Add(0, 1, 0); Remove(0, 0, 1)"""))
+        assertNull(validateActionFormula("""AddProduct(0, 1, 0); Remove(0, 0, 1)"""))
         assertNull(validateActionFormula("""set("masse", product(1), get("masse", reactive(1)) / 2)"""))
         assertNull(validateActionFormula("""copy("masse", reactive(2), created(1))"""))
         assertNull(validateActionFormula("SetField(0, 0, 1, 0.5)"))
@@ -41,7 +41,7 @@ class AuthorisationTest {
     fun theBehaviourActionsRefuseMetaActions() {
         for (formula in listOf(
             "Pause()", "RunOneStep()", "RunNStep(5)", "Rewind()", "Restart()", "Capture()",
-            "Add(0, 10)", "AddRect(0, 10, 0, 0, 5, 5)", "Erase(0)", "DrawLine(0, 0, 0, 5, 5)",
+            "AddAgent(world, 0, 10)", "AddAgent(rect, 0, 0, 10, 0, 0, 5, 5)", "EraseAgent(world, 0)", "AddAgent(line, 0, 0, 1000, 0, 0, 5, 5)",
             "Set(B, 0, ON)", "SetBoundary(F, 0, L, D, 1)", "Select()", "Paste()"
         )) {
             assertNotNull(validateActionFormula(formula), "refusée dans un comportement : $formula")
@@ -78,14 +78,14 @@ class AuthorisationTest {
     fun theModifierActionsAcceptMetaActions() {
         assertNull(validateModifierActions("Pause(); RunNStep(5)"))
         assertNull(validateModifierActions("SetBoundary(F, 0, L, D, 1)"))
-        assertNull(validateModifierActions("Set(B, 0, ON); Add(0, 20)"))
-        assertNull(validateModifierActions("AddRect(0, 10, 0, 0, 5, 5); Erase(1)"))
+        assertNull(validateModifierActions("Set(B, 0, ON); AddAgent(world, 0, 20)"))
+        assertNull(validateModifierActions("AddAgent(rect, 0, 0, 10, 0, 0, 5, 5); EraseAgent(world, 1)"))
         assertNull(validateModifierActions("Select(0, 0, 5, 5); Copy(); Paste(0, 0, true); Unselect()"))
     }
 
     @Test
     fun theModifierActionsRefuseCellActions() {
-        assertNotNull(validateModifierActions("Add(0, 1, 0)"), "action de case")
+        assertNotNull(validateModifierActions("AddProduct(0, 1, 0)"), "action de case")
         assertNotNull(validateModifierActions("Remove(0, 1, 0)"), "action de case")
         assertNotNull(validateModifierActions("""set("masse", product(1), 5)"""), "propriete sans case")
     }

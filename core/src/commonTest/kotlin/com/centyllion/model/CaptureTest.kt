@@ -141,7 +141,7 @@ class CaptureTest {
         assertTrue(thrown is IllegalArgumentException, "a behaviour formula must refuse Capture()")
 
         // and it is not mixed with the cell actions: one meta-action is enough to refuse the list
-        assertTrue(validateActionFormula("Add(0, 1, 0); Capture()")!!.contains("meta-action"))
+        assertTrue(validateActionFormula("AddProduct(0, 1, 0); Capture()")!!.contains("meta-action"))
     }
 
     @Test

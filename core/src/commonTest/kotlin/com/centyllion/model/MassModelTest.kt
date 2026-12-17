@@ -54,7 +54,7 @@ class MassModelTest {
     /** Le comportement s'applique-t-il du tout quand il porte une ligne de réaction ? */
     @Test
     fun doesTheBehaviourWithAReactionLineApply() {
-        val simulator = simulator("""Add(2, 0, 1)""", withReaction = true)
+        val simulator = simulator("""AddProduct(2, 0, 1)""", withReaction = true)
         simulator.oneStep()
         assertEquals(2, simulator.agents[10], "agent créé au sud : le comportement s'est appliqué")
     }

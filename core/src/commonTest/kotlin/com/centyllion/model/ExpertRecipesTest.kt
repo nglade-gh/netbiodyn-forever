@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
  * Reference implementations of the two other expert tutorials:
  *
  * - "Actions: a trail that fades": a moving agent leaves a crumb behind it
- *   (`Add(1, 0, 1)`) and the crumb disappears after six steps (`age(1) > 5`),
+ *   (`AddProduct(1, 0, 1)`) and the crumb disappears after six steps (`age(1) > 5`),
  * - "Field formula: a moving gradient": the field value is computed by
  *   `0.5 + 0.5 * sin(x / 10 + step / 5)`.
  *
@@ -28,7 +28,7 @@ class ExpertRecipesTest {
         behaviours = listOf(
             Behaviour(
                 "run", mainReactiveId = 0, mainProductId = 0,
-                actions = "Add(1, 0, 1)"
+                actions = "AddProduct(1, 0, 1)"
             ),
             Behaviour(
                 "fade", mainReactiveId = 1, mainProductId = -1,
@@ -146,7 +146,7 @@ class ExpertRecipesTest {
             assertEquals(null, validateNumericFormula(formula), "field formula must be valid: $formula")
         }
 
-        listOf("Add(1, 0, 1)", "Remove(1, 0, -1)", "Move(1, 0, 0, 0, 1)", "AddField(0, 0, 0, 0.2)")
+        listOf("AddProduct(1, 0, 1)", "Remove(1, 0, -1)", "Move(1, 0, 0, 0, 1)", "AddField(0, 0, 0, 0.2)")
             .forEach { actions ->
                 assertEquals(null, validateActionFormula(actions), "actions must be valid: $actions")
             }

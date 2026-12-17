@@ -276,7 +276,7 @@ class GeneratedBehavioursTest {
 
         // prédicats, formule, actions, produits, réactions, propriétés et parois coupent le lien
         assertTrue(move.editsOutsideGrainProxy(move.copy(formula = "age > 1")))
-        assertTrue(move.editsOutsideGrainProxy(move.copy(actions = "Add(0, 1, 0)")))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(actions = "AddProduct(0, 1, 0)")))
         assertTrue(move.editsOutsideGrainProxy(move.copy(agePredicates = listOf(Predicate(Operator.GreaterThan, 2)))))
         assertTrue(move.editsOutsideGrainProxy(move.copy(agentCountPredicates = listOf(AgentCountPredicate(0, Operator.GreaterThan, 1)))))
         assertTrue(move.editsOutsideGrainProxy(move.copy(fieldPredicates = listOf(1 to Predicate(Operator.GreaterThan, 0.2f)))))
@@ -299,7 +299,7 @@ class GeneratedBehavioursTest {
     fun detachingAGeneratedBehaviourClearsItsProxyAndKeepsTheEdit() {
         val migrated = model(grain(speed = 0.5, halfLife = 4)).migrated()
         val move = migrated.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
-        val edited = move.copy(formula = "age > 1", actions = "Add(0, 1, 0)", mainProductId = 0)
+        val edited = move.copy(formula = "age > 1", actions = "AddProduct(0, 1, 0)", mainProductId = 0)
         assertTrue(move.editsOutsideGrainProxy(edited))
         val detachedModel = migrated.detachGrainProxy(move, edited)
         assertEquals(0.0, detachedModel.grains[0].movementProbability)
@@ -308,7 +308,7 @@ class GeneratedBehavioursTest {
         assertNull(kept.grainProxy)
         assertEquals("Déplacement", kept.name)
         assertEquals("age > 1", kept.formula)
-        assertEquals("Add(0, 1, 0)", kept.actions)
+        assertEquals("AddProduct(0, 1, 0)", kept.actions)
         assertEquals(0, kept.mainProductId)
         assertNotNull(detachedModel.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE))
         assertEquals(0.5, migrated.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!.probability)

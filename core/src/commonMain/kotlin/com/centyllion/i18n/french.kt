@@ -277,7 +277,7 @@ object French: Locale {
         "Sliding window" -> "Fenêtre glissante"
         "Window" -> "Fenêtre"
         "Predicate (e.g. count(1) > 2 && count(2) == 1)" -> "Prédicat (ex. count(1) > 2 && count(2) == 1)"
-        "Actions (e.g. Add(0, 1, 0), Remove(1, 0, 0))" -> "Actions (ex. Add(0, 1, 0), Remove(1, 0, 0))"
+        "Actions (e.g. AddProduct(0, 1, 0), Remove(1, 0, 0))" -> "Actions (ex. AddProduct(0, 1, 0), Remove(1, 0, 0))"
         "One command per line, nothing to write at the end; two commands on the same line are separated by a semicolon. A comma between two commands is still read, and a trailing one is ignored." ->
             "Une commande par ligne, rien à écrire à la fin ; deux commandes sur la même ligne se séparent par un point-virgule. La virgule ne sépare plus deux commandes : elle est refusée, avec la forme attendue dans le message — écrivez « ; ». Seule une virgule finale, sans rien derrière, est ignorée."
         "Actions are executed when the behaviour is applied, after the reactions." -> "Les actions sont exécutées quand le comportement est appliqué, après les réactions."
@@ -480,7 +480,7 @@ object French: Locale {
         "Documentation on formulas: " -> "Documentation sur les formules : "
         "Actions: a trail that fades (expert mode)" -> "Actions : une piste qui s'efface (mode expert)"
         "With this tutorial you will use actions to make an agent leave a trail of crumbs behind it, and an age predicate to make the trail fade." -> "Avec ce tutoriel, vous allez utiliser les actions pour qu'un agent laisse derrière lui une piste de miettes, et un prédicat d'âge pour que la piste s'efface."
-        "Actions are a list of calls, one per line or separated by a semicolon, executed when the behaviour is applied: Add(agent, dx, dy); Remove(agent, dx, dy); Move(agent, dx1, dy1, dx2, dy2); SetField(field, dx, dy, value); AddField(field, dx, dy, delta) and ClearField(field, dx, dy)." -> "Les actions sont une liste d'appels, une par ligne ou séparés par un point-virgule, exécutés quand le comportement s'applique : Add(agent, dx, dy) ; Remove(agent, dx, dy) ; Move(agent, dx1, dy1, dx2, dy2) ; SetField(champ, dx, dy, valeur) ; AddField(champ, dx, dy, delta) et ClearField(champ, dx, dy)."
+        "Actions are a list of calls, one per line or separated by a semicolon, executed when the behaviour is applied: AddProduct(agent, dx, dy); Remove(agent, dx, dy); Move(agent, dx1, dy1, dx2, dy2); SetField(field, dx, dy, value); AddField(field, dx, dy, delta) and ClearField(field, dx, dy)." -> "Les actions sont une liste d'appels, une par ligne ou séparés par un point-virgule, exécutés quand le comportement s'applique : AddProduct(agent, dx, dy) ; Remove(agent, dx, dy) ; Move(agent, dx1, dy1, dx2, dy2) ; SetField(champ, dx, dy, valeur) ; AddField(champ, dx, dy, delta) et ClearField(champ, dx, dy)."
         "dx and dy are offsets in cells around the behaviour cell, and can be formulas (x, y, step, count(id), age(n)…)." -> "dx et dy sont des décalages en cases autour de la case du comportement, et peuvent être des formules (x, y, step, count(id), age(n)…)."
         "The model is created: go to the model page to write the action and the age predicate." -> "Le modèle est créé : allez sur la page modèle pour écrire l'action et le prédicat d'âge."
         "Actions are only editable in expert mode: choose 'Expert' in the mode list." -> "Les actions ne sont modifiables qu'en mode expert : choisissez « Expert » dans la liste des modes."
@@ -489,7 +489,7 @@ object French: Locale {
         "Select the behaviour named 'run': it applies to the runner and keeps it alive." -> "Sélectionnez le comportement nommé « run » : il s'applique au coureur et le maintient en vie."
         "Leave a crumb" -> "Laisser une miette"
         "In the actions field, write: %0" -> "Dans le champ actions, écrivez : %0"
-        "Add(1, 0, 1) creates an agent of type 1 (the crumb) one cell below the runner, if that cell is empty." -> "Add(1, 0, 1) crée un agent de type 1 (la miette) une case sous le coureur, si cette case est vide."
+        "AddProduct(1, 0, 1) creates an agent of type 1 (the crumb) one cell below the runner, if that cell is empty." -> "AddProduct(1, 0, 1) crée un agent de type 1 (la miette) une case sous le coureur, si cette case est vide."
         "Open the 'fade' behaviour" -> "Ouvrir le comportement « fade »"
         "Select the behaviour named 'fade': it applies to the crumb, whose main product is already 'none' (the crumb disappears)." -> "Sélectionnez le comportement nommé « fade » : il s'applique à la miette, dont le produit principal est déjà « aucun » (la miette disparaît)."
         "Fade after six steps" -> "Effacement après six pas"
@@ -502,7 +502,7 @@ object French: Locale {
         "Eat a crumb above the runner with Remove(1, 0, -1)." -> "Mangez une miette au-dessus du coureur avec Remove(1, 0, -1)."
         "Make the crumbs fall with Move(1, 0, 0, 0, 1) in a behaviour applied to the crumb." -> "Faites tomber les miettes avec Move(1, 0, 0, 0, 1) dans un comportement appliqué à la miette."
         "Paint a field where the runner passes with AddField(0, 0, 0, 0.2) (a field must exist)." -> "Peignez un champ sur le passage du coureur avec AddField(0, 0, 0, 0.2) (un champ doit exister)."
-        "Use a formula in an action: Add(1, 0, max(1, count(0))) spreads the crumbs further in crowded places." -> "Utilisez une formule dans une action : Add(1, 0, max(1, count(0))) écarte les miettes là où il y a du monde."
+        "Use a formula in an action: AddProduct(1, 0, max(1, count(0))) spreads the crumbs further in crowded places." -> "Utilisez une formule dans une action : AddProduct(1, 0, max(1, count(0))) écarte les miettes là où il y a du monde."
         "Field formula: a moving gradient (expert mode)" -> "Formule de champ : un gradient animé (mode expert)"
         "With this tutorial you will drive a field with a formula: instead of diffusing and decaying, the field is computed at every step for every cell." -> "Avec ce tutoriel, vous allez piloter un champ par une formule : au lieu de diffuser et de décroître, le champ est calculé à chaque pas pour chaque case."
         "The formula can use x and y (the cell coordinates), step (the simulation step), current (the value after diffusion and production), count(id) (the number of agents of type id around the cell) and field(id)." -> "La formule peut utiliser x et y (les coordonnées de la case), step (le pas de simulation), current (la valeur après diffusion et production), count(id) (le nombre d'agents de type id autour de la case) et field(id)."
@@ -704,8 +704,8 @@ object French: Locale {
         "Grid commands" -> "Commandes de grille"
         "The identifiers are those displayed in the explorer, after the name: name (id). Arguments can be expressions built on the condition functions." ->
             "Les identifiants sont ceux affichés dans l'explorateur, après le nom : nom (id). Les arguments peuvent être des expressions construites sur les fonctions de la condition."
-        "AddRect and AddCircle draw their positions among the empty cells of the zone: asking for more agents than there are free cells adds only the free ones." ->
-            "AddRect et AddCircle tirent leurs positions parmi les cellules vides de la zone : demander plus d'agents qu'il n'y a de cellules libres n'ajoute que les agents possibles."
+        "AddAgent draws its positions among the empty cells of the zone: asking for more agents than there are free cells adds only the free ones." ->
+            "AddAgent tire ses positions parmi les cellules vides de la zone : demander plus d'agents qu'il n'y a de cellules libres n'ajoute que les agents possibles."
         "Adds N agents of type id on the cells of the rectangle (x1, y1)-(x2, y2): fill true (the default) for the whole rectangle, false for its border only, for instance %0." ->
             "Ajoute N agents de type id sur les cellules du rectangle (x1, y1)-(x2, y2) : fill vaut true (par défaut) pour le rectangle entier, false pour son contour seul, par exemple %0."
         "Adds N agents of type id on the cells of the disc centred on (x, y): fill true (the default) for the whole disc, false for its ring only, for instance %0." ->
@@ -714,10 +714,10 @@ object French: Locale {
             "Efface tous les agents du rectangle, ou seulement ceux de type id ; fill à false n'efface que le contour, par exemple %0."
         "Erases every agent of the disc, or only the agents of type id; fill false erases the ring only, for instance %0." ->
             "Efface tous les agents du disque, ou seulement ceux de type id ; fill à false n'efface que l'anneau, par exemple %0."
-        "fill is written after the other arguments, as the literal true or false: AddRect(1, 10, 0, 0, 9, 9, false) draws the border of the rectangle and EraseCircle(50, 50, 10, false) erases the ring of the disc. Omitting it means true, the solid shape, so a formula written before the flag existed keeps its meaning." ->
-            "fill s'écrit après les autres arguments, sous la forme littérale true ou false : AddRect(1, 10, 0, 0, 9, 9, false) trace le contour du rectangle et EraseCircle(50, 50, 10, false) efface l'anneau du disque. L'omettre vaut true, la forme pleine : une formule écrite avant l'existence du drapeau garde donc son sens."
-        "AddDisc and EraseDisc are the former names of AddCircle and EraseCircle: they are still accepted for the models already recorded, but they are obsolete: write the circle names." ->
-            "AddDisc et EraseDisc sont les anciens noms de AddCircle et EraseCircle : ils restent acceptés pour les modèles déjà enregistrés, mais ils sont obsolètes : écrivez les noms du cercle."
+        "fill is written after the other arguments, as the literal true or false: AddAgent(rect, 0, 1, 10, 0, 0, 9, 9, false) draws the border of the rectangle and EraseAgent(circle, 0, 50, 50, 10, false) erases the ring of the disc. Omitting it means true, the solid shape, so a formula written before the flag existed keeps its meaning." ->
+            "fill s'écrit après les autres arguments, sous la forme littérale true ou false : AddAgent(rect, 0, 1, 10, 0, 0, 9, 9, false) trace le contour du rectangle et EraseAgent(circle, 0, 50, 50, 10, false) efface l'anneau du disque. L'omettre vaut true, la forme pleine : une formule écrite avant l'existence du drapeau garde donc son sens."
+        "The former shape names (AddRect, AddCircle, DrawLine, EraseRect, EraseCircle, Erase) and Within are no longer accepted: they were replaced by AddAgent, EraseAgent, AddSensor and EraseSensor with an explicit shape word and world id." ->
+            "Les anciens noms de formes (AddRect, AddCircle, DrawLine, EraseRect, EraseCircle, Erase) et Within ne sont plus acceptés : ils sont remplacés par AddAgent, EraseAgent, AddSensor et EraseSensor avec le mot de forme et l'id du monde explicites."
         "The rectangle and the circle are the same shapes as in the drawing bar: the Fill ? switch of the bar traces them solid or outlined, with the same functions as the meta-actions." ->
             "Le rectangle et le cercle sont les mêmes formes que dans la barre de dessin : l'interrupteur Remplir ? y trace la forme pleine ou son contour, avec les mêmes fonctions que les méta-actions."
 

@@ -128,6 +128,9 @@ sealed class Action {
     /** Adds an agent of type `grain` at offset (dx, dy) from the behaviour cell (empty target only). */
     data class Add(val grain: Expression, val dx: Expression, val dy: Expression) : Action()
 
+    /** `AddProduct(grain, N)` : ajoute jusqu'à N agents dans le voisinage de la case. */
+    data class AddNearby(val grain: Expression, val count: Expression) : Action()
+
     /** Removes the agent of type `grain` at offset (dx, dy) from the behaviour cell. */
     data class Remove(val grain: Expression, val dx: Expression, val dy: Expression) : Action()
 
@@ -231,147 +234,187 @@ sealed class Action {
      */
     data class WriteExport(val export: Expression) : Action()
 
-    /** Adds `count` agents of type `grain` anywhere in the environment (empty cells only). */
-    data class AddMany(val grain: Expression, val count: Expression) : Action()
+    /** `AddAgent(world, [id,] grain, N[, fill])` : ajoute jusqu'à N agents dans le monde. */
+    data class AddMany(
+        val grain: Expression, val count: Expression,
+        val fill: Boolean = true,
+        val worldId: Expression? = null
+    ) : Action()
 
-    /**
-     * Adds `count` agents of type `grain` in the rectangle (x1, y1)-(x2, y2).
-     *
-     * [fill] draws the whole rectangle; `false` draws its border only (see [rectangleRows]).
-     */
+    /** `AddAgent(rect, id, grain, N, x1, y1, x2, y2[, fill])`. */
     data class AddRect(
         val grain: Expression, val count: Expression,
         val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
-        /** False for the outline of the rectangle, true (the default) for the solid shape. */
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /**
-     * Adds `count` agents of type `grain` in the disc centred on (x, y).
-     *
-     * [fill] draws the whole disc; `false` draws its ring only (see [circleRows]).
-     *
-     * Formerly `AddDisc`, an obsolete spelling still accepted by the parser.
-     */
+    /** `AddAgent(circle, id, grain, N, x, y, radius[, fill])`. */
     data class AddCircle(
         val grain: Expression, val count: Expression,
         val x: Expression, val y: Expression, val radius: Expression,
-        /** False for the outline of the disc, true (the default) for the solid shape. */
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /** Erases every agent (any type) in the rectangle (x1, y1)-(x2, y2). */
+    /** `EraseAgent(rect, id, x1, y1, x2, y2[, fill])` : tous les types. */
     data class EraseRectAll(
         val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
-        /** False for the outline of the rectangle, true (the default) for the solid shape. */
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /** Erases every agent (any type) in the disc centred on (x, y). */
+    /** `EraseAgent(circle, id, x, y, radius[, fill])` : tous les types. */
     data class EraseCircleAll(
         val x: Expression, val y: Expression, val radius: Expression,
-        /** False for the outline of the disc, true (the default) for the solid shape. */
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /** Erases the agents of type `grain` in the rectangle (x1, y1)-(x2, y2). */
+    /** `EraseAgent(rect, id, grain, x1, y1, x2, y2[, fill])` : un seul type. */
     data class EraseRect(
         val grain: Expression, val x1: Expression, val y1: Expression,
         val x2: Expression, val y2: Expression,
-        /** False for the outline of the rectangle, true (the default) for the solid shape. */
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /**
-     * Erases the agents of type `grain` in the disc centred on (x, y).
-     *
-     * Formerly `EraseDisc`, an obsolete spelling still accepted by the parser.
-     */
+    /** `EraseAgent(circle, id, grain, x, y, radius[, fill])` : un seul type. */
     data class EraseCircle(
         val grain: Expression, val x: Expression, val y: Expression, val radius: Expression,
-        /** False for the outline of the disc, true (the default) for the solid shape. */
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /**
-     * Erases every agent of type `grain` in the whole environment — the action written
-     * `Erase(id)`. It is not a grid wipe: `EraseAll()` does not exist, and an untyped erase is
-     * written `EraseRect(x1, y1, x2, y2)` for a zone.
-     */
-    data class EraseGrain(val grain: Expression) : Action()
+    /** `EraseAgent(world, [id,] grain[, fill])` : efface un type dans le monde. */
+    data class EraseGrain(
+        val grain: Expression,
+        val fill: Boolean = true,
+        val worldId: Expression? = null
+    ) : Action()
 
-    /**
-     * Turns a behaviour, a simulation modifier or a field on or off: `Set(B, 2, ON)`,
-     * `Set(F, 0, OFF)`. The type comes first, then the identifier, then the switch — one
-     * action instead of a pair.
-     *
-     * Switching a field off freezes it: it is no longer updated and keeps its values.
-     * Switching it on makes it live again from those values.
-     */
     data class SetActivation(
         val target: ActivationTarget,
         val targetId: Expression,
         val on: Boolean
     ) : Action()
 
-    /** Draws a line of agents of type `grain` from (x1, y1) to (x2, y2). */
-    data class DrawLine(
-        val grain: Expression,
-        val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression
+    /** `AddAgent(point, id, grain, x, y)` : ajoute un agent sur la case absolue. */
+    data class AddPoint(
+        val grain: Expression, val x: Expression, val y: Expression,
+        val worldId: Expression? = null
     ) : Action()
 
-    /**
-     * A grid command (selection, clipboard, visibility): it is queued by the simulation and
-     * executed by the view at the end of the step, which is the only place that knows the
-     * selection and the clipboard.
-     */
+    /** `AddAgent(line, id, grain, N, x1, y1, x2, y2)` : N agents tirés sur la ligne. */
+    data class DrawLine(
+        val grain: Expression, val count: Expression,
+        val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** `EraseAgent(line, id, x1, y1, x2, y2)` : tous les types. */
+    data class EraseLineAll(
+        val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** `EraseAgent(line, id, grain, x1, y1, x2, y2)` : un seul type. */
+    data class EraseLine(
+        val grain: Expression, val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** `EraseAgent(point, id, x, y)` : tous les types. */
+    data class ErasePointAll(
+        val x: Expression, val y: Expression,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** `EraseAgent(point, id, grain, x, y)` : un seul type. */
+    data class ErasePoint(
+        val grain: Expression, val x: Expression, val y: Expression,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** A grid command (selection, clipboard, visibility). */
     data class Grid(val call: GridCommandCall) : Action()
 
-    /** Un groupe en portée capteur (`Within(S, { … })`) ou agent (`Within(A, { … })`). */
-    data class Within(val sensor: Boolean, val actions: List<Action>) : Action()
-
-    /** Colle le presse-papiers en agents du type donné : `AsAgent(1, Paste(x, y, true))`. */
+    /** Colle le presse-papiers en agents du type donné : `AsAgent(grain, Paste(x, y, overwrite))`. */
     data class AsAgent(val grain: Expression, val actions: List<Action>) : Action()
 
-    /** `AddRect(sensor, N, x1, y1, x2, y2[, fill])` en portée capteur : N capteurs tirés au hasard. */
+    /** `AddSensor(rect, id, sensor, N, x1, y1, x2, y2[, fill])`. */
     data class SensorAddRect(
         val sensor: Expression, val count: Expression,
         val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /** `AddCircle(sensor, N, x, y, r[, fill])` en portée capteur. */
+    /** `AddSensor(circle, id, sensor, N, x, y, radius[, fill])`. */
     data class SensorAddCircle(
         val sensor: Expression, val count: Expression,
         val x: Expression, val y: Expression, val radius: Expression,
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /** `DrawLine(sensor, x1, y1, x2, y2)` en portée capteur. */
+    /** `AddSensor(line, id, sensor, N, x1, y1, x2, y2)` : N cases tirées sur la ligne. */
     data class SensorDrawLine(
-        val sensor: Expression,
-        val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression
+        val sensor: Expression, val count: Expression,
+        val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
+        val worldId: Expression? = null
     ) : Action()
 
-    /** `EraseRect([sensor,] x1, y1, x2, y2[, fill])` : sans id, toutes les mesures. */
+    /** `AddSensor(point, id, sensor, x, y)`. */
+    data class SensorAddPoint(
+        val sensor: Expression, val x: Expression, val y: Expression,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** `AddSensor(world, [id,] sensor, N[, fill])`. */
+    data class SensorAddWorld(
+        val sensor: Expression, val count: Expression,
+        val fill: Boolean = true,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** `EraseSensor(line, id, [sensor,] x1, y1, x2, y2)`. */
+    data class SensorEraseLine(
+        val sensor: Expression?, val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** `EraseSensor(point, id, [sensor,] x, y)`. */
+    data class SensorErasePoint(
+        val sensor: Expression?, val x: Expression, val y: Expression,
+        val worldId: Expression? = null
+    ) : Action()
+
+    /** `EraseSensor(rect, id, [sensor,] x1, y1, x2, y2[, fill])`. */
     data class SensorEraseRect(
         val sensor: Expression?, val x1: Expression, val y1: Expression,
-        val x2: Expression, val y2: Expression, val fill: Boolean = true
+        val x2: Expression, val y2: Expression, val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /** `EraseCircle([sensor,] x, y, r[, fill])` : sans id, toutes les mesures. */
+    /** `EraseSensor(circle, id, [sensor,] x, y, radius[, fill])`. */
     data class SensorEraseCircle(
         val sensor: Expression?, val x: Expression, val y: Expression, val radius: Expression,
-        val fill: Boolean = true
+        val fill: Boolean = true,
+        val worldId: Expression? = null
     ) : Action()
 
-    /** `Erase(sensor)` : vide le masque d'une mesure. */
-    data class SensorErase(val sensor: Expression) : Action()
+    /** `EraseSensor(world, [id,] sensor[, fill])` : vide le masque d'une mesure. */
+    data class SensorErase(
+        val sensor: Expression,
+        val fill: Boolean = true,
+        val worldId: Expression? = null
+    ) : Action()
 
-    /** Commande de grille en portée capteur (Select, Copy, Cut, EraseSelection, FlushSelection, Unselect). */
+    /** Commande de grille en portée capteur (SelectSensor, CopySensor, ...). */
     data class SensorGrid(val call: GridCommandCall) : Action()
 
-    /** `Paste(sensor, x, y, overwrite)` en portée capteur ; `flush` pour `PasteAndFlush`. */
+    /** `PasteSensor(sensor, x, y, overwrite)` ; `flush` pour `PasteAndFlushSensor`. */
     data class SensorPaste(
         val sensor: Expression, val x: Expression, val y: Expression, val overwrite: Boolean,
         val flush: Boolean = false
@@ -384,10 +427,13 @@ fun isMetaAction(action: Action): Boolean = when (action) {
     Action.Capture, is Action.WriteExport,
     is Action.AddMany, is Action.AddRect, is Action.AddCircle,
     is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
-    is Action.EraseGrain, is Action.SetActivation,
-    is Action.DrawLine, is Action.Grid, is Action.SetBoundary,
-    is Action.Within, is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
+    is Action.EraseGrain, is Action.SetActivation, is Action.AddPoint,
+    is Action.DrawLine, is Action.EraseLineAll, is Action.EraseLine,
+    is Action.ErasePointAll, is Action.ErasePoint, is Action.Grid, is Action.SetBoundary,
+    is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
+    is Action.SensorAddPoint, is Action.SensorAddWorld,
     is Action.SensorDrawLine, is Action.SensorEraseRect, is Action.SensorEraseCircle,
+    is Action.SensorEraseLine, is Action.SensorErasePoint,
     is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste,
     is Action.SetGeometryBoundary -> true
     else -> false
@@ -409,9 +455,23 @@ fun isMetaAction(action: Action): Boolean = when (action) {
  * The help of the meta-actions shows the current names and says the others are obsolete.
  */
 val deprecatedActionNames: Map<String, String> = mapOf(
-    "pause" to "Pause",
-    "AddDisc" to "AddCircle",
-    "EraseDisc" to "EraseCircle"
+    "pause" to "Pause"
+)
+
+/**
+ * Anciens noms des commandes de forme, retirés du langage : chaque modèle a été porté vers
+ * AddAgent / EraseAgent / AddSensor / EraseSensor. Le message dit quoi écrire désormais.
+ */
+private val removedShapeActions: Map<String, String> = mapOf(
+    "AddRect" to "AddAgent(rect, ...)",
+    "AddCircle" to "AddAgent(circle, ...)",
+    "DrawLine" to "AddAgent(line, ...)",
+    "AddDisc" to "AddAgent(circle, ...)",
+    "EraseRect" to "EraseAgent(rect, ...)",
+    "EraseCircle" to "EraseAgent(circle, ...)",
+    "EraseDisc" to "EraseAgent(circle, ...)",
+    "Erase" to "EraseAgent(world, grain)",
+    "Within" to "the explicit sensor commands (SelectSensor, CopySensor, PasteSensor, ...)"
 )
 
 /** Accepted arities of each action: some names are overloaded (relative or global). */
@@ -425,10 +485,11 @@ private val removedActions = mapOf(
     "Use" to "Set(M, id, ON)",
     "Unuse" to "Set(M, id, OFF)",
     "exchange" to """copy("poids", reactive(2), product(1)) or transfer("poids", reactive(2), product(1))""",
+    "Add" to "AddProduct(grain, dx, dy) / AddProduct(grain, N) in a behaviour, or AddAgent(...) in a modifier",
 )
 
 private val actionArities = mapOf(
-    "Add" to intArrayOf(2, 3),
+    "AddProduct" to intArrayOf(2, 3),
     "Remove" to intArrayOf(3),
     "Move" to intArrayOf(5),
     "SetField" to intArrayOf(4),
@@ -442,26 +503,14 @@ private val actionArities = mapOf(
     "Capture" to intArrayOf(0),
     "WriteExport" to intArrayOf(1),
     "SetBoundary" to intArrayOf(3, 4, 5),
-    "AddRect" to intArrayOf(6),
-    "AddCircle" to intArrayOf(5),
-    "EraseRect" to intArrayOf(4, 5),
-    "EraseCircle" to intArrayOf(3, 4),
-    "Erase" to intArrayOf(1),
     "Set" to intArrayOf(3),
-    "DrawLine" to intArrayOf(5),
 )
 
-/**
- * Shapes whose last argument may be the optional `fill` flag: a literal `true` or `false`,
- * written after the usual arguments (`AddRect(0, 10, 2, 2, 8, 8, false)`).
- */
-private val shapeActions: Set<String> = setOf("AddRect", "AddCircle", "EraseRect", "EraseCircle")
-
 private const val availableActions =
-    "Add, Remove, Move, SetField, AddField, ClearField, Pause, RunOneStep, RunNStep, Rewind, Restart, Capture, WriteExport, " +
-        "AddRect, AddCircle, EraseRect, EraseCircle, Erase, Set(B|M|F|S|G|X, id, ON|OFF), DrawLine, " +
-        "SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) " +
-        "(obsolete spellings still accepted: pause, AddDisc, EraseDisc)"
+    "AddProduct, Remove, Move, SetField, AddField, ClearField, Pause, RunOneStep, RunNStep, Rewind, Restart, Capture, WriteExport, " +
+        "AddAgent(r|c|l|p|w, ...), EraseAgent(r|c|l|p|w, ...), AddSensor(...), EraseSensor(...), " +
+        "Set(B|M|F|S|G|X, id, ON|OFF), SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) " +
+        "(obsolete spelling still accepted: pause)"
 
 /** Grid commands of the meta-actions: they are parsed by [parseGridCommandCall]. */
 private const val availableGridCommands =
@@ -673,7 +722,7 @@ fun parsePropertyAction(name: String, argsText: String): Action {
     return Action.Property(operation, property, from, to)
 }
 
-fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = false): List<Action> {
+fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
     val trimmed = trim()
     if (trimmed.isEmpty()) return emptyList()
 
@@ -686,7 +735,7 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
         )
         val match = actionCallPattern.find(part)
             ?: throw IllegalArgumentException(
-                "Expected a list of actions like Add(0, 1, 0), Remove(1, 0, 0) — got '$part'"
+                "Expected a list of actions like AddProduct(0, 1, 0), Remove(1, 0, 0) — got '$part'"
             )
         val writtenName = match.groupValues[1]
         // obsolete spellings (pause, AddDisc, EraseDisc) are mapped to the current name before
@@ -697,11 +746,14 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
         if (name in stateTestFunctions) {
             throw IllegalArgumentException(misplacedStateTest(name, "an action formula"))
         }
-        // portées : Within(S, { … }) / Within(A, { … }) et la conversion AsAgent(type, Paste(…))
-        if (name == "Within") return@map parseWithin(argsText, allowMeta)
+        removedShapeActions[writtenName]?.let { replacement ->
+            throw IllegalArgumentException("$writtenName no longer exists: write $replacement instead")
+        }
+        // AsAgent(type, Paste(…)) convertit le presse-papiers en agents
         if (name == "AsAgent") return@map parseAsAgent(argsText, allowMeta)
-        // la portée capteur a ses propres verbes : l'identifiant y désigne une mesure
-        if (sensorScope) return@map parseSensorAction(name, argsText, allowMeta)
+        if (name == "AddAgent" || name == "EraseAgent") return@map parseAgentShapeAction(name, argsText, allowMeta)
+        if (name == "AddSensor" || name == "EraseSensor") return@map parseSensorShapeAction(name, argsText, allowMeta)
+        if (name in sensorCommandNames) return@map parseSensorCommand(name, argsText, allowMeta)
         val gridCall = parseGridCommandCall(name, argsText)
         if (gridCall != null) {
             if (!allowMeta) {
@@ -715,8 +767,8 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
         // both intents exist, so the refusal names both forms instead of "Unknown action".
         if (name == "EraseAll") {
             throw IllegalArgumentException(
-                "EraseAll does not exist: Erase(id) erases every agent of type id in the whole " +
-                    "environment, EraseRect(x1, y1, x2, y2) erases every agent of a zone"
+                "EraseAll does not exist: EraseAgent(world, 0, grain) erases every agent of type grain in the whole " +
+                    "environment, EraseAgent(rect, 0, x1, y1, x2, y2) erases every agent of a zone"
             )
         }
         // opérations sur une propriété d'agent : copy, exchange, transfer, add, sub, set
@@ -853,23 +905,6 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
             )
             return@map Action.SetBoundary(kind, target, side, mode, value)
         }
-        // The shapes take an optional trailing fill flag. It is a literal true/false, like the
-        // boolean of Paste(x, y, overwrite), never an expression: a model that omits it keeps
-        // the solid shape, so every formula written before the flag existed means the same.
-        var fill = true
-        if (name in shapeActions) {
-            val last = argTexts.lastOrNull()
-            val literal = last?.lowercase()
-            val isFlag = literal == "true" || literal == "false"
-            if (isFlag && argTexts.size - 1 in arities) {
-                fill = literal == "true"
-                argTexts = argTexts.dropLast(1)
-            } else if (!isFlag && argTexts.size - 1 in arities && argTexts.size !in arities) {
-                throw IllegalArgumentException(
-                    "$name: the last argument is fill, a boolean: write true or false, got '$last'"
-                )
-            }
-        }
         val args = argTexts.map { arg ->
             val expr = try {
                 arg.parseExpression()
@@ -901,13 +936,12 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
             expr
         }
         if (args.size !in arities) {
-            val fillHint = if (name in shapeActions) " (plus an optional fill, true or false)" else ""
             throw IllegalArgumentException(
-                "$name expects ${arities.joinToString(" or ")} arguments$fillHint, got ${args.size}"
+                "$name expects ${arities.joinToString(" or ")} arguments, got ${args.size}"
             )
         }
         val parsed = when (name) {
-            "Add" -> if (args.size == 2) Action.AddMany(args[0], args[1])
+            "AddProduct" -> if (args.size == 2) Action.AddNearby(args[0], args[1])
             else Action.Add(args[0], args[1], args[2])
             "Remove" -> Action.Remove(args[0], args[1], args[2])
             "Move" -> Action.Move(args[0], args[1], args[2], args[3], args[4])
@@ -921,14 +955,6 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
             "Restart" -> Action.Restart
             "Capture" -> Action.Capture
             "WriteExport" -> Action.WriteExport(args[0])
-            "AddRect" -> Action.AddRect(args[0], args[1], args[2], args[3], args[4], args[5], fill)
-            "AddCircle" -> Action.AddCircle(args[0], args[1], args[2], args[3], args[4], fill)
-            "EraseRect" -> if (args.size == 4) Action.EraseRectAll(args[0], args[1], args[2], args[3], fill)
-            else Action.EraseRect(args[0], args[1], args[2], args[3], args[4], fill)
-            "EraseCircle" -> if (args.size == 3) Action.EraseCircleAll(args[0], args[1], args[2], fill)
-            else Action.EraseCircle(args[0], args[1], args[2], args[3], fill)
-            "Erase" -> Action.EraseGrain(args[0])
-            "DrawLine" -> Action.DrawLine(args[0], args[1], args[2], args[3], args[4])
             else -> error("unknown action $name: it should have been refused by the arity table")
         }
         if (!allowMeta && isMetaAction(parsed)) {
@@ -937,7 +963,7 @@ fun String.parseActionFormula(allowMeta: Boolean = true, sensorScope: Boolean = 
             )
         }
         parsed
-    }.flatMap { action -> if (action is Action.Within) action.actions else listOf(action) }
+    }
 }
 
 /** Une expression numérique d'argument, avec les contrôles communs (nombre, pas de test d'état). */
@@ -954,30 +980,6 @@ private fun numberExpression(owner: String, text: String): Expression {
     return expr
 }
 
-/** `Within(S, { … })` ou `Within(A, { … })` : la portée dit le type de l'identifiant. */
-private fun parseWithin(argsText: String, allowMeta: Boolean): Action.Within {
-    if (!allowMeta) throw IllegalArgumentException(
-        "Within is a meta-action: it belongs to a simulation modifier, not to a behaviour"
-    )
-    val args = if (argsText.isEmpty()) emptyList() else splitTopLevelArguments(argsText)
-    if (args.size != 2) throw IllegalArgumentException(
-        "Within expects two arguments — a world (S for sensors, A for agents) and a group in " +
-            "braces: Within(S, { ... }) — got ${args.size}"
-    )
-    val world = args[0].trim()
-    val sensor = when (world.uppercase()) {
-        "S" -> true
-        "A" -> false
-        else -> throw IllegalArgumentException("Within expects S (sensors) or A (agents) as its first argument, got '$world'")
-    }
-    val body = args[1].trim()
-    if (!body.startsWith("{") || !body.endsWith("}")) throw IllegalArgumentException(
-        "Within expects its commands in braces: Within($world, { ... }), got '$body'"
-    )
-    val actions = body.substring(1, body.length - 1).parseActionFormula(allowMeta, sensorScope = sensor)
-    return Action.Within(sensor, actions)
-}
-
 /** `AsAgent(grain, Paste(x, y, overwrite))` : le presse-papiers collé en agents du type donné. */
 private fun parseAsAgent(argsText: String, allowMeta: Boolean): Action.AsAgent {
     if (!allowMeta) throw IllegalArgumentException(
@@ -990,7 +992,7 @@ private fun parseAsAgent(argsText: String, allowMeta: Boolean): Action.AsAgent {
     )
     val grain = numberExpression("AsAgent", args[0])
     val body = args[1].trim()
-    val inner = body.parseActionFormula(allowMeta, sensorScope = false)
+    val inner = body.parseActionFormula(allowMeta)
     val call = (inner.singleOrNull() as? Action.Grid)?.call
     if (call == null || call.name !in setOf("Paste", "PasteAndFlush")) {
         throw IllegalArgumentException("AsAgent expects Paste(x, y, overwrite) as its command, got '$body'")
@@ -999,93 +1001,280 @@ private fun parseAsAgent(argsText: String, allowMeta: Boolean): Action.AsAgent {
 }
 
 private val sensorGridNames = setOf("Select", "Cut", "Copy", "EraseSelection", "FlushSelection", "Unselect")
-private val sensorShapeNames = setOf("AddRect", "AddCircle", "EraseRect", "EraseCircle")
+
+/** Normalise le mot de forme : r/rect, c/circle, l/line, p/point, w/world. */
+private fun shapeWord(owner: String, text: String): String =
+    when (text.trim().lowercase()) {
+        "rect", "r" -> "rect"
+        "circle", "c" -> "circle"
+        "line", "l" -> "line"
+        "point", "p" -> "point"
+        "world", "w" -> "world"
+        else -> throw IllegalArgumentException(
+            "$owner expects a shape among rect (r), circle (c), line (l), point (p) or world (w), got '$text'"
+        )
+    }
+
+private fun splitShapeCall(owner: String, argsText: String): Pair<String, List<String>> {
+    val parts = if (argsText.isEmpty()) emptyList() else splitTopLevelArguments(argsText)
+    if (parts.isEmpty()) throw IllegalArgumentException(
+        "$owner expects a shape first: rect (r), circle (c), line (l), point (p) or world (w)"
+    )
+    val shape = shapeWord(owner, parts[0])
+    return shape to parts.drop(1)
+}
 
 /**
- * Les verbes d'un capteur : les mêmes noms que dans le monde des agents, mais l'identifiant en
- * premier argument est celui de la mesure (MESURES.md §20).
+ * Lit les arguments d'une forme et son éventuel drapeau `fill` final (littéral true/false).
+ * [baseCounts] liste les nombres d'arguments acceptés sans le drapeau : pour une forme qui
+ * accepte un type optionnel, il y a donc deux cardinaux de base.
  */
-private fun parseSensorAction(name: String, argsText: String, allowMeta: Boolean): Action {
+private fun shapeArguments(
+    owner: String, shape: String, rest: List<String>,
+    baseCounts: Set<Int>, expected: String, allowsFill: Boolean
+): Pair<List<String>, Boolean> {
+    if (!allowsFill) {
+        if (rest.size !in baseCounts) throw IllegalArgumentException(
+            "$owner($shape, ...) expects $expected, got ${rest.size}"
+        )
+        return rest to true
+    }
+    val last = rest.lastOrNull()?.trim()
+    val literal = last?.lowercase()
+    var fill = true
+    var args = rest
+    if (last != null && (literal == "true" || literal == "false") && rest.size - 1 in baseCounts) {
+        fill = literal == "true"
+        args = rest.dropLast(1)
+    } else if (last != null && rest.size - 1 in baseCounts && rest.size !in baseCounts) {
+        throw IllegalArgumentException(
+            "$owner($shape, ...): the last argument is fill, a boolean: write true or false, got '$last'"
+        )
+    }
+    if (args.size !in baseCounts) throw IllegalArgumentException(
+        "$owner($shape, ...) expects $expected, got ${rest.size}"
+    )
+    return args to fill
+}
+
+private fun shapeNumbers(owner: String, args: List<String>): List<Expression> =
+    args.map { numberExpression(owner, it) }
+
+/** `AddAgent(rect|circle|line|point|world, ...)` et `EraseAgent(...)` : formes du monde des agents. */
+private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Boolean): Action {
+    if (!allowMeta) throw IllegalArgumentException(
+        "$owner is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+    )
+    val (shape, rest) = splitShapeCall(owner, argsText)
+    val adding = owner == "AddAgent"
+    return when (shape) {
+        "rect" -> if (adding) {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(7),
+                "7 arguments (world, grain, N, x1, y1, x2, y2[, fill])", true
+            )
+            val a = shapeNumbers(owner, raw)
+            Action.AddRect(a[1], a[2], a[3], a[4], a[5], a[6], fill, worldId = a[0])
+        } else {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(5, 6),
+                "5 or 6 arguments (world, [grain,] x1, y1, x2, y2[, fill])", true
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 5) Action.EraseRectAll(a[1], a[2], a[3], a[4], fill, worldId = a[0])
+            else Action.EraseRect(a[1], a[2], a[3], a[4], a[5], fill, worldId = a[0])
+        }
+        "circle" -> if (adding) {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(6),
+                "6 arguments (world, grain, N, x, y, radius[, fill])", true
+            )
+            val a = shapeNumbers(owner, raw)
+            Action.AddCircle(a[1], a[2], a[3], a[4], a[5], fill, worldId = a[0])
+        } else {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(4, 5),
+                "4 or 5 arguments (world, [grain,] x, y, radius[, fill])", true
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 4) Action.EraseCircleAll(a[1], a[2], a[3], fill, worldId = a[0])
+            else Action.EraseCircle(a[1], a[2], a[3], a[4], fill, worldId = a[0])
+        }
+        "line" -> if (adding) {
+            val (raw, _) = shapeArguments(
+                owner, shape, rest, setOf(7),
+                "7 arguments (world, grain, N, x1, y1, x2, y2)", false
+            )
+            val a = shapeNumbers(owner, raw)
+            Action.DrawLine(a[1], a[2], a[3], a[4], a[5], a[6], worldId = a[0])
+        } else {
+            val (raw, _) = shapeArguments(
+                owner, shape, rest, setOf(5, 6),
+                "5 or 6 arguments (world, [grain,] x1, y1, x2, y2)", false
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 5) Action.EraseLineAll(a[1], a[2], a[3], a[4], worldId = a[0])
+            else Action.EraseLine(a[1], a[2], a[3], a[4], a[5], worldId = a[0])
+        }
+        "point" -> if (adding) {
+            val (raw, _) = shapeArguments(
+                owner, shape, rest, setOf(4),
+                "4 arguments (world, grain, x, y)", false
+            )
+            val a = shapeNumbers(owner, raw)
+            Action.AddPoint(a[1], a[2], a[3], worldId = a[0])
+        } else {
+            val (raw, _) = shapeArguments(
+                owner, shape, rest, setOf(3, 4),
+                "3 or 4 arguments (world, [grain,] x, y)", false
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 3) Action.ErasePointAll(a[1], a[2], worldId = a[0])
+            else Action.ErasePoint(a[1], a[2], a[3], worldId = a[0])
+        }
+        else -> if (adding) {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(2, 3),
+                "2 or 3 arguments (grain, N) or (world, grain, N)[, fill]", true
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 2) Action.AddMany(a[0], a[1], fill, worldId = null)
+            else Action.AddMany(a[1], a[2], fill, worldId = a[0])
+        } else {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(1, 2),
+                "1 or 2 arguments (grain) or (world, grain)[, fill]", true
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 1) Action.EraseGrain(a[0], fill, worldId = null)
+            else Action.EraseGrain(a[1], fill, worldId = a[0])
+        }
+    }
+}
+
+/** `AddSensor(rect|circle|line|point|world, ...)` et `EraseSensor(...)`. */
+private fun parseSensorShapeAction(owner: String, argsText: String, allowMeta: Boolean): Action {
+    if (!allowMeta) throw IllegalArgumentException(
+        "$owner is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+    )
+    val (shape, rest) = splitShapeCall(owner, argsText)
+    val adding = owner == "AddSensor"
+    return when (shape) {
+        "rect" -> if (adding) {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(7),
+                "7 arguments (world, sensor, N, x1, y1, x2, y2[, fill])", true
+            )
+            val a = shapeNumbers(owner, raw)
+            Action.SensorAddRect(a[1], a[2], a[3], a[4], a[5], a[6], fill, worldId = a[0])
+        } else {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(5, 6),
+                "5 or 6 arguments (world, [sensor,] x1, y1, x2, y2[, fill])", true
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 5) Action.SensorEraseRect(null, a[1], a[2], a[3], a[4], fill, worldId = a[0])
+            else Action.SensorEraseRect(a[1], a[2], a[3], a[4], a[5], fill, worldId = a[0])
+        }
+        "circle" -> if (adding) {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(6),
+                "6 arguments (world, sensor, N, x, y, radius[, fill])", true
+            )
+            val a = shapeNumbers(owner, raw)
+            Action.SensorAddCircle(a[1], a[2], a[3], a[4], a[5], fill, worldId = a[0])
+        } else {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(4, 5),
+                "4 or 5 arguments (world, [sensor,] x, y, radius[, fill])", true
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 4) Action.SensorEraseCircle(null, a[1], a[2], a[3], fill, worldId = a[0])
+            else Action.SensorEraseCircle(a[1], a[2], a[3], a[4], fill, worldId = a[0])
+        }
+        "line" -> if (adding) {
+            val (raw, _) = shapeArguments(
+                owner, shape, rest, setOf(7),
+                "7 arguments (world, sensor, N, x1, y1, x2, y2)", false
+            )
+            val a = shapeNumbers(owner, raw)
+            Action.SensorDrawLine(a[1], a[2], a[3], a[4], a[5], a[6], worldId = a[0])
+        } else {
+            val (raw, _) = shapeArguments(
+                owner, shape, rest, setOf(5, 6),
+                "5 or 6 arguments (world, [sensor,] x1, y1, x2, y2)", false
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 5) Action.SensorEraseLine(null, a[1], a[2], a[3], a[4], worldId = a[0])
+            else Action.SensorEraseLine(a[1], a[2], a[3], a[4], a[5], worldId = a[0])
+        }
+        "point" -> if (adding) {
+            val (raw, _) = shapeArguments(
+                owner, shape, rest, setOf(4),
+                "4 arguments (world, sensor, x, y)", false
+            )
+            val a = shapeNumbers(owner, raw)
+            Action.SensorAddPoint(a[1], a[2], a[3], worldId = a[0])
+        } else {
+            val (raw, _) = shapeArguments(
+                owner, shape, rest, setOf(3, 4),
+                "3 or 4 arguments (world, [sensor,] x, y)", false
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 3) Action.SensorErasePoint(null, a[1], a[2], worldId = a[0])
+            else Action.SensorErasePoint(a[1], a[2], a[3], worldId = a[0])
+        }
+        else -> if (adding) {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(2, 3),
+                "2 or 3 arguments (sensor, N) or (world, sensor, N)[, fill]", true
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 2) Action.SensorAddWorld(a[0], a[1], fill, worldId = null)
+            else Action.SensorAddWorld(a[1], a[2], fill, worldId = a[0])
+        } else {
+            val (raw, fill) = shapeArguments(
+                owner, shape, rest, setOf(1, 2),
+                "1 or 2 arguments (sensor) or (world, sensor)[, fill]", true
+            )
+            val a = shapeNumbers(owner, raw)
+            if (a.size == 1) Action.SensorErase(a[0], fill, worldId = null)
+            else Action.SensorErase(a[1], fill, worldId = a[0])
+        }
+    }
+}
+
+private val sensorCommandNames = setOf(
+    "SelectSensor", "CopySensor", "CutSensor", "EraseSelectionSensor",
+    "FlushSelectionSensor", "UnselectSensor", "PasteSensor", "PasteAndFlushSensor"
+)
+
+/** Commandes capteur explicites, sans portée Within(S). */
+private fun parseSensorCommand(name: String, argsText: String, allowMeta: Boolean): Action {
     if (!allowMeta) throw IllegalArgumentException(
         "$name is a meta-action: it belongs to a simulation modifier, not to a behaviour"
     )
-    val rawArgs = if (argsText.isEmpty()) emptyList() else splitTopLevelArguments(argsText)
-    if (name in sensorGridNames) {
-        val call = parseGridCommandCall(name, argsText)
-            ?: throw IllegalArgumentException("$name is not a grid command")
-        return Action.SensorGrid(call)
-    }
-    if (name == "Paste" || name == "PasteAndFlush") {
-        if (rawArgs.size != 4) throw IllegalArgumentException(
-            "$name in a sensor scope expects 4 arguments — (sensor, x, y, overwrite) — got ${rawArgs.size}"
+    if (name == "PasteSensor" || name == "PasteAndFlushSensor") {
+        val args = if (argsText.isEmpty()) emptyList() else splitTopLevelArguments(argsText)
+        if (args.size != 4) throw IllegalArgumentException(
+            "$name expects 4 arguments — (sensor, x, y, overwrite) — got ${args.size}"
         )
-        val overwrite = when (rawArgs[3].trim().lowercase()) {
+        val overwrite = when (args[3].trim().lowercase()) {
             "true" -> true
             "false" -> false
             else -> throw IllegalArgumentException(
-                "Argument '${rawArgs[3]}' of $name must be a boolean: write true or false"
+                "Argument '${args[3]}' of $name must be a boolean: write true or false"
             )
         }
         return Action.SensorPaste(
-            numberExpression(name, rawArgs[0]), numberExpression(name, rawArgs[1]),
-            numberExpression(name, rawArgs[2]), overwrite, flush = name == "PasteAndFlush"
+            numberExpression(name, args[0]), numberExpression(name, args[1]),
+            numberExpression(name, args[2]), overwrite, flush = name == "PasteAndFlushSensor"
         )
     }
-    var args = rawArgs
-    var fill = true
-    if (name in sensorShapeNames) {
-        val last = args.lastOrNull()?.trim()?.lowercase()
-        if (last == "true" || last == "false") {
-            fill = last == "true"
-            args = args.dropLast(1)
-        }
-    }
-    val exprs = args.map { numberExpression(name, it) }
-    return when (name) {
-        "AddRect" -> {
-            if (exprs.size != 6) throw IllegalArgumentException(
-                "AddRect in a sensor scope expects 6 arguments — (sensor, N, x1, y1, x2, y2) — got ${exprs.size}"
-            )
-            Action.SensorAddRect(exprs[0], exprs[1], exprs[2], exprs[3], exprs[4], exprs[5], fill)
-        }
-        "AddCircle" -> {
-            if (exprs.size != 5) throw IllegalArgumentException(
-                "AddCircle in a sensor scope expects 5 arguments — (sensor, N, x, y, r) — got ${exprs.size}"
-            )
-            Action.SensorAddCircle(exprs[0], exprs[1], exprs[2], exprs[3], exprs[4], fill)
-        }
-        "DrawLine" -> {
-            if (exprs.size != 5) throw IllegalArgumentException(
-                "DrawLine in a sensor scope expects 5 arguments — (sensor, x1, y1, x2, y2) — got ${exprs.size}"
-            )
-            Action.SensorDrawLine(exprs[0], exprs[1], exprs[2], exprs[3], exprs[4])
-        }
-        "EraseRect" -> when (exprs.size) {
-            4 -> Action.SensorEraseRect(null, exprs[0], exprs[1], exprs[2], exprs[3], fill)
-            5 -> Action.SensorEraseRect(exprs[0], exprs[1], exprs[2], exprs[3], exprs[4], fill)
-            else -> throw IllegalArgumentException(
-                "EraseRect in a sensor scope expects 4 or 5 arguments — ([sensor,] x1, y1, x2, y2) — got ${exprs.size}"
-            )
-        }
-        "EraseCircle" -> when (exprs.size) {
-            3 -> Action.SensorEraseCircle(null, exprs[0], exprs[1], exprs[2], fill)
-            4 -> Action.SensorEraseCircle(exprs[0], exprs[1], exprs[2], exprs[3], fill)
-            else -> throw IllegalArgumentException(
-                "EraseCircle in a sensor scope expects 3 or 4 arguments — ([sensor,] x, y, r) — got ${exprs.size}"
-            )
-        }
-        "Erase" -> {
-            if (exprs.size != 1) throw IllegalArgumentException(
-                "Erase in a sensor scope expects 1 argument — (sensor) — got ${exprs.size}"
-            )
-            Action.SensorErase(exprs[0])
-        }
-        else -> throw IllegalArgumentException(
-            "$name does not act on a sensor: inside Within(S, { ... }) write a drawing verb " +
-                "(AddRect(sensor, N, x1, y1, x2, y2[, fill]), AddCircle, DrawLine, EraseRect, " +
-                "EraseCircle, Erase) or a grid command (Select, Copy, Cut, Paste(sensor, x, y, overwrite), ...)"
-        )
-    }
+    val gridName = name.removeSuffix("Sensor")
+    val call = parseGridCommandCall(gridName, argsText)
+        ?: throw IllegalArgumentException("$name is not a sensor grid command")
+    return Action.SensorGrid(call)
 }
 
 /**

@@ -16,46 +16,46 @@ class ActionTest {
     @Test
     fun testActionFormulaValidation() {
         // valid action lists
-        assertNull(validateActionFormula("Add(0, 1, 0)"))
-        assertNull(validateActionFormula("Add(0, 1, 0); Remove(1, 0, 0)"))
+        assertNull(validateActionFormula("AddProduct(0, 1, 0)"))
+        assertNull(validateActionFormula("AddProduct(0, 1, 0); Remove(1, 0, 0)"))
         assertNull(validateActionFormula("Move(0, 0, 0, 1, 0)"))
         assertNull(validateActionFormula("SetField(1, 0, 0, 0.5); ClearField(1, 1, 0)"))
         assertNull(validateActionFormula("AddField(1, 0, 0, 0.1)"))
         assertNull(validateActionFormula(""))
         // arguments can be expressions (variables, nested calls)
-        assertNull(validateActionFormula("Add(0, x % 2, 0)"))
-        assertNull(validateActionFormula("Add(0, min(1, 2), 0)"))
+        assertNull(validateActionFormula("AddProduct(0, x % 2, 0)"))
+        assertNull(validateActionFormula("AddProduct(0, min(1, 2), 0)"))
         assertNull(validateActionFormula("SetField(1, 0, 0, 0.5 + 0.25)"))
         // unknown action
         assertTrue(validateActionFormula("Create(0, 1, 0)")!!.contains("Unknown action"))
         // wrong argument count
-        assertTrue(validateActionFormula("Add(0)")!!.contains("expects 2 or 3 arguments"))
+        assertTrue(validateActionFormula("AddProduct(0)")!!.contains("expects 2 or 3 arguments"))
         assertTrue(validateActionFormula("Move(0, 0, 0, 1)")!!.contains("expects 5 arguments"))
         // non-numeric argument
-        assertTrue(validateActionFormula("Add(true, 1, 0)")!!.contains("must be a number"))
+        assertTrue(validateActionFormula("AddProduct(true, 1, 0)")!!.contains("must be a number"))
         // meta-actions are accepted by the parser but refused in a behaviour
         assertNull(validateModifierActions("pause()"))
-        assertNull(validateModifierActions("Add(0, 10)"))
-        assertNull(validateModifierActions("AddRect(0, 10, 1, 2, 5, 6)"))
-        assertNull(validateModifierActions("AddDisc(0, 5, 10, 10, 3)"))
-        assertNull(validateModifierActions("EraseRect(1, 2, 5, 6)"))
-        assertNull(validateModifierActions("EraseRect(0, 1, 2, 5, 6)"))
-        assertNull(validateModifierActions("EraseDisc(10, 10, 3)"))
-        assertNull(validateModifierActions("EraseDisc(0, 10, 10, 3)"))
-        assertNull(validateModifierActions("Erase(0)"))
+        assertNull(validateModifierActions("AddAgent(world, 0, 10)"))
+        assertNull(validateModifierActions("AddAgent(rect, 0, 0, 10, 1, 2, 5, 6)"))
+        assertNull(validateModifierActions("AddAgent(circle, 0, 0, 5, 10, 10, 3)"))
+        assertNull(validateModifierActions("EraseAgent(rect, 0, 1, 2, 5, 6)"))
+        assertNull(validateModifierActions("EraseAgent(rect, 0, 0, 1, 2, 5, 6)"))
+        assertNull(validateModifierActions("EraseAgent(circle, 0, 10, 10, 3)"))
+        assertNull(validateModifierActions("EraseAgent(circle, 0, 0, 10, 10, 3)"))
+        assertNull(validateModifierActions("EraseAgent(world, 0)"))
         // EraseAll is not an action: the refusal names the two forms that exist
-        assertTrue(validateModifierActions("EraseAll()")!!.contains("Erase(id)"))
-        assertTrue(validateModifierActions("EraseAll(0)")!!.contains("EraseRect(x1, y1, x2, y2)"))
+        assertTrue(validateModifierActions("EraseAll()")!!.contains("EraseAgent(world, 0, grain)"))
+        assertTrue(validateModifierActions("EraseAll(0)")!!.contains("EraseAgent(rect, 0, x1, y1, x2, y2)"))
         assertNull(validateModifierActions("Set(B, 1, ON); Set(B, 2, OFF)"))
         assertTrue(validateActionFormula("pause()")!!.contains("meta-action"))
-        assertTrue(validateActionFormula("AddRect(0, 10, 1, 2)")!!.contains("expects 6 arguments"))
+        assertTrue(validateModifierActions("AddAgent(rect, 0, 0, 10, 1, 2)")!!.contains("expects 7 arguments"))
         // not an action call
         assertTrue(validateActionFormula("toto")!!.contains("Expected a list of actions"))
     }
 
     @Test
     fun testActionParse() {
-        val actions = "Add(0, 1, 0); Move(1, 0, 0, 0, 1); ClearField(2, 0, 0)".parseActionFormula()
+        val actions = "AddProduct(0, 1, 0); Move(1, 0, 0, 0, 1); ClearField(2, 0, 0)".parseActionFormula()
         assertEquals(3, actions.size)
         assertTrue(actions[0] is Action.Add)
         assertTrue(actions[1] is Action.Move)
@@ -65,15 +65,15 @@ class ActionTest {
     @Test
     fun testOneCommandPerLineNeedsNoSeparator() {
         // a command ends at the end of a line: nothing is needed after it
-        val lines = "Add(0, 1, 0)\nMove(1, 0, 0, 0, 1)\nClearField(2, 0, 0)".parseActionFormula()
+        val lines = "AddProduct(0, 1, 0)\nMove(1, 0, 0, 0, 1)\nClearField(2, 0, 0)".parseActionFormula()
         assertEquals(3, lines.size)
 
         // a semicolon separates two commands written on the same line
-        assertEquals(2, "Add(0, 1, 0); Move(1, 0, 0, 0, 1)".parseActionFormula().size)
+        assertEquals(2, "AddProduct(0, 1, 0); Move(1, 0, 0, 0, 1)".parseActionFormula().size)
 
         // empty segments are ignored: blank lines, doubled semicolon, and a last comma with
         // nothing after it on its own line (it is not "between two commands")
-        assertEquals(2, "Add(0, 1, 0),\n\nMove(1, 0, 0, 0, 1);;\n".parseActionFormula().size)
+        assertEquals(2, "AddProduct(0, 1, 0),\n\nMove(1, 0, 0, 0, 1);;\n".parseActionFormula().size)
 
         // the meta-actions of a modifier follow the same rule
         assertNull(validateModifierActions("Set(B, 0, OFF)\nSet(B, 1, OFF)\nShow(0)"))
@@ -83,7 +83,7 @@ class ActionTest {
 @Test
     fun testTheCommaNoLongerSeparatesTwoCommands() {
         // the comma was the old separator: it is refused, and the message gives the new form
-        val message = validateActionFormula("Add(0, 1, 0), Move(1, 0, 0, 0, 1)")!!
+        val message = validateActionFormula("AddProduct(0, 1, 0), Move(1, 0, 0, 0, 1)")!!
         assertTrue(message.contains(";"), message)
         assertTrue(message.contains("one command per line"), message)
         // same rule for the meta-actions of a modifier
@@ -91,12 +91,12 @@ class ActionTest {
         // a comma at the very end, with nothing after it, is only a leftover: dropped
         assertNull(validateModifierActions("Set(B, 0, OFF),"))
         // the commas of the arguments are untouched
-        assertNull(validateModifierActions("AddRect(0, 5, 2, 2, 4, 4)"))
+        assertNull(validateModifierActions("AddAgent(rect, 0, 0, 5, 2, 2, 4, 4)"))
     }
 
     @Test
     fun testTwoCommandsOnOneLineWithoutSeparatorAreRefused() {
-        val message = validateActionFormula("Add(0, 1, 0) Move(1, 0, 0, 0, 1)")!!
+        val message = validateActionFormula("AddProduct(0, 1, 0) Move(1, 0, 0, 0, 1)")!!
         assertTrue(message.contains("one command per line"), message)
         assertTrue(message.contains(";"), message)
     }
@@ -105,7 +105,7 @@ class ActionTest {
     fun testActionDiagnose() {
         // invalid actions formula produces a model problem on the "Actions" property
         val model = GrainModel(grains = listOf(Grain(id = 0, name = "A")))
-        val behaviour = Behaviour(name = "B", mainReactiveId = 0, actions = "Add(0)")
+        val behaviour = Behaviour(name = "B", mainReactiveId = 0, actions = "AddProduct(0)")
         val problems = buildList { behaviour.diagnose(model, Locales.default, this) }
         assertTrue(problems.any { it.property == "Actions" })
     }
@@ -131,7 +131,7 @@ class ActionTest {
                     mainReactiveId = 0,
                     mainProductId = 0,
                     probability = 1.0,
-                    actions = "Add(1, 1, 0)"
+                    actions = "AddProduct(1, 1, 0)"
                 )
             )
         )
@@ -150,7 +150,7 @@ class ActionTest {
                     mainReactiveId = 0,
                     mainProductId = 0,
                     probability = 1.0,
-                    actions = "Add(1, 0, 1)"
+                    actions = "AddProduct(1, 0, 1)"
                 )
             )
         )
@@ -171,7 +171,7 @@ class ActionTest {
                     mainReactiveId = 0,
                     mainProductId = 0,
                     probability = 1.0,
-                    actions = "Add(1, 1, 0)"
+                    actions = "AddProduct(1, 1, 0)"
                 )
             )
         )
@@ -316,7 +316,7 @@ class ActionTest {
                     mainReactiveId = 0,
                     mainProductId = 0,
                     probability = 1.0,
-                    actions = "Add(2, 0, count(1))"
+                    actions = "AddProduct(2, 0, count(1))"
                 )
             )
         )
@@ -362,7 +362,7 @@ class ActionTest {
             grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(name = "B1", mainReactiveId = 0, mainProductId = 1,
-                    actions = "Add(1, 1, 0); Move(0, 0, 0, 0, 1)"),
+                    actions = "AddProduct(1, 1, 0); Move(0, 0, 0, 0, 1)"),
                 Behaviour(name = "B2", mainReactiveId = 0, mainProductId = 1)
             )
         )
@@ -370,13 +370,13 @@ class ActionTest {
         val encoded = Json.encodeToString(ModelAndSimulation.serializer(), saved)
 
         // non-empty actions are written
-        assertTrue(encoded.contains("Add(1, 1, 0); Move(0, 0, 0, 0, 1)"))
+        assertTrue(encoded.contains("AddProduct(1, 1, 0); Move(0, 0, 0, 0, 1)"))
         // exactly one behaviour has actions (the empty one is omitted)
         assertEquals(1, encoded.split("\"actions\"").size - 1)
 
         // round trip
         val reloaded = Json.decodeFromString(ModelAndSimulation.serializer(), encoded)
-        assertEquals("Add(1, 1, 0); Move(0, 0, 0, 0, 1)", reloaded.model.behaviours[0].actions)
+        assertEquals("AddProduct(1, 1, 0); Move(0, 0, 0, 0, 1)", reloaded.model.behaviours[0].actions)
         assertEquals("", reloaded.model.behaviours[1].actions)
 
         // a file without any "actions" key still loads (old .netbiodyn files)
@@ -436,7 +436,7 @@ class BehaviourActivationTest {
 
 /**
  * Meta-actions act on the simulation, so a behaviour applicable on many cells must not run
- * them once per cell: `AddRect(id, N, ...)` adds N agents, not N per cell.
+ * them once per cell: `AddAgent(rect, 0, id, N, ...)` adds N agents, not N per cell.
  */
 class MetaActionOncePerStepTest {
 
@@ -458,7 +458,7 @@ class MetaActionOncePerStepTest {
 
     @Test
     fun testAddRectAddsExactlyN() {
-        val simulator = Simulator(model("AddRect(0, 10, 2, 2, 6, 6)"), simulation())
+        val simulator = Simulator(model("AddAgent(rect, 0, 0, 10, 2, 2, 6, 6)"), simulation())
         val before = simulator.agents.count { it >= 0 }
         simulator.oneStep()
         val after = simulator.agents.count { it >= 0 }
@@ -467,7 +467,7 @@ class MetaActionOncePerStepTest {
 
     @Test
     fun testAddDiscAddsExactlyN() {
-        val simulator = Simulator(model("AddDisc(0, 7, 5, 5, 3)"), simulation())
+        val simulator = Simulator(model("AddAgent(circle, 0, 0, 7, 5, 5, 3)"), simulation())
         val before = simulator.agents.count { it >= 0 }
         simulator.oneStep()
         val after = simulator.agents.count { it >= 0 }
@@ -476,16 +476,16 @@ class MetaActionOncePerStepTest {
 
     @Test
     fun testAddManyAddsExactlyN() {
-        val simulator = Simulator(model("Add(0, 5)"), simulation())
+        val simulator = Simulator(model("AddAgent(world, 0, 5)"), simulation())
         val before = simulator.agents.count { it >= 0 }
         simulator.oneStep()
         val after = simulator.agents.count { it >= 0 }
-        assertEquals(before + 5, after, "Add(id, N) must add five agents")
+        assertEquals(before + 5, after, "AddAgent(world, id, N) must add five agents")
     }
 
     @Test
     fun testTheZoneIsNotFlooded() {
-        val simulator = Simulator(model("AddRect(0, 10, 2, 2, 6, 6)"), simulation())
+        val simulator = Simulator(model("AddAgent(rect, 0, 0, 10, 2, 2, 6, 6)"), simulation())
         simulator.oneStep()
         val inZone = (2..6).sumOf { y -> (2..6).count { x -> simulator.agents[y * 10 + x] == 0 } }
         assertTrue(inZone in 1..10, "the zone must receive at most ten agents (got $inZone), not one per cell")
@@ -500,7 +500,7 @@ class SimulationModifierTest {
 
     private fun model(
         formula: String = "",
-        actions: String = "AddRect(0, 5, 2, 2, 4, 4)",
+        actions: String = "AddAgent(rect, 0, 0, 5, 2, 2, 4, 4)",
         probability: Double = 1.0,
         enabled: Boolean = true
     ) = GrainModel(
@@ -559,17 +559,17 @@ class SimulationModifierTest {
 
     @Test
     fun testMetaActionsAreRefusedInABehaviour() {
-        assertTrue(validateActionFormula("AddRect(0, 5, 2, 2, 4, 4)")!!.contains("meta-action"))
-        assertTrue(validateActionFormula("Add(0, 5)")!!.contains("meta-action"))
+        assertTrue(validateActionFormula("AddAgent(rect, 0, 0, 5, 2, 2, 4, 4)")!!.contains("meta-action"))
+        assertTrue(validateActionFormula("AddAgent(world, 0, 5)")!!.contains("meta-action"))
         assertTrue(validateActionFormula("pause()")!!.contains("meta-action"))
         assertTrue(validateActionFormula("Set(B, 1, ON)")!!.contains("meta-action"))
-        assertNull(validateActionFormula("Add(0, 1, 0)"), "cell actions stay allowed")
+        assertNull(validateActionFormula("AddProduct(0, 1, 0)"), "cell actions stay allowed")
     }
 
     @Test
     fun testOnlyMetaActionsAreAllowedInAModifier() {
-        assertNull(validateModifierActions("AddRect(0, 5, 2, 2, 4, 4); pause()"))
-        assertTrue(validateModifierActions("Add(0, 1, 0)")!!.contains("meta-actions"))
+        assertNull(validateModifierActions("AddAgent(rect, 0, 0, 5, 2, 2, 4, 4); pause()"))
+        assertTrue(validateModifierActions("AddProduct(0, 1, 0)")!!.contains("meta-actions"))
     }
 
     @Test
@@ -648,7 +648,7 @@ class SimulationModifierTest {
         assertEquals(Action.Pause, "pause()".parseActionFormula().single())
         // the alias table holds the obsolete spellings and nothing else
         assertEquals(
-            mapOf("pause" to "Pause", "AddDisc" to "AddCircle", "EraseDisc" to "EraseCircle"),
+            mapOf("pause" to "Pause"),
             deprecatedActionNames
         )
         // the unknown-action message proposes the current spelling
@@ -664,7 +664,7 @@ class ModifierUseTest {
         grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
             SimulationModifier(name = "switcher", id = 0, actions = "Set(M, 1, OFF)"),
-            SimulationModifier(name = "seeder", id = 1, actions = "AddRect(0, 4, 1, 1, 4, 4)"),
+            SimulationModifier(name = "seeder", id = 1, actions = "AddAgent(rect, 0, 0, 4, 1, 1, 4, 4)"),
         ),
     )
 
@@ -719,7 +719,7 @@ class DrawLineTest {
 
     @Test
     fun testTheLineJoinsBothEnds() {
-        val simulator = Simulator(model("DrawLine(0, 1, 1, 5, 5)"), simulation())
+        val simulator = Simulator(model("AddAgent(line, 0, 0, 1000, 1, 1, 5, 5)"), simulation())
         simulator.oneStep()
         val agents = simulator.agents
         // both ends and the diagonal between them
@@ -731,18 +731,18 @@ class DrawLineTest {
 
     @Test
     fun testTheLineIsHorizontalOrVerticalToo() {
-        val horizontal = Simulator(model("DrawLine(0, 0, 4, 9, 4)"), simulation())
+        val horizontal = Simulator(model("AddAgent(line, 0, 0, 1000, 0, 4, 9, 4)"), simulation())
         horizontal.oneStep()
         assertEquals(10, horizontal.agents.count { it >= 0 })
-        val vertical = Simulator(model("DrawLine(0, 7, 0, 7, 9)"), simulation())
+        val vertical = Simulator(model("AddAgent(line, 0, 0, 1000, 7, 0, 7, 9)"), simulation())
         vertical.oneStep()
         assertEquals(10, vertical.agents.count { it >= 0 })
     }
 
     @Test
     fun testTheLineIsAMetaAction() {
-        assertTrue(validateActionFormula("DrawLine(0, 1, 1, 5, 5)")!!.contains("meta-action"))
-        assertNull(validateModifierActions("DrawLine(0, 1, 1, 5, 5)"))
+        assertTrue(validateActionFormula("AddAgent(line, 0, 0, 1000, 1, 1, 5, 5)")!!.contains("meta-action"))
+        assertNull(validateModifierActions("AddAgent(line, 0, 0, 1000, 1, 1, 5, 5)"))
     }
 }
 
@@ -764,7 +764,7 @@ class ActivationTestFunctionsTest {
             grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
             modifiers = listOf(
                 SimulationModifier(name = "self", id = 0, formula = "IsModifierActive(0)", actions = "Set(M, 0, OFF)"),
-                SimulationModifier(name = "seed", id = 1, formula = "!IsModifierActive(0)", actions = "DrawLine(0, 0, 0, 3, 0)"),
+                SimulationModifier(name = "seed", id = 1, formula = "!IsModifierActive(0)", actions = "AddAgent(line, 0, 0, 1000, 0, 0, 3, 0)"),
             ),
         )
         val simulator = Simulator(model, createSimulation("tests", size = 8) { -1 })
@@ -785,8 +785,8 @@ class ModifierProbabilityTest {
         name = "probas",
         grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
-            SimulationModifier(name = "top", id = 0, probability = first, actions = "DrawLine(0, 0, 0, 3, 0)"),
-            SimulationModifier(name = "bottom", id = 1, probability = second, actions = "DrawLine(0, 0, 7, 3, 7)"),
+            SimulationModifier(name = "top", id = 0, probability = first, actions = "AddAgent(line, 0, 0, 1000, 0, 0, 3, 0)"),
+            SimulationModifier(name = "bottom", id = 1, probability = second, actions = "AddAgent(line, 0, 0, 1000, 0, 7, 3, 7)"),
         ),
     )
 
