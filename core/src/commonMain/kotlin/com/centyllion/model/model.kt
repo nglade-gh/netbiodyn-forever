@@ -380,6 +380,36 @@ data class GrainProxyBehaviour(
 )
 
 /**
+ * Vrai quand [proposed] touche au comportement engendré autrement que par les paramètres
+ * du proxy de l'agent : nom, description, activation, probabilité et, pour le déplacement,
+ * directions autorisées et influences de champs restent liés au proxy ; tout le reste
+ * (prédicats, formule, actions, réactions, produits, propriétés, parois) coupe le lien.
+ */
+fun Behaviour.editsOutsideGrainProxy(proposed: Behaviour): Boolean {
+    val proxy = grainProxy ?: return false
+    if (proposed.grainProxy != proxy) return true
+    if (proposed.formula != formula || proposed.actions != actions ||
+        proposed.agePredicate != agePredicate || proposed.agePredicates != agePredicates ||
+        proposed.fieldPredicates != fieldPredicates || proposed.agentCountPredicates != agentCountPredicates ||
+        proposed.mainReactiveId != mainReactiveId || proposed.mainProductId != mainProductId ||
+        proposed.sourceReactive != sourceReactive || proposed.transfers != transfers ||
+        proposed.boundaryConditions != boundaryConditions
+    ) return true
+    return when (proxy.kind) {
+        GrainProxyKind.MOVEMENT -> {
+            if (reaction.size != proposed.reaction.size) return true
+            if (reaction.size != 1) return true
+            val before = reaction[0]
+            val after = proposed.reaction[0]
+            before.reactiveId != after.reactiveId || before.productId != after.productId ||
+                    before.sourceReactive != after.sourceReactive || before.transfers != after.transfers
+        }
+        GrainProxyKind.HALF_LIFE ->
+            fieldInfluences != proposed.fieldInfluences || reaction != proposed.reaction
+    }
+}
+
+/**
  * Reactive of a [Reaction] line that accepts **any occupied neighbour cell**, whatever its grain:
  * the product replaces that neighbour in place, exactly as a reactive naming a grain does.
  *
@@ -1160,6 +1190,29 @@ data class GrainModel(
         }
         if (removed.isEmpty() && newGrains == grains) return this
         return withBehaviourBlocks(kept, removed = removed).copy(grains = newGrains)
+    }
+
+    /**
+     * Détache un comportement engendré de son proxy : le comportement devient ordinaire
+     * (sans [grainProxy]) et le proxy correspondant de l'agent est remis à zéro. La mise à
+     * jour du comportement (les champs modifiés par l'utilisateur) est atomique avec la
+     * rupture du lien ; les blocs d'exécution suivent le comportement.
+     */
+    fun detachGrainProxy(old: Behaviour, edited: Behaviour = old): GrainModel {
+        val current = behaviours.firstOrNull { it.uuid == old.uuid } ?: return this
+        val proxy = current.grainProxy ?: return updateBehaviour(current, edited)
+        val detached = edited.copy(grainProxy = null, id = current.id)
+        val updated = updateBehaviour(current, detached)
+        val cleared = updated.grains.map { grain ->
+            if (grain.id != proxy.grainId) grain
+            else when (proxy.kind) {
+                GrainProxyKind.MOVEMENT ->
+                    if (grain.movementProbability == 0.0) grain else grain.copy(movementProbability = 0.0)
+                GrainProxyKind.HALF_LIFE ->
+                    if (grain.halfLife == 0) grain else grain.copy(halfLife = 0)
+            }
+        }
+        return updated.copy(grains = cleared)
     }
 
     /**

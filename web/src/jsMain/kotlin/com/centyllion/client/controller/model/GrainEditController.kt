@@ -209,7 +209,7 @@ class GrainEditController(
             fullWidth = true, striped = true
         ),
         p("Modifier la demi-vie ou la vitesse ici met à jour immédiatement le comportement correspondant ; modifier sa probabilité, ses directions ou ses influences dans l'éditeur de comportement met à jour ces champs ici. Supprimer le comportement engendré remet le proxy correspondant à zéro, et une probabilité mise à 0 dans l'éditeur de comportement supprime la ligne à sa fermeture."),
-        p("Ces comportements engendrés sont des comportements ordinaires dans l'explorateur et le moteur : ils peuvent être activés, désactivés, dupliqués (la copie n'est plus liée au proxy) ou édités."),
+        p("Ces comportements engendrés sont des comportements ordinaires dans l'explorateur et le moteur : ils peuvent être activés, désactivés, dupliqués (la copie n'est plus liée au proxy) ou édités. Modifier dans l'éditeur de comportement autre chose que les paramètres du proxy (prédicat, formule, action, réaction ou produit, propriété, parois) demande confirmation : couper le lien remet la demi-vie ou la vitesse de l'agent à 0 et conserve le comportement comme comportement ordinaire."),
     )
 
     private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {

@@ -2208,6 +2208,11 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       l'onglet Modèle). Une copie par duplication est un comportement ordinaire, non lié.</li>
     <li>Lorsqu'un modèle porte des blocs d'exécution, le comportement engendré est instancié dans le
       <b>premier bloc</b> et y est mis à jour ou retiré avec le proxy.</li>
+    <li>Protection : modifier dans l'éditeur de comportement autre chose que les paramètres du
+      proxy (prédicat, formule, action, réaction ou produit, propriété, parois) ouvre un
+      avertissement. <b>Annuler</b> rétablit l'éditeur sans rien changer ; <b>Continuer</b> coupe le
+      lien, remet la demi-vie ou la vitesse de l'agent à 0 et garde le comportement comme
+      comportement ordinaire.</li>
     <li>En JSON, le lien est porté par <code>grainProxy</code> (omis pour un comportement ordinaire) ;
       les anciens fichiers sont complétés à l'ouverture.</li>
   </ul>

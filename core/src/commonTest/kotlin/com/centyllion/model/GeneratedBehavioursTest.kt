@@ -256,4 +256,60 @@ class GeneratedBehavioursTest {
         assertTrue(dropped.executionBlocks[0].behaviours.none { it.grainProxy?.kind == GrainProxyKind.MOVEMENT })
     }
 
+    @Test
+    fun editsOutsideTheProxyAreDetectedAndAllowedOnesAreNot() {
+        val migrated = model(grain(speed = 0.5, halfLife = 4)).migrated()
+        val move = migrated.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        val half = migrated.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)!!
+
+        // métadonnées, probabilité, directions et influences de champs restent liés
+        assertTrue(!move.editsOutsideGrainProxy(move.copy(name = "Mon déplacement")))
+        assertTrue(!move.editsOutsideGrainProxy(move.copy(description = "desc", probability = 0.3, enabled = false)))
+        assertTrue(!move.editsOutsideGrainProxy(
+            move.copy(
+                reaction = listOf(move.reaction[0].copy(allowedDirection = setOf(Direction.Left))),
+                fieldInfluences = mapOf(2 to 0.4f)
+            )
+        ))
+        assertTrue(!half.editsOutsideGrainProxy(half.copy(name = "Ma demi-vie", description = "d", probability = 0.2, enabled = false)))
+
+        // prédicats, formule, actions, produits, réactions, propriétés et parois coupent le lien
+        assertTrue(move.editsOutsideGrainProxy(move.copy(formula = "age > 1")))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(actions = "Add(0, 1, 0)")))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(agePredicates = listOf(Predicate(Operator.GreaterThan, 2)))))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(agentCountPredicates = listOf(AgentCountPredicate(0, Operator.GreaterThan, 1)))))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(fieldPredicates = listOf(1 to Predicate(Operator.GreaterThan, 0.2f)))))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(mainProductId = 0)))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(mainReactiveId = -1)))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(sourceReactive = 0)))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(transfers = listOf(PropertyTransfer("age", PropertyOperation.COPY)))))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(boundaryConditions = BoundaryConditions(left = false))))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(reaction = emptyList())))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(reaction = move.reaction + Reaction(productId = 0))))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(reaction = listOf(move.reaction[0].copy(productId = 1)))))
+        assertTrue(move.editsOutsideGrainProxy(move.copy(reaction = listOf(move.reaction[0].copy(reactiveId = 0)))))
+        assertTrue(half.editsOutsideGrainProxy(half.copy(formula = "age > 1")))
+        assertTrue(half.editsOutsideGrainProxy(half.copy(mainProductId = 0)))
+        assertTrue(half.editsOutsideGrainProxy(half.copy(fieldInfluences = mapOf(1 to 0.2f))))
+        assertTrue(half.editsOutsideGrainProxy(half.copy(reaction = listOf(Reaction(productId = 0)))))
+    }
+
+    @Test
+    fun detachingAGeneratedBehaviourClearsItsProxyAndKeepsTheEdit() {
+        val migrated = model(grain(speed = 0.5, halfLife = 4)).migrated()
+        val move = migrated.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
+        val edited = move.copy(formula = "age > 1", actions = "Add(0, 1, 0)", mainProductId = 0)
+        assertTrue(move.editsOutsideGrainProxy(edited))
+        val detachedModel = migrated.detachGrainProxy(move, edited)
+        assertEquals(0.0, detachedModel.grains[0].movementProbability)
+        assertEquals(4, detachedModel.grains[0].halfLife)
+        val kept = detachedModel.behaviours.first { it.uuid == move.uuid }
+        assertNull(kept.grainProxy)
+        assertEquals("age > 1", kept.formula)
+        assertEquals("Add(0, 1, 0)", kept.actions)
+        assertEquals(0, kept.mainProductId)
+        assertNotNull(detachedModel.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE))
+        assertEquals(0.5, migrated.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!.probability)
+    }
+
 }
