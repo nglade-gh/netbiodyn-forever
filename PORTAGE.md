@@ -13,12 +13,21 @@ Endless Bloom seulement.
 
 | | Endless Bloom | NetBioDyn Forever |
 |---|---|---|
-| Tests du noyau | 652 | 632 |
+| Tests du noyau | 662 | 642 |
 | Build web | vert | vert |
 
 L'écart de 25 tests est dû aux tests propres aux blocs d'exécution d'Endless Bloom
 (`ExecutionBlockTest.kt`, `ExecutionBlockRunTest.kt`, `DuplicateCopyTest.kt`,
 `BlockLinkingTest.kt`). Aucun autre écart de test.
+
+**Portage du 17 décembre 2026 (comportements engendrés)** : le déplacement et la demi-vie d'un agent
+engendrent désormais des comportements explicites dans la liste (`[From proxy NomAgent (A,id)] Déplacement`
+et `... Demi-vie`), liés au proxy par `grainProxy`, synchronisés dans les deux sens, supprimés avec le
+proxy ou à la fermeture d'une probabilité nulle ; en EB ils sont instanciés dans le premier bloc
+d'exécution. Une édition hors des paramètres du proxy demande confirmation, coupe le lien (le préfixe
+est retiré) et remet le proxy à zéro. État : NF `6e1deb8e`, EB `4654344a3` ; tests 642 (NF) / 662 (EB)
+verts ; les trajectoires de référence des trois modèles portant une demi-vie sont actualisées
+(changement de sémantique voulu).
 
 **Dernier portage (16 décembre 2026)** : les prédicats des conditions aux limites (par cible, formule
 ou lignes graphiques, `validateBoundaryPredicate`, `hasGeometryPredicates`) sont passés de Forever
