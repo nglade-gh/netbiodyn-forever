@@ -1129,3 +1129,17 @@ anciens fichiers restent inchangés et `migrated()` crée les comportements manq
   `ReactionTrajectoryTest`).
 
 Aide : bouton Aide de l'éditeur d'agent ; `help.html` §16.
+
+### 4.17 Signaler un bug
+
+Le bouton **Signaler un bug** de la barre supérieure ouvre une fenêtre de signalement : description
+obligatoire, étapes de reproduction et contact facultatif, plus les informations techniques
+(distribution, version `version.json`, nom et taille de grille du modèle, URL, navigateur, langue,
+fenêtre). Le modèle courant peut être joint (`Inclure le modèle courant`, jusqu'à 250 000
+caractères ; au-delà, utiliser **Télécharger le modèle**).
+
+L'envoi fait un `POST` JSON vers `report.php`, placé à côté des dossiers `release-<sha>/` du site
+(`/forever/report.php`). En cas d'échec ou hors ligne, le rapport reste disponible par **Copier le
+rapport** et **Télécharger le rapport**. Côté serveur (TuxFamily), le service PHP, son déploiement,
+la création du premier compte (`setup.php`), la consultation (`admin.php`) et l'ajout de
+co-administrateurs sont documentés dans `tools/bugreport/README.md` et `help.html` §17.

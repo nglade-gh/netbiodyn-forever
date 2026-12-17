@@ -173,6 +173,7 @@ tr:hover td { background: var(--panel-2); }
   <a href="#records" class="sub">9.6 Réglages d'enregistrement</a>
   <a href="#journal">10. Le journal de la simulation</a>
   <a href="#mesures">11. Mesures et capteurs</a>
+  <a href="#bugreport">17. Signaler un bug</a>
 </nav>
 
 <main>
@@ -2217,6 +2218,34 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     <li>En JSON, le lien est porté par <code>grainProxy</code> (omis pour un comportement ordinaire) ;
       les anciens fichiers sont complétés à l'ouverture.</li>
   </ul>
+</section>
+
+<section id="bugreport">
+  <h2>17. Signaler un bug</h2>
+  <p>
+    Le bouton <b>Signaler un bug</b> de la barre supérieure ouvre une fenêtre de signalement. Elle
+    envoie un rapport au service du site (script <code>report.php</code> placé à côté des dossiers
+    <code>release-…</code>) ; les rapports sont conservés hors de la racine web et notifiés par
+    e-mail aux administrateurs.
+  </p>
+  <ul>
+    <li><b>Description</b> (obligatoire), <b>étapes de reproduction</b> et <b>contact</b>
+      facultatif.</li>
+    <li>Informations techniques jointes automatiquement : distribution, version du bundle
+      (<code>version.json</code>), nom et taille de grille du modèle, URL, navigateur, langue et
+      dimensions de la fenêtre.</li>
+    <li><b>Inclure le modèle courant</b> joint le modèle (jusqu'à 250 000 caractères) pour
+      permettre de reproduire le problème ; au-delà, le contrôle est désactivé et le bouton
+      <b>Télécharger le modèle</b> reste disponible.</li>
+    <li><b>Copier le rapport</b>, <b>Télécharger le rapport</b> et <b>Télécharger le modèle</b>
+      restent toujours disponibles : si l'envoi échoue (site hors ligne ou servi localement), le
+      rapport n'est jamais perdu et peut être envoyé par e-mail.</li>
+  </ul>
+  <p>
+    Côté site, <code>admin.php</code> permet aux administrateurs connectés de consulter les
+    rapports, de les marquer comme traités, de télécharger le modèle joint et de gérer les
+    comptes co-administrateurs et les adresses de notification.
+  </p>
 </section>
 
 </main>
