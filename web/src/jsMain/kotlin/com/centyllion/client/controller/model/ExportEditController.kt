@@ -670,7 +670,7 @@ class ExportEditController(
             body = listOf(
                 helpLine(page.i18n("Name"), "Obligatoire : une lettre ou _, puis lettres, chiffres, '.' ou '-' (pas d'espace ni d'autre symbole)"),
                 helpLine(page.i18n("Type"), "Un seul type par colonne : Number, Boolean (TRUE/FALSE) ou String"),
-                helpLine(page.i18n("Formula"), "Première entrée de la liste des sources : une formule libre, typée par le type de la colonne. Les opérations (+, -, *, sin, …), measure(...), population(id), totalAgents(), field(...), agent(x, y), ageAt(x, y), count(id, x, y), rand(...) et les tests d'état Is... y sont disponibles ; get(...) et age(n) sont refusés (pas de case courante)"),
+                helpLine(page.i18n("Formula"), "Première entrée de la liste des sources : une formule libre, typée par le type de la colonne. Les opérations (+, -, *, sin, …), measure(...), population(id), totalAgents(), field(...), agent(x, y), ageAt(x, y), count(id, x, y), rand(...), get(P, nom) et les tests d'état Is... y sont disponibles ; get(...) et age(n) sont refusés (pas de case courante)"),
                 helpLine(page.i18n("Step"), "Numéro du pas courant"),
                 helpLine(page.i18n("Agent count"), "Nombre d'agents d'un type dans la grille entière"),
                 helpLine(page.i18n("Total agents"), "Nombre total d'agents dans la grille"),

@@ -374,6 +374,8 @@ class BehaviourEditController(
             body = listOf(
                 helpLine("get(\"poids\", reactive(2))", "Lit le réactif 2 : get ne lit que des réactifs ; get(\"poids\", 1, 0) reste la forme par décalage"),
                 helpLine("set(\"poids\", product(1), 5)", "Écrit sur le produit 1 ; le produit 2 est celui de la première ligne de réaction"),
+                helpLine("set(P, \"nom\", valeur)", "Écrit une variable globale déclarée dans l'onglet Variables, dans son type déclaré ; un rembobinage rétablit la valeur initiale"),
+                helpLine("Propriétés matrice", "Une propriété de type matrix2/matrix3 se lit par get(\"nom\") et s'écrit par set(\"nom\", adresse, valeur) avec [[a, b], [c, d]] ou ((a, b), (c, d))"),
                 helpLine("created(1)", "Le premier agent créé par les Add de cette liste d'actions, dans l'ordre d'exécution"),
                 helpLine("copy(\"poids\", reactive(2), product(1))", "Le produit 1 reçoit la valeur du réactif 2"),
                 helpLine("transfer / add / sub", "Mêmes adresses : la valeur va toujours du réactif vers le produit"),

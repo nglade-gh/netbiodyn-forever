@@ -47,7 +47,7 @@ class VariablesController(
                     helpLine("Types", "unsigned int, int, bool, double, positive double, string, vector2<double>, vector3<double>, matrix2<double>, matrix3<double>."),
                     helpLine("Vecteurs", "[1, 2] ou (1, 2), [1, 2, 3] ou (1, 2, 3) — vec2(...) et vec3(...) restent acceptés."),
                     helpLine("Matrices", "[[1, 2], [3, 4]] ou ((1, 2), (3, 4)) pour une 2×2 ; [[a, b, c], [d, e, f], [g, h, i]] ou ((a, b, c), (d, e, f), (g, h, i)) pour une 3×3."),
-                    helpLine("Calcul matriciel", "m + n, m - n, m * n, m * v, v * m, m * 3, 3 * m, m / 3 ; transpose(m), det(m), inverse(m)."),
+                    helpLine("Calcul matriciel", "m + n, m - n, m * n, m * v, v * m, m * 3, 3 * m, m / 3 ; transpose(m), det(m), inverse(m) ; abs(m) donne le déterminant."),
                     helpLine("Propriétés", "Les mêmes types, matrices comprises, sont disponibles pour les propriétés d'agent ; on les lit par get(\"nom\") et on y écrit par set(\"nom\", adresse, valeur).")
                 ),
                 fullWidth = true, striped = true

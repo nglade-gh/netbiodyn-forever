@@ -159,7 +159,7 @@ tr:hover td { background: var(--panel-2); }
   <a href="#formules">4. Les formules</a>
   <a href="#syntaxe" class="sub">4.1 Syntaxe</a>
   <a href="#fonctions" class="sub">4.2 Fonctions</a>
-  <a href="#variables" class="sub">4.3 Variables</a>
+  <a href="#field-variables" class="sub">4.3 Variables</a>
   <a href="#exemples-champs" class="sub">4.4 Exemples — champs</a>
   <a href="#exemples-comportements" class="sub">4.5 Exemples — comportements</a>
   <a href="#exemples-complets">5. Exemples complets</a>
@@ -174,6 +174,7 @@ tr:hover td { background: var(--panel-2); }
   <a href="#journal">10. Le journal de la simulation</a>
   <a href="#mesures">11. Mesures et capteurs</a>
   <a href="#bugreport">17. Signaler un bug</a>
+  <a href="#variables" class="sub">18. Variables globales, matrices et calcul matriciel</a>
 </nav>
 
 <main>
@@ -282,10 +283,13 @@ tr:hover td { background: var(--panel-2); }
       lettres, des chiffres ou <code>_</code> : ni espace, ni autre caractère.</li>
     <li>Types proposés : <code>unsigned int</code>, <code>int</code>, <code>bool</code>,
       <code>double</code>, <code>positive double</code>, <code>vector2&lt;double&gt;</code>,
-      <code>vector3&lt;double&gt;</code>, <code>string</code>.</li>
+      <code>vector3&lt;double&gt;</code>, <code>matrix2&lt;double&gt;</code>,
+      <code>matrix3&lt;double&gt;</code>, <code>string</code>.</li>
     <li>La valeur par défaut s'écrit comme dans une formule : <code>12</code>, <code>-3</code>,
-      <code>true</code>, <code>1.5</code>, <code>texte</code>, <code>vec2(1, 2)</code>. Un
-      <code>unsigned int</code> négatif ou un <code>positive double</code> négatif est refusé.</li>
+      <code>true</code>, <code>1.5</code>, <code>texte</code>, <code>[1, 2]</code> ou
+      <code>(1, 2)</code> pour un vecteur, <code>[[1, 2], [3, 4]]</code> ou
+      <code>((1, 2), (3, 4))</code> pour une matrice. Un <code>unsigned int</code> négatif ou
+      un <code>positive double</code> négatif est refusé.</li>
     <li>Un nom de propriété n'a <strong>qu'un seul type dans tout le modèle</strong> : deux types
       d'agents qui déclarent <code>poids</code> doivent lui donner le même type, sinon le
       diagnostic le signale.</li>
@@ -526,6 +530,14 @@ get("poids", 1, 0)                        lit la case au décalage (1, 0)</code>
     (<code>product(n)</code>) ou sur un <strong>agent créé</strong> par <code>Add</code>
     (<code>created(n)</code>). Écrire sur un réactif ou lire un produit est refusé, avec la
     forme attendue dans le message.
+  </p>
+  <p>
+    <code>set(P, nom, valeur)</code> est une action particulière : elle n'écrit pas une
+    propriété d'agent mais une <strong>variable globale</strong> de l'onglet Variables. Elle
+    est acceptée dans les actions d'un comportement comme dans les méta-actions d'un
+    modificateur. Les propriétés de type matrice se lisent par <code>get("nom")</code> et
+    s'écrivent par <code>set("nom", adresse, valeur)</code>, avec une valeur
+    <code>[[a, b], [c, d]]</code> ou <code>((a, b), (c, d))</code>.
   </p>
   <p>
     <strong>Dans une condition</strong> (le prédicat d'un comportement), <code>reactive(1)</code>
@@ -811,6 +823,10 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <tr><td><code>agent(x, y)</code></td><td>ID de l'agent à la position (x, y), ou <code>-1</code> si vide.</td><td>Champs et comportements</td></tr>
     <tr><td><code>countEmpty()</code></td><td>Nombre de <strong>cases vides</strong> parmi les huit voisines (une paroi fermée compte comme vide).</td><td>Champs et comportements</td></tr>
     <tr><td><code>get("propriété", n)</code></td><td>Valeur d'une propriété d'un agent : <code>n</code> est un réactif (<code>get("poids", 1)</code>) ou deux décalages (<code>get("poids", 1, 0)</code>) ; <code>0</code> si la case est vide ou la propriété absente.</td><td>Champs et comportements</td></tr>
+    <tr><td><code>get(P, nom)</code></td><td>Valeur courante d'une <strong>variable globale</strong> déclarée dans l'onglet <strong>Variables</strong> ; <code>P</code> est l'espace de noms et le nom peut être écrit <code>"nom"</code> ou nu : <code>get(P, seuil)</code>. Disponible dans les prédicats, conditions de modificateur, formules de champ, prédicats de géométrie et expressions d'export.</td><td>Partout</td></tr>
+    <tr><td><code>set(P, nom, valeur)</code></td><td>Écrit une variable globale dans son type déclaré ; accepté dans les actions d'un comportement et les méta-actions d'un modificateur. Un rembobinage rétablit la valeur initiale.</td><td>Actions et méta-actions</td></tr>
+    <tr><td><code>m + n</code>, <code>m - n</code>, <code>m * n</code>, <code>m * v</code>, <code>v * m</code>, <code>3 * m</code>, <code>m / 3</code></td><td>Calcul matriciel : somme et différence de matrices de mêmes dimensions, produit matriciel, produit matrice-vecteur ou vecteur-matrice, multiplication et division par un scalaire.</td><td>Partout</td></tr>
+    <tr><td><code>transpose(m)</code>, <code>det(m)</code>, <code>inverse(m)</code>, <code>abs(m)</code></td><td>Transposée, déterminant, inverse d'une matrice carrée ; <code>abs(m)</code> donne aussi le déterminant d'une matrice.</td><td>Partout</td></tr>
     <tr><td><code>current</code></td><td>Valeur courante dans une formule de champ ou de propriété : la valeur de la case avant l'écriture de ce pas.</td><td>Champs, propriétés</td></tr>
     <tr><td><code>onAgent(id)</code></td><td>Vrai si <strong>au moins un des huit voisins</strong> contient un agent de l'agent <code>id</code> (la case centrale n'est pas comptée, comme pour <code>count()</code>).</td><td>Champs et comportements</td></tr>
     <tr><td><code>onAgent(id, dx, dy)</code></td><td>Vrai si la <strong>case unique</strong> à l'offset (dx, dy) contient un agent de l'agent <code>id</code> ; la case centrale est ici <strong>incluse</strong> pour <code>(0, 0)</code>. <code>dx</code> et <code>dy</code> valent -1, 0 ou 1 (toute autre valeur est refusée par la validation).</td><td>Champs et comportements</td></tr>
@@ -896,8 +912,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   </div>
 </section>
 
-<section id="variables">
-  <h2>4.3 Variables</h2>
+<section id="field-variables">
+<h2>4.3 Variables</h2>
   <h3>Variables de champ</h3>
   <table>
     <tr><th>Variable</th><th>Description</th></tr>
@@ -1029,6 +1045,14 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
       <td>oui</td><td>oui</td><td>oui</td><td>oui</td><td>oui</td>
     </tr>
     <tr>
+      <td><code>get(P, nom)</code> — variable globale</td>
+      <td>oui</td><td>oui (arguments)</td><td>oui</td><td>oui (arguments)</td><td>oui</td>
+    </tr>
+    <tr>
+      <td><code>set(P, nom, valeur)</code> — variable globale</td>
+      <td>non</td><td>oui</td><td>non</td><td>oui</td><td>non</td>
+    </tr>
+    <tr>
       <td><code>x</code>, <code>y</code>, <code>z</code>, <code>current</code></td>
       <td><code>x, y, z</code></td><td>oui</td><td>non (pas de case)</td><td>non</td><td>oui</td>
     </tr>
@@ -1069,10 +1093,17 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
       <td>—</td><td>oui</td><td>—</td><td>non (pas de case)</td><td>—</td>
     </tr>
     <tr>
-      <td>Méta-actions : boucle (<code>Pause</code>, <code>RunOneStep</code>, <code>RunNStep</code>, <code>Rewind</code>, <code>Restart</code>), <code>Capture</code>, formes, <code>Erase</code>, <code>DrawLine</code>, <code>Set</code>, <code>SetBoundary</code>, commandes de grille</td>
+      <td>Méta-actions : boucle (<code>Pause</code>, <code>RunOneStep</code>, <code>RunNStep</code>, <code>Rewind</code>, <code>Restart</code>), <code>Capture</code>, formes, <code>Erase</code>, <code>DrawLine</code>, <code>Set</code>, <code>SetBoundary</code>, <code>set(P, nom, valeur)</code>, commandes de grille</td>
       <td>non</td><td>non</td><td>—</td><td>oui</td><td>—</td>
     </tr>
   </table>
+  <p>
+    <code>get(P, nom)</code> est aussi exploitable dans les prédicats de géométrie et les
+    expressions d'export ; <code>set(P, nom, valeur)</code> s'écrit dans les actions d'un
+    comportement (comme dans la ligne Actions) et dans celles d'un modificateur. Les
+    matrices suivent les mêmes règles de contexte que les nombres (opérateurs et fonctions
+    mathématiques partout).
+  </p>
   <p>
     « oui (arguments) » signifie que la fonction se lit dans un argument d'action, par exemple
     <code>set("masse", product(1), count(0) * 0.5)</code>, sans pouvoir y écrire. Une fonction
@@ -1558,7 +1589,7 @@ Actions   : Pause(2)
   <p>Seule la <b>durée</b> de la pause dépend de l'horloge de la machine : elle vaut <b>au moins</b> <code>t</code> secondes, et davantage si l'onglet passe en arrière-plan, car c'est une image d'animation qui constate la fin de l'échéance et que le navigateur les raréfie alors. Ne pas s'en servir comme d'une horloge de modèle (pour dater un événement ou synchroniser deux simulations) : pour cela, il n'y a que le compteur de pas.</p>
 
   <h3>8.1 Règle de casse des noms</h3>
-  <p>Les <b>méta-fonctions</b> (actions d'un modificateur) et les <b>méta-tests</b> (tests d'état de la condition) commencent par une <b>majuscule</b> : <code>Pause</code>, <code>RunOneStep</code>, <code>RunNStep</code>, <code>Rewind</code>, <code>Restart</code>, <code>AddRect</code>, <code>IsVisible</code>… Les fonctions de formule et les prédicats restent en <b>minuscules</b> : <code>abs</code>, <code>min</code>, <code>max</code>, <code>sin</code>, <code>cos</code>, <code>count</code>, <code>field</code>, <code>age</code>, <code>agent</code>, ainsi que les variables <code>step</code>, <code>x</code>, <code>y</code>, <code>z</code> et <code>current</code>. Un nom de formule est sensible à la casse : <code>isvisible(0)</code> n'existe pas et la formule est refusée.</p>
+  <p>Les <b>méta-fonctions</b> (actions d'un modificateur) et les <b>méta-tests</b> (tests d'état de la condition) commencent par une <b>majuscule</b> : <code>Pause</code>, <code>RunOneStep</code>, <code>RunNStep</code>, <code>Rewind</code>, <code>Restart</code>, <code>AddAgent</code>, <code>IsVisible</code>… Les fonctions de formule et les prédicats restent en <b>minuscules</b> : <code>abs</code>, <code>min</code>, <code>max</code>, <code>sin</code>, <code>cos</code>, <code>count</code>, <code>field</code>, <code>age</code>, <code>agent</code>, <code>get</code>, <code>set</code>, ainsi que les variables <code>step</code>, <code>x</code>, <code>y</code>, <code>z</code> et <code>current</code>. Un nom de formule est sensible à la casse : <code>isvisible(0)</code> n'existe pas et la formule est refusée.</p>
 
   <h3>8.2 <code>pause()</code> est obsolète</h3>
   <p>La méta-action <code>pause()</code>, écrite en minuscules, reste <b>acceptée</b> pour les modèles déjà enregistrés : ils continuent de se charger et de se comporter à l'identique. Elle est en revanche <b>obsolète</b>, et c'est la seule méta-fonction qui ne respectait pas la règle de casse. Écrivez <code>Pause()</code> : c'est ce nom qu'affiche l'aide contextuelle, et <code>pause()</code> n'est conservé que pour la compatibilité.</p>
