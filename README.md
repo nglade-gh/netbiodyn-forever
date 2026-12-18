@@ -1141,4 +1141,6 @@ propose que **Envoyer** et **Annuler**.
 
 L'envoi fait un `POST` JSON vers `report.php`, placé à côté des dossiers `release-<sha>/` du site
 (`/forever/report.php`). Un bouton **Admin** ouvre la console réservée aux concepteurs
-(connexion à deux facteurs : mot de passe puis code envoyé par e-mail).
+(connexion à deux facteurs : mot de passe puis code envoyé par e-mail). En développement local,
+`python3 serve.py` (port 8081) sert aussi `admin.php` et `report.php` via PHP et écrit les e-mails
+(dont le code 2FA) dans `web/.bugreport-local/mail.log`.

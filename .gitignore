@@ -29,3 +29,6 @@ web/webroot/Gallery/
 # galerie locale de l'utilisateur : jamais distribuée
 Gallery/local/
 Gallery/local-gallery.json
+
+# service de signalement local (serve.py) : jamais distribué
+web/.bugreport-local/
