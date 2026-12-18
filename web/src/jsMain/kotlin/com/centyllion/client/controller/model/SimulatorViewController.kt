@@ -519,6 +519,12 @@ class SimulatorViewController(
         return when (val value = data.propertyValue(index, property)) {
             is PropertyValue.Integer -> value.value.toDouble()
             is PropertyValue.Real -> value.value
+            // un booléen vaut 0 ou 1 (comme pour la capture, l'export et les mesures) : sans
+            // cette branche, choisir une propriété booléenne dans la barre d'affichage rendait
+            // null et tous les agents passaient en fond, comme s'ils n'avaient pas la propriété
+            is PropertyValue.Bool -> if (value.value) 1.0 else 0.0
+            // un vecteur est lu sur sa première composante, comme pour les sommes de mesures
+            is PropertyValue.Vector -> value.x
             // propriété de texte : conversion par l'encodage choisi dans la barre d'affichage
             // encodage « texte entier » sur un texte qui n'est pas un nombre : la valeur compte
             // pour 0. Faire disparaître l'agent était pire que de le colorer au minimum : le
@@ -543,7 +549,13 @@ class SimulatorViewController(
             return if (displayOthers) saturateColor(grainColors[grainId], 1.0) else null
         }
         val range = saturationMaxValue - saturationMinValue
-        val ratio = if (range <= 0.0) 1.0 else ((value - saturationMinValue) / range).coerceIn(0.0, 1.0)
+        // un booléen garde son échelle 0/1 même quand toutes les cases ont la même valeur :
+        // sinon une bande entièrement FALSE (plage nulle) serait peinte à saturation 1.0,
+        // exactement comme une case TRUE, et « tout est vrai » se lirait à tort
+        val boolean = data.model.grainForId(grainId)?.property(property)?.type == PropertyType.BOOL
+        val ratio = if (boolean) value.coerceIn(0.0, 1.0)
+        else if (range <= 0.0) 1.0
+        else ((value - saturationMinValue) / range).coerceIn(0.0, 1.0)
         val bins = SATURATION_BINS
         val bin = (ratio * (bins - 1)).toInt().coerceIn(0, bins - 1)
         if (saturationPalette.size != grainColors.size * bins) {
