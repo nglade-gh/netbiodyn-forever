@@ -4,9 +4,11 @@
  *
  * Deployment on TuxFamily:
  *   htdocs/forever/report.php, admin.php, common.php   (public, stable path)
- *   php-includes/netbiodyn-bugreport/                   (private data + config.json)
+ *   php-include/netbiodyn-bugreport/                    (private data + config.json)
  *
- * The data directory is found next to htdocs (php-includes is the TuxFamily private area).
+ * TuxFamily names the private area next to htdocs `php-include` (singular); older
+ * installs and local mirrors may use `php-includes`. Both are recognised, respecting
+ * the directory that actually contains config.json.
  * It can be overridden by a bugreport-config.php file placed beside these scripts or by
  * the BUGREPORT_DATA_DIR environment variable.
  */
@@ -24,15 +26,21 @@ function bugreport_data_dir() {
         }
     }
     $candidates = array(
+        dirname(__DIR__, 2) . '/php-include/netbiodyn-bugreport',
         dirname(__DIR__, 2) . '/php-includes/netbiodyn-bugreport',
+        dirname(__DIR__) . '/php-include/netbiodyn-bugreport',
         dirname(__DIR__) . '/php-includes/netbiodyn-bugreport',
     );
+    $existing = null;
     foreach ($candidates as $dir) {
-        if (is_dir($dir) || is_file($dir . '/config.json')) {
+        if (is_file($dir . '/config.json')) {
             return $dir;
         }
+        if ($existing === null && is_dir($dir)) {
+            $existing = $dir;
+        }
     }
-    return $candidates[0];
+    return $existing !== null ? $existing : $candidates[0];
 }
 
 function bugreport_ensure_dir($dir) {

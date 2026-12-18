@@ -560,7 +560,7 @@ if (!$isLoggedIn) {
         }
         echo '<h1>Connexion</h1>';
         if (!is_array($config) || !$config['admins']) {
-            echo '<div class="error">Aucun administrateur n\'est configuré : placez un fichier <code>config.json</code> contenant au moins un compte dans le dossier de données privé (<code>php-includes/netbiodyn-bugreport/</code> sur TuxFamily, <code>web/.bugreport-local/php-includes/netbiodyn-bugreport/</code> en local), ou créez le premier compte en ligne de commande avec <code>php setup.php</code> depuis le dossier contenant <code>admin.php</code>.</div>';
+            echo '<div class="error">Aucun administrateur n\'est configuré : placez un fichier <code>config.json</code> contenant au moins un compte dans le dossier de données privé (<code>php-include/netbiodyn-bugreport/</code> sur TuxFamily, <code>web/.bugreport-local/php-includes/netbiodyn-bugreport/</code> en local), ou créez le premier compte en ligne de commande avec <code>php setup.php</code> depuis le dossier contenant <code>admin.php</code>.</div>';
         } else {
             echo '<form method="post" action="admin.php">' . admin_csrf_field();
             echo '<input type="hidden" name="action" value="login">';
