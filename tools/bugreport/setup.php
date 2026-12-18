@@ -117,6 +117,7 @@ $config = array(
             'name' => $name,
             'email' => $email,
             'passwordHash' => password_hash($password, PASSWORD_DEFAULT),
+            'superadmin' => true,
         ),
     ),
     'notify' => $notify,
