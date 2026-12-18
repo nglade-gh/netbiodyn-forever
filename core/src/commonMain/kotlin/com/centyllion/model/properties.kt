@@ -18,9 +18,11 @@ enum class PropertyType {
     @SerialName("positiveDouble") POSITIVE_DOUBLE,
     @SerialName("vector2") VECTOR2,
     @SerialName("vector3") VECTOR3,
+    @SerialName("matrix2") MATRIX2,
+    @SerialName("matrix3") MATRIX3,
     @SerialName("string") STRING;
 
-    /** Vrai pour les types qui portent un nombre (vecteurs compris). */
+    /** Vrai pour les types qui portent un nombre (vecteurs et matrices compris). */
     val numeric: Boolean get() = this != BOOL && this != STRING
 
     /** Vrai pour les deux types entiers. */
@@ -29,12 +31,28 @@ enum class PropertyType {
     /** Vrai pour les types qui refusent une valeur négative. */
     val nonNegative: Boolean get() = this == UINT || this == POSITIVE_DOUBLE
 
-    /** Nombre de composantes : 1 pour un scalaire, 2 ou 3 pour un vecteur. */
+    /** Nombre de composantes stockées : 1 pour un scalaire, 2 ou 3 pour un vecteur, 4 ou 9 pour une matrice. */
     val arity: Int
         get() = when (this) {
             VECTOR2 -> 2
             VECTOR3 -> 3
+            MATRIX2 -> 4
+            MATRIX3 -> 9
             else -> 1
+        }
+
+    /** Vrai pour les types vecteur. */
+    val vector: Boolean get() = this == VECTOR2 || this == VECTOR3
+
+    /** Vrai pour les types matrice. */
+    val matrix: Boolean get() = this == MATRIX2 || this == MATRIX3
+
+    /** Côté d'une matrice carrée (2 ou 3), 0 pour les autres types. */
+    val dimension: Int
+        get() = when (this) {
+            MATRIX2 -> 2
+            MATRIX3 -> 3
+            else -> 0
         }
 }
 
@@ -74,6 +92,12 @@ fun combinePropertyValues(from: PropertyValue, to: PropertyValue, add: Boolean):
         from is PropertyValue.Real && to is PropertyValue.Integer -> PropertyValue.Real(one(from.value, to.value.toDouble()))
         from is PropertyValue.Vector && to is PropertyValue.Vector ->
             PropertyValue.Vector(to.components.mapIndexed { i, v -> one(from.components.getOrElse(i) { 0.0 }, v) })
+        from is PropertyValue.Matrix && to is PropertyValue.Matrix &&
+            from.rows == to.rows && from.cols == to.cols ->
+            PropertyValue.Matrix(
+                to.rows, to.cols,
+                to.components.mapIndexed { i, v -> one(from.components.getOrElse(i) { 0.0 }, v) }
+            )
         else -> to
     }
 }
@@ -88,6 +112,7 @@ fun PropertyValue.numberOrNull(): Double? = when (this) {
     is PropertyValue.Integer -> value.toDouble()
     is PropertyValue.Bool -> if (value) 1.0 else 0.0
     is PropertyValue.Vector -> x
+    is PropertyValue.Matrix -> null
     is PropertyValue.Text -> null
 }
 
@@ -105,6 +130,16 @@ sealed class PropertyValue {
         val z: Double get() = components.getOrElse(2) { 0.0 }
     }
 
+    /** Matrice 2 x 2 ou 3 x 3, coefficients ligne par ligne. */
+    data class Matrix(val rows: Int, val cols: Int, val components: List<Double>) : PropertyValue() {
+        init {
+            require(rows in 2..3 && cols in 2..3) { "a matrix has 2 or 3 rows and columns, got $rows x $cols" }
+            require(components.size == rows * cols) {
+                "a $rows x $cols matrix needs ${rows * cols} coefficients, got ${components.size}"
+            }
+        }
+    }
+
     /**
      * Écriture lisible, celle que l'utilisateur retrouve dans l'éditeur. Les sous-classes sont des
      * `data class` : leur `toString()` l'emporte sur celui de la classe scellée, d'où cette
@@ -118,6 +153,9 @@ sealed class PropertyValue {
             value.toLong().toString()
         } else value.toString()
         is Vector -> "vec${components.size}(${components.joinToString(", ")})"
+        is Matrix -> components.chunked(cols).joinToString(", ", "[", "]") { row ->
+            row.joinToString(", ", "[", "]")
+        }
     }
 
     /** Écriture lisible, celle que l'utilisateur retrouve dans l'éditeur. */
@@ -267,6 +305,8 @@ fun readDefault(text: String, type: PropertyType): PropertyValue? {
         PropertyType.STRING -> PropertyValue.Text(unquote(trimmed))
         PropertyType.VECTOR2 -> readVector(trimmed, 2)?.let { PropertyValue.Vector(it) }
         PropertyType.VECTOR3 -> readVector(trimmed, 3)?.let { PropertyValue.Vector(it) }
+        PropertyType.MATRIX2 -> readMatrix(trimmed, 2)?.let { PropertyValue.Matrix(2, 2, it) }
+        PropertyType.MATRIX3 -> readMatrix(trimmed, 3)?.let { PropertyValue.Matrix(3, 3, it) }
     }
 }
 
@@ -285,8 +325,10 @@ fun defaultError(text: String, type: PropertyType): String? {
             else "\"$text\" is not a number"
         PropertyType.BOOL -> "\"$text\" is not a boolean: write true or false"
         PropertyType.STRING -> null
-        PropertyType.VECTOR2 -> "\"$text\" is not a vector of 2 numbers: write vec2(x, y)"
-        PropertyType.VECTOR3 -> "\"$text\" is not a vector of 3 numbers: write vec3(x, y, z)"
+        PropertyType.VECTOR2 -> "\"$text\" is not a vector of 2 numbers: write [x, y] or (x, y) (vec2(x, y) is also accepted)"
+        PropertyType.VECTOR3 -> "\"$text\" is not a vector of 3 numbers: write [x, y, z] or (x, y, z) (vec3(x, y, z) is also accepted)"
+        PropertyType.MATRIX2 -> "\"$text\" is not a 2 x 2 matrix: write [[a, b], [c, d]] or ((a, b), (c, d))"
+        PropertyType.MATRIX3 -> "\"$text\" is not a 3 x 3 matrix: write [[a, b, c], [d, e, f], [g, h, i]] or ((a, b, c), (d, e, f), (g, h, i))"
     }
 }
 
@@ -300,15 +342,73 @@ private fun unquote(text: String): String = when {
     else -> text
 }
 
-/** `vec2(1, 2)`, `vec3(1, 2, 3)`, `1, 2` ou `1, 2, 3` : exactement [arity] nombres. */
+/** `vec2(1, 2)`, `vec3(1, 2, 3)`, `[1, 2]`, `(1, 2)`, `1, 2` : exactement [arity] nombres. */
 private fun readVector(text: String, arity: Int): List<Double>? {
+    val wrapped = text.trim()
     val body = when {
-        text.startsWith("vec$arity(", ignoreCase = true) && text.endsWith(')') ->
-            text.substring(text.indexOf('(') + 1, text.length - 1)
-        else -> text
+        (wrapped.startsWith("vec$arity(", ignoreCase = true)) && wrapped.endsWith(')') ->
+            wrapped.substring(wrapped.indexOf('(') + 1, wrapped.length - 1)
+        (wrapped.startsWith('[') && wrapped.endsWith(']')) ||
+            (wrapped.startsWith('(') && wrapped.endsWith(')')) ->
+            wrapped.substring(1, wrapped.length - 1)
+        else -> wrapped
     }
     val parts = body.split(',').map { it.trim() }
     if (parts.size != arity) return null
     val values = parts.map { readReal(it) ?: return null }
     return values
+}
+
+/**
+ * Matrice [size] x [size] : `[[a, b], [c, d]]` ou `((a, b), (c, d))`. Les deux familles de
+ * délimiteurs sont acceptées, ligne par ligne, avec exactement [size] lignes de [size] nombres.
+ */
+private fun readMatrix(text: String, size: Int): List<Double>? {
+    val trimmed = text.trim()
+    if (trimmed.length < 2) return null
+    val open = trimmed.first()
+    val close = trimmed.last()
+    if ((open != '[' && open != '(') || (close != ']' && close != ')')) return null
+    if ((open == '[') != (close == ']')) return null
+    val inner = trimmed.substring(1, trimmed.length - 1).trim()
+    if (inner.isEmpty()) return null
+    val rows = splitTopLevelCommas(inner) ?: return null
+    if (rows.size != size) return null
+    val values = ArrayList<Double>(size * size)
+    for (row in rows) {
+        val parsed = readVector(row, size) ?: return null
+        values.addAll(parsed)
+    }
+    return values
+}
+
+/** Découpe sur les virgules de profondeur zéro ; null si les délimiteurs sont mal appariés. */
+private fun splitTopLevelCommas(text: String): List<String>? {
+    val parts = ArrayList<String>()
+    var depth = 0
+    var start = 0
+    var quote = false
+    for (i in text.indices) {
+        val c = text[i]
+        if (quote) {
+            if (c == '\\' && i + 1 < text.length) continue
+            if (c == '"') quote = false
+            continue
+        }
+        when (c) {
+            '"' -> quote = true
+            '[', '(' -> depth += 1
+            ']', ')' -> {
+                depth -= 1
+                if (depth < 0) return null
+            }
+            ',' -> if (depth == 0) {
+                parts.add(text.substring(start, i).trim())
+                start = i + 1
+            }
+        }
+    }
+    if (depth != 0 || quote) return null
+    parts.add(text.substring(start).trim())
+    return parts
 }

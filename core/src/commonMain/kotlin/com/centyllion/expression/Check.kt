@@ -47,8 +47,16 @@ class CheckVisitor(val evaluator: Evaluator): Visitor {
     }
 
     override fun visitFunctionCall(node: FunctionCall) {
-        visitChildren(node)
         val name = node.name.content
+        // get(P, NOM) : P est un espace de noms et NOM un nom de variable, pas des variables
+        // ordinaires ; seuls les arguments éventuels au-delà du nom sont vérifiés.
+        val globalGet = name == "get" && node.arguments.size >= 2 &&
+            (node.arguments[0] as? VariableCall)?.name?.content == "P"
+        if (globalGet) {
+            node.arguments.drop(2).forEach { if (it is Expression) it.accept(this) }
+        } else {
+            visitChildren(node)
+        }
         if (!evaluator.hasFunction(name)) {
             addError(node.name,"Function '$name' doesn't exist")
         }

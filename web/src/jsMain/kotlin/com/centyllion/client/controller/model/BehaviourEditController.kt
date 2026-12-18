@@ -158,7 +158,7 @@ class BehaviourEditController(
     val formulaController = formulaStringController(
         initialData = data.formula,
         placeHolder = page.i18n("Predicate (e.g. count(1) > 2 && count(2) == 1)"),
-        isValid = { value -> if (value.isBlank()) null else validatePredicateFormula(value, context.grains.mapTo(mutableSetOf()) { it.id }) },
+        isValid = { value -> if (value.isBlank()) null else validatePredicateFormula(value, context.grains.mapTo(mutableSetOf()) { it.id }, context.variables) },
         onUpdate = { _, new, _ ->
             data = data.copy(formula = new)
         }
@@ -285,6 +285,7 @@ class BehaviourEditController(
             body = listOf(
                 helpLine("get(\"masse\", reactive(1))", "Valeur d'une propriété du réactif 1 (l'agent de la case) ; reactive(2..) = les voisines des lignes de réaction"),
                 helpLine("get(\"masse\", dx, dy)", "Valeur d'une propriété de la case au décalage (dx, dy), -1 à 1"),
+                helpLine("get(P, \"nom\")", "Valeur d'une variable globale déclarée dans l'onglet Variables ; le nom peut être nu : get(P, vitesse)"),
                 helpLine("Interdit ici", "product(n) et created(n) : ce sont des cibles d'écriture, elles n'existent que dans les actions ; les tests d'état Is* et GetBoundary* n'ont de sens que dans la condition d'un modificateur"),
             ),
             fullWidth = true, striped = true
@@ -311,6 +312,8 @@ class BehaviourEditController(
                 helpLine("v * 2, 2 * v, v + w, v - w", "Vector arithmetic: a vector multiplied by a number, added to or subtracted from a vector of the same size. v * w is refused: use dot or cross"),
                 helpLine("dot(a, b)", "Scalar product of two vectors: a1*b1 + a2*b2 (+ a3*b3), a number"),
                 helpLine("cross(a, b)", "Vector product of two three-component vectors: (a2*b3-a3*b2, a3*b1-a1*b3, a1*b2-a2*b1)"),
+                helpLine("m + n, m - n, m * n, m * v, v * m, m * 3, 3 * m", "Matrices : somme et différence de mêmes dimensions, produit matriciel, produit matrice×vecteur ou vecteur×matrice, scalaire dans les deux sens"),
+                helpLine("transpose(m), det(m), inverse(m)", "Transposée, déterminant et inverse d'une matrice ; abs(m) donne le déterminant"),
                 helpLine("+, add(a, b)", "Numbers: sum. As soon as a string is involved: concatenation — « a » + 1 gives « a1 », add(« a », 1) the same"),
                 helpLine("and(a, b), or(a, b), xor(a, b), not(a)", "Logical functions on booleans. The operators && and || exist, but not xor: xor(a, b) is the exclusive or"),
                 helpLine("subStr(text, start[, length]), extract(…)", "Extracts a substring. start is 1-based, as in R: subStr(\"abcdef\", 2, 3) gives « bcd »; without length, up to the end"),

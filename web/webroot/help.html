@@ -2241,6 +2241,39 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </ul>
 </section>
 
+<section id="variables">
+  <h2>18. Variables globales, matrices et calcul matriciel</h2>
+  <p>
+    L'onglet <b>Variables</b>, entre <b>Modèle</b> et <b>Paramètres</b>, déclare des variables
+    globales typées : nom, type et valeur initiale. Types acceptés : <code>uint</code>,
+    <code>int</code>, <code>bool</code>, <code>double</code>, <code>positiveDouble</code>,
+    <code>string</code>, <code>vector2</code>, <code>vector3</code>, <code>matrix2</code> et
+    <code>matrix3</code>.
+  </p>
+  <p>
+    Écritures des valeurs : vecteurs <code>[a, b]</code> / <code>(a, b)</code> ou
+    <code>[a, b, c]</code> / <code>(a, b, c)</code> ; matrices 2×2
+    <code>[[a, b], [c, d]]</code> ou <code>((a, b), (c, d))</code> ; matrices 3×3
+    <code>[[a, b, c], [d, e, f], [g, h, i]]</code> ou
+    <code>((a, b, c), (d, e, f), (g, h, i))</code>. Les formes <code>vec2(...)</code> et
+    <code>vec3(...)</code> restent acceptées.
+  </p>
+  <ul>
+    <li><code>get(P, "nom")</code> (ou <code>get(P, nom)</code>) lit la valeur courante dans un
+      prédicat, une condition de modificateur, une formule de champ, un prédicat de géométrie ou
+      une expression d'export.</li>
+    <li><code>set(P, "nom", valeur)</code> écrit la variable dans son type déclaré ; il est accepté
+      dans les actions d'un comportement comme dans les méta-actions d'un modificateur. Un
+      rembobinage rétablit la valeur initiale de l'onglet.</li>
+    <li>Les matrices sont aussi des types de propriété d'agent ; on les lit par
+      <code>get("nom")</code> et on y écrit par <code>set("nom", adresse, valeur)</code>.</li>
+    <li>Calcul : <code>m + n</code>, <code>m - n</code>, <code>m * n</code>, <code>m * v</code>,
+      <code>v * m</code>, <code>3 * m</code>, <code>m * 3</code>, <code>m / 3</code>,
+      <code>-m</code> ; <code>transpose(m)</code>, <code>det(m)</code>,
+      <code>inverse(m)</code> ; <code>abs(m)</code> donne le déterminant.</li>
+  </ul>
+</section>
+
 </main>
 </body>
 </html>

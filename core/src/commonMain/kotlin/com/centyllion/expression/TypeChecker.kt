@@ -27,7 +27,7 @@ enum class ExprType {
  * Used to check that a behaviour condition formula is a logical predicate
  * (returns true/false) and that a field formula returns a number.
  */
-/** Functions of the model language that return a truth value instead of a number. */
+/** Fonctions du modèle qui rendent une valeur booléenne, hors `get(P, …)` typé par le modèle. */
 private val booleanFunctions = setOf(
     // state tests (condition of a simulation modifier only, see model.stateTestFunctions)
     "IsActive", "IsBehaviourActive", "IsModifierActive",
@@ -40,7 +40,7 @@ private val booleanFunctions = setOf(
     "hasAnyOf", "hasAllOf", "hasOnly", "hasExactly"
 )
 
-fun Expression.inferType(): ExprType = when (this) {
+fun Expression.inferType(globalTypes: Map<String, ExprType> = emptyMap()): ExprType = when (this) {
     is StringLiteral -> ExprType.String
     is BooleanLiteral -> ExprType.Boolean
     is NumberLiteral -> ExprType.Number
@@ -48,7 +48,7 @@ fun Expression.inferType(): ExprType = when (this) {
     is ListLiteral -> throw IllegalStateException(
         "A list {…} is only valid as the argument of hasAnyOf, hasAllOf, hasOnly or hasExactly"
     )
-    is ParenthesisExpression -> child.inferType()
+    is ParenthesisExpression -> child.inferType(globalTypes)
     is UnaryExpression -> when (operator) {
         UnaryOperator.Not -> ExprType.Boolean
         UnaryOperator.Plus, UnaryOperator.Minus -> ExprType.Number
@@ -64,15 +64,27 @@ fun Expression.inferType(): ExprType = when (this) {
     }
     is ExponentExpression -> ExprType.Number
     // the activation tests return a truth value: they can be used directly as predicates
-    is FunctionCall -> if (name.content in booleanFunctions) ExprType.Boolean else ExprType.Number
+    is FunctionCall -> globalGetName()?.let { globalTypes[it] ?: ExprType.Number }
+        ?: if (name.content in booleanFunctions) ExprType.Boolean else ExprType.Number
     is VariableCall -> ExprType.Number
     is TernaryExpression -> {
-        val thenType = ifThen.inferType()
-        val elseType = orElse.inferType()
+        val thenType = ifThen.inferType(globalTypes)
+        val elseType = orElse.inferType(globalTypes)
         if (thenType != elseType) {
             throw IllegalStateException("Ternary branches must have the same type (number or boolean)")
         }
         thenType
+    }
+}
+
+/** Nom de variable d'un appel `get(P, "nom")` ou `get(P, nom)`, sinon null. */
+private fun Expression.globalGetName(): String? {
+    if (this !is FunctionCall || name.content != "get" || arguments.size != 2) return null
+    if ((arguments[0] as? VariableCall)?.name?.content != "P") return null
+    return when (val second = arguments[1]) {
+        is StringLiteral -> second.value.value
+        is VariableCall -> second.name.content
+        else -> null
     }
 }
 

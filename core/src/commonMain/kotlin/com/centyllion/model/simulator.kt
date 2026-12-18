@@ -7,6 +7,7 @@ import com.centyllion.expression.BooleanValue
 import com.centyllion.expression.Expression
 import com.centyllion.expression.FloatValue
 import com.centyllion.expression.IntegerValue
+import com.centyllion.expression.MatrixValue
 import com.centyllion.expression.VectorValue
 import com.centyllion.expression.StringValue
 import com.centyllion.expression.v
@@ -282,6 +283,28 @@ class Simulator(
         if (initialAgents[it] >= 0) model.initialAgeOf(initialAgents[it]) else -1
     }
         private set
+
+    /** Valeurs initiales des variables globales du modèle, recalculées à partir du modèle. */
+    private val initialVariableValues: Map<String, com.centyllion.expression.Value> =
+        model.variables.associate { it.name to (it.initialValue?.toExpressionValue() ?: com.centyllion.expression.Value.Zero) }
+
+    /** Valeurs courantes des variables globales : `set(P, …)` les modifie, `reset()` les rétablit. */
+    private val runtimeVariables: MutableMap<String, com.centyllion.expression.Value> =
+        initialVariableValues.toMutableMap()
+
+    /** Valeur courante d'une variable globale, ou null si le modèle ne la déclare pas. */
+    fun globalVariableValue(name: String): com.centyllion.expression.Value? = runtimeVariables[name]
+
+    /**
+     * Écrit la variable globale [name] depuis une valeur d'expression, convertie dans son type
+     * déclaré. Rend false si la variable n'existe pas ou si la valeur ne convient pas au type.
+     */
+    fun setGlobalVariableValue(name: String, value: com.centyllion.expression.Value): Boolean {
+        val declared = model.variableForName(name) ?: return false
+        val converted = value.toPropertyValueOrNull(declared.type) ?: return false
+        runtimeVariables[name] = converted.toExpressionValue()
+        return true
+    }
 
     /** Double-buffering for parallel updates: behaviours are computed from the
      *  state at the start of the step and written into these copies. */
@@ -1180,7 +1203,7 @@ class Simulator(
             field.id to when {
                 formula.isBlank() -> SimpleFieldEvaluator
                 formula.trim() == "current" -> SimpleFieldEvaluator
-                validateFormula(formula) != null -> SimpleFieldEvaluator
+                validateFormula(formula, variables = model.variables) != null -> SimpleFieldEvaluator
                 else -> FormulaFieldEvaluator(field, formula, evaluator)
             }
         }
@@ -2116,6 +2139,8 @@ class Simulator(
         // commands queued by a step that is now rewound are meaningless
         gridCommands.clear()
         initialAgents.copyInto(agents)
+        runtimeVariables.clear()
+        runtimeVariables.putAll(initialVariableValues)
         for (i in ages.indices) {
             ages[i] = if (agents[i] != -1) model.initialAgeOf(agents[i]) else -1
             fields.forEach { it.value[i] = minField }
@@ -2582,6 +2607,11 @@ class Simulator(
                         action.targetId.evalInt(evaluator), action.target, action.on
                     )
 
+                    is Action.SetVariable -> {
+                        val value = action.value.evalPropertyValue(evaluator) ?: continue
+                        if (setGlobalVariableValue(action.name, value.toExpressionValue())) modifiersChanged = true
+                    }
+
                     is Action.Grid -> {
                         val command = action.call.resolve(evaluator)
                         // la sélection et le presse-papiers sont tenus par le noyau depuis que
@@ -2812,6 +2842,7 @@ class Simulator(
             is StringValue -> PropertyValue.Text(value.value)
             // un vecteur s'écrit dans une propriété vectorielle : set("v", product(1), get("v") * 2)
             is VectorValue -> PropertyValue.Vector(value.components.map { it.toDouble() })
+            is MatrixValue -> PropertyValue.Matrix(value.rows, value.cols, value.components.map { it.toDouble() })
         }
 
     private fun Expression.evalInt(evaluator: NetbioDynEvaluator): Int =
@@ -2978,6 +3009,11 @@ class Simulator(
                         action.value.evalPropertyValue(evaluator)?.let {
                             setPropertyValueOf(cell, action.property, it)
                         }
+                    }
+
+                    is Action.SetVariable -> {
+                        val value = action.value.evalPropertyValue(evaluator) ?: continue
+                        setGlobalVariableValue(action.name, value.toExpressionValue())
                     }
 
                     is Action.Move -> {

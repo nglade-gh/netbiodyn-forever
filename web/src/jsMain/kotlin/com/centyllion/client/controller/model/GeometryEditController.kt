@@ -375,7 +375,7 @@ class GeometryEditController(
                 text, page.i18n("Predicate"),
                 isValid = { value ->
                     if (value.isBlank()) null
-                    else validateBoundaryPredicate(value, context.grains.map { it.id }.toSet())
+                    else validateBoundaryPredicate(value, context.grains.map { it.id }.toSet(), context.variables)
                 }
             ) { _, new, _ -> onPredicate(new) }
             formula.readOnly = readOnly

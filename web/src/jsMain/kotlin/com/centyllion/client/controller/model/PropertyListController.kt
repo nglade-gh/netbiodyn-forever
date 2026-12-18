@@ -194,6 +194,8 @@ class PropertyListController(
             PropertyType.POSITIVE_DOUBLE -> "positive double"
             PropertyType.VECTOR2 -> "vector2<double>"
             PropertyType.VECTOR3 -> "vector3<double>"
+            PropertyType.MATRIX2 -> "matrix2<double>"
+            PropertyType.MATRIX3 -> "matrix3<double>"
             PropertyType.STRING -> "string"
         }
     )

@@ -63,6 +63,7 @@ class ModelController(
                 exportsController.context = data.model
                 exportsController.data = data.model.exports
                 simulationController.context = data.model
+                variablesController.update(data.model.variables, rerender = true)
 
                 updateTextEncodingVisibility()
                 grainChart.data = createGrainPlots()
@@ -870,6 +871,13 @@ class ModelController(
      */
     private var recordingSettings: RecordingSettings = loadRecordingSettings()
 
+    /** Onglet Variables : variables globales typées du modèle. */
+    val variablesController = VariablesController(model.model.variables, page) { variables ->
+        if (data.model.variables != variables) {
+            data = data.updateModel(data.model.copy(variables = variables))
+        }
+    }
+
     val settingsController = SimulationSettingsController(
         model.simulation.settings, page,
         initialUpdatePlan = model.model.updatePlan,
@@ -908,6 +916,7 @@ class ModelController(
 
     val editionItem: TabPage = TabPage(TabItem(page.i18n("Model"), "boxes"), editorColumn)
     val simulationItem: TabPage = TabPage(TabItem(page.i18n("Simulation"), "play"), simulationController)
+    val variablesItem: TabPage = TabPage(TabItem(page.i18n("Variables"), "calculator"), Box(variablesController.container))
     val environmentItem: TabPage = TabPage(TabItem(page.i18n("Settings"), "cogs"), settingsController)
 
     val editionTabs = Tabs(fullWidth = true, boxed = true)
@@ -917,7 +926,7 @@ class ModelController(
      * précédente à l'écran — symptôme : impossible d'ouvrir l'onglet Modèle, donc impossible de
      * sélectionner un comportement. Chaque étape est isolée.
      */
-    val editionTabPages = TabPages(simulationItem, editionItem, environmentItem, tabs = editionTabs) { selected ->
+    val editionTabPages = TabPages(simulationItem, editionItem, variablesItem, environmentItem, tabs = editionTabs) { selected ->
         try {
             // sortir de l'onglet Modèle ferme aussi l'édition d'un comportement engendré
             if (selected != editionItem) {

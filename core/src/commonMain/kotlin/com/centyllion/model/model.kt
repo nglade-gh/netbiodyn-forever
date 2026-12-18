@@ -1034,6 +1034,11 @@ data class GrainModel(
      * sans `exports` se charge exactement comme avant.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val exports: List<Export> = emptyList(),
+    /**
+     * Variables globales typées du modèle, accessibles par `get(P, "nom")` et modifiables par
+     * `set(P, "nom", valeur)`. Absent des fichiers qui n'en déclarent pas.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val variables: List<GlobalVariable> = emptyList(),
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
 

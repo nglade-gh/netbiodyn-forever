@@ -101,7 +101,7 @@ class FieldEditController (
     val formulaController = formulaStringController(
         initialData = data.formula,
         placeHolder = page.i18n("Formula"),
-        isValid = { validateNumericFormula(it, context.grains.mapTo(mutableSetOf()) { grain -> grain.id }) },
+        isValid = { validateNumericFormula(it, context.grains.mapTo(mutableSetOf()) { grain -> grain.id }, context.variables) },
         onUpdate =  { _, new, _ ->
             data = data.copy(formula = new)
         }
@@ -135,6 +135,8 @@ class FieldEditController (
         helpLine("hasExactly({ids})", "True when the eight neighbours hold exactly the listed agent types, neither more nor fewer"),
         helpLine("{0,1,3}", "Agent type list, e.g. {0,1,3}: accepted only as the argument of the four set predicates. The empty list {} is refused and so is an unknown id. At most 30 types (ids 0 to 29)."),
         helpLine("get(\"masse\")", "Value of a property of the agent on the current cell"),
+        helpLine("get(P, \"nom\")", "Value of a global variable declared in the Variables tab; the name may be written without quotes: get(P, vitesse)"),
+        helpLine("m + n, m * v, transpose(m), det(m)", "Matrix arithmetic on inside matrices: sum and difference, product by a matrix or a vector, transpose and determinant (also inverse, scalar product in both directions)"),
         helpLine("n is the reactive number", "In get, set, copy, transfer, add and sub, n is the reactive number: 1 is the main agent, 2 and more are the neighbours of the reaction — the very number the reactive lists write in brackets, as in Predateur [2]"),
         helpLine("get(\"masse\", 2)", "Value of the property on reactive 2"),
         helpLine("get(\"masse\", dx, dy)", "Value of a property of the agent at that offset (dx and dy are -1, 0 or 1)"),

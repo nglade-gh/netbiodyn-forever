@@ -37,6 +37,11 @@ class PropertyStore(val type: PropertyType, val cells: Int) {
         type.integer -> PropertyValue.Integer((if (readNext) nextInts else ints)[index])
         type == PropertyType.BOOL -> PropertyValue.Bool((if (readNext) nextBools else bools)[index])
         type == PropertyType.STRING -> PropertyValue.Text((if (readNext) nextTexts else texts)[index] ?: "")
+        type.matrix -> {
+            val array = if (readNext) nextReals else reals
+            val base = index * type.arity
+            PropertyValue.Matrix(type.dimension, type.dimension, List(type.arity) { array[base + it] })
+        }
         type.arity > 1 -> {
             val array = if (readNext) nextReals else reals
             val base = index * type.arity
@@ -56,6 +61,11 @@ class PropertyStore(val type: PropertyType, val cells: Int) {
                 (if (writeNext) nextBools else bools)[index] = value.value
             type == PropertyType.STRING && value is PropertyValue.Text ->
                 (if (writeNext) nextTexts else texts)[index] = value.value
+            type.matrix && value is PropertyValue.Matrix && value.rows == type.dimension && value.cols == type.dimension -> {
+                val array = if (writeNext) nextReals else reals
+                val base = index * type.arity
+                for (component in 0 until type.arity) array[base + component] = value.components.getOrElse(component) { 0.0 }
+            }
             type.arity > 1 && value is PropertyValue.Vector -> {
                 val array = if (writeNext) nextReals else reals
                 val base = index * type.arity

@@ -68,6 +68,16 @@ data class VectorValue(val components: List<Float>) : Value {
     override fun times(other: Value): Value = when (other) {
         is IntegerValue -> VectorValue(components.map { it * other.value })
         is FloatValue -> VectorValue(components.map { it * other.value })
+        is MatrixValue -> {
+            if (components.size != other.rows) throw EvaluationException(
+                "Can't multiply a vector of ${components.size} components by a ${other.rows} x ${other.cols} matrix"
+            )
+            VectorValue((0 until other.cols).map { c ->
+                var sum = 0f
+                for (r in 0 until other.rows) sum += components[r] * other[r, c]
+                sum
+            })
+        }
         is VectorValue -> throw EvaluationException(
             "Can't multiply two vectors: use dot(a, b) for the scalar product or cross(a, b) " +
                 "for the vector product"
@@ -162,6 +172,191 @@ data class VectorValue(val components: List<Float>) : Value {
 /** Un vecteur littéral, utile aux tests et aux formules qui écrivent un déplacement fixe. */
 fun vectorOf(vararg components: Float) = VectorValue(components.toList())
 
+/**
+ * Matrice carrée ou rectangulaire de taille 2 ou 3 (les types `matrix2` et `matrix3` sont
+ * carrés) : coefficients stockés ligne par ligne.
+ *
+ * Opérations : somme et différence de deux matrices de mêmes dimensions, produit matriciel
+ * (`m * n`, `m * v` et `v * m`), produit par un scalaire dans les deux sens, division par un
+ * scalaire. `transpose(m)`, `det(m)` et `inverse(m)` sont des fonctions du catalogue.
+ */
+data class MatrixValue(val rows: Int, val cols: Int, val components: List<Float>) : Value {
+
+    init {
+        require(rows in 2..3 && cols in 2..3) { "a matrix has 2 or 3 rows and columns, got $rows x $cols" }
+        require(components.size == rows * cols) {
+            "a $rows x $cols matrix needs ${rows * cols} coefficients, got ${components.size}"
+        }
+    }
+
+    operator fun get(row: Int, col: Int): Float = components[row * cols + col]
+
+    fun row(index: Int): List<Float> = components.subList(index * cols, (index + 1) * cols)
+
+    private fun same(other: Value, operator: String): MatrixValue {
+        if (other !is MatrixValue) throw EvaluationException("Can't $operator a matrix and a $other")
+        if (other.rows != rows || other.cols != cols) throw EvaluationException(
+            "Can't $operator a $rows x $cols matrix and a ${other.rows} x ${other.cols} matrix"
+        )
+        return other
+    }
+
+    override fun plus(other: Value): Value {
+        val o = same(other, "add")
+        return MatrixValue(rows, cols, components.indices.map { components[it] + o.components[it] })
+    }
+
+    override fun minus(other: Value): Value {
+        val o = same(other, "subtract")
+        return MatrixValue(rows, cols, components.indices.map { components[it] - o.components[it] })
+    }
+
+    override fun times(other: Value): Value = when (other) {
+        is IntegerValue -> scaled(other.value.toFloat())
+        is FloatValue -> scaled(other.value)
+        is MatrixValue -> {
+            if (cols != other.rows) throw EvaluationException(
+                "Can't multiply a $rows x $cols matrix by a ${other.rows} x ${other.cols} matrix: " +
+                    "the columns of the first must equal the rows of the second"
+            )
+            val values = ArrayList<Float>(rows * other.cols)
+            for (r in 0 until rows) for (c in 0 until other.cols) {
+                var sum = 0f
+                for (k in 0 until cols) sum += this[r, k] * other[k, c]
+                values.add(sum)
+            }
+            MatrixValue(rows, other.cols, values)
+        }
+        is VectorValue -> {
+            if (cols != other.components.size) throw EvaluationException(
+                "Can't multiply a $rows x $cols matrix by a vector of ${other.components.size} components: " +
+                    "the matrix needs ${other.components.size} columns"
+            )
+            val values = (0 until rows).map { r ->
+                var sum = 0f
+                for (c in 0 until cols) sum += this[r, c] * other.components[c]
+                sum
+            }
+            VectorValue(values)
+        }
+        else -> throw EvaluationException("Can't multiply a matrix and a $other")
+    }
+
+    override fun div(other: Value): Value = when (other) {
+        is IntegerValue -> scaled(1f / other.value)
+        is FloatValue -> scaled(1f / other.value)
+        else -> throw EvaluationException(
+            "Can't divide a matrix by a $other: only a scalar, and matrix division has no meaning"
+        )
+    }
+
+    override fun rem(other: Value): Value =
+        throw EvaluationException("Can't take the remainder of a matrix")
+
+    override fun and(other: Value): Value =
+        throw EvaluationException("A matrix is not a boolean: and applies to booleans")
+
+    override fun or(other: Value): Value =
+        throw EvaluationException("A matrix is not a boolean: or applies to booleans")
+
+    override fun xor(other: Value): Value =
+        throw EvaluationException("A matrix is not a boolean: xor applies to booleans")
+
+    override fun compareTo(other: Value): Int {
+        val o = same(other, "compare")
+        for (i in components.indices) {
+            val order = components[i].compareTo(o.components[i])
+            if (order != 0) return order
+        }
+        return 0
+    }
+
+    override fun not(): Value =
+        throw EvaluationException("A matrix is not a boolean: not applies to booleans")
+
+    override fun pow(other: Value): Value =
+        throw EvaluationException("Can't raise a matrix to a power: use the product m * n")
+
+    /** `abs(m)` : le déterminant d'une matrice carrée. */
+    override fun abs(): Value = MatrixMath.determinant(this).toFloat().v
+
+    override val int: Int get() = throw EvaluationException("A matrix is not a number")
+    override val float: Float get() = throw EvaluationException("A matrix is not a number")
+    override val boolean: Boolean get() = throw EvaluationException("A matrix is not a boolean")
+
+    fun scaled(factor: Float): MatrixValue = MatrixValue(rows, cols, components.map { it * factor })
+
+    fun negated(): MatrixValue = scaled(-1f)
+
+    override fun toString(): String =
+        components.chunked(cols).joinToString(", ", "[", "]") { row ->
+            row.joinToString(", ", "[", "]")
+        }
+}
+
+fun matrixOf(rows: Int, cols: Int, vararg components: Float) =
+    MatrixValue(rows, cols, components.toList())
+
+/** Opérations matricielles communes : déterminant, transposée, inverse. */
+object MatrixMath {
+    fun determinant(matrix: MatrixValue): Double {
+        if (matrix.rows != matrix.cols) throw EvaluationException(
+            "det expects a square matrix, got ${matrix.rows} x ${matrix.cols}"
+        )
+        return when (matrix.rows) {
+            2 -> matrix[0, 0] * matrix[1, 1] - matrix[0, 1] * matrix[1, 0]
+            3 -> matrix[0, 0] * (matrix[1, 1] * matrix[2, 2] - matrix[1, 2] * matrix[2, 1]) -
+                matrix[0, 1] * (matrix[1, 0] * matrix[2, 2] - matrix[1, 2] * matrix[2, 0]) +
+                matrix[0, 2] * (matrix[1, 0] * matrix[2, 1] - matrix[1, 1] * matrix[2, 0])
+            else -> throw EvaluationException("det expects a 2 x 2 or 3 x 3 matrix")
+        }.toDouble()
+    }
+
+    fun transpose(matrix: MatrixValue): MatrixValue {
+        val values = ArrayList<Float>(matrix.components.size)
+        for (c in 0 until matrix.cols) for (r in 0 until matrix.rows) values.add(matrix[r, c])
+        return MatrixValue(matrix.cols, matrix.rows, values)
+    }
+
+    fun inverse(matrix: MatrixValue): MatrixValue {
+        if (matrix.rows != matrix.cols) throw EvaluationException(
+            "inverse expects a square matrix, got ${matrix.rows} x ${matrix.cols}"
+        )
+        val det = determinant(matrix)
+        if (det == 0.0) throw EvaluationException("inverse: the matrix is singular (determinant is zero)")
+        return when (matrix.rows) {
+            2 -> MatrixValue(
+                2, 2,
+                listOf(
+                    (matrix[1, 1] / det).toFloat(), (-matrix[0, 1] / det).toFloat(),
+                    (-matrix[1, 0] / det).toFloat(), (matrix[0, 0] / det).toFloat()
+                )
+            )
+            3 -> {
+                val cofactors = List(3) { r ->
+                    List(3) { c ->
+                        val minor = MatrixValue(
+                            2, 2,
+                            (0 until 3).filter { it != r }.flatMap { rr ->
+                                (0 until 3).filter { it != c }.map { cc -> matrix[rr, cc] }
+                            }
+                        )
+                        val sign = if ((r + c) % 2 == 0) 1.0 else -1.0
+                        (sign * determinant(minor)).toFloat()
+                    }
+                }
+                // inverse = transposée de la comatrice / déterminant
+                val values = ArrayList<Float>(9)
+                for (r in 0 until 3) for (c in 0 until 3) {
+                    values.add((cofactors[c][r] / det).toFloat())
+                }
+                MatrixValue(3, 3, values)
+            }
+            else -> throw EvaluationException("inverse expects a 2 x 2 or 3 x 3 matrix")
+        }
+    }
+}
+
 inline val Int.v get() = IntegerValue(this)
 inline val Float.v get() = FloatValue(this)
 inline val Boolean.v get() = BooleanValue(this)
@@ -175,6 +370,7 @@ value class IntegerValue(val value: Int): Value {
         is BooleanValue -> throw EvaluationException("Can't add boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun minus(other: Value): Value = when (other) {
@@ -183,11 +379,13 @@ value class IntegerValue(val value: Int): Value {
         is BooleanValue -> throw EvaluationException("Can't minus boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun times(other: Value): Value = when (other) {
         // scalaire * vecteur : la multiplication d'un vecteur par un nombre, dans ce sens-ci
         is VectorValue -> VectorValue(other.components.map { value * it })
+        is MatrixValue -> other.scaled(value.toFloat())
         is FloatValue -> FloatValue(value * other.value)
         is IntegerValue -> IntegerValue(value * other.value)
         is BooleanValue -> throw EvaluationException("Can't times boolean to number")
@@ -200,6 +398,7 @@ value class IntegerValue(val value: Int): Value {
         is BooleanValue -> throw EvaluationException("Can't div boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun rem(other: Value): Value = when (other) {
@@ -208,6 +407,7 @@ value class IntegerValue(val value: Int): Value {
         is BooleanValue -> throw EvaluationException("Can't rem boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun or(other: Value): Value =
@@ -225,6 +425,7 @@ value class IntegerValue(val value: Int): Value {
         is BooleanValue -> throw EvaluationException("Can't compare boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun not(): Value =
@@ -236,6 +437,7 @@ value class IntegerValue(val value: Int): Value {
         is BooleanValue -> throw EvaluationException("Can't power boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun abs(): Value = value.absoluteValue.v
@@ -261,6 +463,7 @@ value class FloatValue(val value: Float): Value {
         is BooleanValue -> throw EvaluationException("Can't add boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun minus(other: Value): Value = when (other) {
@@ -269,10 +472,12 @@ value class FloatValue(val value: Float): Value {
         is BooleanValue -> throw EvaluationException("Can't minus boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun times(other: Value): Value = when (other) {
         is VectorValue -> VectorValue(other.components.map { value * it })
+        is MatrixValue -> other.scaled(value)
         is FloatValue -> FloatValue(value * other.value)
         is IntegerValue -> FloatValue(value * other.value)
         is BooleanValue -> throw EvaluationException("Can't times boolean to number")
@@ -285,6 +490,7 @@ value class FloatValue(val value: Float): Value {
         is BooleanValue -> throw EvaluationException("Can't div boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun rem(other: Value): Value = when (other) {
@@ -293,6 +499,7 @@ value class FloatValue(val value: Float): Value {
         is BooleanValue -> throw EvaluationException("Can't rem boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun or(other: Value): Value =
@@ -310,6 +517,7 @@ value class FloatValue(val value: Float): Value {
         is BooleanValue -> throw EvaluationException("Can't compare boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun not(): Value =
@@ -321,6 +529,7 @@ value class FloatValue(val value: Float): Value {
         is BooleanValue -> throw EvaluationException("Can't power boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun abs(): Value = value.absoluteValue.v
@@ -479,8 +688,14 @@ open class Evaluator(
             is UnaryExpression -> {
                 val child = evaluate(node.child)
                 when (node.operator) {
-                    UnaryOperator.Plus -> Value.Zero + child
-                    UnaryOperator.Minus -> Value.Zero - child
+                    UnaryOperator.Plus -> when (child) {
+                        is MatrixValue -> child
+                        else -> Value.Zero + child
+                    }
+                    UnaryOperator.Minus -> when (child) {
+                        is MatrixValue -> child.negated()
+                        else -> Value.Zero - child
+                    }
                     UnaryOperator.Not -> !child
                 }
             }
@@ -527,6 +742,7 @@ value class StringValue(val value: String) : Value {
         is FloatValue -> StringValue(value + other.value)
         is BooleanValue -> StringValue(value + other.value)
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
 
     override fun minus(other: Value): Value = no("subtract")
@@ -567,6 +783,7 @@ private fun integerDivision(left: Value, right: Value): Value {
         is BooleanValue -> throw EvaluationException("Can't divide boolean to number")
         is StringValue -> throw EvaluationException("A string is not a number: use it where a string is expected")
     is VectorValue -> throw EvaluationException("a vector is not a number")
+        is MatrixValue -> throw EvaluationException("a matrix is not a number")
     }
     val divisor = number(right)
     if (divisor == 0.0) throw EvaluationException("Division by zero")

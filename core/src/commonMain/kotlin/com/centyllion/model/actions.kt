@@ -125,6 +125,12 @@ sealed class Action {
         val address: PropertyAddress,
         val value: Expression
     ) : Action()
+
+    /**
+     * `set(P, nom, valeur)` : écrit une variable globale. Autorisée dans les actions d'un
+     * comportement comme dans les méta-actions d'un modificateur.
+     */
+    data class SetVariable(val name: String, val value: Expression) : Action()
     /** Adds an agent of type `grain` at offset (dx, dy) from the behaviour cell (empty target only). */
     data class Add(val grain: Expression, val dx: Expression, val dy: Expression) : Action()
 
@@ -509,7 +515,7 @@ private val actionArities = mapOf(
 private const val availableActions =
     "AddProduct, Remove, Move, SetField, AddField, ClearField, Pause, RunOneStep, RunNStep, Rewind, Restart, Capture, WriteExport, " +
         "AddAgent(r|c|l|p|w, ...), EraseAgent(r|c|l|p|w, ...), AddSensor(...), EraseSensor(...), " +
-        "Set(B|M|F|S|G|X, id, ON|OFF), SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) " +
+        "set(P, nom, valeur), Set(B|M|F|S|G|X, id, ON|OFF), SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) " +
         "(obsolete spelling still accepted: pause)"
 
 /** Grid commands of the meta-actions: they are parsed by [parseGridCommandCall]. */
@@ -670,6 +676,22 @@ fun parsePropertyAction(name: String, argsText: String): Action {
     if (parts.isEmpty()) throw IllegalArgumentException(
         "$name expects a property first: \"poids\" or its identifier"
     )
+    // set(P, nom, valeur) : variable globale, même forme que set("poids", address, valeur)
+    if (name == "set" && parts.first().trim() == "P") {
+        if (parts.size != 3) throw IllegalArgumentException(
+            "set(P, nom, valeur) expects a variable name and a value, got ${parts.size} arguments"
+        )
+        val rawName = parts[1].trim()
+        val variableName = if (rawName.length >= 2 && rawName.startsWith('"') && rawName.endsWith('"'))
+            rawName.substring(1, rawName.length - 1)
+        else rawName
+        if (!propertyNameRegex.matches(variableName)) throw IllegalArgumentException(
+            "set(P, nom, valeur): the variable name '$variableName' is invalid (a letter or _ first, then letters, digits or _)"
+        )
+        val value = parts[2].parseExpression()
+        value.inferType()
+        return Action.SetVariable(variableName, value)
+    }
     val property = parsePropertyRef(parts.first())
     val rest = parts.drop(1)
 
@@ -1292,7 +1314,7 @@ fun validateActionFormula(formula: String): String? =
 /** Parses the actions of a simulation modifier: only meta-actions are accepted. */
 fun String.parseModifierActions(): List<Action> =
     parseActionFormula(allowMeta = true).onEach { action ->
-        if (!isMetaAction(action)) {
+        if (!isMetaAction(action) && action !is Action.SetVariable) {
             throw IllegalArgumentException(
                 "this action acts on a cell: only meta-actions are allowed in a simulation modifier"
             )

@@ -137,6 +137,7 @@ private fun Value.text(): String = when (this) {
     is BooleanValue -> value.toString()
     // un vecteur s'écrit comme il s'affiche : (1.0, 2.0)
     is VectorValue -> toString()
+    is MatrixValue -> toString()
 }
 
 /** Entier demandé par une fonction de texte : refus explicite d'un nombre décimal. */
@@ -216,6 +217,24 @@ fun MutableMap<String, (List<Value>) -> Value>.registerTextFunctions() {
                 a[0] * b[1] - a[1] * b[0],
             )
         )
+    }
+
+    /** `transpose(m)` : transposée d'une matrice. */
+    unaryFunction("transpose") { value ->
+        if (value !is MatrixValue) throw EvaluationException("transpose expects a matrix")
+        MatrixMath.transpose(value)
+    }
+
+    /** `det(m)` : déterminant d'une matrice carrée. */
+    unaryFunction("det") { value ->
+        if (value !is MatrixValue) throw EvaluationException("det expects a matrix")
+        MatrixMath.determinant(value).toFloat().v
+    }
+
+    /** `inverse(m)` : inverse d'une matrice carrée inversible. */
+    unaryFunction("inverse") { value ->
+        if (value !is MatrixValue) throw EvaluationException("inverse expects a matrix")
+        MatrixMath.inverse(value)
     }
 
     // --- chaînes : extraction, insertion, concaténation

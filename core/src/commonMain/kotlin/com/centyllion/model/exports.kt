@@ -203,6 +203,7 @@ private fun propertyNumber(simulator: Simulator, cell: Int, name: String): Doubl
         is PropertyValue.Integer -> value.value.toDouble()
         is PropertyValue.Bool -> if (value.value) 1.0 else 0.0
         is PropertyValue.Vector -> value.x
+        is PropertyValue.Matrix -> null
         is PropertyValue.Text -> null
         null -> null
     }
@@ -592,7 +593,7 @@ fun Export.diagnose(model: GrainModel, locale: Locale, result: MutableList<Probl
         }
     }
     if (predicate.isNotBlank()) {
-        validateExportPredicate(predicate)?.let { error ->
+        validateExportPredicate(predicate, model)?.let { error ->
             result.add(Problem(this, "Predicate", locale.i18n("Invalid predicate: %0", error)))
         }
     }

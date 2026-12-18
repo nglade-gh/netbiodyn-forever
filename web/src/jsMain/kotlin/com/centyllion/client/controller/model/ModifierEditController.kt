@@ -112,6 +112,7 @@ class ModifierEditController(
                 helpLine("IsToricSelectionOn()", "1 quand le commutateur « Torique » de la barre d'édition est enclenché, 0 sinon"),
                 helpLine("IsOverwritingOn()", "1 quand le commutateur « Écraser » de la barre d'édition est enclenché, 0 sinon"),
                 helpLine("IsVisible(id)", "1 quand les agents de type id sont visibles dans la vue de simulation, 0 sinon"),
+                helpLine("get(P, \"nom\")", "Valeur d'une variable globale déclarée dans l'onglet Variables ; le nom peut être nu : get(P, vitesse)"),
                 helpLine("IsActive(ObjectType, id)", "ObjectType : B = comportement, M = modificateur, F = champ, S = mesure (capteur), G = géométrie, X = export ; 1 quand cet élément est actif"),
                 helpLine("GetBoundaryType(ObjectType, id, Boundary)", "ObjectType : A = agent, B = comportement, F = champ ; Boundary : L = gauche, R = droite, U = haut, D = bas. Retour : 0 paroi fermée, 1 torique, 2 Dirichlet"),
                 helpLine("GetBoundaryValue(Boundary, id)", "Valeur imposée par cette paroi du champ id ; 0 quand la paroi n'est pas de Dirichlet. Boundary : L, R, U, D"),
@@ -171,6 +172,7 @@ class ModifierEditController(
                 helpLine("Les raccourcis de forme", "r, c, l, p, w sont les formes courtes de rect, circle, line, point, world, par exemple %0.", "AddAgent(r, 0, 1, 10, 0, 0, 9, 9)"),
                 helpLine("Remove(id, dx, dy) / Move(id, dx1, dy1, dx2, dy2)", "Détruit un agent, ou le déplace d'une case à une autre"),
                 helpLine("SetField(id, dx, dy, valeur) / AddField(id, dx, dy, delta) / ClearField(id, dx, dy)", "Fixe, augmente ou remet à zéro la valeur d'un champ sur une case"),
+                helpLine("set(P, \"nom\", valeur)", "Écrit une variable globale dans son type déclaré, par exemple %0. Un rembobinage remet sa valeur initiale.", "set(P, \"x\", get(P, \"x\") + 1)"),
                 helpLine("Set(B, id, ON)", "Activates the behaviour id, for instance %0.", "Set(B, 2, ON)"),
                 helpLine("Set(B, id, OFF)", "Inactivates the behaviour id, for instance %0.", "Set(B, 2, OFF)"),
                 helpLine("Set(M, id, ON)", "Activates the simulation modifier id, for instance %0.", "Set(M, 0, ON)"),
@@ -254,7 +256,7 @@ class ModifierEditController(
     private val problemsLabel = Label("").apply { root.style.color = "#f14668" }
 
     private fun problems(): String = buildList {
-        validateModifierCondition(data.formula)?.let { add("${page.i18n("Condition")}: $it") }
+        validateModifierCondition(data.formula, context.variables)?.let { add("${page.i18n("Condition")}: $it") }
         validateModifierActions(data.actions)?.let { add("${page.i18n("Actions")}: $it") }
     }.joinToString("\n")
 

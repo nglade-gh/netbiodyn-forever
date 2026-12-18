@@ -70,6 +70,25 @@ fun GrainModel.diagnose(
     height: Int = 0,
 ): List<Problem> = buildList {
     grains.forEach { it.diagnose(this@diagnose, locale, this) }
+    // variables globales : nom, unicité et valeur initiale
+    val variableNames = mutableSetOf<String>()
+    variables.forEach { variable ->
+        when {
+            variable.name.isBlank() -> add(Problem(this@diagnose, "Variables", locale.i18n("A variable has no name")))
+            !isPropertyName(variable.name) -> add(Problem(this@diagnose, "Variables", locale.i18n(
+                "The variable name '%0' is invalid: a letter or _ first, then letters, digits or _, no space",
+                variable.name
+            )))
+            !variableNames.add(variable.name) -> add(Problem(this@diagnose, "Variables", locale.i18n(
+                "The variable '%0' is declared twice", variable.name
+            )))
+        }
+        variable.valueProblem?.let { message ->
+            add(Problem(this@diagnose, "Variables", locale.i18n(
+                "Variable '%0': %1", variable.name, message
+            )))
+        }
+    }
     // un nom de propriété porte un seul type dans tout le modèle : c'est ce qui permet de le
     // stocker une fois, et de transférer une valeur d'un type d'agent à un autre
     val types = mutableMapOf<String, MutableList<Pair<Grain, PropertyType>>>()
@@ -96,7 +115,7 @@ fun GrainModel.diagnose(
     }
     behaviours.forEach { it.diagnose(this@diagnose, locale, this) }
     fields.forEach { it.diagnose(this@diagnose, locale, this) }
-    modifiers.forEach { it.diagnose(locale, this) }
+    modifiers.forEach { it.diagnose(this@diagnose, locale, this) }
     measures.forEach { it.diagnose(this@diagnose, locale, this) }
     geometries.forEach { it.diagnose(this@diagnose, locale, this) }
     exports.forEach { it.diagnose(this@diagnose, locale, this) }
@@ -270,7 +289,7 @@ fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pro
             is BoundaryTarget.Field -> target.predicate
         }
         if (predicate.isNotBlank()) {
-            validateBoundaryPredicate(predicate, model.grainIds())?.let { error ->
+            validateBoundaryPredicate(predicate, model.grainIds(), model.variables)?.let { error ->
                 result.add(Problem(this, "Targets", locale.i18n("Invalid predicate: %0", error)))
             }
         }
@@ -385,7 +404,7 @@ fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pr
     }
 
     if (formula.isNotBlank()) {
-        val error = validatePredicateFormula(formula, model.grainIds())
+        val error = validatePredicateFormula(formula, model.grainIds(), model.variables)
         if (error != null) {
             result.add(Problem(this, "Predicate", error))
         } else {
@@ -537,7 +556,7 @@ fun Field.diagnose(model: GrainModel, locale: Locale, result: MutableList<Proble
     }
 
     if (formula.isNotBlank()) {
-        val error = validateNumericFormula(formula, model.grainIds())
+        val error = validateNumericFormula(formula, model.grainIds(), model.variables)
         if (error != null) {
             result.add(Problem(this, "Formula", error))
         } else {
@@ -551,9 +570,9 @@ fun Field.diagnose(model: GrainModel, locale: Locale, result: MutableList<Proble
  * allowed) and its actions (meta-actions only). Without this, a formula the simulator cannot
  * parse would be silently ignored at run time instead of being reported in the editor.
  */
-fun SimulationModifier.diagnose(locale: Locale, result: MutableList<Problem>) {
+fun SimulationModifier.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
     if (formula.isNotBlank()) {
-        validateModifierCondition(formula)?.let { result.add(Problem(this, "Condition", it)) }
+        validateModifierCondition(formula, model.variables)?.let { result.add(Problem(this, "Condition", it)) }
     }
     if (actions.isNotBlank()) {
         validateModifierActions(actions)?.let { result.add(Problem(this, "Actions", it)) }

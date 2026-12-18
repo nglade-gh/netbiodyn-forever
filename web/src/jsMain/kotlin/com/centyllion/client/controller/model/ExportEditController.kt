@@ -461,7 +461,7 @@ class ExportEditController(
         if (mode == ExpertiseMode.Expert) {
             val formula = EditableStringController(
                 data.predicate, page.i18n("Predicate"), columns = 36,
-                isValid = { value -> if (value.isBlank()) null else validateExportPredicate(value) }
+                isValid = { value -> if (value.isBlank()) null else validateExportPredicate(value, context) }
             ) { _, new, _ -> this.data = this.data.copy(predicate = new) }
             formula.readOnly = readOnly
             block.body = listOf(

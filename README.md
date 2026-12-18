@@ -292,7 +292,7 @@ count(1) > 2 && (count(2) == 1 || count(3) == 0)
 - `onAgent(id)` : vrai si **au moins un des huit voisins** contient un agent de l'agent `id` (la case centrale n'est pas comptée, comme pour `count()`) ; `onAgent(id, dx, dy)` teste une **case unique** à l'offset (dx, dy), la case centrale étant **incluse** pour `(0, 0)`. `dx` et `dy` valent -1, 0 ou 1 — toute autre valeur est refusée par la validation de formule. Les deux formes renvoient un booléen, donc elles se composent avec `&&`, `||` et `!` (`onAgent(0) && !onAgent(1)`) ; les offsets sont toriques.
 - **Prédicats d'ensemble sur le voisinage** : `hasAnyOf({0,1})` (au moins un des types listés est présent), `hasAllOf({0,1})` (tous), `hasOnly({0,1})` (aucun type hors de la liste ; les types listés peuvent être absents), `hasExactly({0,1})` (exactement ceux-là, ni plus ni moins). Les noms disent la direction de la comparaison, contrairement à `isSubsetOf`/`isSupersetOf`. La liste `{…}` n'est acceptée **que** comme argument de ces quatre fonctions : `{0,1}` seule, `count(0) + {1}` ou `field({0})` sont refusés par la validation, la liste vide `{}` aussi (deux conventions s'opposeraient : `hasAnyOf({})` toujours faux, `hasAllOf({})` toujours vrai), ainsi qu'un identifiant inexistant. Ce sont des booléens, donc ils se composent avec les autres prédicats (`hasAnyOf({0,1}) && hasOnly({0,1}) && step > 3`), dans un comportement **ou** dans une formule de champ ; la condition d'un modificateur les refuse (un modificateur s'évalue hors de toute case, donc sans voisinage).
 - **Limite des prédicats d'ensemble : 30 types d'agents.** L'ensemble des types présents est un masque d'entiers, un bit par type dans un entier 32 bits dont le bit 31 est le signe : les identifiants **0 à 29** sont représentables. Au-delà de 30 types d'agents, un masque débordé répondrait un résultat faux en silence : le **diagnostic du modèle** signale alors explicitement la formule (`Predicate` ou `Formula`), et non l'exécution. Utiliser `count(agentId)` dans ce cas.
-- **Propriétés d'agent** : chaque type d'agent peut déclarer des valeurs nommées et typées (`unsigned int`, `int`, `bool`, `double`, `positive double`, `vector2<double>`, `vector3<double>`, `string`), avec une valeur par défaut. `age` est la propriété intégrée, d'identifiant 0, dont la valeur par défaut est l'âge de naissance des agents du type. Un nom de propriété n'a qu'un type dans tout le modèle. Les valeurs suivent l'agent quand il se déplace et reprennent leur défaut quand il apparaît.
+- **Propriétés d'agent** : chaque type d'agent peut déclarer des valeurs nommées et typées (`unsigned int`, `int`, `bool`, `double`, `positive double`, `vector2<double>`, `vector3<double>`, `matrix2<double>`, `matrix3<double>`, `string`), avec une valeur par défaut. `age` est la propriété intégrée, d'identifiant 0, dont la valeur par défaut est l'âge de naissance des agents du type. Un nom de propriété n'a qu'un type dans tout le modèle. Les valeurs suivent l'agent quand il se déplace et reprennent leur défaut quand il apparaît.
 - **Transfert de propriétés** : à droite de chaque produit, la colonne « Propriétés » choisit une propriété, une opération (`copy`, `transfer`, `exchange`, `add`, `sub`) et le réactif source. L'opération n'est appliquée que si les deux types déclarent la même propriété du même type ; « Avec l'âge de » des anciens modèles est converti à l'ouverture en `copy` de `age`.
 - Variables : `step` (étape courante de la simulation), `x`, `y`, `z` (position)
 - `age(n)` : âge du **réactif** `n` — `1` = agent principal, `2` à N+1 = voisins des réactions, même numérotation que la colonne « Avec l'âge de » ; `0` si le réactif n'existe pas
@@ -1144,3 +1144,34 @@ L'envoi fait un `POST` JSON vers `report.php`, placé à côté des dossiers `re
 (connexion à deux facteurs : mot de passe puis code envoyé par e-mail). En développement local,
 `python3 serve.py` (port 8081) sert aussi `admin.php` et `report.php` via PHP et écrit les e-mails
 (dont le code 2FA) dans `web/.bugreport-local/mail.log`.
+
+### 4.18 Variables globales, matrices et calcul matriciel
+
+L'onglet **Variables**, placé entre **Modèle** et **Paramètres**, déclare des variables globales
+typées du modèle : nom, type et valeur initiale. Les types disponibles sont `uint`, `int`,
+`bool`, `double`, `positiveDouble`, `string`, `vector2`, `vector3`, `matrix2` et `matrix3`.
+Vecteurs et matrices acceptent deux écritures équivalentes :
+
+- vecteurs : `[a, b]` / `(a, b)` et `[a, b, c]` / `(a, b, c)` (`vec2(...)` et `vec3(...)` restent
+  acceptés) ;
+- matrices : `[[a, b], [c, d]]` ou `((a, b), (c, d))` pour une 2×2 ;
+  `[[a, b, c], [d, e, f], [g, h, i]]` ou `((a, b, c), (d, e, f), (g, h, i))` pour une 3×3.
+
+Une variable se lit dans toutes les formules — prédicats de comportement, conditions de
+modificateur, formules de champ, prédicats de géométrie et expressions d'export — avec
+`get(P, "nom")` (les guillemets sont facultatifs pour un nom simple : `get(P, nom)`). Elle s'écrit
+avec `set(P, "nom", valeur)` dans les actions d'un comportement et les méta-actions d'un
+modificateur. La valeur initiale est celle de l'onglet ; `set` modifie l'état de la simulation en
+cours et un rembobinage (`Rewind`/`Restart`) rétablit la valeur initiale. Le nom, le type et la
+valeur sont vérifiés par le diagnostic du modèle.
+
+Les matrices sont aussi des types de propriété d'agent (`matrix2<double>`, `matrix3<double>`),
+avec les mêmes écritures pour la valeur par défaut. Le langage des formules fournit :
+
+- `m + n`, `m - n` (mêmes dimensions), `m * n` (produit matriciel), `m * v` (produit matrice×vecteur),
+  `v * m` (vecteur ligne×matrice), `3 * m`, `m * 3` et `m / 3` (scalaire) ; `-m` ;
+- `transpose(m)`, `det(m)` et `inverse(m)` ;
+- `abs(m)` rend le déterminant d'une matrice carrée.
+
+La documentation de l'aide (`help.html` §18) et l'aide contextuelle de l'onglet Variables décrivent
+ces formes et donnent les exemples.
