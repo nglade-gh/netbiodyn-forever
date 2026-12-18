@@ -13,19 +13,18 @@ Endless Bloom seulement.
 
 | | Endless Bloom | NetBioDyn Forever |
 |---|---|---|
-| Tests du noyau | 662 (669 après portage du langage) | 649 |
+| Tests du noyau | 675 | 655 |
 | Build web | vert | vert |
 
-**Chantier du 17 décembre 2026 (harmonisation du langage) — NF livré, EB à porter.** Forever est
-sur `main = ab57a005` (branche `language-harmonisation`), 649 tests verts : `AddAgent`/`EraseAgent`/
-`AddSensor`/`EraseSensor` à forme explicite (`rect|circle|line|point|world`, raccourcis `r|c|l|p|w`) et
-id du monde (0 implicite, forme courte pour `world` seule), `AddProduct(agent, dx, dy)` et
-`AddProduct(agent, N)` selon les parois du comportement, `Within` supprimé au profit des commandes
-capteur explicites, anciens noms refusés avec message de réécriture, modèles portés, aide/README/
-help.html/MESURES.md/i18n à jour. Pour Endless Bloom : porter `actions.kt`, `simulator.kt` (en
-préservant `executionBlocks`), tests (`SensorCommandsTest`, `ShapeActionsTest`, `ActionTest`,
-`LanguageHarmonisationTest`), modèles Gallery/webroot, aide et docs ; remettre ce fichier identique
-dans les deux dépôts et passer le build EB (attendu ~669 tests).
+**Portage du 18 décembre 2026 (harmonisation du langage, agents, variables et matrices)** : Endless
+Bloom a reçu, dans l'ordre de Forever, l'harmonisation des actions (`ab57a005` + repli torique des
+actions locales `e486329c`), le remplacement de grain par agent (`529ea936`) et les variables
+globales, matrices et leur aide (`b6f35335`, `6f9e8602`). Différences EB assumées : `ActivationTarget`
+garde `E` (bloc d'exécution) en 2 et `X` (export) en 6 ; le test d'action propre à EB passe à
+`AddProduct` ; la section d'aide des variables est la §17 (EB n'a pas la section de signalement de
+bug) ; `properties.kt` garde son `toString()` au lieu de `readableText()` ; les textes d'aide propres
+à EB (blocs d'exécution) sont conservés. État : NF `main = 6f9e8602`, EB `main = 5ebe3dc16` ;
+tests 655 (NF) / 675 (EB), builds web verts.
 
 L'écart de 25 tests est dû aux tests propres aux blocs d'exécution d'Endless Bloom
 (`ExecutionBlockTest.kt`, `ExecutionBlockRunTest.kt`, `DuplicateCopyTest.kt`,
