@@ -1136,8 +1136,9 @@ Le bouton **Signaler un bug** de la barre supérieure ouvre une fenêtre de sign
 obligatoire, étapes de reproduction et contact facultatif, plus les informations techniques
 (distribution, version `version.json`, nom et taille de grille du modèle, URL, navigateur, langue,
 fenêtre). Le modèle courant peut être joint (`Inclure le modèle courant`, jusqu'à 250 000
-caractères ; au-delà, utiliser **Télécharger le modèle**).
+caractères ; au-delà, le contrôle est désactivé et le modèle n'est pas envoyé). La fenêtre ne
+propose que **Envoyer** et **Annuler**.
 
 L'envoi fait un `POST` JSON vers `report.php`, placé à côté des dossiers `release-<sha>/` du site
-(`/forever/report.php`). En cas d'échec ou hors ligne, le rapport reste disponible par **Copier le
-rapport** et **Télécharger le rapport**.
+(`/forever/report.php`). Un bouton **Admin** ouvre la console réservée aux concepteurs
+(connexion à deux facteurs : mot de passe puis code envoyé par e-mail).

@@ -7,6 +7,10 @@
  * co-administrators and notification recipients.
  */
 
+$secureCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+session_set_cookie_params(0, '/', '', $secureCookie, true);
+@ini_set('session.cookie_samesite', 'Lax');
+@ini_set('session.use_strict_mode', '1');
 session_start();
 
 require __DIR__ . '/common.php';
@@ -38,6 +42,90 @@ function admin_find_account($config, $username) {
         }
     }
     return null;
+}
+
+/** Second factor: send a six-digit code to the e-mail address of the account. */
+function admin_send_code_email($config, $email, $code) {
+    if (!bugreport_valid_email($email)) {
+        return false;
+    }
+    $from = isset($config['mail_from']) && bugreport_valid_email($config['mail_from'])
+        ? $config['mail_from']
+        : 'netbiodyn-bugs@' . (isset($_SERVER['HTTP_HOST']) ? preg_replace('/[^A-Za-z0-9.-]/', '', $_SERVER['HTTP_HOST']) : 'localhost');
+    $subject = '[NetBioDyn] Code de connexion administration';
+    $body = "Connexion à l'administration des signalements NetBioDyn\n\n";
+    $body .= "Code de vérification : " . $code . "\n\n";
+    $body .= "Valable 10 minutes, utilisable une seule fois.\n";
+    $body .= "Si vous n'êtes pas à l'origine de cette demande, changez votre mot de passe.\n";
+    $headers = 'From: ' . $from . "\r\n";
+    $headers .= 'Content-Type: text/plain; charset=UTF-8' . "\r\n";
+    $headers .= 'MIME-Version: 1.0' . "\r\n";
+    return @mail($email, $subject, $body, $headers);
+}
+
+/** Starts a pending two-factor login (code stored hashed in the session, 10 min). */
+function admin_start_pending($config, $admin) {
+    $code = (string) random_int(100000, 999999);
+    $_SESSION['bugreport_pending'] = array(
+        'username' => $admin['username'],
+        'email' => isset($admin['email']) ? $admin['email'] : '',
+        'codeHash' => hash('sha256', $code),
+        'expires' => time() + 600,
+        'attempts' => 0,
+        'sentAt' => time(),
+    );
+    return admin_send_code_email($config, isset($admin['email']) ? $admin['email'] : '', $code);
+}
+
+/** Maximum login attempts per client during 15 minutes. */
+function admin_rate_allowed($max = 10, $window = 900) {
+    $dir = bugreport_data_dir() . '/rate-login';
+    if (!bugreport_ensure_dir($dir)) {
+        return true;
+    }
+    $file = $dir . '/' . bugreport_client_hash() . '.json';
+    $now = time();
+    $times = array();
+    if (is_file($file)) {
+        $decoded = json_decode((string) @file_get_contents($file), true);
+        if (is_array($decoded)) {
+            $times = $decoded;
+        }
+    }
+    $kept = array();
+    foreach ($times as $time) {
+        if (is_numeric($time) && (int) $time > $now - $window) {
+            $kept[] = (int) $time;
+        }
+    }
+    if (count($kept) >= $max) {
+        return false;
+    }
+    $kept[] = $now;
+    @file_put_contents($file, json_encode($kept), LOCK_EX);
+    @chmod($file, 0600);
+    return true;
+}
+
+function admin_load_reports() {
+    $reports = array();
+    foreach (array('new', 'done') as $status) {
+        $files = glob(bugreport_reports_dir($status) . '/*.json');
+        if ($files === false) {
+            continue;
+        }
+        foreach ($files as $file) {
+            $report = json_decode((string) @file_get_contents($file), true);
+            if (is_array($report)) {
+                $report['_status'] = $status;
+                $reports[] = $report;
+            }
+        }
+    }
+    usort($reports, function ($a, $b) {
+        return strcmp((string) ($b['receivedAt'] ?? ''), (string) ($a['receivedAt'] ?? ''));
+    });
+    return $reports;
 }
 
 function admin_page_start($title) {
@@ -94,6 +182,18 @@ $dataDir = bugreport_data_dir();
 $config = bugreport_load_config();
 $loggedUser = isset($_SESSION['bugreport_admin']) ? $_SESSION['bugreport_admin'] : null;
 
+// Idle timeout for an authenticated session (one hour without activity).
+if ($loggedUser !== null) {
+    $lastActivity = isset($_SESSION['bugreport_admin_at']) ? (int) $_SESSION['bugreport_admin_at'] : 0;
+    if ($lastActivity === 0 || time() - $lastActivity > 3600) {
+        unset($_SESSION['bugreport_admin'], $_SESSION['bugreport_admin_at']);
+        $loggedUser = null;
+        admin_flash('Session expirée. Reconnectez-vous.', true);
+    } else {
+        $_SESSION['bugreport_admin_at'] = time();
+    }
+}
+
 // --------------------------------------------------------------- POST actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
@@ -103,22 +203,76 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = isset($_POST['action']) ? $_POST['action'] : '';
 
     if ($action === 'login') {
+        if (!admin_rate_allowed()) {
+            admin_flash('Trop de tentatives de connexion. Réessayez plus tard.', true);
+            admin_redirect('admin.php');
+        }
         $username = isset($_POST['username']) ? trim((string) $_POST['username']) : '';
         $password = isset($_POST['password']) ? (string) $_POST['password'] : '';
-        $ok = false;
-        if (is_array($config) && $config['admins']) {
-            $index = admin_find_account($config, $username);
-            if ($index !== null && password_verify($password, (string) $config['admins'][$index]['passwordHash'])) {
-                session_regenerate_id(true);
-                $_SESSION['bugreport_admin'] = $username;
-                $loggedUser = $username;
-                $ok = true;
+        $index = is_array($config) ? admin_find_account($config, $username) : null;
+        if ($index !== null && password_verify($password, (string) $config['admins'][$index]['passwordHash'])) {
+            $admin = $config['admins'][$index];
+            if (admin_start_pending($config, $admin)) {
+                admin_flash('Un code de vérification a été envoyé à l\'adresse e-mail du compte.');
+                admin_redirect('admin.php');
             }
-        }
-        if ($ok) {
+            unset($_SESSION['bugreport_pending']);
+            admin_flash('Impossible d\'envoyer le code de vérification par e-mail. Réessayez plus tard.', true);
             admin_redirect('admin.php');
         }
         admin_flash('Identifiant ou mot de passe incorrect.', true);
+        admin_redirect('admin.php');
+    }
+
+    if ($action === 'verify_code') {
+        $pending = isset($_SESSION['bugreport_pending']) ? $_SESSION['bugreport_pending'] : null;
+        if (!is_array($pending)) {
+            admin_flash('Session de connexion expirée. Recommencez.', true);
+            admin_redirect('admin.php');
+        }
+        if (time() > (int) $pending['expires']) {
+            unset($_SESSION['bugreport_pending']);
+            admin_flash('Code expiré. Recommencez la connexion.', true);
+            admin_redirect('admin.php');
+        }
+        if ((int) $pending['attempts'] >= 5) {
+            unset($_SESSION['bugreport_pending']);
+            admin_flash('Trop d\'essais. Recommencez la connexion.', true);
+            admin_redirect('admin.php');
+        }
+        $code = isset($_POST['code']) ? preg_replace('/\D/', '', (string) $_POST['code']) : '';
+        if (hash_equals((string) $pending['codeHash'], hash('sha256', $code))) {
+            $username = (string) $pending['username'];
+            unset($_SESSION['bugreport_pending']);
+            session_regenerate_id(true);
+            $_SESSION['bugreport_admin'] = $username;
+            $_SESSION['bugreport_admin_at'] = time();
+            $loggedUser = $username;
+            admin_redirect('admin.php');
+        }
+        $_SESSION['bugreport_pending']['attempts'] = (int) $pending['attempts'] + 1;
+        admin_flash('Code de vérification incorrect.', true);
+        admin_redirect('admin.php');
+    }
+
+    if ($action === 'resend_code') {
+        $pending = isset($_SESSION['bugreport_pending']) ? $_SESSION['bugreport_pending'] : null;
+        if (!is_array($pending) || time() - (int) $pending['sentAt'] < 30) {
+            admin_flash('Patientez avant de demander un nouveau code.', true);
+            admin_redirect('admin.php');
+        }
+        $index = is_array($config) ? admin_find_account($config, (string) $pending['username']) : null;
+        if ($index !== null && admin_start_pending($config, $config['admins'][$index])) {
+            admin_flash('Un nouveau code a été envoyé.');
+            admin_redirect('admin.php');
+        }
+        $_SESSION['bugreport_pending'] = $pending;
+        admin_flash('Impossible d\'envoyer le code de vérification.', true);
+        admin_redirect('admin.php');
+    }
+
+    if ($action === 'cancel_login') {
+        unset($_SESSION['bugreport_pending']);
         admin_redirect('admin.php');
     }
 
@@ -148,6 +302,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             admin_redirect('admin.php' . (isset($_POST['return_id']) && $_POST['return_id'] !== '' ? '?id=' . urlencode((string) $_POST['return_id']) : ''));
 
+        case 'delete_report':
+            $id = isset($_POST['id']) ? (string) $_POST['id'] : '';
+            $found = bugreport_find_report($id);
+            if ($found !== null) {
+                if (@unlink($found['path'])) {
+                    admin_flash('Signalement supprimé.');
+                } else {
+                    admin_flash('Suppression du fichier impossible.', true);
+                }
+            }
+            admin_redirect('admin.php');
+
+        case 'delete_done':
+            $deleted = 0;
+            $files = glob(bugreport_reports_dir('done') . '/*.json');
+            if ($files === false) {
+                $files = array();
+            }
+            foreach ($files as $file) {
+                if (@unlink($file)) {
+                    $deleted++;
+                }
+            }
+            admin_flash($deleted . ' signalement(s) traité(s) supprimé(s).');
+            admin_redirect('admin.php');
+
+        case 'delete_all':
+            $deleted = 0;
+            foreach (array('new', 'done') as $status) {
+                $files = glob(bugreport_reports_dir($status) . '/*.json');
+                if ($files === false) {
+                    $files = array();
+                }
+                foreach ($files as $file) {
+                    if (@unlink($file)) {
+                        $deleted++;
+                    }
+                }
+            }
+            admin_flash($deleted . ' signalement(s) supprimé(s).');
+            admin_redirect('admin.php');
+
         case 'add_admin':
             $username = isset($_POST['username']) ? trim((string) $_POST['username']) : '';
             $name = isset($_POST['name']) ? trim((string) $_POST['name']) : '';
@@ -159,8 +355,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 admin_flash('Cet identifiant existe déjà.', true);
             } elseif (strlen($password) < 8) {
                 admin_flash('Le mot de passe doit faire au moins 8 caractères.', true);
-            } elseif ($email !== '' && !bugreport_valid_email($email)) {
-                admin_flash('Adresse e-mail invalide.', true);
+            } elseif (!bugreport_valid_email($email)) {
+                admin_flash('Une adresse e-mail valide est obligatoire : elle reçoit le code de connexion.', true);
             } else {
                 $config['admins'][] = array(
                     'username' => $username,
@@ -168,7 +364,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'email' => $email,
                     'passwordHash' => password_hash($password, PASSWORD_DEFAULT),
                 );
-                if (!empty($_POST['notify']) && $email !== '' && !in_array($email, $config['notify'], true)) {
+                if (!empty($_POST['notify']) && !in_array($email, $config['notify'], true)) {
                     $config['notify'][] = $email;
                 }
                 if (bugreport_save_config($config)) {
@@ -230,8 +426,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // --------------------------------------------------------------- GET actions
+$isLoggedIn = ($loggedUser !== null && is_array($config) && admin_find_account($config, $loggedUser) !== null);
+
+if (isset($_GET['export'])) {
+    if (!$isLoggedIn) {
+        http_response_code(403);
+        exit('Accès refusé.');
+    }
+    $payload = json_encode(
+        array('exportedAt' => date('c'), 'reports' => admin_load_reports()),
+        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+    header('Content-Type: application/json; charset=utf-8');
+    header('Content-Disposition: attachment; filename="netbiodyn-bug-reports-' . date('Ymd-Hi') . '.json"');
+    echo $payload;
+    exit;
+}
+
+if (isset($_GET['download']) && isset($_GET['id'])) {
+    if (!$isLoggedIn) {
+        http_response_code(403);
+        exit('Accès refusé.');
+    }
+    $found = bugreport_find_report((string) $_GET['id']);
+    if ($found === null) {
+        http_response_code(404);
+        exit('Signalement introuvable.');
+    }
+    $content = (string) @file_get_contents($found['path']);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Content-Disposition: attachment; filename="bug-report-' . $found['id'] . '.json"');
+    echo $content;
+    exit;
+}
+
 if (isset($_GET['download_model']) && isset($_GET['id'])) {
-    if ($loggedUser === null || !is_array($config) || admin_find_account($config, $loggedUser) === null) {
+    if (!$isLoggedIn) {
         http_response_code(403);
         exit('Accès refusé.');
     }
@@ -254,20 +484,39 @@ if (isset($_GET['download_model']) && isset($_GET['id'])) {
     exit('Modèle introuvable.');
 }
 
-if ($loggedUser === null || !is_array($config) || admin_find_account($config, $loggedUser) === null) {
+if (!$isLoggedIn) {
     admin_page_start('Connexion — signalements NetBioDyn');
     admin_page_header(null);
     admin_show_flash();
     echo '<section style="max-width:420px;margin:40px auto">';
-    echo '<h1>Connexion</h1>';
-    if (!is_array($config) || !$config['admins']) {
-        echo '<div class="error">Aucun administrateur n\'est configuré. Lancez <code>php setup.php</code> dans le dossier des scripts sur le serveur.</div>';
-    } else {
+    $pending = isset($_SESSION['bugreport_pending']) ? $_SESSION['bugreport_pending'] : null;
+    if (is_array($pending) && time() <= (int) $pending['expires']) {
+        echo '<h1>Vérification</h1>';
+        echo '<p class="muted">Un code à 6 chiffres a été envoyé par e-mail à l\'adresse du compte. Il est valable 10 minutes.</p>';
         echo '<form method="post" action="admin.php">' . admin_csrf_field();
-        echo '<input type="hidden" name="action" value="login">';
-        echo '<label for="username">Identifiant</label><input type="text" id="username" name="username" autocomplete="username" required>';
-        echo '<label for="password">Mot de passe</label><input type="password" id="password" name="password" autocomplete="current-password" required>';
-        echo '<button type="submit">Se connecter</button></form>';
+        echo '<input type="hidden" name="action" value="verify_code">';
+        echo '<label for="code">Code de vérification</label><input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>';
+        echo '<button type="submit">Valider</button></form>';
+        echo '<form method="post" action="admin.php" style="margin-top:10px">' . admin_csrf_field();
+        echo '<input type="hidden" name="action" value="resend_code">';
+        echo '<button type="submit" class="small">Renvoyer un code</button></form>';
+        echo '<form method="post" action="admin.php" style="margin-top:6px">' . admin_csrf_field();
+        echo '<input type="hidden" name="action" value="cancel_login">';
+        echo '<button type="submit" class="small">Annuler</button></form>';
+    } else {
+        if (is_array($pending) && time() > (int) $pending['expires']) {
+            unset($_SESSION['bugreport_pending']);
+        }
+        echo '<h1>Connexion</h1>';
+        if (!is_array($config) || !$config['admins']) {
+            echo '<div class="error">Aucun administrateur n\'est configuré. Lancez <code>php setup.php</code> dans le dossier des scripts sur le serveur.</div>';
+        } else {
+            echo '<form method="post" action="admin.php">' . admin_csrf_field();
+            echo '<input type="hidden" name="action" value="login">';
+            echo '<label for="username">Identifiant</label><input type="text" id="username" name="username" autocomplete="username" required>';
+            echo '<label for="password">Mot de passe</label><input type="password" id="password" name="password" autocomplete="current-password" required>';
+            echo '<button type="submit">Se connecter</button></form>';
+        }
     }
     echo '</section>';
     admin_page_end();
@@ -310,6 +559,7 @@ if (isset($_GET['id'])) {
         echo '<tr><th>' . bugreport_h($label) . '</th><td>' . bugreport_h($value) . '</td></tr>';
     }
     echo '</table>';
+    echo '<p><a href="admin.php?id=' . urlencode($id) . '&amp;download=1">Télécharger le signalement (JSON)</a></p>';
     echo '<h3>Description</h3><pre>' . bugreport_h($report['description'] ?? '') . '</pre>';
     if (($report['steps'] ?? '') !== '') {
         echo '<h3>Étapes / attendu / obtenu</h3><pre>' . bugreport_h($report['steps']) . '</pre>';
@@ -328,30 +578,17 @@ if (isset($_GET['id'])) {
         echo '<input type="hidden" name="action" value="mark_done"><button type="submit">Marquer comme traité</button>';
     }
     echo '</form>';
+    echo '<form method="post" action="admin.php" style="margin-top:8px" onsubmit="return confirm(\'Supprimer définitivement ce signalement ?\')">' . admin_csrf_field();
+    echo '<input type="hidden" name="action" value="delete_report">';
+    echo '<input type="hidden" name="id" value="' . bugreport_h($id) . '">';
+    echo '<button type="submit" class="danger">Supprimer ce signalement</button></form>';
     echo '</section>';
     admin_page_end();
     exit;
 }
 
 // Report list
-$reports = array();
-foreach (array('new', 'done') as $status) {
-    $dir = bugreport_reports_dir($status);
-    $files = glob($dir . '/*.json');
-    if ($files === false) {
-        continue;
-    }
-    foreach ($files as $file) {
-        $report = json_decode((string) @file_get_contents($file), true);
-        if (is_array($report)) {
-            $report['_status'] = $status;
-            $reports[] = $report;
-        }
-    }
-}
-usort($reports, function ($a, $b) {
-    return strcmp((string) ($b['receivedAt'] ?? ''), (string) ($a['receivedAt'] ?? ''));
-});
+$reports = admin_load_reports();
 
 $query = isset($_GET['q']) ? trim((string) $_GET['q']) : '';
 if ($query !== '') {
@@ -362,24 +599,39 @@ if ($query !== '') {
 }
 
 echo '<section><h1>Signalements (' . count($reports) . ')</h1>';
-echo '<form method="get" action="admin.php" style="display:flex;gap:8px;align-items:center">';
+echo '<form method="get" action="admin.php" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
 echo '<input type="text" name="q" value="' . bugreport_h($query) . '" placeholder="Rechercher (modèle, description, contact...)" style="max-width:420px">';
-echo '<button type="submit" class="small">Filtrer</button></form>';
+echo '<button type="submit" class="small">Filtrer</button>';
+if (isset($_GET['q'])) {
+    echo ' <a href="admin.php">Tout afficher</a>';
+}
+echo '</form>';
+echo '<p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">';
+echo '<a href="admin.php?export=all">Télécharger tous les rapports (JSON)</a>';
+echo ' <form class="inline" method="post" action="admin.php" onsubmit="return confirm(\'Supprimer tous les signalements traités ?\')">' . admin_csrf_field();
+echo '<input type="hidden" name="action" value="delete_done"><button type="submit" class="small danger">Supprimer les traités</button></form>';
+echo ' <form class="inline" method="post" action="admin.php" onsubmit="return confirm(\'Supprimer TOUS les signalements (nouveaux et traités) ?\')">' . admin_csrf_field();
+echo '<input type="hidden" name="action" value="delete_all"><button type="submit" class="small danger">Supprimer tous</button></form>';
+echo '</p>';
 if (!$reports) {
     echo '<p class="muted">Aucun signalement pour le moment.</p>';
 } else {
-    echo '<table><thead><tr><th>Reçu</th><th>Modèle</th><th>Résumé</th><th>Statut</th><th>Version</th></tr></thead><tbody>';
+    echo '<table><thead><tr><th>Reçu</th><th>Modèle</th><th>Résumé</th><th>Statut</th><th>Version</th><th></th></tr></thead><tbody>';
     foreach ($reports as $report) {
         $summary = trim((string) ($report['description'] ?? ''));
         if (strlen($summary) > 110) {
             $summary = substr($summary, 0, 110) . '…';
         }
+        $rid = (string) ($report['id'] ?? '');
         echo '<tr>';
         echo '<td>' . bugreport_h($report['receivedAt'] ?? '') . '</td>';
         echo '<td>' . bugreport_h(($report['modelName'] ?? '') !== '' ? $report['modelName'] : '(sans nom)') . '</td>';
-        echo '<td><a href="admin.php?id=' . urlencode((string) ($report['id'] ?? '')) . '">' . bugreport_h($summary) . '</a></td>';
+        echo '<td><a href="admin.php?id=' . urlencode($rid) . '">' . bugreport_h($summary) . '</a></td>';
         echo '<td><span class="tag ' . ($report['_status'] === 'done' ? 'done' : '') . '">' . ($report['_status'] === 'done' ? 'traité' : 'nouveau') . '</span></td>';
         echo '<td>' . bugreport_h($report['versionSha'] ?? '') . '</td>';
+        echo '<td><form class="inline" method="post" action="admin.php" onsubmit="return confirm(\'Supprimer ce signalement ?\')">' . admin_csrf_field();
+        echo '<input type="hidden" name="action" value="delete_report"><input type="hidden" name="id" value="' . bugreport_h($rid) . '">';
+        echo '<button type="submit" class="small danger">Supprimer</button></form></td>';
         echo '</tr>';
     }
     echo '</tbody></table>';
@@ -408,7 +660,7 @@ echo '<input type="hidden" name="action" value="add_admin">';
 echo '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">';
 echo '<div><label for="new_username">Identifiant</label><input type="text" id="new_username" name="username" required></div>';
 echo '<div><label for="new_name">Nom</label><input type="text" id="new_name" name="name"></div>';
-echo '<div><label for="new_email">E-mail</label><input type="email" id="new_email" name="email"></div>';
+echo '<div><label for="new_email">E-mail (reçoit le code de connexion)</label><input type="email" id="new_email" name="email" required></div>';
 echo '<div><label for="new_password">Mot de passe (8 caractères minimum)</label><input type="password" id="new_password" name="password" required></div>';
 echo '</div>';
 echo '<label style="font-weight:400"><input type="checkbox" name="notify" value="1" checked> Recevoir aussi les notifications par e-mail</label>';
