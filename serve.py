@@ -227,6 +227,11 @@ def start_php_backend(project: Path) -> tuple[subprocess.Popen, int, Path] | Non
     if not config_dest.is_file() and config_source.is_file():
         shutil.copyfile(config_source, config_dest)
         os.chmod(config_dest, 0o600)
+    if not config_dest.is_file():
+        print(
+            f"signalement: configuration absente ({config_dest}) ; copie {config_source} vers ce chemin",
+            file=sys.stderr,
+        )
 
     mail_log = runtime / "mail.log"
     sendmail = runtime / "sendmail.sh"
