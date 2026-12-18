@@ -44,6 +44,10 @@ function admin_find_account($config, $username) {
     return null;
 }
 
+function admin_is_super($admin) {
+    return is_array($admin) && !empty($admin['superadmin']);
+}
+
 /** Second factor: send a six-digit code to the e-mail address of the account. */
 function admin_send_code_email($config, $email, $code) {
     if (!bugreport_valid_email($email)) {
@@ -344,6 +348,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             admin_flash($deleted . ' signalement(s) supprimé(s).');
             admin_redirect('admin.php');
 
+        case 'change_email':
+            $email = isset($_POST['email']) ? trim((string) $_POST['email']) : '';
+            $index = admin_find_account($config, $loggedUser);
+            if (!bugreport_valid_email($email)) {
+                admin_flash('Adresse e-mail invalide.', true);
+            } elseif ($index === null) {
+                admin_flash('Compte introuvable.', true);
+            } else {
+                $oldEmail = isset($config['admins'][$index]['email']) ? (string) $config['admins'][$index]['email'] : '';
+                $config['admins'][$index]['email'] = $email;
+                if ($oldEmail !== '' && $oldEmail !== $email && in_array($oldEmail, $config['notify'], true)) {
+                    $kept = array();
+                    foreach ($config['notify'] as $item) {
+                        $kept[] = ($item === $oldEmail) ? $email : $item;
+                    }
+                    $config['notify'] = array_values(array_unique($kept));
+                }
+                $saved = bugreport_save_config($config);
+                admin_flash($saved ? 'Adresse e-mail mise à jour. Le prochain code de connexion sera envoyé à cette adresse.' : 'Écriture de la configuration impossible.', !$saved);
+            }
+            admin_redirect('admin.php');
+
+        case 'change_password':
+            $current = isset($_POST['current_password']) ? (string) $_POST['current_password'] : '';
+            $new = isset($_POST['new_password']) ? (string) $_POST['new_password'] : '';
+            $confirm = isset($_POST['confirm_password']) ? (string) $_POST['confirm_password'] : '';
+            $index = admin_find_account($config, $loggedUser);
+            if ($index === null) {
+                admin_flash('Compte introuvable.', true);
+            } elseif (!password_verify($current, (string) $config['admins'][$index]['passwordHash'])) {
+                admin_flash('Mot de passe actuel incorrect.', true);
+            } elseif (strlen($new) < 8) {
+                admin_flash('Le nouveau mot de passe doit faire au moins 8 caractères.', true);
+            } elseif ($new !== $confirm) {
+                admin_flash('Les deux nouveaux mots de passe diffèrent.', true);
+            } else {
+                $config['admins'][$index]['passwordHash'] = password_hash($new, PASSWORD_DEFAULT);
+                $saved = bugreport_save_config($config);
+                admin_flash($saved ? 'Mot de passe mis à jour.' : 'Écriture de la configuration impossible.', !$saved);
+            }
+            admin_redirect('admin.php');
+
         case 'add_admin':
             $username = isset($_POST['username']) ? trim((string) $_POST['username']) : '';
             $name = isset($_POST['name']) ? trim((string) $_POST['name']) : '';
@@ -377,8 +423,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         case 'remove_admin':
             $username = isset($_POST['username']) ? (string) $_POST['username'] : '';
+            $targetIndex = admin_find_account($config, $username);
             if ($username === $loggedUser) {
                 admin_flash('Vous ne pouvez pas supprimer votre propre compte.', true);
+            } elseif ($targetIndex === null) {
+                admin_flash('Compte introuvable.', true);
+            } elseif (admin_is_super($config['admins'][$targetIndex])) {
+                admin_flash('Superadministrateur immuable : suppression impossible.', true);
             } elseif (count($config['admins']) <= 1) {
                 admin_flash('Il doit rester au moins un administrateur.', true);
             } else {
@@ -587,6 +638,31 @@ if (isset($_GET['id'])) {
     exit;
 }
 
+// Mon compte (self-service: own e-mail and password only)
+$meIndex = admin_find_account($config, $loggedUser);
+$me = $meIndex !== null ? $config['admins'][$meIndex] : null;
+if ($me !== null) {
+    $meRole = admin_is_super($me) ? 'superadministrateur (immuable)' : 'administrateur';
+    echo '<section><h1>Mon compte</h1>';
+    echo '<p class="muted">Connecté : ' . bugreport_h($me['username']) . ' — ' . bugreport_h($me['name'] ?? '') . ' — ' . bugreport_h($meRole) . '</p>';
+    echo '<h3>Adresse e-mail</h3>';
+    echo '<form method="post" action="admin.php" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' . admin_csrf_field();
+    echo '<input type="hidden" name="action" value="change_email">';
+    echo '<input type="email" name="email" value="' . bugreport_h($me['email'] ?? '') . '" required style="max-width:340px">';
+    echo '<button type="submit" class="small">Changer l\'adresse e-mail</button></form>';
+    echo '<p class="muted">Cette adresse reçoit le code de connexion ; si elle était dans la liste des notifications, elle y est remplacée.</p>';
+    echo '<h3>Mot de passe</h3>';
+    echo '<form method="post" action="admin.php">' . admin_csrf_field();
+    echo '<input type="hidden" name="action" value="change_password">';
+    echo '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">';
+    echo '<div><label for="current_password">Mot de passe actuel</label><input type="password" id="current_password" name="current_password" autocomplete="current-password" required></div>';
+    echo '<div><label for="new_password">Nouveau mot de passe (8 caractères minimum)</label><input type="password" id="new_password" name="new_password" autocomplete="new-password" required></div>';
+    echo '<div><label for="confirm_password">Confirmer le nouveau mot de passe</label><input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required></div>';
+    echo '</div>';
+    echo '<button type="submit">Changer le mot de passe</button></form>';
+    echo '</section>';
+}
+
 // Report list
 $reports = admin_load_reports();
 
@@ -640,21 +716,26 @@ echo '</section>';
 
 // Admin management
 echo '<section><h1>Administrateurs</h1>';
-echo '<table><thead><tr><th>Identifiant</th><th>Nom</th><th>E-mail</th><th></th></tr></thead><tbody>';
+echo '<table><thead><tr><th>Identifiant</th><th>Nom</th><th>E-mail</th><th>Rôle</th><th></th></tr></thead><tbody>';
 foreach ($config['admins'] as $admin) {
-    echo '<tr><td>' . bugreport_h($admin['username']) . '</td><td>' . bugreport_h($admin['name'] ?? '') . '</td><td>' . bugreport_h($admin['email'] ?? '') . '</td><td>';
-    if ($admin['username'] !== $loggedUser) {
-        echo '<form class="inline" method="post" action="admin.php">' . admin_csrf_field();
+    $isSuper = admin_is_super($admin);
+    echo '<tr><td>' . bugreport_h($admin['username']) . '</td><td>' . bugreport_h($admin['name'] ?? '') . '</td><td>' . bugreport_h($admin['email'] ?? '') . '</td>';
+    echo '<td><span class="tag">' . ($isSuper ? 'superadmin' : 'admin') . '</span></td><td>';
+    if ($admin['username'] !== $loggedUser && !$isSuper) {
+        echo '<form class="inline" method="post" action="admin.php" onsubmit="return confirm(\'Supprimer cet administrateur ?\')">' . admin_csrf_field();
         echo '<input type="hidden" name="action" value="remove_admin">';
         echo '<input type="hidden" name="username" value="' . bugreport_h($admin['username']) . '">';
         echo '<button class="small danger" type="submit">Supprimer</button></form>';
+    } elseif ($isSuper && $admin['username'] !== $loggedUser) {
+        echo '<span class="muted">immuable</span>';
     } else {
         echo '<span class="muted">vous</span>';
     }
     echo '</td></tr>';
 }
 echo '</tbody></table>';
-echo '<h3>Ajouter un co-administrateur</h3>';
+echo '<h3>Ajouter un administrateur</h3>';
+echo '<p class="muted">Le nouveau compte est un administrateur ordinaire ; il peut être supprimé. Les superadministrateurs définis dans <code>config.json</code> sont immuables.</p>';
 echo '<form method="post" action="admin.php">' . admin_csrf_field();
 echo '<input type="hidden" name="action" value="add_admin">';
 echo '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">';
