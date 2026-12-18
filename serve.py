@@ -50,7 +50,21 @@ class GalleryHandler(SimpleHTTPRequestHandler):
     # --- bug-report PHP backend (local development) -----------------------
 
     def is_php_endpoint(self) -> bool:
-        return self.php_port is not None and self.path.split("?")[0] in ("/admin.php", "/report.php")
+        return self.path.split("?")[0] in ("/admin.php", "/report.php")
+
+    def php_unavailable(self) -> None:
+        message = (
+            "Service PHP local indisponible.\n\n"
+            "Lancez le serveur avec 'python3 serve.py' (et non 'python3 -m http.server') "
+            "sur une machine ou 'php' (CLI) est installé (commande 'php -v'), ou utilisez "
+            "le site TuxFamily une fois admin.php/report.php deployes.\n"
+        )
+        body = message.encode("utf-8")
+        self.send_response(503)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def proxy_to_php(self) -> None:
         length = int(self.headers.get("Content-Length") or 0)
@@ -115,7 +129,10 @@ class GalleryHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 (nom imposé par http.server)
         if self.is_php_endpoint():
-            self.proxy_to_php()
+            if self.php_port is None:
+                self.php_unavailable()
+            else:
+                self.proxy_to_php()
             return
         if self.path.split("?")[0] == "/api/gallery":
             db = self.local_db()
@@ -133,7 +150,10 @@ class GalleryHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         if self.is_php_endpoint():
-            self.proxy_to_php()
+            if self.php_port is None:
+                self.php_unavailable()
+            else:
+                self.proxy_to_php()
             return
         route = self.path.split("?")[0]
         try:
@@ -186,7 +206,11 @@ def start_php_backend(project: Path) -> tuple[subprocess.Popen, int, Path] | Non
     """
     php = shutil.which("php")
     source = project / "tools" / "bugreport"
-    if not php or not (source / "admin.php").is_file():
+    if not (source / "admin.php").is_file():
+        print("signalement: tools/bugreport introuvable ; service PHP local non démarré", file=sys.stderr)
+        return None
+    if not php:
+        print("signalement: 'php' (CLI) introuvable ; admin.php/report.php ne seront pas servis localement", file=sys.stderr)
         return None
 
     runtime = project / "web" / ".bugreport-local"
