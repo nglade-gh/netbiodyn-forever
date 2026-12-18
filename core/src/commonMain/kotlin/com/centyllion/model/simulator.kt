@@ -2792,9 +2792,12 @@ class Simulator(
     /** Cases vides du voisinage (8 directions) visibles selon les parois du comportement. */
     private fun nearbyTargets(behaviour: Behaviour, index: Int, empty: (Int) -> Boolean): MutableList<Int> {
         val targets = ArrayList<Int>(8)
+        val walls = boundaryOf(behaviour)
         for (dx in -1..1) for (dy in -1..1) {
             if (dx == 0 && dy == 0) continue
-            val target = offsetIndex(index, dx, dy)
+            // Cas torique par défaut : pas de test de paroi par pas ; une paroi fermée
+            // filtre les voisins au-delà d'elle comme le reste du comportement.
+            val target = if (walls.isToric) offsetIndex(index, dx, dy) else offsetIndexFor(behaviour, index, dx, dy) ?: continue
             if (empty(target) && target !in targets) targets.add(target)
         }
         return targets
@@ -2901,7 +2904,11 @@ class Simulator(
                     is Action.Add -> {
                         val id = action.grain.evalInt(evaluator)
                         if (grainForId(id) == null) continue
-                        val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
+                        val dx = action.dx.evalInt(evaluator)
+                        val dy = action.dy.evalInt(evaluator)
+                        val walls = boundaryOf(behaviour)
+                        val target = if (walls.isToric) offsetIndex(index, dx, dy)
+                        else offsetIndexFor(behaviour, index, dx, dy) ?: continue
                         if (targetAgents[target] < 0 && !(hasGeometry && boundaryBlocked(target, id, emptyCell = true))) {
                             targetAgents[target] = id
                             targetAges[target] = model.initialAgeOf(id)
@@ -2929,7 +2936,11 @@ class Simulator(
 
                     is Action.Remove -> {
                         val id = action.grain.evalInt(evaluator)
-                        val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
+                        val dx = action.dx.evalInt(evaluator)
+                        val dy = action.dy.evalInt(evaluator)
+                        val walls = boundaryOf(behaviour)
+                        val target = if (walls.isToric) offsetIndex(index, dx, dy)
+                        else offsetIndexFor(behaviour, index, dx, dy) ?: continue
                         if (targetAgents[target] == id) {
                             targetAgents[target] = -1
                             targetAges[target] = -1

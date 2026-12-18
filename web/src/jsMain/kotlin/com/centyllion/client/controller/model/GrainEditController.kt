@@ -213,10 +213,10 @@ class GrainEditController(
     )
 
     private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {
-        page.modalDialog(page.i18n("Grain"), listOf(help), Button(page.i18n("Close"), color = ElementColor.Primary) {})
+        page.modalDialog(page.i18n("Agent"), listOf(help), Button(page.i18n("Close"), color = ElementColor.Primary) {})
     }
 
-    override val container = editorBox(page.i18n("Grain"), grainIcon,
+    override val container = editorBox(page.i18n("Agent"), grainIcon,
         // 1. Informations : tout ce qui décrit le type, jusqu'à la description incluse
         blockTitle(page.i18n("Informations")),
         HorizontalField(

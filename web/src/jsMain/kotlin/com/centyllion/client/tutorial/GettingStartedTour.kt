@@ -67,7 +67,7 @@ class GettingStartedTour(
         TutorialStep(
             title = i18n("Run the simulation"),
             content = listOf(
-                p(i18n("The right column draws one curve per agent: how many there are at each step, in the colour of its grain. The Fields chart below does the same for the amount of each field, and appears as soon as the model has one.")),
+                p(i18n("The right column draws one curve per agent: how many there are at each step, in the colour of its agent. The Fields chart below does the same for the amount of each field, and appears as soon as the model has one.")),
                 p(i18n("The CSV button exports the history, and Settings can show a sliding window instead of the whole run.")),
                 p(i18n("Click Run and watch the curves and the step counter."))
             ),

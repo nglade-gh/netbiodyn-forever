@@ -35,7 +35,7 @@ n'est pas interprétable, même si elle est complète.
 
 - **pas** — numéro du pas **terminé**. Une ligne `pas = s` décrit l'état **à la fin** du pas `s`,
   une fois tous les comportements appliqués, mises à jour parallèles comprises.
-- **état d'un agent** — type de grain, âge, et toutes les propriétés déclarées par ce type.
+- **état d'un agent** — type d'agent, âge, et toutes les propriétés déclarées par ce type.
 - **agent** — suppose une identité (§5). Sans identité, on ne trace que des **cases**.
 - **case vide** — jamais enregistrée comme agent. Option `inclure_vides` pour les analyses
   d'occupation (une ligne par case vide et par pas, uniquement si demandée).
@@ -97,17 +97,17 @@ Les propriétés hétérogènes (texte, vecteur) n'obligent à aucun cas particu
 pas  agent  parent  x  y  grain  age  <propriétés…>
 ```
 
-Union des propriétés de tous les grains, ordre alphabétique, cellule vide quand l'agent ne la
+Union des propriétés de tous les agents, ordre alphabétique, cellule vide quand l'agent ne la
 déclare pas. Réservé aux modèles d'au plus une dizaine de propriétés et une cinquantaine de
-grains : au-delà, la table devient illisible et le fichier énorme.
+agents : au-delà, la table devient illisible et le fichier énorme.
 
 ## 8. Métadonnées — `trace.json`
 
 Tout ce qui rend la trace interprétable, dans un fichier séparé (jamais un en-tête commenté dans
 le CSV, qui casse `read.csv`) :
 
-- **modèle** : nom, description, **empreinte sha256 du `.nbd2`**, liste des grains, liste des
-  propriétés par grain avec leur type ;
+- **modèle** : nom, description, **empreinte sha256 du `.nbd2`**, liste des agents, liste des
+  propriétés par agent avec leur type ;
 - **exécution** : graine, plan de mise à jour (parallèle/séquentiel), `minFieldLevel`, version de
   l'application (`version.json`), date et heure de début, nombre de pas, cadence, portée ;
 - **trace** : format, colonnes, séparateur, nombre de lignes, lignes par pas (min/max/somme),
@@ -195,14 +195,14 @@ quand un seul agent porte l'information.
 - **Cadence par défaut** : chaque pas (fidélité, proposé) ou tous les deux pas (volume) ?
 - **Réels** : point (proposé) ou virgule pour un tableur français ? Le séparateur est déjà un
   réglage ; le séparateur décimal en est un autre.
-- **Trace agrégée par grain** : compte, âge moyen, somme des propriétés — les exports actuels
+- **Trace agrégée par agent** : compte, âge moyen, somme des propriétés — les exports actuels
   font déjà les sommes ; faut-il une table agrégée *dans* la trace, ou la laisser se calculer
   dans R/pandas ?
 
 ## 15. Ce qui existe déjà et ne doit pas être dupliqué
 
 - `properties.csv` — sommes des propriétés par pas (courbe et export) ;
-- `agents.csv` — comptes par type de grain et par pas (une colonne par grain) ;
+- `agents.csv` — comptes par type d'agent et par pas (une colonne par agent) ;
   `fields.csv` — valeurs de champs par pas ;
 - onglet **Records** — format d'image, résolution, pixels par case, séparateur CSV ;
 - capture PNG/JPEG par pas, dossier de travail, écriture dans le navigateur ;

@@ -21,7 +21,7 @@ class BacteriasTutorial(
     private var bacteriaGrain: Grain? = null
 
     override val introduction: List<BulmaElement> = listOf(
-        p(i18n("With this tutorial you will create a simulation bacterias division with only one grain and one behaviour.")),
+        p(i18n("With this tutorial you will create a simulation bacterias division with only one agent and one behaviour.")),
         Columns(
             Column(Image("images/bacterias-tutorial.svg"), size = ColumnSize.Half),
             centered = true
@@ -34,11 +34,11 @@ class BacteriasTutorial(
 
     override val steps: List<TutorialStep> = listOf(
         TutorialStep(
-            i18n("Create a bacteria grain"),
+            i18n("Create a bacteria agent"),
             listOf(
                 span(i18n("Click on ")),
                 Icon("plus", color = TextColor.Primary),
-                span(i18n(" to add a grain to the simulation."))
+                span(i18n(" to add an agent to the simulation."))
             ),
             { page.modelController.addGrainButton.root },
             { page.model.model.grains.isNotEmpty() },
@@ -48,7 +48,7 @@ class BacteriasTutorial(
             }
         ),
         TutorialStep(
-            i18n("Change the name"), listOf(span(i18n("You can change the grain name, for instance to 'bact'."))),
+            i18n("Change the name"), listOf(span(i18n("You can change the agent name, for instance to 'bact'."))),
             {
                 page.modelController.editorController
                     .takeInstance<GrainEditController>()
@@ -75,7 +75,7 @@ class BacteriasTutorial(
             { page.modelController.editionTabPages.selectedPage == page.modelController.simulationItem }
         ),
         TutorialStep(
-            i18n("Draw some grains"), listOf(span(i18n("Draw %0 bacterias with the random spray.", bacteriaDraw + 5))),
+            i18n("Draw some agents"), listOf(span(i18n("Draw %0 bacterias with the random spray.", bacteriaDraw + 5))),
             { page.simulationController.simulationViewController.randomAddButton.root },
             { (page.simulationController.simulator.grainsCounts()[bacteriaGrain?.id ?: 0] ?: 0) > bacteriaDraw }
         ),
@@ -105,7 +105,7 @@ class BacteriasTutorial(
             { page.model.model.behaviours.isNotEmpty() }
         ),
         TutorialStep(
-            i18n("First product"), listOf(span(i18n("Select the bacteria grain as first product."))),
+            i18n("First product"), listOf(span(i18n("Select the bacteria agent as first product."))),
             {
                 val editor = page.modelController.editorController
                 if (editor is BehaviourEditController) editor.mainProductController.root
@@ -128,7 +128,7 @@ class BacteriasTutorial(
             { (page.model.model.behaviours.firstOrNull()?.reaction?.size ?: 0) > 0 }
         ),
         TutorialStep(
-            i18n("Second product"), listOf(span(i18n("Select the bacteria grain as second product."))),
+            i18n("Second product"), listOf(span(i18n("Select the bacteria agent as second product."))),
             {
                 page.modelController.editorController
                     .takeInstance<BehaviourEditController>()

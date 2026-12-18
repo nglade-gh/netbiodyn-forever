@@ -76,12 +76,12 @@ des populations qui définit le domaine d'observation.
 
 Une propriété de mesure est définie par une opération et un domaine. Familles proposées :
 
-- **comptages** — `count(grain)`, `countType({grains})`, `population` (effectif du capteur),
+- **comptages** — `count(agent)`, `countType({agents})`, `population` (effectif du capteur),
   `empty` (cases libres de la zone), `area` (surface en cases) ;
 - **agrégats sur une propriété d'agent** — `sum("masse")`, `mean("masse")`, `min`, `max`,
   `variance` ; l'âge est une propriété comme les autres pour ces opérations ;
-- **agrégats spatiaux** — `density(grain)` (compte / surface), `coverage(grain)` (fraction de
-  cases occupées), `centroid(grain)` (position moyenne, deux composantes) ;
+- **agrégats spatiaux** — `density(agent)` (compte / surface), `coverage(agent)` (fraction de
+  cases occupées), `centroid(agent)` (position moyenne, deux composantes) ;
 - **suivi temporel** — `first("masse")`, `last("masse")`, `delta("masse")` (variation depuis
   l'échantillon précédent), `cumulative("masse")` (somme depuis la remise à zéro) ;
 - **champs** — `fieldMean(id)`, `fieldMax(id)`, `fieldMin(id)`, `fieldSum(id)`,
@@ -90,7 +90,7 @@ Une propriété de mesure est définie par une opération et un domaine. Famille
   membranes ;
 - **distributions** — `histogram("masse", n)` : les effectifs par classe, pas seulement les
   moments ; une moyenne cache deux populations, un histogramme les montre ;
-- **croisements** — entre deux capteurs : `fluxBetween(0, 1, grain)`, `distance(0, 1)`,
+- **croisements** — entre deux capteurs : `fluxBetween(0, 1, agent)`, `distance(0, 1)`,
   `contact(0, 1)` — ce qui traverse, ce qui sépare, ce qui touche ;
 - **suivi individuel** — `of(agentId, "masse")` : la propriété d'un agent désigné, voir §7.
 
@@ -232,7 +232,7 @@ accumule en mémoire une fenêtre bornée, l'export écrit tout ou la fenêtre.
 
 ## 10. Modèle de données `.nbd2` — proposition
 
-Nouvelle clé facultative à la racine du modèle, à côté de `grains`, `behaviours`, `fields` :
+Nouvelle clé facultative à la racine du modèle, à côté de `agents`, `behaviours`, `fields` :
 
 ```
 "measures": [
@@ -253,7 +253,7 @@ Nouvelle clé facultative à la racine du modèle, à côté de `grains`, `behav
 ```
 
 Compatibilité : un fichier sans `measures` se charge exactement comme aujourd'hui. Les mesures ne
-touchent ni `grains`, ni `simulation.agents`, ni la taille de la grille principale.
+touchent ni `agents`, ni `simulation.agents`, ni la taille de la grille principale.
 
 ## 11. Grilles propres et agents capteurs libres
 
@@ -264,7 +264,7 @@ touchent ni `grains`, ni `simulation.agents`, ni la taille de la grille principa
   réglables par mesure ;
 ### Agents capteurs libres — décision
 
-**Ce sont de vrais agents**, portant en plus un indicateur `sensor` sur leur type de grain. Ils
+**Ce sont de vrais agents**, portant en plus un indicateur `sensor` sur leur type d'agent. Ils
 occupent une case, ont un type, des propriétés, un âge, et peuvent être déplacés, transformés ou
 tués par un comportement : ce sont des agents ordinaires, à une différence près, l'indicateur.
 
@@ -278,7 +278,7 @@ Ce que l'indicateur change :
 
 ### Inerte par défaut, et l'indicateur `physical` à venir
 
-Un capteur est une sonde : par défaut il n'agit pas sur la simulation. Concrètement, un grain
+Un capteur est une sonde : par défaut il n'agit pas sur la simulation. Concrètement, un agent
 `sensor: true` **n'a pas** de productions ni d'influences de champ, pas de probabilité de
 mouvement spontané, et ne modifie pas les parois. Il peut en revanche être déplacé, transformé ou
 détruit par un comportement — c'est ainsi qu'on fait une sonde mobile ou une sonde consommable.
@@ -338,7 +338,7 @@ Erreurs à produire, chacune avec sa ligne et son remède :
 - capteur de type population sans grille, ou grille vide ;
 - forme dégénérée (rectangle d'aire nulle, cercle de rayon nul) ;
 - opération inconnue, ou argument manquant (`sum` sans nom de propriété) ;
-- propriété d'agent citée qu'aucun grain du capteur ne déclare ;
+- propriété d'agent citée qu'aucun agent du capteur ne déclare ;
 - `measure(id)` d'une mesure inexistante, ou mesure citée par elle-même (récursion) ;
 - action de mesure dans un contexte qui n'en accepte pas ;
 - suivi demandé sans lignée disponible (si la lignée reste optionnelle).
@@ -363,7 +363,7 @@ dans `trace.json`). Une ligne par (pas, cible, case). Ses propriétés agrégée
 mesure, et l'export vide le tampon.
 
 Corollaire du mode positionnel : `trace.csv` n'a pas besoin de colonne `agent`/`parent`. La ligne
-porte `pas, cible, x, y, grain, age, propriete, type, valeur` — l'identité de l'agent n'y est
+porte `pas, cible, x, y, agent, age, propriete, type, valeur` — l'identité de l'agent n'y est
 jamais écrite, seulement ce qui occupait la case.
 
 ## 17. NISMA
@@ -452,17 +452,17 @@ stencil —, puis on l'allume pour la suite. Pendant l'extinction, `measure(id, 
 le monde des capteurs avec `AddSensor` / `EraseSensor`. Chaque forme prend l'id du monde (0, implicite,
 et facultatif pour la seule forme `world`) ; la forme `world` désigne tout le monde si `fill` est vrai,
 son contour sinon. Les verbes et leurs arguments sont les mêmes dans les deux mondes : le nom du verbe
-dit seulement de quel type est l'identifiant (grain contre mesure) :
+dit seulement de quel type est l'identifiant (agent contre mesure) :
 
 | Commande | monde agents | monde capteurs |
 |---|---|---|
-| rectangle | `AddAgent(rect, id, grain, N, x1, y1, x2, y2[, fill])` | `AddSensor(rect, id, sensor, N, x1, y1, x2, y2[, fill])` |
-| cercle | `AddAgent(circle, id, grain, N, x, y, r[, fill])` | `AddSensor(circle, id, sensor, N, x, y, r[, fill])` |
-| ligne | `AddAgent(line, id, grain, N, x1, y1, x2, y2)` | `AddSensor(line, id, sensor, N, x1, y1, x2, y2)` |
-| point | `AddAgent(point, id, grain, x, y)` | `AddSensor(point, id, sensor, x, y)` |
-| monde | `AddAgent(world, [id,] grain, N[, fill])` | `AddSensor(world, [id,] sensor, N[, fill])` |
-| effacement | `EraseAgent(rect|circle|line|point, id, [grain,] …)` | `EraseSensor(rect|circle|line|point, id, [sensor,] …)` |
-| effacement monde | `EraseAgent(world, [id,] grain[, fill])` | `EraseSensor(world, [id,] sensor[, fill])` |
+| rectangle | `AddAgent(rect, id, agent, N, x1, y1, x2, y2[, fill])` | `AddSensor(rect, id, sensor, N, x1, y1, x2, y2[, fill])` |
+| cercle | `AddAgent(circle, id, agent, N, x, y, r[, fill])` | `AddSensor(circle, id, sensor, N, x, y, r[, fill])` |
+| ligne | `AddAgent(line, id, agent, N, x1, y1, x2, y2)` | `AddSensor(line, id, sensor, N, x1, y1, x2, y2)` |
+| point | `AddAgent(point, id, agent, x, y)` | `AddSensor(point, id, sensor, x, y)` |
+| monde | `AddAgent(world, [id,] agent, N[, fill])` | `AddSensor(world, [id,] sensor, N[, fill])` |
+| effacement | `EraseAgent(rect|circle|line|point, id, [agent,] …)` | `EraseSensor(rect|circle|line|point, id, [sensor,] …)` |
+| effacement monde | `EraseAgent(world, [id,] agent[, fill])` | `EraseSensor(world, [id,] sensor[, fill])` |
 | presse-papiers | `Select/Copy/Cut/EraseSelection/FlushSelection/Unselect/Paste/PasteAndFlush` | `SelectSensor/CopySensor/CutSensor/EraseSelectionSensor/FlushSelectionSensor/UnselectSensor/PasteSensor/PasteAndFlushSensor` |
 | conversion | `AsAgent(type, Paste(x, y, overwrite))` | — |
 
@@ -474,7 +474,7 @@ bord (ou son anneau). Le candidat est une case **vide** pour les agents, une cas
 travaillent en coordonnées absolues et **ne replient jamais** : une cellule hors grille est perdue.
 
 Un seul presse-papiers : `Copy` / `CopySensor` partagent le même presse-papiers et la conversion se fait au collage
-(agents → capteurs par `PasteSensor` : cases TRUE ; capteurs → agents par `AsAgent(grain, Paste(x, y, overwrite))`).
+(agents → capteurs par `PasteSensor` : cases TRUE ; capteurs → agents par `AsAgent(agent, Paste(x, y, overwrite))`).
 Conséquence à écrire dans l'aide : coller un presse-papiers d'agents dans un capteur perd le type
 d'agent, c'est le but.
 

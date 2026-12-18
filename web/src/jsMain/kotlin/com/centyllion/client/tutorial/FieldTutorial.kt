@@ -71,11 +71,11 @@ class FieldTutorial(
             { page.model.model.fields.first().name != originalFieldName }
         ),
         TutorialStep(
-            i18n("Create a source grain"),
+            i18n("Create a source agent"),
             listOf(
                 span(i18n("Click on ")),
                 Icon("plus", color = TextColor.Primary),
-                span(i18n(" to add another grain to produce the 'sugar' field."))
+                span(i18n(" to add another agent to produce the 'sugar' field."))
             ),
             { page.modelController.addGrainButton.root },
             { page.model.model.grains.size >= 2 },
@@ -92,7 +92,7 @@ class FieldTutorial(
             { (page.model.model.grains[1].fieldProductions[0] ?: 0f) >= 1f }
         ),
         TutorialStep(
-            i18n("Select the bacteria grain"), listOf(span(i18n("Make the bacterias attracted to sugar."))),
+            i18n("Select the bacteria agent"), listOf(span(i18n("Make the bacterias attracted to sugar."))),
             { page.modelController.grainsController.dataControllers.first().root },
             { (page.modelController
                 .editorController
@@ -125,7 +125,7 @@ class FieldTutorial(
             { page.model.model.behaviours.first().fieldPredicates.isNotEmpty() }
         ),
         TutorialStep(
-            i18n("Sets the threshold to 0.01"), listOf(span(i18n("The field value around a grain that produces it diminishes rapidly."))),
+            i18n("Sets the threshold to 0.01"), listOf(span(i18n("The field value around an agent that produces it diminishes rapidly."))),
             {
                 page.modelController.editorController
                     .takeInstance<BehaviourEditController>()
@@ -140,7 +140,7 @@ class FieldTutorial(
             { page.modelController.editionTabPages.selectedPage == page.modelController.simulationItem }
         ),
         TutorialStep(
-            i18n("Select the source grain"), listOf(span(i18n("Let's add some sources.", sourceDraw + 5))),
+            i18n("Select the source agent"), listOf(span(i18n("Let's add some sources.", sourceDraw + 5))),
             {
                 page.modelController.grainsController.dataControllers
                     .find { it.data.id == sourceGrainId }?.root

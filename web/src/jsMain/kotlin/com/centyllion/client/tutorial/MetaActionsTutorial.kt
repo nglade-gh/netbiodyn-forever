@@ -32,7 +32,7 @@ class MetaActionsTutorial(
         val virus = Grain(id = 1, name = "Virus", color = "Crimson", icon = "square-full", movementProbability = 1.0)
         val model = GrainModel(
             name = "Modifiers",
-            description = "A grain and a behaviour, ready for a modifier",
+            description = "An agent and a behaviour, ready for a modifier",
             grains = listOf(cell, virus),
             behaviours = listOf(
                 Behaviour(name = "stay", mainReactiveId = 0, mainProductId = 0, id = 0),
@@ -61,8 +61,8 @@ class MetaActionsTutorial(
             title = i18n("1. Create a modifier"),
             content = listOf(
                 p(i18n("In the explorer, find the section « Simulation modifiers » under the behaviours, then click its + button.")),
-                p(i18n("The model holds two grains — cell (0) and Virus (1) — and two behaviours: stay (0), which does nothing, and Kill (1), which turns a cell into a virus when it is next to a virus.")),
-                p(i18n("A row appears, like the ones of the grains, the fields and the behaviours: On/Off radio, name, identifier, probability. This one gets the identifier 0."))
+                p(i18n("The model holds two agents — cell (0) and Virus (1) — and two behaviours: stay (0), which does nothing, and Kill (1), which turns a cell into a virus when it is next to a virus.")),
+                p(i18n("A row appears, like the ones of the agents, the fields and the behaviours: On/Off radio, name, identifier, probability. This one gets the identifier 0."))
             ),
             selector = modifiers,
             validated = { page.model.model.modifiers.isNotEmpty() }
@@ -84,7 +84,7 @@ class MetaActionsTutorial(
             content = listOf(
                 p(i18n("In the Actions field of the same modifier, write the two meta-actions, one per line:")),
                 code2("AddAgent(rect, 0, 1, 50, 10, 10, 20, 20)\nSet(M, 0, OFF)"),
-                p(i18n("AddAgent(rect, 0, 1, 50, 10, 10, 20, 20) adds up to fifty viruses — grain 1 — inside the rectangle (10, 10)-(20, 20). The positions are drawn among the empty cells of the zone.")),
+                p(i18n("AddAgent(rect, 0, 1, 50, 10, 10, 20, 20) adds up to fifty viruses — agent 1 — inside the rectangle (10, 10)-(20, 20). The positions are drawn among the empty cells of the zone.")),
                 p(i18n("Set(M, 0, OFF) switches off the modifier 0 — this one — for the rest of the run. The type says what the switch acts on: M a modifier, B a behaviour, F a field.")),
                 p(i18n("Chained after the condition step == 10, the whole thing therefore fires exactly once: at step 10 fifty viruses appear in the rectangle, and the modifier switches itself off so that it can never fire again, whatever the condition becomes."))
             ),

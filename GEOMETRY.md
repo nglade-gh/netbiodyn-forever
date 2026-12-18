@@ -8,7 +8,7 @@ condition aux limites elle-même, comme aujourd'hui sur les côtés de la grille
 
 ## 1. Principe
 
-Aujourd'hui les parois n'existent qu'aux bords de la grille, par élément (`Grain`/`Behaviour` :
+Aujourd'hui les parois n'existent qu'aux bords de la grille, par élément (`Agent`/`Behaviour` :
 ouvert/fermé ; `Field` : `NEUMANN`/`TORIC`/`DIRICHLET` + valeur par côté). Une **géométrie** ajoute
 des parois **n'importe où dans la grille** : un **masque de cases** et **une seule table de cibles**
 valable pour tout ce masque.
@@ -53,7 +53,7 @@ Geometry(
 
 - `Geometry.label` : le nom, ou à défaut « Geometry $id » (comme les mesures).
 - `BoundaryTarget` : union typée, encodée avec un discriminant `type` :
-  - `agent` : `grain: Int?` (null ou absent = tous les types) + `open: Boolean = false` +
+  - `agent` : `agent: Int?` (null ou absent = tous les types) + `open: Boolean = false` +
     `predicate: String = ""` ;
   - `field` : `field: Int?` (null ou absent = tous les champs) + `mode: "n"|"t"|"d"` +
     `value: Double?` (pour `d`) + `predicate: String = ""`.

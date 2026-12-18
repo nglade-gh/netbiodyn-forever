@@ -1057,11 +1057,11 @@ private fun ListLiteral.grainMask(): Int {
     var mask = 0
     for (element in elements) {
         val value = element.constantNumberOrNull()
-            ?: throw EvaluationException("A grain list holds constant agent ids only, e.g. {0,1}")
-        if (value != floor(value)) throw EvaluationException("A grain list holds whole agent ids only, got $value")
+            ?: throw EvaluationException("An agent list holds constant agent ids only, e.g. {0,1}")
+        if (value != floor(value)) throw EvaluationException("An agent list holds whole agent ids only, got $value")
         val id = value.toInt()
         if (id < 0 || id >= NEIGHBOUR_SET_MAX_TYPES) throw EvaluationException(
-            "Agent id $id cannot be represented in a grain list (ids 0 to ${NEIGHBOUR_SET_MAX_TYPES - 1})"
+            "Agent id $id cannot be represented in an agent list (ids 0 to ${NEIGHBOUR_SET_MAX_TYPES - 1})"
         )
         mask = mask or (1 shl id)
     }
@@ -1107,18 +1107,18 @@ private fun neighbourSetCallError(call: FunctionCall): String? = grainListError(
  */
 private fun grainListError(call: FunctionCall, limitTypes: Boolean): String? {
     val name = call.name.content
-    if (call.arguments.size != 1) return "$name expects one grain list, e.g. $name({0,1}), got ${call.arguments.size} arguments"
+    if (call.arguments.size != 1) return "$name expects one agent list, e.g. $name({0,1}), got ${call.arguments.size} arguments"
     val list = call.arguments[0] as? ListLiteral
-        ?: return "$name expects a grain list literal, e.g. $name({0,1}), not a computed value"
+        ?: return "$name expects an agent list literal, e.g. $name({0,1}), not a computed value"
     if (list.elements.isEmpty()) return "$name: the empty list {} is not allowed (write at least one id, e.g. $name({0}))"
     for (element in list.elements) {
-        if (element is ListLiteral) return "$name: a grain list cannot contain another list"
+        if (element is ListLiteral) return "$name: an agent list cannot contain another list"
         val value = element.constantNumberOrNull()
-            ?: return "$name: a grain list holds constant agent ids only, e.g. {0,1}"
-        if (value != floor(value)) return "$name: a grain list holds whole agent ids only, got $value"
+            ?: return "$name: an agent list holds constant agent ids only, e.g. {0,1}"
+        if (value != floor(value)) return "$name: an agent list holds whole agent ids only, got $value"
         val id = value.toInt()
-        if (id < 0) return "$name: a grain list names agent types, not the sentinels -1 (all agents) and -2 (empty cells); use count(-1) for all agents, got $id"
-        if (limitTypes && id >= NEIGHBOUR_SET_MAX_TYPES) return "$name: agent id $id cannot be represented in a grain list (ids 0 to ${NEIGHBOUR_SET_MAX_TYPES - 1})"
+        if (id < 0) return "$name: an agent list names agent types, not the sentinels -1 (all agents) and -2 (empty cells); use count(-1) for all agents, got $id"
+        if (limitTypes && id >= NEIGHBOUR_SET_MAX_TYPES) return "$name: agent id $id cannot be represented in an agent list (ids 0 to ${NEIGHBOUR_SET_MAX_TYPES - 1})"
     }
     return null
 }
@@ -1176,7 +1176,7 @@ fun validateFormula(
         parsed.neighbourSetError()?.let { return it }
         if (grainIds != null) {
             parsed.neighbourSetGrainIds().firstOrNull { it !in grainIds }?.let {
-                return "Grain with id $it doesn't exist for this grain list"
+                return "Agent with id $it doesn't exist for this agent list"
             }
         }
         val errors = evaluator.check(parsed)

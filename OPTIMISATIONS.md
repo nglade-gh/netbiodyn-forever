@@ -98,7 +98,7 @@ un nœud alloué par type présent. Au profileur : `Integer.equals` 13,3 %, `put
 
 ### Solution
 
-`model.kt` — `NeighbourCounts` : un `IntArray` dense indexé par identifiant de grain.
+`model.kt` — `NeighbourCounts` : un `IntArray` dense indexé par identifiant d'agent.
 
 ```kotlin
 class NeighbourCounts(initialSize: Int = DEFAULT_SIZE) {

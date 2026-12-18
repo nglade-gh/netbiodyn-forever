@@ -428,7 +428,7 @@ class ModelController(
     }
 
     val addGrainButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
-        val grain = data.model.newGrain(page.i18n("Grain"))
+        val grain = data.model.newGrain(page.i18n("Agent"))
         this.data = data.addGrain(grain)
         selected = grain
         editionTabPages.selectedPage = editionItem
@@ -758,7 +758,7 @@ class ModelController(
 
     val exportsHeader = sectionHeader("file-csv", "Exports", exportsController, addExportButton)
 
-    val grainsHeader = sectionHeader(grainIcon, "Grains", grainsController, addGrainButton)
+    val grainsHeader = sectionHeader(grainIcon, "Agents", grainsController, addGrainButton)
     val behavioursHeader = sectionHeader(behaviourIcon, "Behaviours", behavioursController, addBehaviourButton)
     val fieldsHeader = sectionHeader(fieldIcon, "Fields", fieldsController, addFieldButton)
 
@@ -1386,7 +1386,7 @@ class ModelController(
     }
 
     val grainChart: PlotterController = PlotterController(
-        page.i18n("Grains"), page.i18n("Step"),
+        page.i18n("Agents"), page.i18n("Step"),
         createGrainPlots(), size(window.innerWidth/4.0, window.innerHeight * if (data.model.fields.isEmpty()) 0.8 else 0.4),
         roundPoints = true,
     ).apply {

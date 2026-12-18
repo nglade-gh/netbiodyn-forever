@@ -6,11 +6,11 @@ object French: Locale {
     override val label: String = "Français"
 
     override fun value(key: String): String? = when (key) {
-        "Grain with id %0 doesn't exist" -> "L'agent avec l'id %0 n'existe pas"
+        "Agent with id %0 doesn't exist" -> "L'agent avec l'id %0 n'existe pas"
         "Behaviour must have a main reactive" -> "Le comportement doit avoir un réactif principal"
         "Probability must be between 0 and 1" -> "La vitesse doit être entre 0 et 1"
         "No direction allowed for reactive %0" -> "Aucune direction autorisée pour le réactif %0"
-        "Grain with id %0 doesn't exist for reactive %1" -> "L'agent avec l'id %0 n'existe pas pour le réactif %1"
+        "Agent with id %0 doesn't exist for reactive %1" -> "L'agent avec l'id %0 n'existe pas pour le réactif %1"
         "Half-life must be positive or zero" -> "La demi-vie doit être positive ou zéro"
         "Field production for %0 must be between -1 and 1" -> "La production du champ %0 doit être entre -1 et 1"
         "Field permeability will prevent production for %0" -> "La perméabilité du champ %0 empêche sa production"
@@ -121,8 +121,8 @@ object French: Locale {
         "Source" -> "Source"
         "Field" -> "Champ"
         "Fields" -> "Champs"
-        "Grain" -> "Agent"
-        "Grains" -> "Agents"
+        "Agent" -> "Agent"
+        "Agents" -> "Agents"
         "Behaviour" -> "Comportement"
         "Behaviours" -> "Comportements"
         "Name" -> "Nom"
@@ -212,9 +212,9 @@ object French: Locale {
         "and(a, b), or(a, b), xor(a, b), not(a)" -> "Fonctions logiques sur des booléens. Les opérateurs && et || existent, xor non : xor(a, b) est le ou exclusif"
         "+, add(a, b)" -> "Nombres : somme. Dès qu'une chaîne est en jeu : concaténation — « a » + 1 donne « a1 », add(« a », 1) autant"
         "Any agent is only available for the reactions of a behaviour, never for its main reactive" -> "« N'importe quel agent » n'est disponible que pour les réactions d'un comportement, jamais pour son réactif principal"
-        "Invalid id %0 for reactive %1: a reactive is a grain id, none (-1) or any agent (%2)" -> "Identifiant %0 invalide pour le réactif %1 : un réactif est un identifiant d'agent, aucun (-1) ou n'importe quel agent (%2)"
+        "Invalid id %0 for reactive %1: a reactive is an agent id, none (-1) or any agent (%2)" -> "Identifiant %0 invalide pour le réactif %1 : un réactif est un identifiant d'agent, aucun (-1) ou n'importe quel agent (%2)"
         "Any agent can only be a reactive of a reaction, never its product (reactive %0)" -> "« N'importe quel agent » ne peut être qu'un réactif de réaction, jamais son produit (réactif %0)"
-        "Invalid id %0 for the product of reactive %1: a product is a grain id or none (-1)" -> "Identifiant %0 invalide pour le produit du réactif %1 : un produit est un identifiant d'agent ou aucun (-1)"
+        "Invalid id %0 for the product of reactive %1: a product is an agent id or none (-1)" -> "Identifiant %0 invalide pour le produit du réactif %1 : un produit est un identifiant d'agent ou aucun (-1)"
         "Each line adds a neighbour to the behaviour: the reactive column names the neighbour cell to look at, the directions column the directions where it is looked for, and the product column the agent left in that cell." -> "Chaque ligne ajoute un voisin au comportement : la colonne des réactifs désigne la case voisine à examiner, celle des directions les directions où elle est cherchée, et celle des produits l'agent laissé dans cette case."
         "The reactive column proposes, in this order: none (an empty neighbour cell, where the product is then created), Any agent (any occupied neighbour cell, whatever its agent, which the product replaces in place), then the agents of the model. The directions, the age source and the product never offer Any agent." -> "La colonne des réactifs propose, dans cet ordre : aucun (une case voisine vide, où le produit est alors créé), n'importe quel agent (une case voisine occupée, quel que soit son agent, que le produit remplace sur place), puis les agents du modèle. Les directions, la source de l'âge et le produit ne proposent jamais « n'importe quel agent »."
         "Any agent exists only on the reactive side: it names the neighbour to transform, so a single line covers every species. A product, on the contrary, is always one precise agent: 'any agent' would mean 'any of them at random', which has no meaning in a grid cell." -> "« N'importe quel agent » n'existe que du côté des réactifs : il désigne le voisin à transformer, si bien qu'une seule ligne couvre toutes les espèces. Un produit, au contraire, est toujours un agent précis : « n'importe quel agent » signifierait « l'un d'eux au hasard », ce qui n'a pas de sens dans une case de la grille."
@@ -232,7 +232,7 @@ object French: Locale {
         "All the lines must be true at the same time (AND). They are also ANDed with the simulation age lines, with the neighbour counts and, in expert mode, with the predicate formula." -> "Toutes les lignes doivent être vraies en même temps (ET). Elles sont également combinées en ET avec les lignes d'âge de la simulation, avec les prédicats de voisins et, en mode expert, avec la formule de prédicat."
         "The behaviour applies only if the sugar field on the cell is above 0.3" -> "Le comportement ne s'applique que si le champ sugar de la case dépasse 0,3"
         "Each line counts the neighbours of the chosen type among the 8 adjacent cells (0 to 8) and compares that count with the value." -> "Chaque ligne compte les voisins du type choisi parmi les 8 cases adjacentes (de 0 à 8) et compare ce nombre à la valeur."
-        "'All agents' counts every occupied neighbour cell; a chosen agent type counts only that type (same as count(grainId) in a formula)." -> "« Tous les agents » compte toutes les cases voisines occupées ; un type d'agent choisi ne compte que ce type (équivalent de count(grainId) dans une formule)."
+        "'All agents' counts every occupied neighbour cell; a chosen agent type counts only that type (same as count(agentId) in a formula)." -> "« Tous les agents » compte toutes les cases voisines occupées ; un type d'agent choisi ne compte que ce type (équivalent de count(agentId) dans une formule)."
         "All the lines must be true at the same time (AND), like the simulation age lines and the field thresholds." -> "Toutes les lignes doivent être vraies en même temps (ET), comme les lignes d'âge de la simulation et les seuils des champs."
         "At least 3 neighbours of type A" -> "Au moins 3 voisins de type A"
         "No occupied neighbour cell at all" -> "Aucune case voisine occupée"
@@ -288,7 +288,7 @@ object French: Locale {
         "Adds delta to the value of field id at offset (dx, dy) (result clamped between 0 and 1)" -> "Ajoute delta à la valeur du champ id à l'offset (dx, dy) (résultat borné entre 0 et 1)"
         "Sets the value of field id at offset (dx, dy) to 0" -> "Remet la valeur du champ id à l'offset (dx, dy) à 0"
         "Offsets are relative to the behaviour cell and wrap around the grid (toroidal)." -> "Les offsets sont relatifs à la case du comportement et enroulent sur la grille (torique)."
-        "Variables, count(grainId) and field(id, dx, dy) can also be used in the arguments." -> "Les variables, count(grainId) et field(id, dx, dy) peuvent aussi être utilisées dans les arguments."
+        "Variables, count(agentId) and field(id, dx, dy) can also be used in the arguments." -> "Les variables, count(agentId) et field(id, dx, dy) peuvent aussi être utilisées dans les arguments."
         "Order of reactions and actions" -> "Ordre des réactions et des actions"
         "Within a single behaviour, the reactions are applied first, then the actions. Within the actions, the order matters: successive actions are applied one after the other, each seeing the effect of the previous ones. Note that count(id) is evaluated on the state at the beginning of the step, before the reactions and the actions are applied." -> "Au sein d'un même comportement, les réactions sont appliquées d'abord, puis les actions. Au sein des actions, l'ordre compte : les actions successives sont appliquées l'une après l'autre, chacune voyant l'effet des précédentes. Notez que count(id) est évalué sur l'état du début du pas, avant l'application des réactions et des actions."
         "Example: behaviour with an empty central cell and a B neighbour to the left at (-1,0):" -> "Exemple : comportement avec une case centrale vide et un voisin B à gauche en (-1,0) :"
@@ -332,8 +332,8 @@ object French: Locale {
         "Value of field id at the current cell" -> "Valeur du champ d'ID id sur la case courante"
         "Value of field id at offset (dx, dy) from the current cell (e.g. 1, 0 = east neighbour)" -> "Valeur du champ d'ID id à l'offset (dx, dy) depuis la case courante (ex. 1, 0 = voisin à l'est)"
         "Agent id at position (x, y), -1 if none" -> "ID de l'agent à la position (x, y), -1 s'il n'y en a pas"
-        "True when at least one of the eight neighbours holds that grain (the cell itself is not counted)" -> "Vrai si au moins un des huit voisins porte ce grain (la case elle-même n'est pas comptée)"
-        "True when the single cell at that offset holds that grain: dx and dy are -1, 0 or 1, (0, 0) being the cell itself" -> "Vrai si la case unique à cet offset porte ce grain : dx et dy valent -1, 0 ou 1, (0, 0) désignant la case elle-même"
+        "True when at least one of the eight neighbours holds that agent (the cell itself is not counted)" -> "Vrai si au moins un des huit voisins porte cet agent (la case elle-même n'est pas comptée)"
+        "True when the single cell at that offset holds that agent: dx and dy are -1, 0 or 1, (0, 0) being the cell itself" -> "Vrai si la case unique à cet offset porte cet agent : dx et dy valent -1, 0 ou 1, (0, 0) désignant la case elle-même"
         "True when at least one of the listed agent types is present among the eight neighbours (the cell itself is not counted)" -> "Vrai si au moins un des types d'agents listés est présent parmi les huit voisins (la case elle-même n'est pas comptée)"
         "True when all the listed agent types are present among the eight neighbours (the cell itself is not counted)" -> "Vrai si tous les types d'agents listés sont présents parmi les huit voisins (la case elle-même n'est pas comptée)"
         "True when no agent type other than the listed ones is present among the eight neighbours: the listed ones may be absent or present" -> "Vrai si aucun type d'agent autre que ceux de la liste n'est présent parmi les huit voisins : les types listés peuvent être absents ou présents"
@@ -372,17 +372,17 @@ object French: Locale {
         "Tutorial" -> "Tutoriel"
         "Tutorial '%0'" -> "Tutoriel '%0'"
         "Create a simple bacterias simulation" -> "Créer une simulation simple de bactéries"
-        "With this tutorial you will create a simulation bacterias division with only one grain and one behaviour." -> "Avec ce tutoriel, vous allez créer une simulation de division de bactéries avec un agent et un comportement."
-        "Create a bacteria grain" -> "Créer un agent de bacterie"
+        "With this tutorial you will create a simulation bacterias division with only one agent and one behaviour." -> "Avec ce tutoriel, vous allez créer une simulation de division de bactéries avec un agent et un comportement."
+        "Create a bacteria agent" -> "Créer un agent de bacterie"
         "Click on " -> "Cliquez sur "
-        " to add a grain to the simulation." -> " pour ajouter un agent à la simulation."
+        " to add an agent to the simulation." -> " pour ajouter un agent à la simulation."
         "Change the name" -> "Changer le nom"
-        "You can change the grain name, for instance to 'bact'." -> "Vous pouvez changer le nom, par exemple en 'bact'."
+        "You can change the agent name, for instance to 'bact'." -> "Vous pouvez changer le nom, par exemple en 'bact'."
         "Set the speed" -> "Changer la vitesse"
         "Change the speed to 1 to let the bacteria move." -> "Changer la vitesse à 1 pour que la bactérie se déplace."
         "Go to simulation" -> "Aller sur simulation"
         "Open the simulation page to test the model." -> "Ouvrez la page de simulation pour tester le modèle."
-        "Draw some grains" -> "Dessiner quelques agents"
+        "Draw some agents" -> "Dessiner quelques agents"
         "Draw %0 bacterias with the random spray." -> "Dessinez %0 bacteries avec le l'outil aléatoire."
         "Run the simulation" -> "Lancer la simulation"
         "Watch the bacterias move." -> "Regardez les bactéries se déplacer."
@@ -393,11 +393,11 @@ object French: Locale {
         "Create a division behaviour" -> "Créer un comportement de division"
         " to add a behaviour to the simulation." -> " pour ajouter un comportement à la simulation."
         "First product" -> "Premier produit"
-        "Select the bacteria grain as first product." -> "Sélectionnez la bacterie comme premier produit."
+        "Select the bacteria agent as first product." -> "Sélectionnez la bacterie comme premier produit."
         "Adds a second product" -> "Ajouter un second produit"
         " to add a second line in the behaviour" -> " pour ajouter une seconde ligne dans le comportement"
         "Second product" -> "Second produit"
-        "Select the bacteria grain as second product." -> "Sélectionnez la bacterie comme second produit."
+        "Select the bacteria agent as second product." -> "Sélectionnez la bacterie comme second produit."
         "Return to simulation" -> "Retourner à la simulation"
         "Go back to the simulation page." -> "Retournez à la page de simulation."
         "Watch the bacteria colony grow." -> "Regardez la colonie de bactéries se développer."
@@ -416,11 +416,11 @@ object French: Locale {
         "Create a sugar field" -> "Créer une champ de sucre"
         " to add a field to the simulation." -> " pour ajouter un champ à la simulation."
         "You can change the field name, for instance to 'sugar'." -> "Vous pouvez changer le nom du champ, par exemple: 'sucre'."
-        "Create a source grain" -> "Créer un agent source"
-        " to add another grain to produce the 'sugar' field." -> " pour ajouter un autre agent pour produire le champ 'sucre'."
+        "Create a source agent" -> "Créer un agent source"
+        " to add another agent to produce the 'sugar' field." -> " pour ajouter un autre agent pour produire le champ 'sucre'."
         "Produce 'sugar'" -> "Produire du 'sucre'"
         "Set the production of 'sugar' field to 1." -> "Mettez la production du champ 'sucre' à 1."
-        "Select the bacteria grain" -> "Sélectionner l'agent 'bactérie'"
+        "Select the bacteria agent" -> "Sélectionner l'agent 'bactérie'"
         "Make the bacterias attracted to sugar." -> "Rendez les bactéries attirées par 'sucre'."
         "Influenced by 'sugar'" -> "Influencés par 'sucre'"
         "Set the influence of 'sugar' above to 0.5." -> "Mettez l'influence du 'sucre' au dessus de 0.5."
@@ -429,8 +429,8 @@ object French: Locale {
         "Adds a field threshold" -> "Ajouter un seuil de champ"
         "Add a field constrain predicate to limit the behaviour to be only executed when the field is present." -> "Ajoutez un prédicat de contrainte pour limiter le comportement que lorsque le champ est présent."
         "Sets the threshold to 0.01" -> "Mettre le seuil à 0.01"
-        "The field value around a grain that produces it diminishes rapidly." -> "La valeur du champ autour du agent source diminue rapidement."
-        "Select the source grain" -> "Sélectionner l'agent source"
+        "The field value around an agent that produces it diminishes rapidly." -> "La valeur du champ autour de l'agent source diminue rapidement."
+        "Select the source agent" -> "Sélectionner l'agent source"
         "Let's add some sources." -> "Ajoutez des sources de 'sucre'."
         "Draw some source" -> "Dessiner des sources"
         "Draw %0 source with the random spray." -> "Dessinez %0 source avec le l'outil aléatoire."
@@ -874,7 +874,7 @@ object French: Locale {
         "One of the first things to do the first time you use NetBioDyn is to set your home. This folder is where your models are saved by default, and it is also where the model gallery and the captures (in the « captures » sub-folder) are saved." ->
             "Une des premières choses à faire la première fois que vous utilisez NetBioDyn est de définir votre home. C'est dans ce dossier que seront enregistrés par défaut vos modèles, et c'est dans ce même dossier que la galerie des modèles et les captures (sous dossier « captures ») seront enregistrées."
         "Welcome" -> "Bienvenue"
-        "NetBioDyn simulates a population of agents on a grid: every agent follows the behaviours of its grain, and fields diffuse around them, cell by cell." ->
+        "NetBioDyn simulates a population of agents on a grid: every agent follows the behaviours of its agent, and fields diffuse around them, cell by cell." ->
             "NetBioDyn simule une population d'agents sur une grille : le modélisateur décrit le comportement de chaque agent comme un ensemble de réactions simples, ainsi que celui de champs continus diffusant autour d'eux."
         "This tour shows the screen in eighteen short steps, from the working folder to the drawing tools. It stops there: the agents, the fields, the behaviours and the formulas have their own tutorials." ->
             "Ce tour présente l'écran en dix-huit étapes courtes, du dossier de travail aux outils de dessin. Il s'arrête là : les agents, les champs, les comportements et les formules ont leurs propres tutoriels."
@@ -903,7 +903,7 @@ object French: Locale {
         "Above the grid, the run bar: Rewind, Run, Step, Stop, the speed in steps per second and the step counter." ->
             "Au-dessus de la grille, la barre de simulation : retour au début, lecture, pas à pas, arrêt, la vitesse en pas par seconde et le compteur de pas."
         "The explorer" -> "L'explorateur"
-        "The left column lists what the model contains: Agents (the grains), Fields and Behaviours, then Simulation modifiers in expert mode." ->
+        "The left column lists what the model contains: Agents (the agents), Fields and Behaviours, then Simulation modifiers in expert mode." ->
             "La colonne de gauche liste le contenu du modèle : Agents, Champs et Comportements, auxquels s'ajoutent les Modificateurs de simulation en mode expert."
         "Each row carries an On/Off radio, a name and its identifier, written name (id): that identifier is what the formulas use. The + of a section adds an element and opens its editor, and the search box above filters the list." ->
             "Chaque ligne porte un bouton de type On/Off contrôlant la visibilité (agents et champs) ou l'activation (comportement et modificateurs), un nom et son identifiant, écrit nom (id) : c'est cet identifiant qu'utilisent les formules. Le + d'une section ajoute un élément et ouvre son éditeur. Notez l'existence d'une zone de recherche au-dessus qui permet de filtrer l'explorateur."
@@ -911,7 +911,7 @@ object French: Locale {
         "Simulation holds the grid, the run bar and the edition tools. Model opens the editor of the element selected in the explorer, and Settings holds the size of the grid, the seed, the update plan and the curves." ->
             "Dans cette série d'onglets, Simulation affiche la grille, la barre de simulation et les outils d'édition, Modèle ouvre l'éditeur de l'élément sélectionné dans l'explorateur, et Paramètres permet d'ajuster des éléments relatifs à la simulation comme la taille de la grille, la graine aléatoire, le plan de mise à jour et l'affichage des courbes."
         "The curves" -> "Les courbes"
-        "The right column draws one curve per agent: how many there are at each step, in the colour of its grain. The Fields chart below does the same for the amount of each field, and appears as soon as the model has one." ->
+        "The right column draws one curve per agent: how many there are at each step, in the colour of its agent. The Fields chart below does the same for the amount of each field, and appears as soon as the model has one." ->
             "La colonne de droite trace une courbe par agent avec sa couleur. Le graphique Champs en dessous fait de même."
         "Both start again at a rewind. The CSV button exports the history, and Settings can show a sliding window instead of the whole run." ->
             "Il est possible de faire afficher les courbes selon une fenêtre glissante (voir paramètres). Les boutons CSV exportent l'historique des agents ou des champs."
@@ -1022,8 +1022,8 @@ object French: Locale {
 
         "The content is empty: paste a pattern or choose a file." ->
             "Le contenu est vide : collez un motif ou choisissez un fichier."
-        "Unrecognized format. Accepted: RLE (header x = 3, y = 3), plain text .cells (lines of . and O), a character matrix (. for an empty cell, 0-9 then a-f for the grains) and a .nbd2 project." ->
-            "Format non reconnu. Formats acceptés : RLE (en-tête x = 3, y = 3), texte .cells (lignes de . et O), matrice de caractères (. pour une cellule vide, 0-9 puis a-f pour les grains) et projet .nbd2."
+        "Unrecognized format. Accepted: RLE (header x = 3, y = 3), plain text .cells (lines of . and O), a character matrix (. for an empty cell, 0-9 then a-f for the agents) and a .nbd2 project." ->
+            "Format non reconnu. Formats acceptés : RLE (en-tête x = 3, y = 3), texte .cells (lignes de . et O), matrice de caractères (. pour une cellule vide, 0-9 puis a-f pour les agents) et projet .nbd2."
         "The pattern is empty: there is nothing to paste." ->
             "Le motif est vide : il n'y a rien à coller."
         "This project has no populated environment: there is nothing to copy." ->
@@ -1032,27 +1032,27 @@ object French: Locale {
         "The RLE pattern cannot be read at character %0." -> "Le motif RLE est illisible au caractère %0."
         "This file is not a readable NetBioDyn project (.nbd2)." ->
             "Ce fichier n'est pas un projet NetBioDyn (.nbd2) lisible."
-        "Stencil: %0 cell(s) ignored, unknown grain id(s) %1." ->
-            "Stencil : %0 cellule(s) ignorée(s), identifiant(s) de grain inconnu(s) %1."
+        "Stencil: %0 cell(s) ignored, unknown agent id(s) %1." ->
+            "Stencil : %0 cellule(s) ignorée(s), identifiant(s) d'agent inconnu(s) %1."
         "Stencil loaded: %0 x %1 cells, in the clipboard. Click the grid to anchor it, then paste." ->
             "Stencil chargé : %0 x %1 cellules dans le presse-papiers. Cliquez sur la grille pour l'ancrer, puis collez."
-        "Stencil: every cell designates an unknown grain, nothing was loaded." ->
-            "Stencil : toutes les cellules désignent un grain inconnu, rien n'a été chargé."
+        "Stencil: every cell designates an unknown agent, nothing was loaded." ->
+            "Stencil : toutes les cellules désignent un agent inconnu, rien n'a été chargé."
 
         "Stencil — accepted formats" -> "Stencil — formats acceptés"
         "The format is detected on its own, without a selector. Four formats are accepted; anything else is refused and nothing is loaded." ->
             "Le format est détecté tout seul, sans sélecteur. Quatre formats sont acceptés ; tout le reste est refusé et rien n'est chargé."
-        "RLE (Golly): a line x = width, y = height, optionally followed by rule = B3/S23, then the cells on the following lines. Lines starting with # are comments, #N naming the pattern. b (or .) is an empty cell and o a live one; a number repeats the symbol that follows, $ ends a row and ! ends the pattern. A body made of b and o only is two-state: o designates the first grain of the model, id 0, exactly like O in a .cells file, so a Game of Life pattern loads in a one-grain model. An uppercase letter introduces a state of its own (A = 10, B = 11 ... Z = 35): the body is then multi-state, 2A is two cells of grain 10, and o is grain 1 again." ->
-            "RLE (Golly) : une ligne x = largeur, y = hauteur, suivie éventuellement de rule = B3/S23, puis les cellules sur les lignes suivantes. Les lignes commençant par # sont des commentaires, #N donnant le nom du motif. b (ou .) est une cellule vide et o une cellule vivante ; un nombre répète le symbole qui suit, $ termine une ligne et ! termine le motif. Un corps composé uniquement de b et de o est à deux états : o désigne le premier grain du modèle, l'identifiant 0, exactement comme O dans un fichier .cells — un motif du jeu de la vie se charge donc dans un modèle à un seul grain. Une lettre majuscule introduit un état à part entière (A = 10, B = 11 ... Z = 35) : le corps est alors multi-états, 2A est deux cellules de grain 10, et o redevient le grain 1."
-        "Plain text .cells: one line per row, . for an empty cell and O (or o) for a live one; ! starts a comment and !Name: gives the name of the pattern. The format has two states only, so a live cell designates the first grain of the model, id 0." ->
-            "Texte .cells : une ligne par rangée, . pour une cellule vide et O (ou o) pour une cellule vivante ; ! commence un commentaire et !Name: donne le nom du motif. Le format n'a que deux états : une cellule vivante désigne le premier grain du modèle, l'identifiant 0."
-        "Character matrix: one character per cell, . for an empty cell and 0-9 then a-f (or A-F) for the grains of id 0 to 15; commas, spaces and tabs are ignored, ! and # lines are comments." ->
-            "Matrice de caractères : un caractère par cellule, . pour une cellule vide et 0-9 puis a-f (ou A-F) pour les grains d'identifiant 0 à 15 ; les virgules, espaces et tabulations sont ignorés, les lignes ! et # sont des commentaires."
-        ".nbd2 project: the populated environment stored in the file is extracted, with the grain of every cell, and cropped on the bounding box of the agents; the empty border of the grid is dropped." ->
-            "Projet .nbd2 : l'environnement peuplé enregistré dans le fichier est extrait, avec le grain de chaque cellule, et recadré sur la boîte englobante des agents ; la bordure vide de la grille est abandonnée."
-        "Grains the model does not have" -> "Grains absents du modèle"
-        "A cell designating a grain the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all." ->
-            "Une cellule qui désigne un grain absent du modèle devient vide, faute de grain à y coller. Le journal signale le nombre de cellules ignorées et les identifiants en cause, une seule fois par chargement ; un motif qui perd toutes ses cellules n'est pas chargé du tout."
+        "RLE (Golly): a line x = width, y = height, optionally followed by rule = B3/S23, then the cells on the following lines. Lines starting with # are comments, #N naming the pattern. b (or .) is an empty cell and o a live one; a number repeats the symbol that follows, $ ends a row and ! ends the pattern. A body made of b and o only is two-state: o designates the first agent of the model, id 0, exactly like O in a .cells file, so a Game of Life pattern loads in a single-agent model. An uppercase letter introduces a state of its own (A = 10, B = 11 ... Z = 35): the body is then multi-state, 2A is two cells of agent 10, and o is agent 1 again." ->
+            "RLE (Golly) : une ligne x = largeur, y = hauteur, suivie éventuellement de rule = B3/S23, puis les cellules sur les lignes suivantes. Les lignes commençant par # sont des commentaires, #N donnant le nom du motif. b (ou .) est une cellule vide et o une cellule vivante ; un nombre répète le symbole qui suit, $ termine une ligne et ! termine le motif. Un corps composé uniquement de b et de o est à deux états : o désigne le premier agent du modèle, l'identifiant 0, exactement comme O dans un fichier .cells — un motif du jeu de la vie se charge donc dans un modèle à un seul agent. Une lettre majuscule introduit un état à part entière (A = 10, B = 11 ... Z = 35) : le corps est alors multi-états, 2A est deux cellules d'agent 10, et o redevient l'agent 1."
+        "Plain text .cells: one line per row, . for an empty cell and O (or o) for a live one; ! starts a comment and !Name: gives the name of the pattern. The format has two states only, so a live cell designates the first agent of the model, id 0." ->
+            "Texte .cells : une ligne par rangée, . pour une cellule vide et O (ou o) pour une cellule vivante ; ! commence un commentaire et !Name: donne le nom du motif. Le format n'a que deux états : une cellule vivante désigne le premier agent du modèle, l'identifiant 0."
+        "Character matrix: one character per cell, . for an empty cell and 0-9 then a-f (or A-F) for the agents of id 0 to 15; commas, spaces and tabs are ignored, ! and # lines are comments." ->
+            "Matrice de caractères : un caractère par cellule, . pour une cellule vide et 0-9 puis a-f (ou A-F) pour les agents d'identifiant 0 à 15 ; les virgules, espaces et tabulations sont ignorés, les lignes ! et # sont des commentaires."
+        ".nbd2 project: the populated environment stored in the file is extracted, with the agent of every cell, and cropped on the bounding box of the agents; the empty border of the grid is dropped." ->
+            "Projet .nbd2 : l'environnement peuplé enregistré dans le fichier est extrait, avec l'agent de chaque cellule, et recadré sur la boîte englobante des agents ; la bordure vide de la grille est abandonnée."
+        "Agents the model does not have" -> "Agents absents du modèle"
+        "A cell designating an agent the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all." ->
+            "Une cellule qui désigne un agent absent du modèle devient vide, faute d'agent à y coller. Le journal signale le nombre de cellules ignorées et les identifiants en cause, une seule fois par chargement ; un motif qui perd toutes ses cellules n'est pas chargé du tout."
         "Paste and the edit bar" -> "Collage et barre d'édition"
         "The stencil arrives in the clipboard like a copy: it floats under the mouse, is anchored with a left click, turned with Ctrl+R and mirrored with Ctrl+F or Ctrl+Shift+F. The Overwrite ? switch decides whether the paste replaces the agents already there or only fills the empty cells of the pattern; Toric ? decides whether a pattern that overflows the grid wraps on the opposite side. These are the rules of the manual paste, unchanged." ->
             "Le stencil arrive dans le presse-papiers comme une copie : il flotte sous la souris, s'ancre d'un clic gauche, se tourne avec Ctrl+R et se retourne avec Ctrl+F ou Ctrl+Maj+F. L'interrupteur Écraser ? décide si le collage remplace les agents déjà présents ou ne remplit que les cellules vides du motif ; Torique ? décide si un motif qui déborde de la grille se replie du côté opposé. Ce sont les règles du collage manuel, inchangées."
@@ -1060,8 +1060,8 @@ object French: Locale {
         "Open the Stencil window" -> "Ouvrir la fenêtre Stencil"
         "The Stencil button, with the stamp icon, sits in the edit bar just after Paste. It opens a window that reads a pattern from a text or from a file and drops it in the clipboard as a floating selection: nothing is written on the grid yet." ->
             "Le bouton Stencil, à l'icône de tampon, se trouve dans la barre d'édition juste après Coller. Il ouvre une fenêtre qui lit un motif dans un texte ou dans un fichier et le dépose dans le presse-papiers comme une sélection flottante : rien n'est encore écrit sur la grille."
-        "This tutorial created a one-grain model for itself: a single grain « Cell » of id 0, which already carries the rules of the Game of Life — Birth at exactly 3 neighbours, Death under 2 or over 3. That is the model the two binary formats speak of: a .cells file, and an RLE made of b and o only, designate the first grain." ->
-            "Ce tutoriel s'est créé un modèle à un seul grain : un grain « Cell » d'identifiant 0, qui porte déjà les règles du jeu de la vie — naissance à exactement 3 voisins, mort en dessous de 2 ou au-dessus de 3. C'est le modèle dont parlent les deux formats binaires : un fichier .cells, et un RLE composé uniquement de b et de o, désignent le premier grain."
+        "This tutorial created a single-agent model for itself: a single agent « Cell » of id 0, which already carries the rules of the Game of Life — Birth at exactly 3 neighbours, Death under 2 or over 3. That is the model the two binary formats speak of: a .cells file, and an RLE made of b and o only, designate the first agent." ->
+            "Ce tutoriel s'est créé un modèle à un seul agent : un agent « Cell » d'identifiant 0, qui porte déjà les règles du jeu de la vie — naissance à exactement 3 voisins, mort en dessous de 2 ou au-dessus de 3. C'est le modèle dont parlent les deux formats binaires : un fichier .cells, et un RLE composé uniquement de b et de o, désignent le premier agent."
         "Paste the pattern in the zone" -> "Coller le motif dans la zone"
         "Select the pattern below, copy it (Ctrl+C), click the text zone of the window and paste it there (Ctrl+V)." ->
             "Sélectionnez le motif ci-dessous, copiez-le (Ctrl+C), cliquez dans la zone de saisie de la fenêtre et collez-le (Ctrl+V)."
@@ -1069,8 +1069,8 @@ object French: Locale {
             "Les lignes sont longues et le message étroit : l'encadré défile tout seul. Ce même motif est écrit en entier dans l'aide, §7.5 « Charger un stencil » ; c'est le catereron du wiki Conway Life, 50P92.1."
         "Validate reads the zone and closes the window. A text that no format recognises leaves the window open, with a red message saying what is accepted, and loads nothing." ->
             "Valider lit la zone et ferme la fenêtre. Un texte qu'aucun format ne reconnaît laisse la fenêtre ouverte, avec un message rouge qui dit ce qui est accepté, et ne charge rien."
-        "Here the header announces x = 32, y = 45 and the body uses nothing but b and o: this is a two-state RLE, so each o becomes grain 0, the only grain of the model. The journal then writes « Stencil loaded: 32 x 45 cells » — a size or a grain id that does not fit would be reported there as ignored cells." ->
-            "Ici l'en-tête annonce x = 32, y = 45 et le corps n'utilise que b et o : c'est un RLE à deux états, donc chaque o devient le grain 0, seul grain du modèle. Le journal écrit alors « Stencil chargé : 32 x 45 cellules » — une taille ou un identifiant de grain qui ne conviendrait pas y serait signalé comme cellules ignorées."
+        "Here the header announces x = 32, y = 45 and the body uses nothing but b and o: this is a two-state RLE, so each o becomes agent 0, the only agent of the model. The journal then writes « Stencil loaded: 32 x 45 cells » — a size or an agent id that does not fit would be reported there as ignored cells." ->
+            "Ici l'en-tête annonce x = 32, y = 45 et le corps n'utilise que b et o : c'est un RLE à deux états, donc chaque o devient l'agent 0, seul agent du modèle. Le journal écrit alors « Stencil chargé : 32 x 45 cellules » — une taille ou un identifiant d'agent qui ne conviendrait pas y serait signalé comme cellules ignorées."
         "Anchor the floating selection" -> "Ancrer la sélection flottante"
         "The pattern now floats under the pointer: a thin cool frame with the ghost of its 66 agents, showing exactly what a paste would write on the cell below." ->
             "Le motif flotte maintenant sous le pointeur : un cadre fin et froid avec le fantôme de ses 66 agents, qui montre exactement ce qu'un collage écrirait sur la cellule en dessous."
@@ -1084,8 +1084,8 @@ object French: Locale {
         "Accepted formats, Écraser ? and Torique ?" -> "Formats acceptés, Écraser ? et Torique ?"
         "The format is detected on its own, there is no selector. Four are accepted: RLE of Golly (a header x = …, y = … then the cells), plain text .cells (lines of . and O), a character matrix (one character per cell, 0-9 then a-f for the ids) and a .nbd2 project, cropped on the box of its agents." ->
             "Le format est détecté tout seul, il n'y a pas de sélecteur. Quatre sont acceptés : le RLE de Golly (un en-tête x = …, y = … puis les cellules), le texte .cells (des lignes de . et de O), une matrice de caractères (un caractère par cellule, 0-9 puis a-f pour les identifiants) et un projet .nbd2, recadré sur la boîte de ses agents."
-        "How a cell is numbered: a two-state pattern — RLE with b and o only, or .cells — designates grain 0. As soon as an RLE body carries an uppercase state (A = 10, B = 11 … Z = 35), the state number is the grain id, so o is grain 1 again and 2A is two cells of grain 10. A cell whose grain the model does not have becomes empty, and the journal counts it once per load." ->
-            "Comment une cellule est numérotée : un motif à deux états — RLE composé de b et de o seulement, ou .cells — désigne le grain 0. Dès qu'un corps RLE porte un état en majuscule (A = 10, B = 11 … Z = 35), le numéro d'état est l'identifiant du grain : o redevient le grain 1 et 2A est deux cellules de grain 10. Une cellule dont le grain manque au modèle devient vide, et le journal la compte une fois par chargement."
+        "How a cell is numbered: a two-state pattern — RLE with b and o only, or .cells — designates agent 0. As soon as an RLE body carries an uppercase state (A = 10, B = 11 … Z = 35), the state number is the agent id, so o is agent 1 again and 2A is two cells of agent 10. A cell whose agent the model does not have becomes empty, and the journal counts it once per load." ->
+            "Comment une cellule est numérotée : un motif à deux états — RLE composé de b et de o seulement, ou .cells — désigne l'agent 0. Dès qu'un corps RLE porte un état en majuscule (A = 10, B = 11 … Z = 35), le numéro d'état est l'identifiant de l'agent : o redevient l'agent 1 et 2A est deux cellules d'agent 10. Une cellule dont l'agent manque au modèle devient vide, et le journal la compte une fois par chargement."
         "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." ->
             "Écraser ? décide de ce qui arrive aux agents déjà présents : éteint, le collage ne remplit que les cellules vides de sa cible ; allumé, les agents du motif remplacent ceux en place, cellule par cellule. Torique ? décide aux bords : éteint, les cellules qui débordent de la grille sont perdues ; allumé, elles se replient du côté opposé. Un stencil suit les deux, exactement comme un collage manuel."
         "The ? button beside Stencil opens the same explanations, and the help (§7.5) holds the table of formats and the complete text of this pattern." ->
@@ -1093,10 +1093,10 @@ object French: Locale {
         "Run it — the creature lives" -> "Lancer — la créature vit"
         "The 66 cells pasted on the grid are agents of the model, and the two behaviours it already had apply to them: Birth where exactly three neighbours surround an empty cell, Death where there are less than two or more than three. Press the play button of the run bar, or the step-forward arrow to go one step at a time." ->
             "Les 66 cellules collées sur la grille sont des agents du modèle, et les deux comportements qu'il portait déjà s'y appliquent : naissance là où exactement trois voisins entourent une cellule vide, mort en dessous de deux ou au-dessus de trois voisins. Appuyez sur le bouton play de la barre de simulation, ou sur la flèche pas-à-pas pour avancer d'un pas à la fois."
-        "This pattern is 50P92.1, an oscillator of the Game of Life: it does not stay still, it comes back to its shape every 92 steps. Watch the counter and the curve of the grain: the number of living cells changes from one step to the next." ->
-            "Ce motif est 50P92.1, un oscillateur du jeu de la vie : il ne reste pas immobile, il retrouve sa forme tous les 92 pas. Regardez le compteur et la courbe du grain : le nombre de cellules vivantes change d'un pas à l'autre."
-        "A grid that would not move is the sign of a pattern loaded with a grain the model does not have: nothing was pasted. Rewind brings the model and the grid back to their initial state, and the clipboard is left alone, so the pattern can be pasted again." ->
-            "Une grille qui ne bougerait pas serait le signe d'un motif chargé avec un grain absent du modèle : rien n'a été collé. Rembobiner ramène le modèle et la grille à leur état initial, et le presse-papiers n'est pas touché : le motif peut être collé de nouveau."
+        "This pattern is 50P92.1, an oscillator of the Game of Life: it does not stay still, it comes back to its shape every 92 steps. Watch the counter and the curve of the agent: the number of living cells changes from one step to the next." ->
+            "Ce motif est 50P92.1, un oscillateur du jeu de la vie : il ne reste pas immobile, il retrouve sa forme tous les 92 pas. Regardez le compteur et la courbe de l'agent : le nombre de cellules vivantes change d'un pas à l'autre."
+        "A grid that would not move is the sign of a pattern loaded with an agent the model does not have: nothing was pasted. Rewind brings the model and the grid back to their initial state, and the clipboard is left alone, so the pattern can be pasted again." ->
+            "Une grille qui ne bougerait pas serait le signe d'un motif chargé avec un agent absent du modèle : rien n'a été collé. Rembobiner ramène le modèle et la grille à leur état initial, et le presse-papiers n'est pas touché : le motif peut être collé de nouveau."
         "A stencil is a copy that comes from a text: Stencil, paste the pattern, Validate, click the grid to anchor it, Ctrl+V, then press play. Before pasting, check Écraser ? and Torique ? — the stencil obeys them like any other paste, and with Écraser ? on its empty cells erase the ones they cover." ->
             "Un stencil est une copie qui vient d'un texte : Stencil, coller le motif, Valider, cliquer la grille pour l'ancrer, Ctrl+V, puis play. Avant de coller, vérifiez Écraser ? et Torique ? — le stencil y obéit comme tout autre collage, et avec Écraser ? actif ses cellules vides effacent celles qu'elles recouvrent."
 
@@ -1300,7 +1300,7 @@ object French: Locale {
         "Add a shape to the sensor" -> "Ajouter une forme au capteur"
         "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." -> "Le masque est le repli ordonné de ses formes : Ajouter pose des cases, Retirer les enlève. L'ordre décide de ce qu'un retrait enlève."
         "Click the Rectangle button of the sensor editor to add a shape to « Mesure masses »." -> "Cliquez sur le bouton Rectangle de l'éditeur du capteur pour ajouter une forme à « Mesure masses »."
-        "Each property has a name, an operation (count, density, sum, mean, min, max, area) and its argument: a grain for count or density, an agent property for sum, mean, min and max." -> "Chaque propriété a un nom, une opération (compte, densité, somme, moyenne, min, max, surface) et son argument : un type d'agent pour compte ou densité, une propriété d'agent pour somme, moyenne, min et max."
+        "Each property has a name, an operation (count, density, sum, mean, min, max, area) and its argument: an agent for count or density, an agent property for sum, mean, min and max." -> "Chaque propriété a un nom, une opération (compte, densité, somme, moyenne, min, max, surface) et son argument : un type d'agent pour compte ou densité, une propriété d'agent pour somme, moyenne, min et max."
         "Click « Add a sensor property » to add one to « Mesure masses »." -> "Cliquez sur « Ajouter une propriété de capteur » pour en ajouter une à « Mesure masses »."
         "Open the cell geometry" -> "Ouvrir la géométrie de cellule"
         "A geometry is a mask (the same shapes as a sensor) and a table of targets that says what happens to agents or fields on its cells. A closed agent cannot enter or leave; an open one crosses freely." -> "Une géométrie est un masque (les mêmes formes qu'un capteur) et une table de cibles qui dit ce qui arrive aux agents ou aux champs sur ses cases. Un agent fermé ne peut ni entrer ni sortir ; un agent ouvert traverse librement."
@@ -1320,7 +1320,7 @@ object French: Locale {
         "Start the run and watch the step counter: the curves of « Mesure masses », « Mesure predateurs » and « Mesure Age moyen » appear and move, while the membrane stops the heavy preys." -> "Lancez la course et regardez le compteur de pas : les courbes de « Mesure masses », « Mesure predateurs » et « Mesure Age moyen » apparaissent et évoluent, tandis que la membrane arrête les proies lourdes."
         "Press Run in the run bar." -> "Appuyez sur Lecture dans la barre de simulation."
         "You know how to use sensors and geometries, well done 👍." -> "Vous savez utiliser les capteurs et les géométries, bravo 👍."
-        "Change the operation of a measure property from sum to mean, or its grain." -> "Changez l'opération d'une propriété de mesure de somme à moyenne, ou son type d'agent."
+        "Change the operation of a measure property from sum to mean, or its agent." -> "Changez l'opération d'une propriété de mesure de somme à moyenne, ou son type d'agent."
         "Give a measure a cadence above 1 so that it samples every N steps." -> "Donnez à une mesure une cadence supérieure à 1 pour qu'elle échantillonne tous les N pas."
         "Turn a geometry off with its On/Off radio and watch the agents cross its cells again." -> "Éteignez une géométrie avec son témoin On/Off et regardez les agents traverser à nouveau ses cases."
         "Set a field target to N (Neumann), T (transparent) or D (Dirichlet) on a geometry." -> "Réglez une cible de champ sur N (Neumann), T (transparent) ou D (Dirichlet) sur une géométrie."
@@ -1342,7 +1342,7 @@ object French: Locale {
         "The bar under the grid holds the drawing tools — pen, line, square, circle, spray, eraser and move — with their size, the Fill switch of the square and the circle, the random add and the trash button that clears the grid." -> "La barre sous la grille porte les outils de dessin — crayon, ligne, carré, cercle, pulvérisateur, gomme et déplacement — avec leur taille, l'interrupteur Remplir du carré et du cercle, l'ajout aléatoire et la corbeille qui vide la grille."
         "Click the trash button to clear the grid. The tutorial « Cut, rotate, paste » takes those gestures one by one." -> "Cliquez sur la corbeille pour vider la grille. Le tutoriel « Couper, tourner, coller » reprend ces gestes un par un."
         "This tutorial loads a Game of Life pattern from a text with the Stencil window, drops it on the grid and runs it until the creature lives." -> "Ce tutoriel charge un motif du Jeu de la vie depuis un texte avec la fenêtre Stencil, le dépose sur la grille et le lance pour que la créature vive."
-        "A one-grain model with the Game of Life rules is created for you; the model you have open is replaced — the Undo button brings it back." -> "Un modèle à un seul agent avec les règles du Jeu de la vie est créé pour vous ; le modèle ouvert est remplacé — le bouton Annuler le rétablit."
+        "A single-agent model with the Game of Life rules is created for you; the model you have open is replaced — the Undo button brings it back." -> "Un modèle à un seul agent avec les règles du Jeu de la vie est créé pour vous ; le modèle ouvert est remplacé — le bouton Annuler le rétablit."
         "Copy the pattern in the zone" -> "Copier le motif dans la zone"
         "Click the Stencil button to open its window." -> "Cliquez sur le bouton Stencil pour ouvrir sa fenêtre."
         "Select the pattern below, copy it (Ctrl+C), click the text zone of the window and paste it there (Ctrl+V). The button below copies it into the zone for you." -> "Sélectionnez le motif ci-dessous, copiez-le (Ctrl+C), cliquez sur la zone de texte de la fenêtre et collez-le dedans (Ctrl+V). Le bouton ci-dessous le copie dans la zone pour vous."

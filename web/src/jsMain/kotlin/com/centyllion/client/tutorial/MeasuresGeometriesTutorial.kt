@@ -225,7 +225,7 @@ class MeasuresGeometriesTutorial(
         TutorialStep(
             title = i18n("Add a sensor property"),
             content = listOf(
-                p(i18n("Each property has a name, an operation (count, density, sum, mean, min, max, area) and its argument: a grain for count or density, an agent property for sum, mean, min and max.")),
+                p(i18n("Each property has a name, an operation (count, density, sum, mean, min, max, area) and its argument: an agent for count or density, an agent property for sum, mean, min and max.")),
                 p(i18n("Click « Add a sensor property » to add one to « Mesure masses »."))
             ),
             selector = {
@@ -307,7 +307,7 @@ class MeasuresGeometriesTutorial(
         wrap("content") {
             p { +i18n("You can now for instance:") }
             ul {
-                li { +i18n("Change the operation of a measure property from sum to mean, or its grain.") }
+                li { +i18n("Change the operation of a measure property from sum to mean, or its agent.") }
                 li { +i18n("Give a measure a cadence above 1 so that it samples every N steps.") }
                 li { +i18n("Turn a geometry off with its On/Off radio and watch the agents cross its cells again.") }
                 li { +i18n("Set a field target to N (Neumann), T (transparent) or D (Dirichlet) on a geometry.") }

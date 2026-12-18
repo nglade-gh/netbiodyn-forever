@@ -209,7 +209,7 @@ class BehaviourEditController(
 
     val countPredicatesHelp = Section(
         p(page.i18n("Each line counts the neighbours of the chosen type among the 8 adjacent cells (0 to 8) and compares that count with the value.")),
-        p(page.i18n("'All agents' counts every occupied neighbour cell; a chosen agent type counts only that type (same as count(grainId) in a formula).")),
+        p(page.i18n("'All agents' counts every occupied neighbour cell; a chosen agent type counts only that type (same as count(agentId) in a formula).")),
         p(page.i18n("All the lines must be true at the same time (AND), like the simulation age lines and the field thresholds.")),
         SubTitle(page.i18n("Example")),
         Table(
@@ -266,12 +266,12 @@ class BehaviourEditController(
         SubTitle(page.i18n("Model functions")),
         Table(
             body = listOf(
-                helpLine("count(grainId)", "Number of neighbour agents with the given id (8 adjacent cells)"),
+                helpLine("count(agentId)", "Number of neighbour agents with the given id (8 adjacent cells)"),
                 helpLine("field(id)", "Value of field id at the current cell"),
                 helpLine("field(id, dx, dy)", "Value of field id at offset (dx, dy) from the current cell (e.g. 1, 0 = east neighbour)"),
                 helpLine("agent(x, y)", "Agent id at position (x, y), -1 if none"),
-                helpLine("onAgent(id)", "True when at least one of the eight neighbours holds that grain (the cell itself is not counted)"),
-                helpLine("onAgent(id, dx, dy)", "True when the single cell at that offset holds that grain: dx and dy are -1, 0 or 1, (0, 0) being the cell itself"),
+                helpLine("onAgent(id)", "True when at least one of the eight neighbours holds that agent (the cell itself is not counted)"),
+                helpLine("onAgent(id, dx, dy)", "True when the single cell at that offset holds that agent: dx and dy are -1, 0 or 1, (0, 0) being the cell itself"),
                 helpLine("hasAnyOf({ids})", "True when at least one of the listed agent types is present among the eight neighbours (the cell itself is not counted)"),
                 helpLine("hasAllOf({ids})", "True when all the listed agent types are present among the eight neighbours (the cell itself is not counted)"),
                 helpLine("hasOnly({ids})", "True when no agent type other than the listed ones is present among the eight neighbours: the listed ones may be absent or present"),
@@ -394,7 +394,7 @@ class BehaviourEditController(
             ),
             fullWidth = true, striped = true
         ),
-        p(page.i18n("Variables, count(grainId) and field(id, dx, dy) can also be used in the arguments.")),
+        p(page.i18n("Variables, count(agentId) and field(id, dx, dy) can also be used in the arguments.")),
         SubTitle(page.i18n("Order of reactions and actions")).apply {
             // the modal CSS cancels the subtitle's top margin: restore the line break
             root.style.marginTop = "1.5rem"

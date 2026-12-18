@@ -41,7 +41,7 @@ class StencilTutorial(
 
     override val introduction: List<BulmaElement> = listOf(
         p(i18n("This tutorial loads a Game of Life pattern from a text with the Stencil window, drops it on the grid and runs it until the creature lives.")),
-        p(i18n("A one-grain model with the Game of Life rules is created for you; the model you have open is replaced — the Undo button brings it back."))
+        p(i18n("A single-agent model with the Game of Life rules is created for you; the model you have open is replaced — the Undo button brings it back."))
     )
 
     private val view get() = page.simulationController.simulationViewController
@@ -71,7 +71,7 @@ class StencilTutorial(
         )
         val model = GrainModel(
             name = "Stencil",
-            description = "One grain and the Game of Life rules, to load a binary RLE pattern",
+            description = "One agent and the Game of Life rules, to load a binary RLE pattern",
             grains = listOf(cell),
             behaviours = listOf(
                 Behaviour(
@@ -195,11 +195,11 @@ class StencilTutorial(
                 ),
                 p(
                     i18n(
-                        "This tutorial created a one-grain model for itself: a single grain " +
+                        "This tutorial created a single-agent model for itself: a single agent " +
                             "« Cell » of id 0, which already carries the rules of the Game of " +
                             "Life — Birth at exactly 3 neighbours, Death under 2 or over 3. That " +
                             "is the model the two binary formats speak of: a .cells file, and an " +
-                            "RLE made of b and o only, designate the first grain."
+                            "RLE made of b and o only, designate the first agent."
                     )
                 ),
                 p(i18n("Click the Stencil button to open its window."))
@@ -247,9 +247,9 @@ class StencilTutorial(
                 p(
                     i18n(
                         "Here the header announces x = 32, y = 45 and the body uses nothing but " +
-                            "b and o: this is a two-state RLE, so each o becomes grain 0, the only " +
-                            "grain of the model. The journal then writes « Stencil loaded: 32 x " +
-                            "45 cells » — a size or a grain id that does not fit would be " +
+                            "b and o: this is a two-state RLE, so each o becomes agent 0, the only " +
+                            "agent of the model. The journal then writes « Stencil loaded: 32 x " +
+                            "45 cells » — a size or an agent id that does not fit would be " +
                             "reported there as ignored cells."
                     )
                 ),
@@ -339,10 +339,10 @@ class StencilTutorial(
                 p(
                     i18n(
                         "How a cell is numbered: a two-state pattern — RLE with b and o only, or " +
-                            ".cells — designates grain 0. As soon as an RLE body carries an " +
+                            ".cells — designates agent 0. As soon as an RLE body carries an " +
                             "uppercase state (A = 10, B = 11 … Z = 35), the state number is the " +
-                            "grain id, so o is grain 1 again and 2A is two cells of grain 10. A " +
-                            "cell whose grain the model does not have becomes empty, and the " +
+                            "agent id, so o is agent 1 again and 2A is two cells of agent 10. A " +
+                            "cell whose agent the model does not have becomes empty, and the " +
                             "journal counts it once per load."
                     )
                 ),
@@ -367,7 +367,7 @@ class StencilTutorial(
                     i18n(
                         "This pattern is 50P92.1, an oscillator of the Game of Life: it does not " +
                             "stay still, it comes back to its shape every 92 steps. Watch the " +
-                            "counter and the curve of the grain: the number of living cells " +
+                            "counter and the curve of the agent: the number of living cells " +
                             "changes from one step to the next."
                     )
                 ),

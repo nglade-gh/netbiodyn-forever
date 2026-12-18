@@ -145,13 +145,13 @@ tr:hover td { background: var(--panel-2); }
 <body>
 <header>
   <h1>NetBioDyn — Aide</h1>
-  <p>Guide de modélisation multi-agents : grains, comportements, champs et formules.</p>
+  <p>Guide de modélisation multi-agents : agents, comportements, champs et formules.</p>
 </header>
 
 <nav>
   <a href="#intro">1. Introduction</a>
   <a href="#modele">2. Le modèle</a>
-  <a href="#grains" class="sub">2.1 Les grains (agents)</a>
+  <a href="#agents" class="sub">2.1 Les agents</a>
   <a href="#behaviours" class="sub">2.2 Les comportements</a>
   <a href="#fields" class="sub">2.3 Les champs</a>
   <a href="#simulation">3. La simulation</a>
@@ -182,7 +182,7 @@ tr:hover td { background: var(--panel-2); }
   <h2>1. Introduction</h2>
   <p>
     <strong>NetBioDyn</strong> est un environnement de modélisation et de simulation <strong>multi-agents</strong> sur grille.
-    Il permet de décrire un modèle (des <em>grains</em>, des <em>comportements</em>, des <em>champs</em>),
+    Il permet de décrire un modèle (des <em>agents</em>, des <em>comportements</em>, des <em>champs</em>),
     puis de le simuler pas à pas sur une grille carrée.
   </p>
   <p>
@@ -217,7 +217,7 @@ tr:hover td { background: var(--panel-2); }
   <div class="card tip">
     <h4>Idée directrice</h4>
     <p>
-      Chaque case de la grille peut contenir <strong>un agent</strong> (un grain) ou être <strong>vide</strong>.
+      Chaque case de la grille peut contenir <strong>un agent</strong> (un agent) ou être <strong>vide</strong>.
       À chaque pas, chaque agent examine son voisinage (les 8 cases autour de lui) et peut déclencher
       un comportement qui modifie sa case et/ou les cases voisines.
     </p>
@@ -231,7 +231,7 @@ tr:hover td { background: var(--panel-2); }
   </p>
   <table>
     <tr><th>Élément</th><th>Rôle</th><th>Exemple</th></tr>
-    <tr><td><strong>Agent</strong> (grain)</td><td>Un <em>type</em> d'agent : sa couleur et son icône, sa demi-vie, sa probabilité de mouvement, et les propriétés qu'il déclare (au-delà de l'âge intégré). C'est le « quoi » : ce qui peuplera la grille.</td><td><code>0</code> « Bacteria », <code>1</code> « Sugar »</td></tr>
+    <tr><td><strong>Agent</strong></td><td>Un <em>type</em> d'agent : sa couleur et son icône, sa demi-vie, sa probabilité de mouvement, et les propriétés qu'il déclare (au-delà de l'âge intégré). C'est le « quoi » : ce qui peuplera la grille.</td><td><code>0</code> « Bacteria », <code>1</code> « Sugar »</td></tr>
     <tr><td><strong>Comportement</strong></td><td>Une règle appliquée à chaque pas : ce qu'un agent devient selon ses voisins et le contenu de sa case. Il décrit aussi les champs qu'il produit ou qui le freinent.</td><td>« une bactérie se divise » : <code>Bacteria → Bacteria</code>, avec un voisin vide</td></tr>
     <tr><td><strong>Champ</strong></td><td>Une valeur continue posée sur les cases, qui diffuse d'un pas à l'autre et que les comportements lisent (seuil) ou alimentent (production). Il ne se déplace pas : il n'a ni âge ni couleur.</td><td>« sucre », « phéromone »</td></tr>
   </table>
@@ -245,10 +245,10 @@ tr:hover td { background: var(--panel-2); }
   </p>
 </section>
 
-<section id="grains">
-  <h2>2.1 Les grains (agents)</h2>
+<section id="agents">
+  <h2>2.1 Les agents</h2>
   <p>
-    Un grain définit un type d'agent. Ses propriétés principales :
+    Un agent définit un type d'agent. Ses propriétés principales :
   </p>
   <ul>
     <li><strong>Nom</strong> : le nom affiché dans l'interface.</li>
@@ -261,7 +261,7 @@ tr:hover td { background: var(--panel-2); }
   <div class="card">
     <h4>Identifiant (ID)</h4>
     <p>
-      Chaque grain possède un <strong>numéro d'ID</strong> unique, affiché dans la liste des grains
+      Chaque agent possède un <strong>numéro d'ID</strong> unique, affiché dans la liste des agents
       et dans le panneau d'édition (champ « ID »). C'est cet ID qu'on utilise dans les formules,
       par exemple <code>count(0)</code> compte les voisins de l'agent d'ID 0.
     </p>
@@ -271,7 +271,7 @@ tr:hover td { background: var(--panel-2); }
   <p>
     En plus de son identifiant, de sa couleur et de son âge, un type d'agent peut porter des
     <strong>propriétés</strong> : des valeurs nommées, typées, propres à chaque agent. Elles se
-    déclarent dans la section <strong>Propriétés</strong> de l'éditeur du grain.
+    déclarent dans la section <strong>Propriétés</strong> de l'éditeur de l'agent.
   </p>
   <ul>
     <li><code>age</code> est la propriété intégrée, d'identifiant <strong>0</strong> : entier non
@@ -567,7 +567,7 @@ get("poids", 1, 0)                        lit la case au décalage (1, 0)</code>
     <strong>torique</strong> : un offset qui sort de la grille revient sur le bord opposé
     (comme dans <code>field(id, dx, dy)</code> et <code>count</code>).
     Les arguments peuvent être des expressions numériques utilisant
-    <code>step</code>, <code>x</code>, <code>y</code>, <code>count(grainId)</code>
+    <code>step</code>, <code>x</code>, <code>y</code>, <code>count(agentId)</code>
     ou <code>field(id, dx, dy)</code> (comptés sur l'état du début du pas, comme le prédicat).
   </p>
   <div class="card example">
@@ -806,14 +806,14 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   <h3>Fonctions spécifiques à la simulation</h3>
   <table>
     <tr><th>Fonction</th><th>Description</th><th>Disponible dans</th></tr>
-    <tr><td><code>count(grainId)</code></td><td>Nombre de voisins de ce type (les 8 cases adjacentes). <code>count(-1)</code> compte tous les agents, <code>count(-2)</code> les voisins vides.</td><td>Champs et comportements</td></tr>
+    <tr><td><code>count(agentId)</code></td><td>Nombre de voisins de ce type (les 8 cases adjacentes). <code>count(-1)</code> compte tous les agents, <code>count(-2)</code> les voisins vides.</td><td>Champs et comportements</td></tr>
     <tr><td><code>count({ids})</code></td><td>Nombre de voisins dont le type figure dans la liste : <code>count({0,1})</code> vaut 3 pour deux voisins de type 0 et un de type 1. Les multiplicités comptent, contrairement aux quatre prédicats <code>has…</code> qui raisonnent sur l'ensemble des types présents. La liste est dédoublonnée (<code>count({0,0})</code> = <code>count(0)</code>) et n'est pas limitée à 30 types.</td><td>Champs et comportements</td></tr>
     <tr><td><code>agent(x, y)</code></td><td>ID de l'agent à la position (x, y), ou <code>-1</code> si vide.</td><td>Champs et comportements</td></tr>
     <tr><td><code>countEmpty()</code></td><td>Nombre de <strong>cases vides</strong> parmi les huit voisines (une paroi fermée compte comme vide).</td><td>Champs et comportements</td></tr>
     <tr><td><code>get("propriété", n)</code></td><td>Valeur d'une propriété d'un agent : <code>n</code> est un réactif (<code>get("poids", 1)</code>) ou deux décalages (<code>get("poids", 1, 0)</code>) ; <code>0</code> si la case est vide ou la propriété absente.</td><td>Champs et comportements</td></tr>
     <tr><td><code>current</code></td><td>Valeur courante dans une formule de champ ou de propriété : la valeur de la case avant l'écriture de ce pas.</td><td>Champs, propriétés</td></tr>
-    <tr><td><code>onAgent(id)</code></td><td>Vrai si <strong>au moins un des huit voisins</strong> contient un agent du grain <code>id</code> (la case centrale n'est pas comptée, comme pour <code>count()</code>).</td><td>Champs et comportements</td></tr>
-    <tr><td><code>onAgent(id, dx, dy)</code></td><td>Vrai si la <strong>case unique</strong> à l'offset (dx, dy) contient un agent du grain <code>id</code> ; la case centrale est ici <strong>incluse</strong> pour <code>(0, 0)</code>. <code>dx</code> et <code>dy</code> valent -1, 0 ou 1 (toute autre valeur est refusée par la validation).</td><td>Champs et comportements</td></tr>
+    <tr><td><code>onAgent(id)</code></td><td>Vrai si <strong>au moins un des huit voisins</strong> contient un agent de l'agent <code>id</code> (la case centrale n'est pas comptée, comme pour <code>count()</code>).</td><td>Champs et comportements</td></tr>
+    <tr><td><code>onAgent(id, dx, dy)</code></td><td>Vrai si la <strong>case unique</strong> à l'offset (dx, dy) contient un agent de l'agent <code>id</code> ; la case centrale est ici <strong>incluse</strong> pour <code>(0, 0)</code>. <code>dx</code> et <code>dy</code> valent -1, 0 ou 1 (toute autre valeur est refusée par la validation).</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasAnyOf({ids})</code></td><td>Vrai si <strong>au moins un</strong> des types d'agents listés est présent parmi les huit voisins (la case centrale n'est pas comptée).</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasAllOf({ids})</code></td><td>Vrai si <strong>tous</strong> les types d'agents listés sont présents parmi les huit voisins.</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasOnly({ids})</code></td><td>Vrai si <strong>aucun type autre</strong> que ceux de la liste n'est présent parmi les huit voisins : les types listés peuvent être absents (une case isolée vérifie <code>hasOnly({0})</code>).</td><td>Champs et comportements</td></tr>
@@ -886,11 +886,11 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <p>
       L'ensemble des types présents est encodé dans un entier de 32 bits, un bit par type, le
       bit 31 étant le bit de signe : les identifiants <strong>0 à 29</strong> sont représentables.
-      Si le modèle déclare <strong>plus de 30 types de grains</strong>, ces quatre fonctions ne
+      Si le modèle déclare <strong>plus de 30 types d'agents</strong>, ces quatre fonctions ne
       peuvent pas décrire tous les types ; la formule est alors <strong>signalée par le
       diagnostic du modèle</strong> (« les prédicats d'ensemble codent au plus 30 types… »), et
       non à l'exécution, où un masque débordé répondrait un résultat faux sans aucun signe.
-      Dans ce cas, utiliser <code>count(grainId)</code> ou <code>count({ids})</code> : ce dernier
+      Dans ce cas, utiliser <code>count(agentId)</code> ou <code>count({ids})</code> : ce dernier
       additionne des comptages et ne construit aucun masque, il n'est donc pas limité à 30 types.
     </p>
   </div>
@@ -1198,21 +1198,21 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
 
   <h2>5. Exemples complets</h2>
   <h3 id="exemple-vie">Automate cellulaire : jeu de la vie simplifié</h3>
-  <p>Grains : <code>0</code> = mort, <code>1</code> = vivant.</p>
+  <p>Agents : <code>0</code> = mort, <code>1</code> = vivant.</p>
   <pre><code>Comportement "Naissance" : vide → 1, formule : count(1) == 3
 Comportement "Mort"     : 1 → vide, formule : count(1) &lt; 2 || count(1) &gt; 3
 Comportement "Survie"   : 1 → 1,   formule : count(1) == 2 || count(1) == 3</code></pre>
   <h3 id="exemple-predation">Prédation avec seuil de population</h3>
-  <p>Grains : <code>0</code> = proie, <code>1</code> = prédateur.</p>
+  <p>Agents : <code>0</code> = proie, <code>1</code> = prédateur.</p>
   <pre><code>Comportement "Prédation" : 0 → vide, voisin (1) : 1 → 1, formule : count(1) &gt;= 1
 Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) &gt; 5</code></pre>
   <h3 id="exemple-chimiotaxie">Chimiotaxie</h3>
-  <p>Grains : <code>0</code> = bactérie ; Champ : <code>0</code> = nutriment.</p>
+  <p>Agents : <code>0</code> = bactérie ; Champ : <code>0</code> = nutriment.</p>
   <pre><code>Comportement "Avancer vers le nutriment" : 0 → 0, avec seuil de champ 0 (valeur &gt; 0.1)</code></pre>
   <div class="card tip">
     <h4>Conseil</h4>
     <p>
-      Commencez par un modèle simple (quelques grains, un ou deux comportements), vérifiez le
+      Commencez par un modèle simple (quelques agents, un ou deux comportements), vérifiez le
       comportement pas à pas, puis ajoutez progressivement les conditions et les champs.
     </p>
   </div>
@@ -1373,7 +1373,7 @@ Actions   : Hide(0), AllowOverwriting(true)</code></pre>
   l'élément 0 : <code>SetBoundary(B, L, T)</code> rend toutes les parois gauches des comportements
   toriques. Les tests de lecture, eux, exigent un identifiant.</p>
   <ul>
-    <li><b>A</b> un agent (grain), <b>B</b> un comportement, <b>F</b> un champ ;</li>
+    <li><b>A</b> un agent, <b>B</b> un comportement, <b>F</b> un champ ;</li>
     <li>un <b>identifiant facultatif</b> : sans lui, la paroi change pour <b>tous</b> les éléments
       de la famille ; avec lui, pour ce seul élément ;</li>
     <li><b>L</b> gauche, <b>R</b> droite, <b>U</b> haut, <b>D</b> bas ;</li>
@@ -1403,17 +1403,17 @@ Actions   : SetBoundary(F, 0, L, D, 0.8), SetBoundary(A, 2, U, N), SetBoundary(B
 Actions   : SetBoundary(F, 0, L, T)</code></pre>
 
   <h3>7.3 Les formes, l'id du monde et le drapeau <code>fill</code></h3>
-  <p>Les méta-actions de forme s'écrivent <code>AddAgent</code> / <code>EraseAgent</code> pour les agents et <code>AddSensor</code> / <code>EraseSensor</code> pour les capteurs. Le premier argument est le mot de forme — <code>rect</code>, <code>circle</code>, <code>line</code>, <code>point</code> ou <code>world</code> (raccourcis <code>r</code>, <code>c</code>, <code>l</code>, <code>p</code>, <code>w</code>) —, suivi de l'id du monde (0 : monde implicite), puis du type (grain ou mesure), puis de <code>N</code> et des coordonnées :</p>
+  <p>Les méta-actions de forme s'écrivent <code>AddAgent</code> / <code>EraseAgent</code> pour les agents et <code>AddSensor</code> / <code>EraseSensor</code> pour les capteurs. Le premier argument est le mot de forme — <code>rect</code>, <code>circle</code>, <code>line</code>, <code>point</code> ou <code>world</code> (raccourcis <code>r</code>, <code>c</code>, <code>l</code>, <code>p</code>, <code>w</code>) —, suivi de l'id du monde (0 : monde implicite), puis du type (agent ou mesure), puis de <code>N</code> et des coordonnées :</p>
   <table>
     <tr><th>Action</th><th>Effet</th></tr>
-    <tr><td><code>AddAgent(rect, id, grain, N, x1, y1, x2, y2[, fill])</code></td><td>Ajoute jusqu'à N agents de type <code>grain</code> sur les cellules vides du rectangle (x1, y1)-(x2, y2), coins dans n'importe quel ordre.</td></tr>
-    <tr><td><code>AddAgent(circle, id, grain, N, x, y, radius[, fill])</code></td><td>Ajoute jusqu'à N agents sur les cellules vides du disque centré sur (x, y).</td></tr>
-    <tr><td><code>AddAgent(line, id, grain, N, x1, y1, x2, y2)</code></td><td>Tire jusqu'à N agents sur la ligne entre les deux cases ; les cellules hors grille sont perdues.</td></tr>
-    <tr><td><code>AddAgent(point, id, grain, x, y)</code></td><td>Ajoute un agent sur la case absolue (x, y) si elle est vide.</td></tr>
-    <tr><td><code>AddAgent(world, [id,] grain, N[, fill])</code></td><td>Ajoute jusqu'à N agents dans tout le monde (fill vrai) ou son contour (fill faux) ; l'id du monde est facultatif pour cette seule forme.</td></tr>
-    <tr><td><code>EraseAgent(rect|circle|line|point, id, [grain,] …[, fill])</code></td><td>Efface tous les agents de la forme, ou seulement ceux de type <code>grain</code>.</td></tr>
-    <tr><td><code>EraseAgent(world, [id,] grain[, fill])</code></td><td>Efface tous les agents de type <code>grain</code> dans le monde ou son contour.</td></tr>
-    <tr><td><code>AddSensor</code> / <code>EraseSensor</code></td><td>Même grammaire avec l'identifiant d'une mesure à la place du grain : voir §11.9.</td></tr>
+    <tr><td><code>AddAgent(rect, id, agent, N, x1, y1, x2, y2[, fill])</code></td><td>Ajoute jusqu'à N agents de type <code>agent</code> sur les cellules vides du rectangle (x1, y1)-(x2, y2), coins dans n'importe quel ordre.</td></tr>
+    <tr><td><code>AddAgent(circle, id, agent, N, x, y, radius[, fill])</code></td><td>Ajoute jusqu'à N agents sur les cellules vides du disque centré sur (x, y).</td></tr>
+    <tr><td><code>AddAgent(line, id, agent, N, x1, y1, x2, y2)</code></td><td>Tire jusqu'à N agents sur la ligne entre les deux cases ; les cellules hors grille sont perdues.</td></tr>
+    <tr><td><code>AddAgent(point, id, agent, x, y)</code></td><td>Ajoute un agent sur la case absolue (x, y) si elle est vide.</td></tr>
+    <tr><td><code>AddAgent(world, [id,] agent, N[, fill])</code></td><td>Ajoute jusqu'à N agents dans tout le monde (fill vrai) ou son contour (fill faux) ; l'id du monde est facultatif pour cette seule forme.</td></tr>
+    <tr><td><code>EraseAgent(rect|circle|line|point, id, [agent,] …[, fill])</code></td><td>Efface tous les agents de la forme, ou seulement ceux de type <code>agent</code>.</td></tr>
+    <tr><td><code>EraseAgent(world, [id,] agent[, fill])</code></td><td>Efface tous les agents de type <code>agent</code> dans le monde ou son contour.</td></tr>
+    <tr><td><code>AddSensor</code> / <code>EraseSensor</code></td><td>Même grammaire avec l'identifiant d'une mesure à la place de l'agent : voir §11.9.</td></tr>
   </table>
   <p><code>fill</code> vaut <code>true</code> par défaut (forme pleine) ; écrit <code>false</code> en dernier il ne garde que le contour ou l'anneau. Un argument non booléen à cette place est refusé. Les méta-formes travaillent en coordonnées absolues et ne replient jamais : une cellule hors grille est perdue.</p>
   <pre><code>AddAgent(rect, 0, 1, 40, 10, 10, 30, 30, false)
@@ -1443,7 +1443,7 @@ AddAgent(world, 0, 1, 20, true)</code></pre>
   sont acceptés ; tout autre contenu est <b>refusé</b>, la fenêtre affiche alors un message qui les
   énumère et <b>rien n'est chargé</b>.</p>
   <table>
-    <tr><th>Format</th><th>Reconnaissance</th><th>Identifiants de grains</th></tr>
+    <tr><th>Format</th><th>Reconnaissance</th><th>Identifiants d'agents</th></tr>
     <tr>
       <td><b>RLE</b> (Golly)</td>
       <td>une ligne <code>x = L, y = H</code>, éventuellement suivie de <code>rule = B3/S23</code>,
@@ -1451,19 +1451,19 @@ AddAgent(world, 0, 1, 20, true)</code></pre>
       (<code>#N</code> nomme le motif, <code>#C</code>, <code>#r</code>, <code>#c</code> aussi)</td>
       <td><code>b</code> ou <code>.</code> = cellule vide, <code>o</code> = cellule vivante. Un
       corps composé uniquement de <code>b</code> et de <code>o</code> est <b>à deux états</b> :
-      <code>o</code> désigne le <b>premier grain</b> du modèle (identifiant 0), exactement comme
+      <code>o</code> désigne le <b>premier agent</b> du modèle (identifiant 0), exactement comme
       <code>O</code> dans un fichier <code>.cells</code> — un motif du jeu de la vie se charge
-      donc dans un modèle à un seul grain. Une lettre majuscule introduit un état à part entière
+      donc dans un modèle à un seul agent. Une lettre majuscule introduit un état à part entière
       (<code>A</code> = 10, <code>B</code> = 11 … <code>Z</code> = 35) : le corps est alors
-      <b>multi-états</b>, le numéro d'état <b>est</b> l'identifiant du grain — <code>o</code>
-      redevient le grain 1 et <code>2A</code> = deux cellules de grain 10. Un nombre répète le
+      <b>multi-états</b>, le numéro d'état <b>est</b> l'identifiant de l'agent — <code>o</code>
+      redevient l'agent 1 et <code>2A</code> = deux cellules d'agent 10. Un nombre répète le
       symbole qui suit, <code>$</code> termine une rangée, <code>!</code> termine le motif.</td>
     </tr>
     <tr>
       <td><b>Texte <code>.cells</code></b></td>
       <td>une ligne par rangée, <code>.</code> et <code>O</code> (ou <code>o</code>),
       commentaires commençant par <code>!</code>, nom après <code>!Name:</code></td>
-      <td>le format n'a que deux états : une cellule vivante désigne le <b>premier grain</b> du
+      <td>le format n'a que deux états : une cellule vivante désigne le <b>premier agent</b> du
       modèle (identifiant 0).</td>
     </tr>
     <tr>
@@ -1471,19 +1471,19 @@ AddAgent(world, 0, 1, 20, true)</code></pre>
       <td>un caractère par cellule ; virgules, espaces et tabulations sont ignorés ; les lignes
       <code>!</code> et <code>#</code> sont des commentaires</td>
       <td><code>.</code> = cellule vide, <code>0</code>-<code>9</code> puis <code>a</code>-<code>f</code>
-      (ou <code>A</code>-<code>F</code>) pour les grains d'identifiant 0 à 15.</td>
+      (ou <code>A</code>-<code>F</code>) pour les agents d'identifiant 0 à 15.</td>
     </tr>
     <tr>
       <td><b>Projet <code>.nbd2</code></b></td>
       <td>un fichier de projet NetBioDyn</td>
-      <td>l'<b>environnement peuplé</b> enregistré dans le fichier est extrait avec le grain de
+      <td>l'<b>environnement peuplé</b> enregistré dans le fichier est extrait avec l'agent de
       chaque cellule, puis recadré sur la <b>boîte englobante</b> des agents : les lignes et les
       colonnes entièrement vides autour du motif sont abandonnées.</td>
     </tr>
   </table>
   <p><b>Exemple — un RLE binaire complet.</b> Le motif ci-dessous est celui que colle le
   tutoriel « Charger un stencil » : il ne contient que <code>b</code> et <code>o</code>, donc
-  ses 66 cellules désignent le <b>grain 0</b>, et il se charge en <b>32 × 45</b>. Les retours à
+  ses 66 cellules désignent le <b>agent 0</b>, et il se charge en <b>32 × 45</b>. Les retours à
   la ligne du corps n'ont aucun effet : ils ne servent qu'à couper les longues lignes.</p>
   <pre><code>#N catereron50p92.1.rle
 #C https://conwaylife.com/wiki/50P92.1
@@ -1492,7 +1492,7 @@ x = 32, y = 45, rule = B3/S23
 2bo$bobo2$3bo$2b2o$2b5o$2b2ob2o$3bo4$13b3o14b2o$13bo3bo12b2o$13bo4bo$14bo3bo
 2$14bo3bo$13bo4bo$13bo3bo12b2o$13b3o14b2o6$b3o3b3o$o2bo3bo2bo$2obo3bob2o16$b
 2o5b2o$b2o5b2o!</code></pre>
-  <p><b>Identifiants inconnus.</b> Si le motif désigne un grain que le modèle courant ne possède
+  <p><b>Identifiants inconnus.</b> Si le motif désigne un agent que le modèle courant ne possède
   pas, la cellule devient <b>vide</b> — il n'y a rien à y coller. Le <b>journal</b> signale alors,
   une seule fois par chargement, le nombre de cellules ignorées et la liste des identifiants en
   cause. Un motif qui perd ainsi <b>toutes</b> ses cellules n'est pas chargé du tout : un
@@ -1745,7 +1745,7 @@ avert	5	Le modèle a mis la simulation en pause pendant 2 s (modificateur). La c
     <li><b>Ligne</b> — de <code>(x, y)</code> à <code>(x + w, y + h)</code>, <code>w</code> et
       <code>h</code> signés (le déplacement jusqu'à l'autre extrémité) ;</li>
     <li><b>Stencil</b> — un motif (texte <code>.cells</code>, RLE ou matrice) posé en
-      <code>(x, y)</code> : ses cases pleines sont captées, quel que soit le type de grain qui y figure ;</li>
+      <code>(x, y)</code> : ses cases pleines sont captées, quel que soit le type d'agent qui y figure ;</li>
     <li><b>Rectangle</b> — coin haut-gauche <code>(x, y)</code>, largeur <code>w</code> et hauteur
       <code>h</code> en cases ;</li>
     <li><b>Cercle</b> — centre <code>(x, y)</code> et rayon <code>r</code> en cases, rayon ≥ 1.</li>
@@ -1926,7 +1926,7 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
         <td>Sélection et presse-papiers des capteurs, sans identifiant, explicites</td></tr>
       <tr><td><code>PasteSensor(sensor, x, y, overwrite)</code>, <code>PasteAndFlushSensor(sensor, x, y, overwrite)</code></td>
         <td>Colle les cases du presse-papiers dans le masque de la mesure <code>sensor</code></td></tr>
-      <tr><td><code>AsAgent(grain, Paste(x, y, overwrite))</code></td>
+      <tr><td><code>AsAgent(agent, Paste(x, y, overwrite))</code></td>
         <td>Colle le presse-papiers en agents du type donné — par exemple des capteurs copiés</td></tr>
     </tbody>
   </table>

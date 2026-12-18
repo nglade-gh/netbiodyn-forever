@@ -163,18 +163,18 @@ class StencilDialog(
             p(page.i18n("The format is detected on its own, without a selector. Four formats are accepted; anything else is refused and nothing is loaded.")),
             Table(
                 body = listOf(
-                    helpLine("RLE", page.i18n("RLE (Golly): a line x = width, y = height, optionally followed by rule = B3/S23, then the cells on the following lines. Lines starting with # are comments, #N naming the pattern. b (or .) is an empty cell and o a live one; a number repeats the symbol that follows, $ ends a row and ! ends the pattern. A body made of b and o only is two-state: o designates the first grain of the model, id 0, exactly like O in a .cells file, so a Game of Life pattern loads in a one-grain model. An uppercase letter introduces a state of its own (A = 10, B = 11 ... Z = 35): the body is then multi-state, 2A is two cells of grain 10, and o is grain 1 again.")),
-                    helpLine(".cells", page.i18n("Plain text .cells: one line per row, . for an empty cell and O (or o) for a live one; ! starts a comment and !Name: gives the name of the pattern. The format has two states only, so a live cell designates the first grain of the model, id 0.")),
-                    helpLine(page.i18n("Matrix"), page.i18n("Character matrix: one character per cell, . for an empty cell and 0-9 then a-f (or A-F) for the grains of id 0 to 15; commas, spaces and tabs are ignored, ! and # lines are comments.")),
-                    helpLine(".nbd2", page.i18n(".nbd2 project: the populated environment stored in the file is extracted, with the grain of every cell, and cropped on the bounding box of the agents; the empty border of the grid is dropped."))
+                    helpLine("RLE", page.i18n("RLE (Golly): a line x = width, y = height, optionally followed by rule = B3/S23, then the cells on the following lines. Lines starting with # are comments, #N naming the pattern. b (or .) is an empty cell and o a live one; a number repeats the symbol that follows, $ ends a row and ! ends the pattern. A body made of b and o only is two-state: o designates the first agent of the model, id 0, exactly like O in a .cells file, so a Game of Life pattern loads in a single-agent model. An uppercase letter introduces a state of its own (A = 10, B = 11 ... Z = 35): the body is then multi-state, 2A is two cells of agent 10, and o is agent 1 again.")),
+                    helpLine(".cells", page.i18n("Plain text .cells: one line per row, . for an empty cell and O (or o) for a live one; ! starts a comment and !Name: gives the name of the pattern. The format has two states only, so a live cell designates the first agent of the model, id 0.")),
+                    helpLine(page.i18n("Matrix"), page.i18n("Character matrix: one character per cell, . for an empty cell and 0-9 then a-f (or A-F) for the agents of id 0 to 15; commas, spaces and tabs are ignored, ! and # lines are comments.")),
+                    helpLine(".nbd2", page.i18n(".nbd2 project: the populated environment stored in the file is extracted, with the agent of every cell, and cropped on the bounding box of the agents; the empty border of the grid is dropped."))
                 ),
                 fullWidth = true, striped = true
             )
         )
 
         val grainIds = Section(
-            SubTitle(page.i18n("Grains the model does not have")),
-            p(page.i18n("A cell designating a grain the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all."))
+            SubTitle(page.i18n("Agents the model does not have")),
+            p(page.i18n("A cell designating an agent the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all."))
         )
 
         val paste = Section(

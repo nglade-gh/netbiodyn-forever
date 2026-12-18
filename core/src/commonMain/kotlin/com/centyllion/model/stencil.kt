@@ -134,7 +134,7 @@ fun StencilProblem.message(locale: Locale, position: Int = -1): String = when (t
 
     StencilProblem.UNKNOWN_FORMAT -> locale.i18n(
         "Unrecognized format. Accepted: RLE (header x = 3, y = 3), plain text .cells (lines of . and O), " +
-            "a character matrix (. for an empty cell, 0-9 then a-f for the grains) and a .nbd2 project."
+            "a character matrix (. for an empty cell, 0-9 then a-f for the agents) and a .nbd2 project."
     )
 
     StencilProblem.EMPTY_PATTERN -> locale.i18n(
@@ -489,14 +489,14 @@ fun Stencil.restrictTo(model: GrainModel): StencilFiltering {
 }
 
 /** Journal line reporting the cells a load had to ignore: `%0` cells, `%1` the ids. */
-const val STENCIL_IGNORED_KEY = "Stencil: %0 cell(s) ignored, unknown grain id(s) %1."
+const val STENCIL_IGNORED_KEY = "Stencil: %0 cell(s) ignored, unknown agent id(s) %1."
 
 /** Journal line reporting a loaded stencil: `%0` its width, `%1` its height. */
 const val STENCIL_LOADED_KEY = "Stencil loaded: %0 x %1 cells, in the clipboard. Click the grid to anchor it, then paste."
 
 /** Journal line of a stencil that designates no grain of the model: nothing was loaded. */
 const val STENCIL_ALL_UNKNOWN_KEY =
-    "Stencil: every cell designates an unknown grain, nothing was loaded."
+    "Stencil: every cell designates an unknown agent, nothing was loaded."
 
 /** Text of [STENCIL_IGNORED_KEY] for [filtering], in the language of [locale]. */
 fun stencilIgnoredMessage(locale: Locale, filtering: StencilFiltering): String =

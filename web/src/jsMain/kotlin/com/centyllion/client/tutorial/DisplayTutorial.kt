@@ -21,7 +21,7 @@ class DisplayTutorial(
 
     override val introduction: List<BulmaElement> = listOf(
         p(i18n("This tour covers the settings that act on what you see and on which behaviours run: behaviour identifiers, the On/Off radio, the opacity of the fields and the size of the grid.")),
-        p(i18n("A small model is created for you: one grain, one field and one behaviour."))
+        p(i18n("A small model is created for you: one agent, one field and one behaviour."))
     )
 
     override fun prepare() {

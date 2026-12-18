@@ -6,11 +6,11 @@ object English: Locale {
     override val label: String = "English"
 
     override fun value(key: String): String = when (key) {
-        "Grain with id %0 doesn't exist" -> "Agent with id %0 doesn't exist"
+        "Agent with id %0 doesn't exist" -> "Agent with id %0 doesn't exist"
         "Behaviour must have a main reactive" -> "Behaviour must have a main reactive"
         "Speed must be between 0 and 1" -> "Speed must be between 0 and 1"
         "No direction allowed for reactive %0" -> "No direction allowed for reactive %0"
-        "Grain with id %0 doesn't exist for reactive %1" -> "Agent with id %0 doesn't exist for reactive %1"
+        "Agent with id %0 doesn't exist for reactive %1" -> "Agent with id %0 doesn't exist for reactive %1"
         "Half-life must be positive or zero" -> "Half-life must be positive or zero"
         "Field production for %0 must be between -1 and 1" -> "Field production for %0 must be between -1 and 1"
         "Field permeability will prevent production for %0" -> "Field permeability will prevent production for %0"
@@ -121,8 +121,8 @@ object English: Locale {
         "Source" -> "Source"
         "Field" -> "Field"
         "Fields" -> "Fields"
-        "Grain" -> "Agent"
-        "Grains" -> "Agents"
+        "Agent" -> "Agent"
+        "Agents" -> "Agents"
         "Behaviour" -> "Behaviour"
         "Behaviours" -> "Behaviours"
         "Name" -> "Name"
@@ -161,9 +161,9 @@ object English: Locale {
         "reactive %0" -> "reactive %0"
         "Any agent" -> "Any agent"
         "Any agent is only available for the reactions of a behaviour, never for its main reactive" -> "Any agent is only available for the reactions of a behaviour, never for its main reactive"
-        "Invalid id %0 for reactive %1: a reactive is a grain id, none (-1) or any agent (%2)" -> "Invalid id %0 for reactive %1: a reactive is a grain id, none (-1) or any agent (%2)"
+        "Invalid id %0 for reactive %1: a reactive is an agent id, none (-1) or any agent (%2)" -> "Invalid id %0 for reactive %1: a reactive is an agent id, none (-1) or any agent (%2)"
         "Any agent can only be a reactive of a reaction, never its product (reactive %0)" -> "Any agent can only be a reactive of a reaction, never its product (reactive %0)"
-        "Invalid id %0 for the product of reactive %1: a product is a grain id or none (-1)" -> "Invalid id %0 for the product of reactive %1: a product is a grain id or none (-1)"
+        "Invalid id %0 for the product of reactive %1: a product is an agent id or none (-1)" -> "Invalid id %0 for the product of reactive %1: a product is an agent id or none (-1)"
         "Each line adds a neighbour to the behaviour: the reactive column names the neighbour cell to look at, the directions column the directions where it is looked for, and the product column the agent left in that cell." -> "Each line adds a neighbour to the behaviour: the reactive column names the neighbour cell to look at, the directions column the directions where it is looked for, and the product column the agent left in that cell."
         "The reactive column proposes, in this order: none (an empty neighbour cell, where the product is then created), Any agent (any occupied neighbour cell, whatever its agent, which the product replaces in place), then the agents of the model. The directions, the age source and the product never offer Any agent." -> "The reactive column proposes, in this order: none (an empty neighbour cell, where the product is then created), Any agent (any occupied neighbour cell, whatever its agent, which the product replaces in place), then the agents of the model. The directions, the age source and the product never offer Any agent."
         "Any agent exists only on the reactive side: it names the neighbour to transform, so a single line covers every species. A product, on the contrary, is always one precise agent: 'any agent' would mean 'any of them at random', which has no meaning in a grid cell." -> "Any agent exists only on the reactive side: it names the neighbour to transform, so a single line covers every species. A product, on the contrary, is always one precise agent: 'any agent' would mean 'any of them at random', which has no meaning in a grid cell."
@@ -180,7 +180,7 @@ object English: Locale {
         "All the lines must be true at the same time (AND). They are also ANDed with the simulation age lines, with the neighbour counts and, in expert mode, with the predicate formula." -> "All the lines must be true at the same time (AND). They are also ANDed with the simulation age lines, with the neighbour counts and, in expert mode, with the predicate formula."
         "The behaviour applies only if the sugar field on the cell is above 0.3" -> "The behaviour applies only if the sugar field on the cell is above 0.3"
         "Each line counts the neighbours of the chosen type among the 8 adjacent cells (0 to 8) and compares that count with the value." -> "Each line counts the neighbours of the chosen type among the 8 adjacent cells (0 to 8) and compares that count with the value."
-        "'All agents' counts every occupied neighbour cell; a chosen agent type counts only that type (same as count(grainId) in a formula)." -> "'All agents' counts every occupied neighbour cell; a chosen agent type counts only that type (same as count(grainId) in a formula)."
+        "'All agents' counts every occupied neighbour cell; a chosen agent type counts only that type (same as count(agentId) in a formula)." -> "'All agents' counts every occupied neighbour cell; a chosen agent type counts only that type (same as count(agentId) in a formula)."
         "All the lines must be true at the same time (AND), like the simulation age lines and the field thresholds." -> "All the lines must be true at the same time (AND), like the simulation age lines and the field thresholds."
         "At least 3 neighbours of type A" -> "At least 3 neighbours of type A"
         "No occupied neighbour cell at all" -> "No occupied neighbour cell at all"
@@ -228,7 +228,7 @@ object English: Locale {
         "Adds delta to the value of field id at offset (dx, dy) (result clamped between 0 and 1)" -> "Adds delta to the value of field id at offset (dx, dy) (result clamped between 0 and 1)"
         "Sets the value of field id at offset (dx, dy) to 0" -> "Sets the value of field id at offset (dx, dy) to 0"
         "Offsets are relative to the behaviour cell and wrap around the grid (toroidal)." -> "Offsets are relative to the behaviour cell and wrap around the grid (toroidal)."
-        "Variables, count(grainId) and field(id, dx, dy) can also be used in the arguments." -> "Variables, count(grainId) and field(id, dx, dy) can also be used in the arguments."
+        "Variables, count(agentId) and field(id, dx, dy) can also be used in the arguments." -> "Variables, count(agentId) and field(id, dx, dy) can also be used in the arguments."
         "Order of reactions and actions" -> "Order of reactions and actions"
         "Within a single behaviour, the reactions are applied first, then the actions. Within the actions, the order matters: successive actions are applied one after the other, each seeing the effect of the previous ones. Note that count(id) is evaluated on the state at the beginning of the step, before the reactions and the actions are applied." -> "Within a single behaviour, the reactions are applied first, then the actions. Within the actions, the order matters: successive actions are applied one after the other, each seeing the effect of the previous ones. Note that count(id) is evaluated on the state at the beginning of the step, before the reactions and the actions are applied."
         "Example: behaviour with an empty central cell and a B neighbour to the left at (-1,0):" -> "Example: behaviour with an empty central cell and a B neighbour to the left at (-1,0):"
@@ -278,8 +278,8 @@ object English: Locale {
         "Value of field id at the current cell" -> "Value of field id at the current cell"
         "Value of field id at offset (dx, dy) from the current cell (e.g. 1, 0 = east neighbour)" -> "Value of field id at offset (dx, dy) from the current cell (e.g. 1, 0 = east neighbour)"
         "Agent id at position (x, y), -1 if none" -> "Agent id at position (x, y), -1 if none"
-        "True when at least one of the eight neighbours holds that grain (the cell itself is not counted)" -> "True when at least one of the eight neighbours holds that grain (the cell itself is not counted)"
-        "True when the single cell at that offset holds that grain: dx and dy are -1, 0 or 1, (0, 0) being the cell itself" -> "True when the single cell at that offset holds that grain: dx and dy are -1, 0 or 1, (0, 0) being the cell itself"
+        "True when at least one of the eight neighbours holds that agent (the cell itself is not counted)" -> "True when at least one of the eight neighbours holds that agent (the cell itself is not counted)"
+        "True when the single cell at that offset holds that agent: dx and dy are -1, 0 or 1, (0, 0) being the cell itself" -> "True when the single cell at that offset holds that agent: dx and dy are -1, 0 or 1, (0, 0) being the cell itself"
         "Evaluated for each agent that could apply the behaviour." -> "Evaluated for each agent that could apply the behaviour."
         "The formula must be a logical predicate returning true or false. Any other value (e.g. sin(step)) makes the behaviour never applicable." -> "The formula must be a logical predicate returning true or false. Any other value (e.g. sin(step)) makes the behaviour never applicable."
         "Age of reactive n (1 = main agent, 2 to N+1 = neighbours of the reactions, same numbering as age inheritance)" -> "Age of reactive n (1 = main agent, 2 to N+1 = neighbours of the reactions, same numbering as age inheritance)"
@@ -312,17 +312,17 @@ object English: Locale {
         "Tutorial" -> "Tutorial"
         "Tutorial '%0'" -> "Tutorial '%0'"
         "Create a simple bacterias simulation" -> "Create a simple bacteria simulation"
-        "With this tutorial you will create a simulation bacterias division with only one grain and one behaviour." -> "With this tutorial you will create a simulation bacteria division with only one agent and one behaviour."
-        "Create a bacteria grain" -> "Create a bacteria agent"
+        "With this tutorial you will create a simulation bacterias division with only one agent and one behaviour." -> "With this tutorial you will create a simulation bacteria division with only one agent and one behaviour."
+        "Create a bacteria agent" -> "Create a bacteria agent"
         "Click on " -> "Click on "
-        " to add a grain to the simulation." -> " to add an agent to the simulation"
+        " to add an agent to the simulation." -> " to add an agent to the simulation"
         "Change the name" -> "Change the name"
-        "You can change the grain name, for instance to 'bact'." -> "You can change the agent name, for instance to 'bact'."
+        "You can change the agent name, for instance to 'bact'." -> "You can change the agent name, for instance to 'bact'."
         "Set the speed" -> "Set the speed"
         "Change the speed to 1 to let the bacteria move." -> "Change the speed to 1 to let the bacteria move."
         "Go to simulation" -> "Go to simulation"
         "Open the simulation page to test the model." -> "Open the simulation page to test the model."
-        "Draw some grains" -> "Draw some agents"
+        "Draw some agents" -> "Draw some agents"
         "Draw %0 bacterias with the random spray." -> "Draw %0 bacteria with the random spray."
         "Run the simulation" -> "Run the simulation"
         "Watch the bacterias move." -> "Watch the bacteria move."
@@ -333,11 +333,11 @@ object English: Locale {
         "Create a division behaviour" -> "Create a division behaviour"
         " to add a behaviour to the simulation." -> " to add a behaviour to the simulation."
         "First product" -> "First product"
-        "Select the bacteria grain as first product." -> "Select the bacteria agent as first product."
+        "Select the bacteria agent as first product." -> "Select the bacteria agent as first product."
         "Adds a second product" -> "Adds a second product"
         " to add a second line in the behaviour" -> " to add a second line in the behaviour"
         "Second product" -> "Second product"
-        "Select the bacteria grain as second product." -> "Select the bacteria agent as second product."
+        "Select the bacteria agent as second product." -> "Select the bacteria agent as second product."
         "Return to simulation" -> "Return to simulation"
         "Go back to the simulation page." -> "Go back to the simulation page."
         "Watch the bacteria colony grow." -> "Watch the bacteria colony grow."
@@ -356,11 +356,11 @@ object English: Locale {
         "Create a sugar field" -> "Create a sugar field"
         " to add a field to the simulation." -> " to add a field to the simulation."
         "You can change the field name, for instance to 'sugar'." -> "You can change the field name, for instance to 'sugar'."
-        "Create a source grain" -> "Create a source agent"
-        " to add another grain to produce the 'sugar' field." -> " to add another agent to produce the 'sugar' field."
+        "Create a source agent" -> "Create a source agent"
+        " to add another agent to produce the 'sugar' field." -> " to add another agent to produce the 'sugar' field."
         "Produce 'sugar'" -> "Produce 'sugar'"
         "Set the production of 'sugar' field to 1." -> "Set the production of 'sugar' field to 1."
-        "Select the bacteria grain" -> "Select the bacteria agent"
+        "Select the bacteria agent" -> "Select the bacteria agent"
         "Make the bacterias attracted to sugar." -> "Make the bacteria attracted to sugar."
         "Influenced by 'sugar'" -> "Influenced by 'sugar'"
         "Set the influence of 'sugar' above to 0.5." -> "Set the influence of 'sugar' above to 0.5."
@@ -369,8 +369,8 @@ object English: Locale {
         "Adds a field threshold" -> "Adds a field threshold"
         "Add a field constrain predicate to limit the behaviour to be only executed when the field is present." -> "Add a field constrain predicate to limit the behaviour to be only executed when the field is present."
         "Sets the threshold to 0.01" -> "Sets the threshold to 0.01"
-        "The field value around a grain that produces it diminishes rapidly." -> "The field value around a agent that produces it diminishes rapidly."
-        "Select the source grain" -> "Select the source agent"
+        "The field value around an agent that produces it diminishes rapidly." -> "The field value around an agent that produces it diminishes rapidly."
+        "Select the source agent" -> "Select the source agent"
         "Let's add some sources." -> "Let's add some sources."
         "Draw some source" -> "Draw some source"
         "Draw %0 source with the random spray." -> "Draw %0 source with the random spray."
@@ -794,33 +794,33 @@ object English: Locale {
         "The pattern fills the clipboard and floats under the mouse: click the grid to anchor it, then paste. The Overwrite ? and Toric ? switches of the edit bar keep their usual meaning." ->
             "The pattern fills the clipboard and floats under the mouse: click the grid to anchor it, then paste. The Overwrite ? and Toric ? switches of the edit bar keep their usual meaning."
         "The content is empty: paste a pattern or choose a file." -> "The content is empty: paste a pattern or choose a file."
-        "Unrecognized format. Accepted: RLE (header x = 3, y = 3), plain text .cells (lines of . and O), a character matrix (. for an empty cell, 0-9 then a-f for the grains) and a .nbd2 project." ->
-            "Unrecognized format. Accepted: RLE (header x = 3, y = 3), plain text .cells (lines of . and O), a character matrix (. for an empty cell, 0-9 then a-f for the grains) and a .nbd2 project."
+        "Unrecognized format. Accepted: RLE (header x = 3, y = 3), plain text .cells (lines of . and O), a character matrix (. for an empty cell, 0-9 then a-f for the agents) and a .nbd2 project." ->
+            "Unrecognized format. Accepted: RLE (header x = 3, y = 3), plain text .cells (lines of . and O), a character matrix (. for an empty cell, 0-9 then a-f for the agents) and a .nbd2 project."
         "The pattern is empty: there is nothing to paste." -> "The pattern is empty: there is nothing to paste."
         "This project has no populated environment: there is nothing to copy." ->
             "This project has no populated environment: there is nothing to copy."
         "The RLE pattern cannot be read." -> "The RLE pattern cannot be read."
         "The RLE pattern cannot be read at character %0." -> "The RLE pattern cannot be read at character %0."
         "This file is not a readable NetBioDyn project (.nbd2)." -> "This file is not a readable NetBioDyn project (.nbd2)."
-        "Stencil: %0 cell(s) ignored, unknown grain id(s) %1." -> "Stencil: %0 cell(s) ignored, unknown grain id(s) %1."
+        "Stencil: %0 cell(s) ignored, unknown agent id(s) %1." -> "Stencil: %0 cell(s) ignored, unknown agent id(s) %1."
         "Stencil loaded: %0 x %1 cells, in the clipboard. Click the grid to anchor it, then paste." ->
             "Stencil loaded: %0 x %1 cells, in the clipboard. Click the grid to anchor it, then paste."
-        "Stencil: every cell designates an unknown grain, nothing was loaded." ->
-            "Stencil: every cell designates an unknown grain, nothing was loaded."
+        "Stencil: every cell designates an unknown agent, nothing was loaded." ->
+            "Stencil: every cell designates an unknown agent, nothing was loaded."
         "Stencil — accepted formats" -> "Stencil — accepted formats"
         "The format is detected on its own, without a selector. Four formats are accepted; anything else is refused and nothing is loaded." ->
             "The format is detected on its own, without a selector. Four formats are accepted; anything else is refused and nothing is loaded."
-        "RLE (Golly): a line x = width, y = height, optionally followed by rule = B3/S23, then the cells on the following lines. Lines starting with # are comments, #N naming the pattern. b (or .) is an empty cell and o a live one; a number repeats the symbol that follows, $ ends a row and ! ends the pattern. A body made of b and o only is two-state: o designates the first grain of the model, id 0, exactly like O in a .cells file, so a Game of Life pattern loads in a one-grain model. An uppercase letter introduces a state of its own (A = 10, B = 11 ... Z = 35): the body is then multi-state, 2A is two cells of grain 10, and o is grain 1 again." ->
-            "RLE (Golly): a line x = width, y = height, optionally followed by rule = B3/S23, then the cells on the following lines. Lines starting with # are comments, #N naming the pattern. b (or .) is an empty cell and o a live one; a number repeats the symbol that follows, $ ends a row and ! ends the pattern. A body made of b and o only is two-state: o designates the first grain of the model, id 0, exactly like O in a .cells file, so a Game of Life pattern loads in a one-grain model. An uppercase letter introduces a state of its own (A = 10, B = 11 ... Z = 35): the body is then multi-state, 2A is two cells of grain 10, and o is grain 1 again."
-        "Plain text .cells: one line per row, . for an empty cell and O (or o) for a live one; ! starts a comment and !Name: gives the name of the pattern. The format has two states only, so a live cell designates the first grain of the model, id 0." ->
-            "Plain text .cells: one line per row, . for an empty cell and O (or o) for a live one; ! starts a comment and !Name: gives the name of the pattern. The format has two states only, so a live cell designates the first grain of the model, id 0."
-        "Character matrix: one character per cell, . for an empty cell and 0-9 then a-f (or A-F) for the grains of id 0 to 15; commas, spaces and tabs are ignored, ! and # lines are comments." ->
-            "Character matrix: one character per cell, . for an empty cell and 0-9 then a-f (or A-F) for the grains of id 0 to 15; commas, spaces and tabs are ignored, ! and # lines are comments."
-        ".nbd2 project: the populated environment stored in the file is extracted, with the grain of every cell, and cropped on the bounding box of the agents; the empty border of the grid is dropped." ->
-            ".nbd2 project: the populated environment stored in the file is extracted, with the grain of every cell, and cropped on the bounding box of the agents; the empty border of the grid is dropped."
-        "Grains the model does not have" -> "Grains the model does not have"
-        "A cell designating a grain the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all." ->
-            "A cell designating a grain the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all."
+        "RLE (Golly): a line x = width, y = height, optionally followed by rule = B3/S23, then the cells on the following lines. Lines starting with # are comments, #N naming the pattern. b (or .) is an empty cell and o a live one; a number repeats the symbol that follows, $ ends a row and ! ends the pattern. A body made of b and o only is two-state: o designates the first agent of the model, id 0, exactly like O in a .cells file, so a Game of Life pattern loads in a single-agent model. An uppercase letter introduces a state of its own (A = 10, B = 11 ... Z = 35): the body is then multi-state, 2A is two cells of agent 10, and o is agent 1 again." ->
+            "RLE (Golly): a line x = width, y = height, optionally followed by rule = B3/S23, then the cells on the following lines. Lines starting with # are comments, #N naming the pattern. b (or .) is an empty cell and o a live one; a number repeats the symbol that follows, $ ends a row and ! ends the pattern. A body made of b and o only is two-state: o designates the first agent of the model, id 0, exactly like O in a .cells file, so a Game of Life pattern loads in a single-agent model. An uppercase letter introduces a state of its own (A = 10, B = 11 ... Z = 35): the body is then multi-state, 2A is two cells of agent 10, and o is agent 1 again."
+        "Plain text .cells: one line per row, . for an empty cell and O (or o) for a live one; ! starts a comment and !Name: gives the name of the pattern. The format has two states only, so a live cell designates the first agent of the model, id 0." ->
+            "Plain text .cells: one line per row, . for an empty cell and O (or o) for a live one; ! starts a comment and !Name: gives the name of the pattern. The format has two states only, so a live cell designates the first agent of the model, id 0."
+        "Character matrix: one character per cell, . for an empty cell and 0-9 then a-f (or A-F) for the agents of id 0 to 15; commas, spaces and tabs are ignored, ! and # lines are comments." ->
+            "Character matrix: one character per cell, . for an empty cell and 0-9 then a-f (or A-F) for the agents of id 0 to 15; commas, spaces and tabs are ignored, ! and # lines are comments."
+        ".nbd2 project: the populated environment stored in the file is extracted, with the agent of every cell, and cropped on the bounding box of the agents; the empty border of the grid is dropped." ->
+            ".nbd2 project: the populated environment stored in the file is extracted, with the agent of every cell, and cropped on the bounding box of the agents; the empty border of the grid is dropped."
+        "Agents the model does not have" -> "Agents the model does not have"
+        "A cell designating an agent the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all." ->
+            "A cell designating an agent the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all."
         "Paste and the edit bar" -> "Paste and the edit bar"
         "The stencil arrives in the clipboard like a copy: it floats under the mouse, is anchored with a left click, turned with Ctrl+R and mirrored with Ctrl+F or Ctrl+Shift+F. The Overwrite ? switch decides whether the paste replaces the agents already there or only fills the empty cells of the pattern; Toric ? decides whether a pattern that overflows the grid wraps on the opposite side. These are the rules of the manual paste, unchanged." ->
             "The stencil arrives in the clipboard like a copy: it floats under the mouse, is anchored with a left click, turned with Ctrl+R and mirrored with Ctrl+F or Ctrl+Shift+F. The Overwrite ? switch decides whether the paste replaces the agents already there or only fills the empty cells of the pattern; Toric ? decides whether a pattern that overflows the grid wraps on the opposite side. These are the rules of the manual paste, unchanged."
@@ -828,8 +828,8 @@ object English: Locale {
         "Open the Stencil window" -> "Open the Stencil window"
         "The Stencil button, with the stamp icon, sits in the edit bar just after Paste. It opens a window that reads a pattern from a text or from a file and drops it in the clipboard as a floating selection: nothing is written on the grid yet." ->
             "The Stencil button, with the stamp icon, sits in the edit bar just after Paste. It opens a window that reads a pattern from a text or from a file and drops it in the clipboard as a floating selection: nothing is written on the grid yet."
-        "This tutorial created a one-grain model for itself: a single grain « Cell » of id 0, which already carries the rules of the Game of Life — Birth at exactly 3 neighbours, Death under 2 or over 3. That is the model the two binary formats speak of: a .cells file, and an RLE made of b and o only, designate the first grain." ->
-            "This tutorial created a one-grain model for itself: a single grain « Cell » of id 0, which already carries the rules of the Game of Life — Birth at exactly 3 neighbours, Death under 2 or over 3. That is the model the two binary formats speak of: a .cells file, and an RLE made of b and o only, designate the first grain."
+        "This tutorial created a single-agent model for itself: a single agent « Cell » of id 0, which already carries the rules of the Game of Life — Birth at exactly 3 neighbours, Death under 2 or over 3. That is the model the two binary formats speak of: a .cells file, and an RLE made of b and o only, designate the first agent." ->
+            "This tutorial created a single-agent model for itself: a single agent « Cell » of id 0, which already carries the rules of the Game of Life — Birth at exactly 3 neighbours, Death under 2 or over 3. That is the model the two binary formats speak of: a .cells file, and an RLE made of b and o only, designate the first agent."
         "Paste the pattern in the zone" -> "Paste the pattern in the zone"
         "Select the pattern below, copy it (Ctrl+C), click the text zone of the window and paste it there (Ctrl+V)." ->
             "Select the pattern below, copy it (Ctrl+C), click the text zone of the window and paste it there (Ctrl+V)."
@@ -837,8 +837,8 @@ object English: Locale {
             "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1."
         "Validate reads the zone and closes the window. A text that no format recognises leaves the window open, with a red message saying what is accepted, and loads nothing." ->
             "Validate reads the zone and closes the window. A text that no format recognises leaves the window open, with a red message saying what is accepted, and loads nothing."
-        "Here the header announces x = 32, y = 45 and the body uses nothing but b and o: this is a two-state RLE, so each o becomes grain 0, the only grain of the model. The journal then writes « Stencil loaded: 32 x 45 cells » — a size or a grain id that does not fit would be reported there as ignored cells." ->
-            "Here the header announces x = 32, y = 45 and the body uses nothing but b and o: this is a two-state RLE, so each o becomes grain 0, the only grain of the model. The journal then writes « Stencil loaded: 32 x 45 cells » — a size or a grain id that does not fit would be reported there as ignored cells."
+        "Here the header announces x = 32, y = 45 and the body uses nothing but b and o: this is a two-state RLE, so each o becomes agent 0, the only agent of the model. The journal then writes « Stencil loaded: 32 x 45 cells » — a size or an agent id that does not fit would be reported there as ignored cells." ->
+            "Here the header announces x = 32, y = 45 and the body uses nothing but b and o: this is a two-state RLE, so each o becomes agent 0, the only agent of the model. The journal then writes « Stencil loaded: 32 x 45 cells » — a size or an agent id that does not fit would be reported there as ignored cells."
         "Anchor the floating selection" -> "Anchor the floating selection"
         "The pattern now floats under the pointer: a thin cool frame with the ghost of its 66 agents, showing exactly what a paste would write on the cell below." ->
             "The pattern now floats under the pointer: a thin cool frame with the ghost of its 66 agents, showing exactly what a paste would write on the cell below."
@@ -852,8 +852,8 @@ object English: Locale {
         "Accepted formats, Écraser ? and Torique ?" -> "Accepted formats, Écraser ? and Torique ?"
         "The format is detected on its own, there is no selector. Four are accepted: RLE of Golly (a header x = …, y = … then the cells), plain text .cells (lines of . and O), a character matrix (one character per cell, 0-9 then a-f for the ids) and a .nbd2 project, cropped on the box of its agents." ->
             "The format is detected on its own, there is no selector. Four are accepted: RLE of Golly (a header x = …, y = … then the cells), plain text .cells (lines of . and O), a character matrix (one character per cell, 0-9 then a-f for the ids) and a .nbd2 project, cropped on the box of its agents."
-        "How a cell is numbered: a two-state pattern — RLE with b and o only, or .cells — designates grain 0. As soon as an RLE body carries an uppercase state (A = 10, B = 11 … Z = 35), the state number is the grain id, so o is grain 1 again and 2A is two cells of grain 10. A cell whose grain the model does not have becomes empty, and the journal counts it once per load." ->
-            "How a cell is numbered: a two-state pattern — RLE with b and o only, or .cells — designates grain 0. As soon as an RLE body carries an uppercase state (A = 10, B = 11 … Z = 35), the state number is the grain id, so o is grain 1 again and 2A is two cells of grain 10. A cell whose grain the model does not have becomes empty, and the journal counts it once per load."
+        "How a cell is numbered: a two-state pattern — RLE with b and o only, or .cells — designates agent 0. As soon as an RLE body carries an uppercase state (A = 10, B = 11 … Z = 35), the state number is the agent id, so o is agent 1 again and 2A is two cells of agent 10. A cell whose agent the model does not have becomes empty, and the journal counts it once per load." ->
+            "How a cell is numbered: a two-state pattern — RLE with b and o only, or .cells — designates agent 0. As soon as an RLE body carries an uppercase state (A = 10, B = 11 … Z = 35), the state number is the agent id, so o is agent 1 again and 2A is two cells of agent 10. A cell whose agent the model does not have becomes empty, and the journal counts it once per load."
         "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." ->
             "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste."
         "The ? button beside Stencil opens the same explanations, and the help (§7.5) holds the table of formats and the complete text of this pattern." ->
@@ -861,10 +861,10 @@ object English: Locale {
         "Run it — the creature lives" -> "Run it — the creature lives"
         "The 66 cells pasted on the grid are agents of the model, and the two behaviours it already had apply to them: Birth where exactly three neighbours surround an empty cell, Death where there are less than two or more than three. Press the play button of the run bar, or the step-forward arrow to go one step at a time." ->
             "The 66 cells pasted on the grid are agents of the model, and the two behaviours it already had apply to them: Birth where exactly three neighbours surround an empty cell, Death where there are less than two or more than three. Press the play button of the run bar, or the step-forward arrow to go one step at a time."
-        "This pattern is 50P92.1, an oscillator of the Game of Life: it does not stay still, it comes back to its shape every 92 steps. Watch the counter and the curve of the grain: the number of living cells changes from one step to the next." ->
-            "This pattern is 50P92.1, an oscillator of the Game of Life: it does not stay still, it comes back to its shape every 92 steps. Watch the counter and the curve of the grain: the number of living cells changes from one step to the next."
-        "A grid that would not move is the sign of a pattern loaded with a grain the model does not have: nothing was pasted. Rewind brings the model and the grid back to their initial state, and the clipboard is left alone, so the pattern can be pasted again." ->
-            "A grid that would not move is the sign of a pattern loaded with a grain the model does not have: nothing was pasted. Rewind brings the model and the grid back to their initial state, and the clipboard is left alone, so the pattern can be pasted again."
+        "This pattern is 50P92.1, an oscillator of the Game of Life: it does not stay still, it comes back to its shape every 92 steps. Watch the counter and the curve of the agent: the number of living cells changes from one step to the next." ->
+            "This pattern is 50P92.1, an oscillator of the Game of Life: it does not stay still, it comes back to its shape every 92 steps. Watch the counter and the curve of the agent: the number of living cells changes from one step to the next."
+        "A grid that would not move is the sign of a pattern loaded with an agent the model does not have: nothing was pasted. Rewind brings the model and the grid back to their initial state, and the clipboard is left alone, so the pattern can be pasted again." ->
+            "A grid that would not move is the sign of a pattern loaded with an agent the model does not have: nothing was pasted. Rewind brings the model and the grid back to their initial state, and the clipboard is left alone, so the pattern can be pasted again."
         "A stencil is a copy that comes from a text: Stencil, paste the pattern, Validate, click the grid to anchor it, Ctrl+V, then press play. Before pasting, check Écraser ? and Torique ? — the stencil obeys them like any other paste, and with Écraser ? on its empty cells erase the ones they cover." ->
             "A stencil is a copy that comes from a text: Stencil, paste the pattern, Validate, click the grid to anchor it, Ctrl+V, then press play. Before pasting, check Écraser ? and Torique ? — the stencil obeys them like any other paste, and with Écraser ? on its empty cells erase the ones they cover."
 

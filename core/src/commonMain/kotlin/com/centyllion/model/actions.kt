@@ -470,7 +470,7 @@ private val removedShapeActions: Map<String, String> = mapOf(
     "EraseRect" to "EraseAgent(rect, ...)",
     "EraseCircle" to "EraseAgent(circle, ...)",
     "EraseDisc" to "EraseAgent(circle, ...)",
-    "Erase" to "EraseAgent(world, grain)",
+    "Erase" to "EraseAgent(world, agent)",
     "Within" to "the explicit sensor commands (SelectSensor, CopySensor, PasteSensor, ...)"
 )
 
@@ -485,7 +485,7 @@ private val removedActions = mapOf(
     "Use" to "Set(M, id, ON)",
     "Unuse" to "Set(M, id, OFF)",
     "exchange" to """copy("poids", reactive(2), product(1)) or transfer("poids", reactive(2), product(1))""",
-    "Add" to "AddProduct(grain, dx, dy) / AddProduct(grain, N) in a behaviour, or AddAgent(...) in a modifier",
+    "Add" to "AddProduct(agent, dx, dy) / AddProduct(agent, N) in a behaviour, or AddAgent(...) in a modifier",
 )
 
 private val actionArities = mapOf(
@@ -767,7 +767,7 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
         // both intents exist, so the refusal names both forms instead of "Unknown action".
         if (name == "EraseAll") {
             throw IllegalArgumentException(
-                "EraseAll does not exist: EraseAgent(world, 0, grain) erases every agent of type grain in the whole " +
+                "EraseAll does not exist: EraseAgent(world, 0, agent) erases every agent of that type in the whole " +
                     "environment, EraseAgent(rect, 0, x1, y1, x2, y2) erases every agent of a zone"
             )
         }
@@ -1071,14 +1071,14 @@ private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Bo
         "rect" -> if (adding) {
             val (raw, fill) = shapeArguments(
                 owner, shape, rest, setOf(7),
-                "7 arguments (world, grain, N, x1, y1, x2, y2[, fill])", true
+                "7 arguments (world, agent, N, x1, y1, x2, y2[, fill])", true
             )
             val a = shapeNumbers(owner, raw)
             Action.AddRect(a[1], a[2], a[3], a[4], a[5], a[6], fill, worldId = a[0])
         } else {
             val (raw, fill) = shapeArguments(
                 owner, shape, rest, setOf(5, 6),
-                "5 or 6 arguments (world, [grain,] x1, y1, x2, y2[, fill])", true
+                "5 or 6 arguments (world, [agent,] x1, y1, x2, y2[, fill])", true
             )
             val a = shapeNumbers(owner, raw)
             if (a.size == 5) Action.EraseRectAll(a[1], a[2], a[3], a[4], fill, worldId = a[0])
@@ -1087,14 +1087,14 @@ private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Bo
         "circle" -> if (adding) {
             val (raw, fill) = shapeArguments(
                 owner, shape, rest, setOf(6),
-                "6 arguments (world, grain, N, x, y, radius[, fill])", true
+                "6 arguments (world, agent, N, x, y, radius[, fill])", true
             )
             val a = shapeNumbers(owner, raw)
             Action.AddCircle(a[1], a[2], a[3], a[4], a[5], fill, worldId = a[0])
         } else {
             val (raw, fill) = shapeArguments(
                 owner, shape, rest, setOf(4, 5),
-                "4 or 5 arguments (world, [grain,] x, y, radius[, fill])", true
+                "4 or 5 arguments (world, [agent,] x, y, radius[, fill])", true
             )
             val a = shapeNumbers(owner, raw)
             if (a.size == 4) Action.EraseCircleAll(a[1], a[2], a[3], fill, worldId = a[0])
@@ -1103,14 +1103,14 @@ private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Bo
         "line" -> if (adding) {
             val (raw, _) = shapeArguments(
                 owner, shape, rest, setOf(7),
-                "7 arguments (world, grain, N, x1, y1, x2, y2)", false
+                "7 arguments (world, agent, N, x1, y1, x2, y2)", false
             )
             val a = shapeNumbers(owner, raw)
             Action.DrawLine(a[1], a[2], a[3], a[4], a[5], a[6], worldId = a[0])
         } else {
             val (raw, _) = shapeArguments(
                 owner, shape, rest, setOf(5, 6),
-                "5 or 6 arguments (world, [grain,] x1, y1, x2, y2)", false
+                "5 or 6 arguments (world, [agent,] x1, y1, x2, y2)", false
             )
             val a = shapeNumbers(owner, raw)
             if (a.size == 5) Action.EraseLineAll(a[1], a[2], a[3], a[4], worldId = a[0])
@@ -1119,14 +1119,14 @@ private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Bo
         "point" -> if (adding) {
             val (raw, _) = shapeArguments(
                 owner, shape, rest, setOf(4),
-                "4 arguments (world, grain, x, y)", false
+                "4 arguments (world, agent, x, y)", false
             )
             val a = shapeNumbers(owner, raw)
             Action.AddPoint(a[1], a[2], a[3], worldId = a[0])
         } else {
             val (raw, _) = shapeArguments(
                 owner, shape, rest, setOf(3, 4),
-                "3 or 4 arguments (world, [grain,] x, y)", false
+                "3 or 4 arguments (world, [agent,] x, y)", false
             )
             val a = shapeNumbers(owner, raw)
             if (a.size == 3) Action.ErasePointAll(a[1], a[2], worldId = a[0])
@@ -1135,7 +1135,7 @@ private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Bo
         else -> if (adding) {
             val (raw, fill) = shapeArguments(
                 owner, shape, rest, setOf(2, 3),
-                "2 or 3 arguments (grain, N) or (world, grain, N)[, fill]", true
+                "2 or 3 arguments (agent, N) or (world, agent, N)[, fill]", true
             )
             val a = shapeNumbers(owner, raw)
             if (a.size == 2) Action.AddMany(a[0], a[1], fill, worldId = null)
@@ -1143,7 +1143,7 @@ private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Bo
         } else {
             val (raw, fill) = shapeArguments(
                 owner, shape, rest, setOf(1, 2),
-                "1 or 2 arguments (grain) or (world, grain)[, fill]", true
+                "1 or 2 arguments (agent) or (world, agent)[, fill]", true
             )
             val a = shapeNumbers(owner, raw)
             if (a.size == 1) Action.EraseGrain(a[0], fill, worldId = null)

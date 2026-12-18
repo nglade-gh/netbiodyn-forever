@@ -21,7 +21,7 @@
 | **Formules de comportement** | `formula` avec `step` (étape courante), `age(n)` (âge du réactif n), `age(dx, dy)` (âge d'un voisin), `ageAt(x, y)` (âge d'une case absolue), `count`, `field`, `agent` (voir §6.4) |
 | **Expressions de condition** | `formula` : expressions logiques avec parenthèses et opérateurs (`count(1) > 2 && count(2) == 1`) |
 | **Mise à jour parallèle** | `Simulation.parallelUpdate` (défaut) : calculs depuis l'état initial du pas, adapté aux automates cellulaires |
-| **Conditions aux limites** | `boundaryConditions` par grain (4 parois toriques/imperméables) et `toric` par champ ; défaut torique partout, asymétrie autorisée (voir §4, §10) |
+| **Conditions aux limites** | `boundaryConditions` par agent (4 parois toriques/imperméables) et `toric` par champ ; défaut torique partout, asymétrie autorisée (voir §4, §10) |
 | **Validation corrigée** | `validateFormula` vérifie maintenant les références et signale les erreurs |
 | **Build standalone** | Application desktop autonome + site web statique, sans serveur |
 
@@ -31,7 +31,7 @@ Voir le [README.md](README.md) pour l'installation et l'exécution.
 
 ## 1. Aperçu
 
-**Centyllion** est un environnement de modélisation et de simulation en **multi-agents** (celle du projet **NetBioDyn**), conçu à l'usage de l'enseignement. Il permet de créer des modèles de "grains" (agents), de "comportements" et de "champs" (milieux continus), puis de simuler leur évolution dans un plateau quadrillage défini.
+**Centyllion** est un environnement de modélisation et de simulation en **multi-agents** (celle du projet **NetBioDyn**), conçu à l'usage de l'enseignement. Il permet de créer des modèles d'agents, de "comportements" et de "champs" (milieux continus), puis de simuler leur évolution dans un plateau quadrillage défini.
 
 L'application est accessible en ligne et s'ouvre sous deux formes :
 
@@ -152,9 +152,9 @@ centyllion-app/
 
 Le cœur du simulateur repose sur **trois abstractions** :
 
-### 4.1 Grain (agent)
+### 4.1 Agent
 
-`Grain` représente une **entité discrète** (bactérie, cellule, ...). Chaque grain possède :
+`Agent` représente une **entité discrète** (bactérie, cellule, ...). Chaque agent possède :
 
 - `id`, `name`, `color`, `icon` (symbole Font Awesome)
 - `invisible`, `size`
@@ -163,10 +163,10 @@ Le cœur du simulateur repose sur **trois abstractions** :
 - `allowedDirection` → ensemble de `Direction` (Left, Right, Up, Down, diagonales)
 - `fieldProductions` : `Map<Int,Float>` → pour chaque champ, quantité produite (positif ou négatif)
 - `fieldInfluences` : `Map<Int,Float>` → influence (de -1 à 1) d'un champ voisin sur le comportement
-- `fieldPermeable` : `Map<Int,Float>` → perméabilité du grain pour chaque champ (0..1)
+- `fieldPermeable` : `Map<Int,Float>` → perméabilité de l'agent pour chaque champ (0..1)
 - `boundaryConditions` : `BoundaryConditions(left, right, top, bottom)` → autorisation par paroi de traverser la bordure du plateau (retour torique). Défaut : `true` partout (torique dans les 4 directions). L'asymétrie est autorisée : `left=false, right=true` signifie qu'un agent du bord gauche ne traverse pas la paroi gauche en allant à gauche, tandis qu'un agent du bord droit traverse la paroi droite en allant à droite (vérification `BoundaryConditions.crossed(position, direction, width, height)`). Éditable dans **les deux modes** (4 interrupteurs entre *Movement* et *Fields*).
 
-> `Grain.moveBehaviour()` génère un `Behaviour` "déplacement" si `movementProbability > 0 && allowedDirection non vide`.
+> `Agent.moveBehaviour()` génère un `Behaviour` "déplacement" si `movementProbability > 0 && allowedDirection non vide`.
 
 ### 4.2 Field (champ)
 
@@ -177,7 +177,7 @@ Le cœur du simulateur repose sur **trois abstractions** :
 - `halfLife` (0 = pas de décroissance) → décroissance naturelle du champ
 - `allowedDirection` → directions de diffusion
 - `toric` : `Boolean` (défaut `true`) → bordure torique du champ ; `false` = bordure **imperméable** : la diffusion ne traverse pas les bords de la grille (« best effort », sans solveur numérique dédié). Éditable dans les deux modes (interrupteur *Toric*).
-- `formula` → chaîne d'expression permettant de **calculer la valeur du champ** à partir de `step`, `x`, `y`, `z`, `current` et des fonctions `field(id)`, `field(id, dx, dy)`, `agent(x, y)`, `count(grainId)`, `onAgent(id)` / `onAgent(id, dx, dy)` (test booléen : les huit voisins, ou une seule case avec `(0, 0)` = la case elle-même) et `hasAnyOf({ids})` / `hasAllOf` / `hasOnly` / `hasExactly` (ensemble des types d'agents présents dans les huit voisins, au plus 30 types). La formule doit renvoyer un nombre (vérifié par `validateNumericFormula`). Exemple : `count(0) > 2 ? current * 0.95 : current`.
+- `formula` → chaîne d'expression permettant de **calculer la valeur du champ** à partir de `step`, `x`, `y`, `z`, `current` et des fonctions `field(id)`, `field(id, dx, dy)`, `agent(x, y)`, `count(agentId)`, `onAgent(id)` / `onAgent(id, dx, dy)` (test booléen : les huit voisins, ou une seule case avec `(0, 0)` = la case elle-même) et `hasAnyOf({ids})` / `hasAllOf` / `hasOnly` / `hasExactly` (ensemble des types d'agents présents dans les huit voisins, au plus 30 types). La formule doit renvoyer un nombre (vérifié par `validateNumericFormula`). Exemple : `count(0) > 2 ? current * 0.95 : current`.
 
 ### 4.3 Behaviour (comportement)
 
@@ -185,19 +185,19 @@ Le cœur du simulateur repose sur **trois abstractions** :
 
 - `name`, `description`
 - `probability` (0..1) → fréquence
-- `agePredicate` : `Predicate<Int>` → condition sur l'âge du grain actif (prédicat « historique », conservé pour la compatibilité des fichiers)
+- `agePredicate` : `Predicate<Int>` → condition sur l'âge de l'agent actif (prédicat « historique », conservé pour la compatibilité des fichiers)
 - `agePredicates` : `List<Predicate<Int>>` → lignes supplémentaires du prédicat graphique « Âge de la simulation » ; **toutes** les lignes (et `agePredicate`) doivent être vraies simultanément (ET)
 - `fieldPredicates` : `List<Pair<Int, Predicate<Float>>>` → `Pair(id du champ, prédicat)` sur la valeur du champ
-- `mainReactiveId` / `mainProductId` → grain principal (réactif → produit)
-- `sourceReactive` (0 = l'âge du grain lui-même ; >0 = âge du voisin de réactif `sourceReactive`) → pour "éclosion" avec âge différent
+- `mainReactiveId` / `mainProductId` → agent principal (réactif → produit)
+- `sourceReactive` (0 = l'âge de l'agent lui-même ; >0 = âge du voisin de réactif `sourceReactive`) → pour "éclosion" avec âge différent
 - `fieldInfluences` : `Map<Int, Float>` → influence pondérée des champs voisins
-- `reaction` : `List<Reaction>` → réactions secondaires : `reactiveId`, `productId`, `sourceReactive`, `allowedDirection`. `reactiveId` vaut un id de grain, `-1` (case voisine vide) ou `ANY_AGENT = -3` (n'importe quel agent, voir 4.3bis) ; `productId` vaut un id de grain ou `-1` (aucun), jamais `-3`
+- `reaction` : `List<Reaction>` → réactions secondaires : `reactiveId`, `productId`, `sourceReactive`, `allowedDirection`. `reactiveId` vaut un id d'agent, `-1` (case voisine vide) ou `ANY_AGENT = -3` (n'importe quel agent, voir 4.3bis) ; `productId` vaut un id d'agent ou `-1` (aucun), jamais `-3`
 - `formula` : chaîne (libellée **Predicate** dans l'interface) → condition logique d'application (voir 6.4)
 - `actions` : chaîne → liste d'actions exécutées après les réactions (voir 6.5)
-- `agentCountPredicates` : `List<AgentCountPredicate(grainId, op, count)>` → conditions sur le nombre de voisins ; `grainId < 0` = tout agent voisin occupé (8 directions, valeur 0-8) (voir 6bis)
-- `boundaryConditions` : `BoundaryConditions(left, right, top, bottom)` → parois du **voisinage visible** du comportement (même classe et même forme JSON que pour un grain) ; une paroi `false` rend invisibles les voisins situés au-delà (aucun repliement, aucune lecture), les 4 parois `true` (défaut) étant le cas torique (voir 4.5)
+- `agentCountPredicates` : `List<AgentCountPredicate(agentId, op, count)>` → conditions sur le nombre de voisins ; `agentId < 0` = tout agent voisin occupé (8 directions, valeur 0-8) (voir 6bis)
+- `boundaryConditions` : `BoundaryConditions(left, right, top, bottom)` → parois du **voisinage visible** du comportement (même classe et même forme JSON que pour un agent) ; une paroi `false` rend invisibles les voisins situés au-delà (aucun repliement, aucune lecture), les 4 parois `true` (défaut) étant le cas torique (voir 4.5)
 
-Une **réaction** s'exécute lorsque un grain voisin (dans `allowedDirection`) possède le `reactiveId` spécifié.
+Une **réaction** s'exécute lorsque un agent voisin (dans `allowedDirection`) possède le `reactiveId` spécifié.
 
 ### 4.3bis Réactif « n'importe quel agent » (`ANY_AGENT`)
 
@@ -205,7 +205,7 @@ Une ligne de réaction peut accepter **n'importe quel agent** comme réactif : e
 autorisée est occupée, quelle que soit l'espèce de l'agent, et le produit le remplace sur place.
 
 - Sentinelle `ANY_AGENT = -3`, définie dans `core/.../model/model.kt` à côté de `Reaction`.
-- **Réactifs seulement.** Un produit est toujours un grain précis (ou `-1` = aucun) : `productId == ANY_AGENT` est
+- **Réactifs seulement.** Un produit est toujours un agent précis (ou `-1` = aucun) : `productId == ANY_AGENT` est
   refusé par `Reaction.diagnose` avec un message explicite, et la liste déroulante des produits ne le propose jamais.
   `mainReactiveId == ANY_AGENT` est également refusé (« disponible seulement pour les réactions »).
 - L'éditeur de comportement propose, pour le réactif d'une ligne, l'ordre : aucun agent (case vide), Any, puis les
@@ -213,7 +213,7 @@ autorisée est occupée, quelle que soit l'espèce de l'agent, et le produit le 
 - L'héritage de l'âge est **inchangé** : il vient de `sourceReactive` (0 = agent principal, k = voisin de la ligne k),
   donc du numéro de ligne et non du type d'agent ; avec Any, l'âge hérité est celui du voisin réellement choisi.
 - Moteur : `ApplicableBehavior.apply` appariait voisins et lignes par `sortedBy { reactiveId }`. Une sentinelle
-  négative casserait cet appariement (elle trie avant tous les ids de grain et décale toutes les paires). Les
+  négative casserait cet appariement (elle trie avant tous les ids d'agent et décale toutes les paires). Les
   comportements contenant `ANY_AGENT` (`Behaviour.hasAnyReactive`) sont donc appariés par **index de ligne** — les
   voisins choisis sont déjà dans l'ordre des réactions — et tous les autres gardent l'appariement trié historique :
   `ReactionTrajectoryTest` verrouille la trajectoire des modèles de référence qui n'utilisent pas la sentinelle.
@@ -222,7 +222,7 @@ autorisée est occupée, quelle que soit l'espèce de l'agent, et le produit le 
   pour que les deux chemins (applicabilité et application) donnent le même résultat.
 
 **Ambiguïté préexistante de `-1`, conservée telle quelle.** `-1` vaut « case vide » dans une ligne de réaction (et
-« aucun » comme `productId`) **mais** « tous les agents » dans `count(-1)` / `agentCountPredicates.grainId` ; `-2`
+« aucun » comme `productId`) **mais** « tous les agents » dans `count(-1)` / `agentCountPredicates.agentId` ; `-2`
 appartient au seul espace des prédicats de comptage (« cases vides »). C'est donc une valeur déjà chargée de deux sens
 que « n'importe quel agent » évite soigneusement de réutiliser : il prend `-3`, inutilisé partout ailleurs. Corriger
 l'ambiguïté (renommer la sentinelle de comptage) casserait les fichiers `.nbd2` existants et reste hors périmètre de
@@ -231,26 +231,26 @@ cette évolution.
 
 ### 4.4 Modèle et simulation
 
-`GrainModel` contient la liste des grains, comportements et champs, avec des fonctions de création/modification/suppression (`newGrain`, `updateGrain`, `dropGrain`, `newField`, `newBehaviour`, etc.) et des fonctions de réinitialisation des IDs/noms uniques.
+`GrainModel` contient la liste des agents, comportements et champs, avec des fonctions de création/modification/suppression (`newGrain`, `updateGrain`, `dropGrain`, `newField`, `newBehaviour`, etc.) et des fonctions de réinitialisation des IDs/noms uniques.
 
 `Simulation` contient :
 - `name`, `description`
 - `settings` : `SimulationSettings` (`size` du plateau, `showGrid`, `gridTextureUrl`, `backgroundColor`)
-- `agents` : `List<Int>` → tableau d'index de grains par position (ou -1 si vide), de taille `size*size`
+- `agents` : `List<Int>` → tableau d'index d'agents par position (ou -1 si vide), de taille `size*size`
 - `assets` : `List<Asset3d>` → position/scale/rotation/opacity d'objets 3D (GLTF)
 - `width`, `height`, `depth` (à préserver ; TODO supprimer de la sérialisation)
 
-`ModelAndSimulation` agit comme un **stateholder cohérent** : il enveloppe `model` + `simulation` et expose des méthodes d'update qui maintiennent la cohérence (ex. `dropGrain` nettoie la simulation des grains supprimés : `simulation.cleaned(model)`).
+`ModelAndSimulation` agit comme un **stateholder cohérent** : il enveloppe `model` + `simulation` et expose des méthodes d'update qui maintiennent la cohérence (ex. `dropGrain` nettoie la simulation des agents supprimés : `simulation.cleaned(model)`).
 
 ### 4.5 Notation mathématique du modèle (invariants de simulation)
 
 Là où le simulateur est pertinent, les notions s'expriment ainsi :
 
-- **Désintégration/sporadique** : si `halfLife > 0`, la probabilité de mort pour un grain à chaque pas est  
+- **Désintégration/sporadique** : si `halfLife > 0`, la probabilité de mort pour un agent à chaque pas est
   `p = 1 - 2^(-1/halfLife)` (demi-vie = nombre de pas pour que la population s'approche de 1/2).
 - **Diffusion d'un champ** : pour un champ `f` avec vitesse `s` et perméabilités `p_i` selon les directions opposées `d`:  
   `next[i] = current[i] * (1 - s * Σ p_i / n) + production(i) + Σ current[opposé] * s * p / n`, coupé à `[minField, 1]` puis passé éventuellement par `evaluateField`.
-- **Conditions aux limites** : un déplacement (ou une production sur case voisine vide) traverse la bordure dans la direction `d` si et seulement si la paroi correspondante est autorisée : `crossesBorder(position, d, w, h)` (test géométrique) ∧ `boundaryConditions.crossed(...)` (drapeau du grain). Par défaut (torique), le retour est `position + w` / `position - w` (ou `± h`) modulo la taille. Pour un champ avec `toric = false`, les échanges de diffusion à travers les bords sont simplement omis (aucun terme de voisin opposé au-delà de la grille).
+- **Conditions aux limites** : un déplacement (ou une production sur case voisine vide) traverse la bordure dans la direction `d` si et seulement si la paroi correspondante est autorisée : `crossesBorder(position, d, w, h)` (test géométrique) ∧ `boundaryConditions.crossed(...)` (drapeau de l'agent). Par défaut (torique), le retour est `position + w` / `position - w` (ou `± h`) modulo la taille. Pour un champ avec `toric = false`, les échanges de diffusion à travers les bords sont simplement omis (aucun terme de voisin opposé au-delà de la grille).
 - **Voisinage visible d'un comportement** : `Behaviour.boundaryConditions` filtre la vue des 8 voisins. Si `crossed(position, d, w, h)` est vrai pour une paroi fermée, la direction `d` est masquée : ce voisin n'existe ni comme réactif, ni comme case vide cible d'un produit, il n'est pas compté (`count(...)`, `agentCountPredicates`, y compris `Nb voisins`/tous agents/cases vides) et ses champs ne sont pas lus (`fieldInfluences`). Toutes les parois toriques (défaut) ⇒ `hasClosedBoundary == false` ⇒ table de voisins précalculée utilisée telle quelle, sans filtrage ni coût ajouté.
 - **Étape de simulation** : la méthode `Simulator.oneStep()` applique les règles de mort, de déplacement, de comportement (avec sélection probabiliste + influence des champs via `log10` des valeurs voisines), puis actualise les champs. `Agent` dispose d'un `age` qui augmente à chaque pas.
 
@@ -262,15 +262,15 @@ Là où le simulateur est pertinent, les notions s'expriment ainsi :
 
 | Classe | Rôle |
 |--------|------|
-| `Agent(index, direction, reactiveId, age, fields)` | Représente un agent actif à une position : grain, direction, âge, valeurs des champs. |
+| `Agent(index, direction, reactiveId, age, fields)` | Représente un agent actif à une position : agent, direction, âge, valeurs des champs. |
 | `ApplicableBehavior(index, age, behaviour, usedNeighbours)` | Comportement applicable à une position, avec ses voisins utilisés (pour `sourceReactive`). |
 | `Simulator(model, simulation)` | Moteur : gère l'état (`agents`, `ages`, `fields1/fields2` swap, `step`), exécute `oneStep()`. |
 
 ### 5.2 `oneStep()` — déroulé
 
-1. **Mort** : si `grain.halfLife > 0` et `random.nextDouble() <= deathProbability`, le grain meurt (`transform` → -1, -1).
-2. **Âge** : chaque grain vivant a son âge incrémenté (`ageGrain`).
-3. **Délibération** : pour chaque grain réactif, recherche des comportements `applicable` et filtres par `speed` (probabilité).
+1. **Mort** : si `agent.halfLife > 0` et `random.nextDouble() <= deathProbability`, l'agent meurt (`transform` → -1, -1).
+2. **Âge** : chaque agent vivant a son âge incrémenté (`ageGrain`).
+3. **Délibération** : pour chaque agent réactif, recherche des comportements `applicable` et filtres par `speed` (probabilité).
    - Pour les comportements non influencés par les champs : choix uniforme parmi les combinaisons de réactifs voisins.
    - Pour les comportements influencés : calcul de poids pour chaque combinaison via `log10(agent.fields[champ]) - log10(sourceField)`, translation + puissance 6, et sélection par probabilité cumulative. Cela favorise localement les régions à forte concentration du champ (biais attractif).
 4. **Conservation de la matière** : les comportements concurrents pour une même case sont exclus aléatoirement (`toExclude`), puis les `ApplicableBehavior.apply` s'exécutent dans un ordre non déterministe (les `transform` utilisent des cibles distinctes).
@@ -284,7 +284,7 @@ sont appliqués pendant un pas.
 
 **Mode parallèle** (automates cellulaires) :
 - Au début de `oneStep()`, l'état courant est copié dans des tampons `nextAgents`/`nextAges`.
-- Les âges de tous les grains vivants sont pré-incrémentés dans `nextAges`.
+- Les âges de tous les agents vivants sont pré-incrémentés dans `nextAges`.
 - Toutes les lectures (`currentAgents`, `ageAtIndex`, `neighbours`) utilisent l'état initial.
 - Toutes les écritures (`transform`) se font dans `nextAgents`/`nextAges`.
 - À la fin du pas, les tampons sont swappés : `agents` et `ages` deviennent le nouvel état.
@@ -318,7 +318,7 @@ Abstraction multiplateforme (`expect/actual`) :
 `Simulator.close()` libère le pool de threads quand le simulateur est remplacé.
 
 **Champ `updatePlan`** : le plan est stocké sur le modèle (`GrainModel.updatePlan`),
-pas sur la simulation. Sérialisé dans `model`, après `description` et avant `grains`,
+pas sur la simulation. Sérialisé dans `model`, après `description` et avant `agents`,
 uniquement lorsque sa valeur est `"Sequential"` (le défaut `"Parallel"` n'est pas écrits).
 `Simulation.parallelUpdate` est `@Transient` et dérivé du plan (`Simulator` lit
 `model.isSequentialUpdate`). Au chargement, `ModelAndSimulation.applyUpdatePlan()` synchronise.
@@ -333,14 +333,14 @@ nom : `ID = ID`.
 ### 5.4 État et performances
 
 - `agents: IntArray`, `ages: IntArray` : stockage dense en mémoire, `oneStep()` itère sur `simulation.dataSize = width*height*depth`.
-- `grainIdArray` : cache pour résoudre un grain à partir de son id en O(1).
+- `agentIdArray` : cache pour résoudre un agent à partir de son id en O(1).
 - Les champs sont deux tampons (`fields1`, `fields2`) swappés à chaque pas.
-- Les historiques (`grainCountHistory`, `fieldAmountHistory`) sont des listes par grain/champ, utilisées pour les graphiques.
+- Les historiques (`grainCountHistory`, `fieldAmountHistory`) sont des listes par agent/champ, utilisées pour les graphiques.
 - `grainsCounts()` et `fieldAmounts()` sont des utilitaires d'agrégation.
 
 ### 5.5 Erreurs et validation
 
-La méthode `diagnose(locale)` sur `GrainModel`, `Grain`, `Behaviour`, `Field` retourne une liste de `Problem` (source, propriété, message) pour valider la cohérence du modèle (valeurs hors bornes, IDs inexistants, directions vides, etc.). Les clients s'en servent pour afficher les messages en bas de l'éditeur (`problemsTable`).
+La méthode `diagnose(locale)` sur `GrainModel`, `Agent`, `Behaviour`, `Field` retourne une liste de `Problem` (source, propriété, message) pour valider la cohérence du modèle (valeurs hors bornes, IDs inexistants, directions vides, etc.). Les clients s'en servent pour afficher les messages en bas de l'éditeur (`problemsTable`).
 
 ---
 
@@ -355,11 +355,11 @@ La sous-classe `NetbioDynEvaluator` étend `Evaluator` avec des variables et fon
 | `step` | numéro de pas courant |
 | `x`, `y`, `z` | coordonnées de la position courante |
 | `current` | valeur courante du champ (avant évaluation) |
-| `agent(ix, iy)` | id du grain à la position (int, int) → int |
+| `agent(ix, iy)` | id de l'agent à la position (int, int) → int |
 | `field(id, ix, iy)` | valeur du champ `id` à la position (int, int, int) → float |
-| `count(grainId)` | nombre de voisins du type `grainId` (conditions de comportement) |
-| `onAgent(grainId)` | vrai si l'un des **huit voisins** est du type `grainId` (la case centrale n'est pas comptée) → booléen |
-| `onAgent(grainId, dx, dy)` | vrai si la **case unique** à l'offset (dx, dy) est du type `grainId` ; `(0, 0)` désigne la case elle-même. `dx`/`dy` ∈ {-1, 0, 1} → booléen |
+| `count(agentId)` | nombre de voisins du type `agentId` (conditions de comportement) |
+| `onAgent(agentId)` | vrai si l'un des **huit voisins** est du type `agentId` (la case centrale n'est pas comptée) → booléen |
+| `onAgent(agentId, dx, dy)` | vrai si la **case unique** à l'offset (dx, dy) est du type `agentId` ; `(0, 0)` désigne la case elle-même. `dx`/`dy` ∈ {-1, 0, 1} → booléen |
 | `hasAnyOf({ids})` | vrai si **au moins un** des types listés est présent parmi les huit voisins → booléen |
 | `hasAllOf({ids})` | vrai si **tous** les types listés sont présents parmi les huit voisins → booléen |
 | `hasOnly({ids})` | vrai si **aucun type hors de la liste** n'est présent (les types listés peuvent être absents : une case isolée vérifie `hasOnly({0})`) → booléen |
@@ -397,9 +397,9 @@ La liste n'est admise que comme argument de `hasAnyOf`, `hasAllOf`, `hasOnly` et
 
 ### 6.3 Validation et évaluation
 
-- `validateFormula(formula, allowStateTests = false, grainIds = null)` : parse et vérifie les références (variables/fonctions) **et** évalue sans contexte ; retourne `null` si OK, sinon le message d'erreur. `grainIds` contrôle les identifiants des listes `{…}` contre les grains du modèle.
-- `validatePredicateFormula(formula, grainIds = null)` : comme `validateFormula`, mais exige en plus que la formule soit un **prédicat logique** (type booléen, via `inferType()`). Utilisé pour les formules de comportement.
-- `validateNumericFormula(formula, grainIds = null)` : comme `validateFormula`, mais exige que la formule renvoie un **nombre**. Utilisé pour les formules de champ.
+- `validateFormula(formula, allowStateTests = false, agentIds = null)` : parse et vérifie les références (variables/fonctions) **et** évalue sans contexte ; retourne `null` si OK, sinon le message d'erreur. `agentIds` contrôle les identifiants des listes `{…}` contre les agents du modèle.
+- `validatePredicateFormula(formula, agentIds = null)` : comme `validateFormula`, mais exige en plus que la formule soit un **prédicat logique** (type booléen, via `inferType()`). Utilisé pour les formules de comportement.
+- `validateNumericFormula(formula, agentIds = null)` : comme `validateFormula`, mais exige que la formule renvoie un **nombre**. Utilisé pour les formules de champ.
 - `validateModifierCondition(formula)` : comme `validateFormula` avec les tests d'état, mais **refuse les prédicats d'ensemble** (un modificateur s'évalue hors de toute case, donc sans voisinage).
 - `inferType()` (`TypeChecker.kt`) : infère statiquement le type du résultat d'une expression (`Number`/`Boolean`) ; `containsFunctionCall(name)` : détecte un appel à une fonction dans l'arbre.
 - `createEvaluator(simulator)` : crée un `NetbioDynEvaluator` attaché au simulateur (variables `step`, `x`, `y`, `z`, `current`, fonctions `agent`, `field` et `count`).
@@ -415,22 +415,22 @@ count(1) > 2 && (count(2) == 1 || count(3) == 0)
 ```
 
 - Évalué dans `Behaviour.applicable()` à chaque pas pour chaque case
-- `count(grainId)` compte les voisins du type donné (les 8 cases adjacentes)
+- `count(agentId)` compte les voisins du type donné (les 8 cases adjacentes)
 - Les variables `step` (étape courante de la simulation) et `x`, `y`, `z` (coordonnées de la case) sont disponibles
 ### Propriétés d'agent
 
-Chaque `Grain` peut déclarer des propriétés (`properties: List<AgentProperty>`) : nom, type
+Chaque `Agent` peut déclarer des propriétés (`properties: List<AgentProperty>`) : nom, type
 (`PropertyType` : uint, int, bool, double, positiveDouble, vector2, vector3, string) et valeur par
 défaut écrite comme une formule (`readDefault`/`defaultError` dans `properties.kt`). `age` n'est
 pas dupliquée : c'est la propriété intégrée, d'identifiant 0, dont la valeur par défaut est
-`Grain.initialAge`. Les identifiants sont ceux de `Grain.indexedProperties` (`0` = age, puis
+`Agent.initialAge`. Les identifiants sont ceux de `Agent.indexedProperties` (`0` = age, puis
 l'ordre de déclaration).
 
 Un nom de propriété n'a qu'un type dans tout le modèle (`GrainModel.diagnose`), parce que le
 stockage tient une réserve par nom : `PropertyStore` (une valeur par case, deux tampons pour la
 mise à jour parallèle, conversions à l'écriture, bornage des types non signés). Le simulateur
 expose `propertyValue(index, nom)`, `setPropertyValue(index, nom, valeur)` et
-`defaultPropertyValue(grainId, nom)`. Les valeurs suivent l'agent : défauts à l'apparition (grille
+`defaultPropertyValue(agentId, nom)`. Les valeurs suivent l'agent : défauts à l'apparition (grille
 de départ, Add, formes, dépôt, reset), transport sur Move (avec échange pour deux agents de même
 type), transport sur transform.
 
@@ -447,9 +447,9 @@ contrôle statique (réactif « n'importe quel agent ») laisse l'opération san
 - `age(dx, dy)` renvoie l'âge de l'agent de la case au décalage (dx, dy) : offsets -1, 0 ou 1, case centrale `(0, 0)` comprise, `0` si la case est vide, et la lecture porte sur la grille (une paroi fermée ne la masque pas, comme `onAgent(id, dx, dy)`). Les âges sont rassemblés une fois par case dans `processCell` (`CellContext.spatialAges`, index `(dy + 1) * 3 + (dx + 1)`), et seulement quand une formule du modèle contient `age(` (`Simulator.needsSpatialAges`, recalculé à chaque pas). Les contrôles statiques sont `Expression.ageError()` ; l'évaluateur refuse les offsets hors bornes (`neighbourOffset`) et la vue hors d'un comportement (`spatialAgesAllowed`)
 - `ageAt(x, y)` renvoie l'âge de l'agent de la case absolue (x, y), coordonnées enroulées : c'est l'ancienne forme à deux arguments de `age`, renommée ; elle ne dépend d'aucune case courante
 - Les fonctions `field(id)` / `field(id, dx, dy)` (valeur du champ sur la case courante ou à un offset) et `agent(x, y)` (ID de l'agent en une position) sont disponibles : le simulateur passe l'état de la grille à `applicable()`
-- `onAgent(id)` est vrai si **au moins un des huit voisins** contient un agent du grain `id` (la case centrale n'est pas comptée, comme pour `count()`), et `onAgent(id, dx, dy)` teste une **case unique** à l'offset (dx, dy), la case centrale étant cette fois **incluse** pour `(0, 0)`. Les offsets sont limités à -1, 0 et 1 : `onAgent(0, 5, 5)` est refusé par la validation (`Expression.onAgentError()` dans `evaluator.kt`, appelée par `validateFormula`) et par l'évaluateur à l'exécution, au lieu de lire une case arbitraire. Les deux formes renvoient un booléen (`booleanFunctions` de `TypeChecker.kt`, `Boolean.v` dans l'évaluateur) : elles se composent avec `&&`, `||` et `!`
-- **Prédicats d'ensemble** `hasAnyOf({0,1})`, `hasAllOf({0,1})`, `hasOnly({0,1})`, `hasExactly({0,1})` : ils portent sur l'**ensemble des types d'agents présents dans les huit voisins** (même périmètre que `count()`, case centrale exclue, bords toriques). La liste `{…}` est transformée en **masque d'entiers** (bit `id` par type) et comparée au masque du voisinage : `hasAnyOf` = intersection non vide, `hasAllOf` = tous les bits demandés présents, `hasOnly` = aucun bit hors de la liste, `hasExactly` = égalité des deux masques. Les noms disent la direction de la comparaison, contrairement à `isSubsetOf`/`isSupersetOf`. Ce sont des booléens (`booleanFunctions` de `TypeChecker.kt`, `Boolean.v` dans `NetbioDynEvaluator.neighbourSet`) : `hasAnyOf({0,1}) && hasOnly({0,1}) && step > 3` est accepté et exécuté. Une liste n'est acceptée **que** comme argument de ces quatre fonctions (`Expression.neighbourSetError()`, `validateFormula`) ; `{}` est refusée (deux conventions s'opposeraient), ainsi qu'un identifiant inexistant (`neighbourSetGrainIds()` comparé aux grains du modèle dans `validation.kt`) et un identifiant ≥ 30.
-- **Limite : 30 types d'agents** (`NEIGHBOUR_SET_MAX_TYPES` dans `evaluator.kt`). Le masque est un entier 32 bits dont le bit 31 est le signe : les identifiants 0 à 29 sont représentables. Un modèle qui déclare **plus de 30 grains** ne peut pas être décrit par ces quatre fonctions ; le **diagnostic** de la formule (`addNeighbourSetLimitProblem` dans `validation.kt`, propriété `Predicate` ou `Formula`, message traduit FR/EN) le signale explicitement, parce qu'un masque débordé répondrait un résultat faux **sans aucun signe** à l'exécution. Utiliser `count(grainId)` dans ce cas.
+- `onAgent(id)` est vrai si **au moins un des huit voisins** contient un agent de l'agent `id` (la case centrale n'est pas comptée, comme pour `count()`), et `onAgent(id, dx, dy)` teste une **case unique** à l'offset (dx, dy), la case centrale étant cette fois **incluse** pour `(0, 0)`. Les offsets sont limités à -1, 0 et 1 : `onAgent(0, 5, 5)` est refusé par la validation (`Expression.onAgentError()` dans `evaluator.kt`, appelée par `validateFormula`) et par l'évaluateur à l'exécution, au lieu de lire une case arbitraire. Les deux formes renvoient un booléen (`booleanFunctions` de `TypeChecker.kt`, `Boolean.v` dans l'évaluateur) : elles se composent avec `&&`, `||` et `!`
+- **Prédicats d'ensemble** `hasAnyOf({0,1})`, `hasAllOf({0,1})`, `hasOnly({0,1})`, `hasExactly({0,1})` : ils portent sur l'**ensemble des types d'agents présents dans les huit voisins** (même périmètre que `count()`, case centrale exclue, bords toriques). La liste `{…}` est transformée en **masque d'entiers** (bit `id` par type) et comparée au masque du voisinage : `hasAnyOf` = intersection non vide, `hasAllOf` = tous les bits demandés présents, `hasOnly` = aucun bit hors de la liste, `hasExactly` = égalité des deux masques. Les noms disent la direction de la comparaison, contrairement à `isSubsetOf`/`isSupersetOf`. Ce sont des booléens (`booleanFunctions` de `TypeChecker.kt`, `Boolean.v` dans `NetbioDynEvaluator.neighbourSet`) : `hasAnyOf({0,1}) && hasOnly({0,1}) && step > 3` est accepté et exécuté. Une liste n'est acceptée **que** comme argument de ces quatre fonctions (`Expression.neighbourSetError()`, `validateFormula`) ; `{}` est refusée (deux conventions s'opposeraient), ainsi qu'un identifiant inexistant (`neighbourSetGrainIds()` comparé aux agents du modèle dans `validation.kt`) et un identifiant ≥ 30.
+- **Limite : 30 types d'agents** (`NEIGHBOUR_SET_MAX_TYPES` dans `evaluator.kt`). Le masque est un entier 32 bits dont le bit 31 est le signe : les identifiants 0 à 29 sont représentables. Un modèle qui déclare **plus de 30 agents** ne peut pas être décrit par ces quatre fonctions ; le **diagnostic** de la formule (`addNeighbourSetLimitProblem` dans `validation.kt`, propriété `Predicate` ou `Formula`, message traduit FR/EN) le signale explicitement, parce qu'un masque débordé répondrait un résultat faux **sans aucun signe** à l'exécution. Utiliser `count(agentId)` dans ce cas.
 - Le résultat doit être un **prédicat logique** (`true`/`false`) : `validatePredicateFormula` rejette toute formule non booléenne (par ex. `sin(step)`), ainsi que les ternaires aux branches de types différents
 - Validation automatique dans l'interface (champ "Predicate" + aide "Help") et dans `validation.kt` (propriété du problème : `Predicate`)
 
@@ -477,7 +477,7 @@ Les modèles enregistrés avant cette règle se convertissent avec `NetBioDyn_Si
 | `ClearField(id, dx, dy)` | Remet la valeur du champ `id` à l'offset (dx, dy) à 0 |
 
 - Les offsets sont **relatifs à la case du comportement** et **toriques** (modulo, comme `moveIndex`)
-- Les arguments sont des expressions numériques évaluées dans le contexte de la case (`step`, `age(n)`, `age(dx, dy)`, `ageAt(x, y)`, `x`, `y`, `z`, `count(grainId)`, `field(id, dx, dy)`, fonctions mathématiques) ; `count` est compté sur l'état du début du pas, comme dans le prédicat ; `age(n)` suit la même numérotation que le prédicat
+- Les arguments sont des expressions numériques évaluées dans le contexte de la case (`step`, `age(n)`, `age(dx, dy)`, `ageAt(x, y)`, `x`, `y`, `z`, `count(agentId)`, `field(id, dx, dy)`, fonctions mathématiques) ; `count` est compté sur l'état du début du pas, comme dans le prédicat ; `age(n)` suit la même numérotation que le prédicat
 - Parsing : `parseActionFormula()` ; validation : `validateActionFormula()` (propriété du problème : `Actions`)
 - Exécution : `ApplicableBehavior.apply()` → `applyActions()` dans `simulator.kt`
 
@@ -722,10 +722,10 @@ cellule, séparateur inconnu → tabulation, valeur corrompue → défauts, alle
 
 ### 6.6 Persistance : contrat de sauvegarde et compatibilité
 
-La sauvegarde (`.netbiodyn`) sérialise le **modèle**, indépendamment du mode d'édition : tout ce qui est saisi en mode normal (prédicat d'âge, seuils de champs, nb voisins avec grain, influences, héritage d'âge, réactions, `toric`, `boundaryConditions`) et en mode expert (formule de prédicat, liste d'actions) est écrit et relu à l'identique.
+La sauvegarde (`.netbiodyn`) sérialise le **modèle**, indépendamment du mode d'édition : tout ce qui est saisi en mode normal (prédicat d'âge, seuils de champs, nb voisins avec agent, influences, héritage d'âge, réactions, `toric`, `boundaryConditions`) et en mode expert (formule de prédicat, liste d'actions) est écrit et relu à l'identique.
 
 - Couverture vérifiée par `core/src/commonTest/.../PersistenceTest.kt` : aller-retour d'un modèle complet (toutes les clés ci-dessus, `updatePlan` séquentiel, `settings`), avec ré-encodage identique au bit près, puis contrôle valeur par valeur ; second test : un fichier « ancien » (sans `formula`, `actions`, `fieldPredicates`, `agentCountPredicates`, `boundaryConditions`, `toric`) se charge avec les valeurs par défaut documentées et se ré-enregistre.
-- Valeurs par défaut **écrites explicitement** quand elles sont significatives : `sourceReactive = 0` (héritage d'âge), `reaction[].sourceReactive = 0`, `agentCountPredicates[].grainId = 0`, seuils de champs `>= 0` (l'objet `Predicate` n'a pas de valeur par défaut).
+- Valeurs par défaut **écrites explicitement** quand elles sont significatives : `sourceReactive = 0` (héritage d'âge), `reaction[].sourceReactive = 0`, `agentCountPredicates[].agentId = 0`, seuils de champs `>= 0` (l'objet `Predicate` n'a pas de valeur par défaut).
 - `agePredicates` (lignes « Âge de la simulation », omises si la liste est vide) : le prédicat unique historique `agePredicate` reste écrit et évalué ; l'éditeur le replie dans la liste à l'ouverture (`migrateLegacyAgePredicate`), donc un ancien fichier continue de fonctionner et se normalise dès la première édition.
 - Compatibilité : une ancienne simulation reste chargeable par cette version. En revanche, un fichier produit ici n'est pas lisible par `centyllion-app` d'origine : son `Json` n'active pas `ignoreUnknownKeys` et rejette donc les clés ajoutées (`formula`, `actions`, `fieldPredicates`, `agentCountPredicates`, `toric`, `boundaryConditions`, `sourceReactive` de réaction). NISMA, lui, ignore les clés inconnues et préserve désormais toutes ces clés lors de ses propres sauvegardes.
 
@@ -743,7 +743,7 @@ Quand : count(Agent_B) > 1
 ```
 
 - `mainReactiveId = -1` signifie "la case centrale doit être vide"
-- `Behaviour.applicable()` vérifie que la case est vide (`grain == null`)
+- `Behaviour.applicable()` vérifie que la case est vide (`agent == null`)
 - Le simulateur traite les cases vides pour les comportements de génération
 - La validation interdit `None → None` (comportement sans effet)
 
@@ -755,9 +755,9 @@ Quand : count(Agent_B) > 1
 Agent_B > 3 AND Agent_C == 5
 ```
 
-- `AgentCountPredicate(grainId, op, count)` avec opérateurs `=`, `!=`, `<`, `<=`, `>`, `>=`
-- `grainId < 0` compte **tous les agents** ; `grainId >= 0` ne compte que ce grain (équivalent de `count()` / `count(grainId)` dans une formule de prédicat)
-- Évalué dans `Behaviour.applicable()` via `neighbours.count { it.second.reactiveId == p.grainId }`
+- `AgentCountPredicate(agentId, op, count)` avec opérateurs `=`, `!=`, `<`, `<=`, `>`, `>=`
+- `agentId < 0` compte **tous les agents** ; `agentId >= 0` ne compte que cet agent (équivalent de `count()` / `count(agentId)` dans une formule de prédicat)
+- Évalué dans `Behaviour.applicable()` via `neighbours.count { it.second.reactiveId == p.agentId }`
 
 ---
 
@@ -769,22 +769,22 @@ Agent_B > 3 AND Agent_C == 5
 - `AppContext` : interface des contrats (locale, modèle, simulation, simulateur, tabs, logs, problèmes, ...).
 - `Netbiodyn.kt` : affichage `MaterialTheme` avec `Column` (ToolBar + MainView) et `Row` (ComponentTree + Tabs Est/Sud-Ouest).
 - `Toolbar.kt` : barre de menu : nouveau, exporter, ouvrir, annuler/retourner, irrégulier, nettoyer, jouer/stop, pas, vitesse, et message.
-- `ComponentTree.kt` : arborescence des grains, comportements, champs avec boutons d'ajout et suppression.
+- `ComponentTree.kt` : arborescence des agents, comportements, champs avec boutons d'ajout et suppression.
 - `rows.kt` / `utils.kt` : éléments UI de base (GrainSquare, ColoredSquare, NbdButton, ...).
 
 ### 7.2 Onglets centraux (centre)
 
 | Onglet | Fichier | Contenu |
 |--------|---------|---------|
-| **Model** | `ModelTab.kt` | Sélection d'éléments ; édition des grains/comportements/champs |
-| **Simulation** | `SimulationTab.kt` | Affichage de la simulation (canvas Skia : grains, champs, pas) |
+| **Model** | `ModelTab.kt` | Sélection d'éléments ; édition des agents/comportements/champs |
+| **Simulation** | `SimulationTab.kt` | Affichage de la simulation (canvas Skia : agents, champs, pas) |
 | **Environment** | `EnvironmentTab.kt` | Nom/description du modèle et paramètres de simulation |
 
 ### 7.3 Onglets Est (plots)
 
 | Onglet | Fichier | Contenu |
 |--------|---------|---------|
-| **Plotters** | `PlotterTab.kt` | Graphiques de nombre de grains et quantités de champs (Plotter) |
+| **Plotters** | `PlotterTab.kt` | Graphiques de nombre d'agents et quantités de champs (Plotter) |
 | **Logs** | `LogsTab.kt` | Journal des logs |
 
 ### 7.4 Onglets Sud-Ouest (éditeurs par type)
@@ -792,7 +792,7 @@ Agent_B > 3 AND Agent_C == 5
 - `GrainEdit.kt` : nom, description, demi-vie, probabilité de mouvement, direction, icône, couleur, invisible, interactions (production/influence/perméabilité de champs).
 - `FieldEdit.kt` : nom, description, demi-vie, vitesse, direction, couleur, invisible, formule (champ calculé).
 - `BehaviourEdit.kt` : nom, description, vitesse, prédicat d'âge, réactions (réactif principal → produit principal, puis réactions secondaires avec direction et réactif source), prédicat de champ.
-- `Plotter.kt` (plotter) : graphique des histoires de grain/champ.
+- `Plotter.kt` (plotter) : graphique des histoires d'agent/champ.
 - `EnvironmentTab.kt` : paramètres de simulation (taille, grille, fond, URL grille).
 
 ### 7.5 `AppState` — chronologie d'undo/redo
@@ -814,7 +814,7 @@ Le code Kotlin/JS est compilé en **AMD modules** (`moduleKind = "amd"`), charge
 | `index.kt` | Point d'entrée ; instancie `Api`, `BrowserContext`, `ShowPage`, injecte le DOM. |
 | `Api.kt` | Client HTTP via `XMLHttpRequest` ; methods : `searchQuery`, `simulationGet`, `fetchVersion`. |
 | `ShowPage.kt` | Page principale : en-tête (nom, boutons nouvelle/export/import/tutoriel, mode expert), bouton maison du dossier de travail dans la rangée du bouton « Informations sur le modèle », contrôle du modèle, sauvegarde en localStorage, gestion des tutoriels. |
-| `ModelController.kt` | Contrôleur de la page modèle : liste grains/comportements/champs (chaque section se replie indépendamment via son chevron), recherche, édition, graphiques. |
+| `ModelController.kt` | Contrôleur de la page modèle : liste agents/comportements/champs (chaque section se replie indépendamment via son chevron), recherche, édition, graphiques. |
 | `SimulationRunController.kt` | Contrôleur de la simulation : lecture complète, lecture, pas, settings, répercussion sur les charts. |
 | `PlotterController.kt` | Graphique via **data2viz** (LinePlotter) + Legende; `push(x, ys)`, `reset()`. |
 | `BulmaPage.kt` | Interface commune pour les écrans Bulma (modal, notification, erreur). |
@@ -830,9 +830,9 @@ Chaque contrôleur (`*.kt`) est une classe descendante d'un contrôleur de base,
 
 - `ModelController.kt` : racine de la page modèle ; orchestre les contrôleurs enfants ; gère la recherche (`SearchController`), l'export CSV (séparateur et échappement de l'onglet Enregistrements), les graphiques, et le repli indépendant des trois sections (`sectionHeader`) — ajouter un élément déplie sa section.
 - `SimulationRunController.kt` : contrôle la lecture complète (play/stop, pas, slider de vitesse, settings), appelle `simulator.oneStep()` et met à jour les graphs.
-- `GrainEditController.kt`, `FieldEditController.kt`, `BehaviourEditController.kt` : édition détaillée des grains, champs et comportements.
+- `GrainEditController.kt`, `FieldEditController.kt`, `BehaviourEditController.kt` : édition détaillée des agents, champs et comportements.
 - `FieldSelectController.kt`, `FieldChangeController.kt`, `FieldDisplayController.kt` : sélection/affichage/suppression de champs.
-- `GrainSelectController.kt`, `GrainDisplayController.kt` : sélection/affichage de grains.
+- `GrainSelectController.kt`, `GrainDisplayController.kt` : sélection/affichage d'agents.
 - `BehaviourDisplayController.kt`, `ReactionEditController.kt`, `FieldPredicateController.kt`, `FloatPredicateController.kt`, `IntPredicateController.kt`, `SourceReactiveSelectController.kt`, `DirectionController.kt`, `ColorSelectController.kt`, `IconSelectController.kt`, `SimulationSettingsController.kt`, `Simulator3dViewController.kt` : sous-composants détaillés.
 - `ModelSearchController.kt` : recherche de modèles sur le serveur.
 - `SearchController.kt`, `UndoRedoSupport.kt`, `stringControllers.kt` (utils).
@@ -846,9 +846,9 @@ Chaque contrôleur (`*.kt`) est une classe descendante d'un contrôleur de base,
 | Nom, description | oui | oui |
 | Prédicat graphique d'âge (« Âge de la simulation », plusieurs lignes via +) | oui | — |
 | Prédicat graphique « Seuils des champs » (si au moins un champ existe) | oui | — |
-| Prédicat graphique « Nb voisins » (grain + relation + valeur 0..8) | oui | — |
+| Prédicat graphique « Nb voisins » (agent + relation + valeur 0..8) | oui | — |
 | Formule de prédicat (+ aide) | — | oui |
-| Conditions aux limites du comportement (4 interrupteurs, mêmes libellés que dans l'éditeur de grain) | oui | oui |
+| Conditions aux limites du comportement (4 interrupteurs, mêmes libellés que dans l'éditeur d'agent) | oui | oui |
 | Vitesse | oui | oui |
 | Influences des champs (si au moins un champ existe) | oui | oui |
 | Réactions + colonne « Avec l'âge de » (héritage d'âge) | oui | oui |
@@ -856,14 +856,14 @@ Chaque contrôleur (`*.kt`) est une classe descendante d'un contrôleur de base,
 
 - Les trois prédicats graphiques et la formule sont combinés en **ET** dans `applicable()`.
 - Le mode expert n'est imposé (`ModelAndSimulation.expert`) que si un comportement utilise une **formule de prédicat** ou une **liste d'actions** non vide : ces deux champs ne sont éditables qu'en mode expert. Les champs (création, seuils, influences), les prédicats graphiques et l'héritage d'âge sont accessibles dans les deux modes, donc la création d'un champ ne bascule plus en mode expert.
-- Sélecteur de grain du prédicat « Nb voisins » : « Tous les agents » (`grainId = -1`) ou un grain précis (équivalent de `count(grainId)`).
+- Sélecteur d'agent du prédicat « Nb voisins » : « Tous les agents » (`agentId = -1`) ou un agent précis (équivalent de `count(agentId)`).
 - Chaque groupe de prédicats graphiques a un bouton **Aide** qui ouvre une aide contextuelle (sémantique du prédicat, règle du ET, exemples) ; l'aide de la formule de prédicat rappelle que les prédicats graphiques sont aussi évalués (ET).
 - Le graphique des champs et l'export CSV des champs (`fields.csv`) sont disponibles dans **les deux modes** ; ils n'apparaissent que si le modèle contient au moins un champ (le graphique des agents occupe alors 40 % de la hauteur, 80 % sinon).
 
 ### 8.4 Graphiques (Plotter) et vue de simulation 2D
 
-- **data2viz** (`plotter/`) : tracé des courbes (nombre de grains, quantité de champs) dans `Plotter` (Canvas Skia) avec axes, ticks et courbes coloriées.
-- **Vue de simulation** (`controller/model/SimulatorViewController.kt`) : vue de dessus en canvas 2D, **sans 3D ni éclairage**. Un buffer hors écran de la taille de la grille (1 pixel = 1 cellule) reçoit les agents (couleur du grain, aplats stricts) puis la couche des champs (alpha identique à l'ancienne texture 3D) ; il est ensuite agrandi en `imageSmoothingEnabled = false` dans le canvas affiché (backing store en pixels de périphérique, `devicePixelRatio`), sur lequel sont tracés la grille et l'aperçu du pinceau. Outils : stylo, ligne, **rectangle**, **cercle**, spray, gomme, déplacement (panoramique) ; le rectangle et le cercle sont ancrés sur la cellule d'appui et tracés au relâchement, le rayon du cercle étant la distance au point d'appui. L'interrupteur **« Fill ? » / « Remplir ? »**, à côté des outils et dans le style de « Torique ? » et « Écraser ? », décide pour les deux formes entre plein et contour ; leurs cellules viennent des fonctions pures du noyau (`rectangleRows`, `circleRows`, `shapes.kt`), et non d'un tracé propre à la vue, avec repli torique des cellules qui débordent quand « Torique ? » est actif. Zoom molette ×0,25 à ×16 ; bouton plein écran ; vignettes/captures par `canvas.toDataURL` / `toBlob`. `capture(settings)` fournit l'image de la méta-action `Capture()` : format et qualité de l'onglet Enregistrements, `toDataURL` synchrone décodé en `Blob` (pour lire le canevas avant le pas suivant) ; en résolution « taille de la grille », le même rendu `paint()` est rejoué dans un canevas hors écran à N pixels par cellule (voir §6.5quater). Les grains masqués (case à cocher) et les champs masqués sont rendus en couleur de fond. Les clés `simulation.assets` et `settings.gridTextureUrl` restent dans le modèle (compatibilité) mais ne sont plus rendues.
+- **data2viz** (`plotter/`) : tracé des courbes (nombre d'agents, quantité de champs) dans `Plotter` (Canvas Skia) avec axes, ticks et courbes coloriées.
+- **Vue de simulation** (`controller/model/SimulatorViewController.kt`) : vue de dessus en canvas 2D, **sans 3D ni éclairage**. Un buffer hors écran de la taille de la grille (1 pixel = 1 cellule) reçoit les agents (couleur de l'agent, aplats stricts) puis la couche des champs (alpha identique à l'ancienne texture 3D) ; il est ensuite agrandi en `imageSmoothingEnabled = false` dans le canvas affiché (backing store en pixels de périphérique, `devicePixelRatio`), sur lequel sont tracés la grille et l'aperçu du pinceau. Outils : stylo, ligne, **rectangle**, **cercle**, spray, gomme, déplacement (panoramique) ; le rectangle et le cercle sont ancrés sur la cellule d'appui et tracés au relâchement, le rayon du cercle étant la distance au point d'appui. L'interrupteur **« Fill ? » / « Remplir ? »**, à côté des outils et dans le style de « Torique ? » et « Écraser ? », décide pour les deux formes entre plein et contour ; leurs cellules viennent des fonctions pures du noyau (`rectangleRows`, `circleRows`, `shapes.kt`), et non d'un tracé propre à la vue, avec repli torique des cellules qui débordent quand « Torique ? » est actif. Zoom molette ×0,25 à ×16 ; bouton plein écran ; vignettes/captures par `canvas.toDataURL` / `toBlob`. `capture(settings)` fournit l'image de la méta-action `Capture()` : format et qualité de l'onglet Enregistrements, `toDataURL` synchrone décodé en `Blob` (pour lire le canevas avant le pas suivant) ; en résolution « taille de la grille », le même rendu `paint()` est rejoué dans un canevas hors écran à N pixels par cellule (voir §6.5quater). Les agents masqués (case à cocher) et les champs masqués sont rendus en couleur de fond. Les clés `simulation.assets` et `settings.gridTextureUrl` restent dans le modèle (compatibilité) mais ne sont plus rendues.
 - Coût mesuré sur `coeur` (8 694 agents, grille 100×100) : ~0,5 ms par repeint, contre ~31 ms par rendu de scène Babylon et 17 404 maillages ; débit en lecture ≈ 7 pas/s contre ≈ 1,8 pas/s (même modèle, même machine). Bundle JS : 806 Ko contre 3,5 Mo.
 
 ### 8.4bis Journal de la simulation
@@ -885,7 +885,7 @@ et la barre d'édition.
   méta-action, avec le numéro de pas **affiché** (`step + 1`, car les modificateurs tournent avant
   l'incrément du compteur, même règle que le nom d'une capture) et le libellé évalué
   (`describeMetaAction` : `Pause(2)`, `AddAgent(rect, 0, 0, 10, 2, 2, 8, 8)`…). Une action ignorée
-  (`RunNStep(0)`, grain inconnu) ne laisse aucune ligne ; un rembobinage ne vide pas le journal.
+  (`RunNStep(0)`, agent inconnu) ne laisse aucune ligne ; un rembobinage ne vide pas le journal.
 - Fonctions pures, testées en `:core:jvmTest` : `formatJournal(entries, modelName, date)` (en-tête
   « Journal — modèle — date », puis une ligne par entrée `niveau\tpas\tmessage`),
   `journalLevelToken` (`meta`, `info`, `avert`, `erreur`, fixes quelle que soit la langue),
@@ -941,19 +941,19 @@ sans navigateur :
   précédé de commentaires `#`) désigne un RLE : `b`/`.` vide, `o` cellule vivante, `A`…`Z` états
   10 à 35 (`2A` = deux cellules de l'état 10), un nombre répétant le symbole suivant, `$` fin de
   rangée (`3$` = trois rangées), `!` fin du motif. Un corps **sans majuscule** est à deux états :
-  `o` désigne alors le **premier grain** du modèle (id 0), exactement comme `O` dans `.cells`, si
-  bien qu'un motif du jeu de la vie se charge dans un modèle à un seul grain ; dès qu'une
-  majuscule apparaît la règle multi-états reprend (**état n = grain d'identifiant n**, `o`
-  redevient le grain 1). Sinon les lignes de `.`/`O`/`o` et `!` donnent un
-  `.cells` (`!Name:` pour le nom, `O` désignant le **premier grain**, id 0, faute d'identifiants
+  `o` désigne alors le **premier agent** du modèle (id 0), exactement comme `O` dans `.cells`, si
+  bien qu'un motif du jeu de la vie se charge dans un modèle à un seul agent ; dès qu'une
+  majuscule apparaît la règle multi-états reprend (**état n = agent d'identifiant n**, `o`
+  redevient l'agent 1). Sinon les lignes de `.`/`O`/`o` et `!` donnent un
+  `.cells` (`!Name:` pour le nom, `O` désignant le **premier agent**, id 0, faute d'identifiants
   dans ce format à deux états). Sinon un caractère par cellule (`.` vide, `0`-`9` puis `a`-`f`
-  ou `A`-`F` pour les grains 0 à 15, virgules/espaces/tabulations ignorés, lignes `!` et `#`
+  ou `A`-`F` pour les agents 0 à 15, virgules/espaces/tabulations ignorés, lignes `!` et `#`
   ignorées) donne une **matrice**. Tout le reste est refusé avec `StencilProblem.UNKNOWN_FORMAT`,
   dont le message énumère les formats acceptés (`StencilProblem.message(locale)`).
 - Refus explicites, tous traduits FR/EN : contenu vide, format inconnu, motif vide (aucune
   cellule peuplée), projet sans environnement peuplé, RLE illisible (avec le **caractère** où la
   lecture s'est arrêtée), JSON qui n'est pas un projet.
-- `Stencil.restrictTo(model): StencilFiltering` : les cellules qui désignent un grain **absent du
+- `Stencil.restrictTo(model): StencilFiltering` : les cellules qui désignent un agent **absent du
   modèle** deviennent vides ; `ignoredCells` et `unknownIds` (triés, une fois chacun) sont
   rapportés, et `stencilIgnoredMessage(locale, filtering)` construit la ligne du journal
   (`STENCIL_IGNORED_KEY`). Aucune autre règle n'est ajoutée : le collage reste celui de
@@ -966,7 +966,7 @@ sans navigateur :
   **Aide**, **Fermer**, **Valider**). « Valider » analyse la zone : un refus affiche le message
   **dans la fenêtre** et ne charge rien ; un succès ferme la fenêtre et remplit le presse-papiers.
   L'aide contextuelle (bouton de la fenêtre **et** bouton `?` de la barre d'édition) décrit les
-  quatre formats, les grains inconnus et les règles de collage.
+  quatre formats, les agents inconnus et les règles de collage.
 - `SimulatorViewController.loadStencil(stencil)` : applique `restrictTo(data.model)`, journalise
   une ligne `WARNING` par chargement s'il y a des cellules ignorées, refuse un motif devenu
   entièrement vide (`STENCIL_ALL_UNKNOWN_KEY`), puis écrit `clipboard`/`clipboardWidth`/
@@ -1135,14 +1135,14 @@ que les fichiers sauvegardés soient **autodescriptifs** :
 
 | Champ | Contrainte d'écriture | Contrainte de lecture |
 |---|---|---|
-| `grains[].boundaryConditions` | omis si le grain est torique partout ; sinon **les 4 parois `left/right/top/bottom` sont toujours écrites** (`@EncodeDefault(ALWAYS)`) | parois absentes = `true` (les fichiers anciens partiels, ex. `{"left":false}`, restent lisibles) |
-| `behaviours[].boundaryConditions` | même contrat que pour les grains (même classe) : omis si les 4 parois sont toriques, sinon les 4 parois explicites | clé absente = torique partout (un comportement d'un fichier ancien se relit tout torique) |
+| `agents[].boundaryConditions` | omis si l'agent est torique partout ; sinon **les 4 parois `left/right/top/bottom` sont toujours écrites** (`@EncodeDefault(ALWAYS)`) | parois absentes = `true` (les fichiers anciens partiels, ex. `{"left":false}`, restent lisibles) |
+| `behaviours[].boundaryConditions` | même contrat que pour les agents (même classe) : omis si les 4 parois sont toriques, sinon les 4 parois explicites | clé absente = torique partout (un comportement d'un fichier ancien se relit tout torique) |
 | `fields[].toric` | omis si `true` ; `false` est écrit | absent = `true` (torique) |
-| `behaviours[].agentCountPredicates` | omis si liste vide ; chaque prédicat présent **écrit toujours** `grainId`, `op` et `count` (`@EncodeDefault(ALWAYS)`), même aux valeurs par défaut | liste absente = vide |
+| `behaviours[].agentCountPredicates` | omis si liste vide ; chaque prédicat présent **écrit toujours** `agentId`, `op` et `count` (`@EncodeDefault(ALWAYS)`), même aux valeurs par défaut | liste absente = vide |
 | `behaviours[].reaction[].sourceReactive` | écrite si ≥ 0, omise si < 0 (convention antérieure) | absente = -1 |
-| `behaviours[].reaction[].reactiveId` | écrite telle quelle : id de grain (≥ 0), `-1` = case vide cible, `ANY_AGENT = -3` = n'importe quel agent | -1 (`productId` `-3` refusé par la validation) |
+| `behaviours[].reaction[].reactiveId` | écrite telle quelle : id d'agent (≥ 0), `-1` = case vide cible, `ANY_AGENT = -3` = n'importe quel agent | -1 (`productId` `-3` refusé par la validation) |
 
-Exemple de grain non torique sauvegardé :
+Exemple d'agent non torique sauvegardé :
 
 ```jsonc
 "boundaryConditions": { "left": false, "right": true, "top": true, "bottom": true }
@@ -1243,7 +1243,7 @@ Le bouton **Tutorial** ouvre une boîte de dialogue contenant une **liste dérou
 **Débutant**
 
 - **BacteriasTutorial** : crée une bactérie, la déplace, ajoute une division (comportement) pour faire croître une colonie.
-- **FieldTutorial** : ajoute un champ sucre, un grain source, un impact d'attraction et un seuil.
+- **FieldTutorial** : ajoute un champ sucre, un agent source, un impact d'attraction et un seuil.
 
 **Expert** (l'agent et la structure sont créés par `prepare()`, l'utilisateur écrit les formules)
 
@@ -1286,7 +1286,7 @@ Les tests couvrent notamment les nouvelles fonctionnalités de l'extension :
 
 ### 14.1 Modèle métier (`core/src/commonMain/.../model/`)
 
-- **`model.kt`** : ajouter des champs de grain/behaviour/field, nouvelles données de comportement.
+- **`model.kt`** : ajouter des champs d'agent/behaviour/field, nouvelles données de comportement.
 - **`simulator.kt`** : ajouter de nouvelles règles de comportement (modification de `oneStep()`, de `ApplicableBehavior`, de `Simulator`).
 - **`expression/`** : ajouter des variables/fonctions dans `NetbioDynEvaluator` ou `Stdlib`.
 - **`validation.kt`** : ajouter des règles de validation.
@@ -1318,7 +1318,7 @@ Les tests couvrent notamment les nouvelles fonctionnalités de l'extension :
 
 - **Lancer le site en local** : `./gradlew :db:run` + ouvrir `webroot/index.html` (avec le serveur cours ou un proxy).
 - **Lancer l'interface bureau** : `./gradlew :compose:shared:jvmExec` (si configuré) ou build jar.  <!-- module compose supprimé : version bureau retirée -->
-- **Structure du modèle** : `Grain` + `Behaviour` + `Field` → `GrainModel` → `Simulation` → `Simulator`.
+- **Structure du modèle** : `Agent` + `Behaviour` + `Field` → `GrainModel` → `Simulation` → `Simulator`.
 - **Simuler** : `simulator.oneStep()` → `step++` → historiques mis à jour.
 - **Exporter** : `db/Export.kt` → JSON `{"model":..., "simulation":...}`.
 - **API** : `/simulation/{id}` (JSON), `/search/{query}`, `/asset/{id}...`.
@@ -1327,7 +1327,7 @@ Les tests couvrent notamment les nouvelles fonctionnalités de l'extension :
 
 ## 16. Historique Git (extrait)
 
-Derniers commits (extension CentyllionExtend) : `223850fb Add boundary conditions: per-grain wall authorisation and per-field toric flag`, `51c2d113 Rework behaviour editor: 3 blocks with blue separators, collapsible Predicates/Actions, age + Nb Neighbours graphical predicates in normal mode, formulas in expert mode, any-agent count predicate semantics`, `67242047 Add Opera warning to web docs (chart double-draw artifact)`, `91b1372a Fix doubled chart axes, continuous sliding window, cross-browser save bridge`, `3b809be5 Add quick Save (same file, no dialog) and Save As (picker) with remembered file name and handle; document reactions/actions order in help`, `3b1a1a9c Save through the native file dialog; remember the project file name across saves and reloads`, puis l'historique du dépôt monté : `unwanted tests removed`, `Adds model name edition in showpage...`, `Allows simulation of 200`, `Support wasm browser`, `Prepare compose multiplatform`, `Add formula performance test`, `Center direction`, `Replace kotlinx-uuid by benasher44`, `Correct pointer color change`, `Age predicate and source reactive are for expert mode`, `Adds Compose version`, `Updates to kotlin 2`, `Add Compose version`, `Adds grid for behaviour`, `Adds square for directions`, `Reworked properties title and combo`, `Removes split-panes`, `Important re-layout`, `Adds compose UI`, `Update field tutorial`, `Support zip assets`, `Adds examples tab...`, `Adds support for asset in server and use of thumbnail`, `Adds validation for fields`, `Adds search query`, `Add validation for fields`, `Test docker`, `Adds native image`, `Update translation`, `Add formula performance test`, `Update kotlin`, `Prevent chart resize if result is < 0`, `Correct still drawing even getting outside plane`, `Working on Compose version`, `Allows simulation of 200`, `Use value as key for remember in text field`, `Cleaning`, `Corrects missing value error`, `Support wasm browser`, `Adds model name edition...`, `Allows simulation of 200`.  <!-- module compose supprimé : version bureau retirée -->
+Derniers commits (extension CentyllionExtend) : `223850fb Add boundary conditions: per-agent wall authorisation and per-field toric flag`, `51c2d113 Rework behaviour editor: 3 blocks with blue separators, collapsible Predicates/Actions, age + Nb Neighbours graphical predicates in normal mode, formulas in expert mode, any-agent count predicate semantics`, `67242047 Add Opera warning to web docs (chart double-draw artifact)`, `91b1372a Fix doubled chart axes, continuous sliding window, cross-browser save bridge`, `3b809be5 Add quick Save (same file, no dialog) and Save As (picker) with remembered file name and handle; document reactions/actions order in help`, `3b1a1a9c Save through the native file dialog; remember the project file name across saves and reloads`, puis l'historique du dépôt monté : `unwanted tests removed`, `Adds model name edition in showpage...`, `Allows simulation of 200`, `Support wasm browser`, `Prepare compose multiplatform`, `Add formula performance test`, `Center direction`, `Replace kotlinx-uuid by benasher44`, `Correct pointer color change`, `Age predicate and source reactive are for expert mode`, `Adds Compose version`, `Updates to kotlin 2`, `Add Compose version`, `Adds grid for behaviour`, `Adds square for directions`, `Reworked properties title and combo`, `Removes split-panes`, `Important re-layout`, `Adds compose UI`, `Update field tutorial`, `Support zip assets`, `Adds examples tab...`, `Adds support for asset in server and use of thumbnail`, `Adds validation for fields`, `Adds search query`, `Add validation for fields`, `Test docker`, `Adds native image`, `Update translation`, `Add formula performance test`, `Update kotlin`, `Prevent chart resize if result is < 0`, `Correct still drawing even getting outside plane`, `Working on Compose version`, `Allows simulation of 200`, `Use value as key for remember in text field`, `Cleaning`, `Corrects missing value error`, `Support wasm browser`, `Adds model name edition...`, `Allows simulation of 200`.  <!-- module compose supprimé : version bureau retirée -->
 
 Branches distantes : `main`, `compose`, `master`, `purehtml`, `share`. Dépôt upstream : `github.com/jeancharles-roger/centyllion-app`.  <!-- module compose supprimé : version bureau retirée -->
 

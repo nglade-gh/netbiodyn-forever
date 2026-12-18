@@ -377,7 +377,7 @@ fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pr
 
     agentCountPredicates.forEach { predicate ->
         if (predicate.grainId >= 0 && model.grainForId(predicate.grainId) == null) {
-            result.add(Problem(this, "Agent Count", locale.i18n("Grain with id %0 doesn't exist for agent count predicate", predicate.grainId)))
+            result.add(Problem(this, "Agent Count", locale.i18n("Agent with id %0 doesn't exist for agent count predicate", predicate.grainId)))
         }
         if (predicate.count < 0) {
             result.add(Problem(this, "Agent Count", locale.i18n("Agent count predicate value must be positive or zero")))
@@ -432,11 +432,11 @@ fun Reaction.diagnose(model: GrainModel, behaviour: Behaviour, index: Int, local
         reactiveId == ANY_AGENT -> Unit
         reactiveId == -1 -> Unit
         reactiveId >= 0 -> if (model.grainForId(reactiveId) == null) {
-            result.add(Problem(behaviour, "Reactive Id", locale.i18n("Grain with id %0 doesn't exist for reactive %1", reactiveId, index)))
+            result.add(Problem(behaviour, "Reactive Id", locale.i18n("Agent with id %0 doesn't exist for reactive %1", reactiveId, index)))
         }
         else -> result.add(
             Problem(behaviour, "Reactive Id", locale.i18n(
-                "Invalid id %0 for reactive %1: a reactive is a grain id, none (-1) or any agent (%2)",
+                "Invalid id %0 for reactive %1: a reactive is an agent id, none (-1) or any agent (%2)",
                 reactiveId, index, ANY_AGENT
             ))
         )
@@ -451,12 +451,12 @@ fun Reaction.diagnose(model: GrainModel, behaviour: Behaviour, index: Int, local
             ))
         )
         productId >= 0 -> if (model.grainForId(productId) == null) {
-            result.add(Problem(behaviour, "Product Id", locale.i18n("Grain with id %0 doesn't exist for reactive %1", productId, index)))
+            result.add(Problem(behaviour, "Product Id", locale.i18n("Agent with id %0 doesn't exist for reactive %1", productId, index)))
         }
         productId == -1 -> Unit
         else -> result.add(
             Problem(behaviour, "Product Id", locale.i18n(
-                "Invalid id %0 for the product of reactive %1: a product is a grain id or none (-1)", productId, index
+                "Invalid id %0 for the product of reactive %1: a product is an agent id or none (-1)", productId, index
             ))
         )
     }

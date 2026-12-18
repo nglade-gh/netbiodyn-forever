@@ -1,6 +1,6 @@
 # Centyllion
 
-Environnement de modélisation et de simulation multi-agents (projet NetBioDyn) — grains, comportements, champs, avec génération spontanée, comptage de voisins et expressions de condition.
+Environnement de modélisation et de simulation multi-agents (projet NetBioDyn) — agents, comportements, champs, avec génération spontanée, comptage de voisins et expressions de condition.
 
 Ce dépôt est une **extension** du projet `centyllion-app` (ajout de la génération spontanée, des compteurs de voisins et des expressions de condition).
 
@@ -241,7 +241,7 @@ Réaction : Any -> Agent_D   (toutes directions)
 - Nouvelle sentinelle `ANY_AGENT = -3` (`core/.../model/model.kt`), utilisable **uniquement** comme
   `reaction[].reactiveId`.
 - La valeur est `-3` parce que les trois espaces d'identifiants se recouvrent déjà : les ids de
-  grains sont `>= 0`, `-1` vaut « case vide » dans une ligne de réaction (et « aucun » pour un
+  agents sont `>= 0`, `-1` vaut « case vide » dans une ligne de réaction (et « aucun » pour un
   produit), `-2` vaut « cases vides » dans les prédicats de comptage, et `-1` y vaut aussi « tous les
   agents ». Aucune valeur négative existante n'était libre.
 - **Jamais côté produits** : un produit est toujours un agent précis (ou `-1` = aucun). Un
@@ -264,9 +264,9 @@ C0 : Agent_A -> None
 Quand : Agent_B > 3 AND Agent_C == 5
 ```
 
-- `agentCountPredicates` : liste de `AgentCountPredicate(grainId, op, count)`
+- `agentCountPredicates` : liste de `AgentCountPredicate(agentId, op, count)`
 - Opérateurs : `=`, `!=`, `<`, `<=`, `>`, `>=`
-- Dans l'interface (modes débutant et avancé), un prédicat « Nb voisins » est une ligne `Nb [type d'agent] [relation] [0..8] [×]` ajoutée par le bouton `+` ; « Tous les agents » correspond à `grainId = -1` (tout voisin occupé) et un type donné à `count(grainId)`
+- Dans l'interface (modes débutant et avancé), un prédicat « Nb voisins » est une ligne `Nb [type d'agent] [relation] [0..8] [×]` ajoutée par le bouton `+` ; « Tous les agents » correspond à `agentId = -1` (tout voisin occupé) et un type donné à `count(agentId)`
 
 ### 4.2bis Prédicats graphiques (modes débutant et avancé)
 
@@ -288,11 +288,11 @@ Expressions logiques avec parenthèses et opérateurs :
 count(1) > 2 && (count(2) == 1 || count(3) == 0)
 ```
 
-- `count(grainId)` : nombre de voisins du type donné (les 8 cases adjacentes)
-- `onAgent(id)` : vrai si **au moins un des huit voisins** contient un agent du grain `id` (la case centrale n'est pas comptée, comme pour `count()`) ; `onAgent(id, dx, dy)` teste une **case unique** à l'offset (dx, dy), la case centrale étant **incluse** pour `(0, 0)`. `dx` et `dy` valent -1, 0 ou 1 — toute autre valeur est refusée par la validation de formule. Les deux formes renvoient un booléen, donc elles se composent avec `&&`, `||` et `!` (`onAgent(0) && !onAgent(1)`) ; les offsets sont toriques.
+- `count(agentId)` : nombre de voisins du type donné (les 8 cases adjacentes)
+- `onAgent(id)` : vrai si **au moins un des huit voisins** contient un agent de l'agent `id` (la case centrale n'est pas comptée, comme pour `count()`) ; `onAgent(id, dx, dy)` teste une **case unique** à l'offset (dx, dy), la case centrale étant **incluse** pour `(0, 0)`. `dx` et `dy` valent -1, 0 ou 1 — toute autre valeur est refusée par la validation de formule. Les deux formes renvoient un booléen, donc elles se composent avec `&&`, `||` et `!` (`onAgent(0) && !onAgent(1)`) ; les offsets sont toriques.
 - **Prédicats d'ensemble sur le voisinage** : `hasAnyOf({0,1})` (au moins un des types listés est présent), `hasAllOf({0,1})` (tous), `hasOnly({0,1})` (aucun type hors de la liste ; les types listés peuvent être absents), `hasExactly({0,1})` (exactement ceux-là, ni plus ni moins). Les noms disent la direction de la comparaison, contrairement à `isSubsetOf`/`isSupersetOf`. La liste `{…}` n'est acceptée **que** comme argument de ces quatre fonctions : `{0,1}` seule, `count(0) + {1}` ou `field({0})` sont refusés par la validation, la liste vide `{}` aussi (deux conventions s'opposeraient : `hasAnyOf({})` toujours faux, `hasAllOf({})` toujours vrai), ainsi qu'un identifiant inexistant. Ce sont des booléens, donc ils se composent avec les autres prédicats (`hasAnyOf({0,1}) && hasOnly({0,1}) && step > 3`), dans un comportement **ou** dans une formule de champ ; la condition d'un modificateur les refuse (un modificateur s'évalue hors de toute case, donc sans voisinage).
-- **Limite des prédicats d'ensemble : 30 types d'agents.** L'ensemble des types présents est un masque d'entiers, un bit par type dans un entier 32 bits dont le bit 31 est le signe : les identifiants **0 à 29** sont représentables. Au-delà de 30 types de grains, un masque débordé répondrait un résultat faux en silence : le **diagnostic du modèle** signale alors explicitement la formule (`Predicate` ou `Formula`), et non l'exécution. Utiliser `count(grainId)` dans ce cas.
-- **Propriétés d'agent** : chaque type de grain peut déclarer des valeurs nommées et typées (`unsigned int`, `int`, `bool`, `double`, `positive double`, `vector2<double>`, `vector3<double>`, `string`), avec une valeur par défaut. `age` est la propriété intégrée, d'identifiant 0, dont la valeur par défaut est l'âge de naissance des agents du type. Un nom de propriété n'a qu'un type dans tout le modèle. Les valeurs suivent l'agent quand il se déplace et reprennent leur défaut quand il apparaît.
+- **Limite des prédicats d'ensemble : 30 types d'agents.** L'ensemble des types présents est un masque d'entiers, un bit par type dans un entier 32 bits dont le bit 31 est le signe : les identifiants **0 à 29** sont représentables. Au-delà de 30 types d'agents, un masque débordé répondrait un résultat faux en silence : le **diagnostic du modèle** signale alors explicitement la formule (`Predicate` ou `Formula`), et non l'exécution. Utiliser `count(agentId)` dans ce cas.
+- **Propriétés d'agent** : chaque type d'agent peut déclarer des valeurs nommées et typées (`unsigned int`, `int`, `bool`, `double`, `positive double`, `vector2<double>`, `vector3<double>`, `string`), avec une valeur par défaut. `age` est la propriété intégrée, d'identifiant 0, dont la valeur par défaut est l'âge de naissance des agents du type. Un nom de propriété n'a qu'un type dans tout le modèle. Les valeurs suivent l'agent quand il se déplace et reprennent leur défaut quand il apparaît.
 - **Transfert de propriétés** : à droite de chaque produit, la colonne « Propriétés » choisit une propriété, une opération (`copy`, `transfer`, `exchange`, `add`, `sub`) et le réactif source. L'opération n'est appliquée que si les deux types déclarent la même propriété du même type ; « Avec l'âge de » des anciens modèles est converti à l'ouverture en `copy` de `age`.
 - Variables : `step` (étape courante de la simulation), `x`, `y`, `z` (position)
 - `age(n)` : âge du **réactif** `n` — `1` = agent principal, `2` à N+1 = voisins des réactions, même numérotation que la colonne « Avec l'âge de » ; `0` si le réactif n'existe pas
@@ -330,7 +330,7 @@ qui sont fusionnés à la fin du pas. L'exécution est séquentielle sur Kotlin/
 (mono-thread) et parallèle sur JVM.
 
 **Champ `updatePlan`** : le plan de mise à jour est stocké dans le modèle, sous forme
-d'un champ optionnel `updatePlan` (après `description`, avant `grains`) :
+d'un champ optionnel `updatePlan` (après `description`, avant `agents`) :
 
 ```json
 {
@@ -363,8 +363,8 @@ AddProduct(0, 1, 0), Remove(1, 0, 0), Move(0, 0, 0, 1, 0), SetField(2, 0, 0, 0.5
 - `AddField(id, dx, dy, delta)` : ajoute `delta` à la valeur du champ `id` (résultat borné [0, 1])
 - `ClearField(id, dx, dy)` : remet la valeur du champ `id` à 0
 - Les offsets sont relatifs à la case du comportement et suivent ses **conditions aux limites** : une paroi ouverte (torique, défaut) replie la case modulo la grille, une paroi fermée la rend inatteignable ; `AddProduct(id, N)` tire parmi les voisins visibles selon ces mêmes parois
-- Les anciennes formes `Add(...)` / `Add(id, N)` de comportement sont refusées : écrire `AddProduct(grain, dx, dy)` ou `AddProduct(grain, N)` (côté modificateur : `AddAgent(world, grain, N)`)
-- Les arguments sont des expressions numériques (`step`, `x`, `y`, `count(grainId)`, `field(id, dx, dy)`, fonctions mathématiques)
+- Les anciennes formes `Add(...)` / `Add(id, N)` de comportement sont refusées : écrire `AddProduct(agent, dx, dy)` ou `AddProduct(agent, N)` (côté modificateur : `AddAgent(world, agent, N)`)
+- Les arguments sont des expressions numériques (`step`, `x`, `y`, `count(agentId)`, `field(id, dx, dy)`, fonctions mathématiques)
 - Validation automatique dans l'interface (champ **Actions** + aide) et dans le diagnostic du modèle
 
 ### 4.5bis Méta-actions des modificateurs (`modifiers[].actions`)
@@ -447,11 +447,11 @@ un onglet d'arrière-plan. Un `Pause()` ou un `Pause(t)` émis par un modificate
 `notification is-warning` au-dessus de la vue de simulation ; celui d'une pause minutée disparaît à
 la reprise automatique.
 
-**Population et activation** : `AddAgent(world, [id,] grain, N[, fill])` (forme courte sans id du monde 0),
-`AddAgent(rect, id, grain, N, x1, y1, x2, y2[, fill])`, `AddAgent(circle, id, grain, N, x, y, radius[, fill])`,
-`AddAgent(line, id, grain, N, x1, y1, x2, y2)` (N agents tirés sur la ligne), `AddAgent(point, id, grain, x, y)`,
-`EraseAgent(rect, id, [grain,] x1, y1, x2, y2[, fill])`, `EraseAgent(circle, id, [grain,] x, y, radius[, fill])`,
-`EraseAgent(line, id, [grain,] x1, y1, x2, y2)`, `EraseAgent(point, id, [grain,] x, y)`, `EraseAgent(world, [id,] grain[, fill])`,
+**Population et activation** : `AddAgent(world, [id,] agent, N[, fill])` (forme courte sans id du monde 0),
+`AddAgent(rect, id, agent, N, x1, y1, x2, y2[, fill])`, `AddAgent(circle, id, agent, N, x, y, radius[, fill])`,
+`AddAgent(line, id, agent, N, x1, y1, x2, y2)` (N agents tirés sur la ligne), `AddAgent(point, id, agent, x, y)`,
+`EraseAgent(rect, id, [agent,] x1, y1, x2, y2[, fill])`, `EraseAgent(circle, id, [agent,] x, y, radius[, fill])`,
+`EraseAgent(line, id, [agent,] x1, y1, x2, y2)`, `EraseAgent(point, id, [agent,] x, y)`, `EraseAgent(world, [id,] agent[, fill])`,
 `Set(B|M|F|S|G|X, id, ON|OFF)` — le type d'abord, l'identifiant ensuite, l'interrupteur en dernier :
 `Set(B, 2, OFF)` éteint le comportement 2, `Set(M, 0, ON)` rallume le modificateur 0,
 `Set(F, 1, OFF)` gèle le champ 1 (il garde ses valeurs, ne produit plus, ne diffuse plus, ne
@@ -548,15 +548,15 @@ Le format est **détecté tout seul**, sans sélecteur ; quatre formats sont acc
 
 | Format | Reconnaissance | Identifiants |
 |---|---|---|
-| RLE (Golly) | une ligne `x = L, y = H`, puis éventuellement `rule = …`, commentaires `#N` `#C` `#r` `#c` | `b`/`.` vide, `o` cellule vivante : un corps **sans majuscule** est à deux états et `o` désigne le **premier grain** (id 0), comme `O` dans `.cells` ; une majuscule (`A`…`Z` = états 10 à 35) rétablit la règle **état n = grain n** (`2A` = deux cellules de grain 10) |
-| `.cells` | lignes de `.` et `O` (`o`), commentaires `!`, nom après `!Name:` | le format n'a que deux états : `O` désigne le **premier grain** du modèle (id 0) |
-| matrice | un caractère par cellule, `,` espace et tabulation ignorés, lignes `!` et `#` ignorées | `.` vide, `0`-`9` puis `a`-`f` (`A`-`F`) pour les grains 0 à 15 |
-| projet `.nbd2` | l'objet JSON du fichier | l'environnement peuplé est extrait avec le grain de chaque cellule, puis **recadré sur la boîte englobante** des agents |
+| RLE (Golly) | une ligne `x = L, y = H`, puis éventuellement `rule = …`, commentaires `#N` `#C` `#r` `#c` | `b`/`.` vide, `o` cellule vivante : un corps **sans majuscule** est à deux états et `o` désigne le **premier agent** (id 0), comme `O` dans `.cells` ; une majuscule (`A`…`Z` = états 10 à 35) rétablit la règle **état n = agent n** (`2A` = deux cellules d'agent 10) |
+| `.cells` | lignes de `.` et `O` (`o`), commentaires `!`, nom après `!Name:` | le format n'a que deux états : `O` désigne le **premier agent** du modèle (id 0) |
+| matrice | un caractère par cellule, `,` espace et tabulation ignorés, lignes `!` et `#` ignorées | `.` vide, `0`-`9` puis `a`-`f` (`A`-`F`) pour les agents 0 à 15 |
+| projet `.nbd2` | l'objet JSON du fichier | l'environnement peuplé est extrait avec l'agent de chaque cellule, puis **recadré sur la boîte englobante** des agents |
 
 Tout autre contenu est **refusé** : la fenêtre affiche alors la liste des formats acceptés et
 rien n'est chargé.
 
-Un identifiant de grain **absent du modèle courant** laisse la cellule **vide** ; le journal
+Un identifiant d'agent **absent du modèle courant** laisse la cellule **vide** ; le journal
 signale une seule fois par chargement le nombre de cellules ignorées et la liste des identifiants
 en cause. Un motif qui perd toutes ses cellules n'est pas chargé du tout (un presse-papiers
 entièrement transparent effacerait sa cible sous « Écraser »).
@@ -571,7 +571,7 @@ intégrée §7.5, et bouton **?** à côté de Stencil.
 
 ### 4.7 Visibilité des agents et des champs
 
-Dans le panneau latéral (liste des agents, comportements et champs), chaque grain et
+Dans le panneau latéral (liste des agents, comportements et champs), chaque agent et
 chaque champ possède une **case à cocher** (cochée par défaut) à gauche de sa couleur :
 - décocher masque l'affichage de ce type d'agent ou de ce champ dans la simulation
   (desktop et web) ;
@@ -606,7 +606,7 @@ dessiné dans l'éditeur, une paroi à la fois, et non avec des interrupteurs :
 - **flèche verte** : paroi torique — on la franchit et l'on ressort du côté opposé ;
 - **croix rouge** : paroi fermée (imperméable).
 
-Pour un **agent** (éditeur de grain), une paroi fermée empêche les agents de ce grain de
+Pour un **agent** (éditeur d'agent), une paroi fermée empêche les agents de cet agent de
 la traverser ; l'asymétrie est autorisée (gauche fermée + droite ouverte : l'agent du bord
 gauche ne sort pas, celui du bord droit sort). Pour un **comportement** (éditeur de
 comportement, section *Conditions*), elle ne gouverne pas un déplacement mais le
@@ -621,14 +621,14 @@ champ diffuse vers l'intérieur — un réservoir constant. L'ordre du cycle est
 leur **moyenne** (seule combinaison symétrique, donc indépendante de l'ordre de parcours).
 
 Les parois peuvent aussi changer **pendant la course**, sans toucher au modèle, par une
-méta-action de modificateur : `SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])` (A agent,
+méta-action de modificateur : `SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])` (An agent,
 B comportement, F champ ; sans identifiant, toute la famille ; N fermée, T torique, D Dirichlet
 réservée aux champs et suivie de sa valeur). Le changement est propre à la simulation, prend effet
 au pas suivant et disparaît au rembobinage. Deux tests lisent les parois effectives :
 `GetBoundaryType(A|B|F, [id,] L|R|U|D)` (0 fermée, 1 torique, 2 Dirichlet) et
 `GetBoundaryValue(L|R|U|D[, id])`.
 
-Les conditions sont stockées dans le modèle (`boundaryConditions` par grain et par
+Les conditions sont stockées dans le modèle (`boundaryConditions` par agent et par
 comportement, `walls` par champ), sauvegardées (cf. §4.10). Le booléen `toric` du champ est
 toujours écrit à côté de `walls` (vrai quand les quatre parois bouclent) ; un ancien
 fichier `toric: false` donne quatre parois imperméables, sans conversion implicite, et une
@@ -640,12 +640,12 @@ Les fichiers sauvegardés sont compacts : une valeur égale à sa valeur par
 défaut est omise (`encodeDefaults = false`), sauf quatre champs qui obéissent
 à un contrat explicite d'**écriture complète** pour rester autodescriptifs :
 
-- `boundaryConditions` (grain, comportement) : omis si torique partout ; sinon les **4
+- `boundaryConditions` (agent, comportement) : omis si torique partout ; sinon les **4
   parois sont toujours écrites** (`{"left":false,"right":true,"top":true,"bottom":true}`) ;
 - `toric` (champ) : écrit seulement si `false` ;
 - `agentCountPredicates` (comportement) : liste omise si vide ; chaque
-  prédicat écrit toujours `grainId`, `op` et `count`
-  (`[{"grainId":-1,"op":"GreaterThan","count":3}]`) ;
+  prédicat écrit toujours `agentId`, `op` et `count`
+  (`[{"agentId":-1,"op":"GreaterThan","count":3}]`) ;
 - `sourceReactive` (réaction) : écrite si ≥ 0.
 
 Lecture rétrocompatible : un `boundaryConditions` partiel (fichiers anciens,
@@ -769,7 +769,7 @@ Tests couvrant :
 - Validation des formules (`FormulaTest`)
 - Journal de la simulation : bornage à 200 entrées, ordre, format d'export (`JournalTest`)
 - Lecture des stencils : RLE (commentaires, `rule`, multi-états), `.cells`, matrice et séparateurs,
-  `.nbd2` recadré, refus explicites et identifiants de grains inconnus (`StencilTest`)
+  `.nbd2` recadré, refus explicites et identifiants d'agents inconnus (`StencilTest`)
 
 ---
 
@@ -1101,7 +1101,7 @@ engendre immédiatement deux comportements ordinaires dans la liste des comporte
 Ces comportements partagent donc la sélection probabiliste avec les autres comportements de
 l'agent (un seul comportement s'applique par case et par pas) au lieu d'une mort ou d'un
 déplacement séparés. Ils sont liés au proxy par le champ JSON `grainProxy`
-(`{"grainId": 0, "kind": "movement" | "half_life"}`, omis pour un comportement ordinaire, les
+(`{"agentId": 0, "kind": "movement" | "half_life"}`, omis pour un comportement ordinaire, les
 anciens fichiers restent inchangés et `migrated()` crée les comportements manquants).
 
 - Modifier la demi-vie, la vitesse, les directions, les influences de champs ou le nom de l'agent

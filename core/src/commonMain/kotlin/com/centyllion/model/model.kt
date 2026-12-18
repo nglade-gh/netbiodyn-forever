@@ -1270,7 +1270,7 @@ data class GrainModel(
 
     fun fieldForId(id: Int) = fields.find { it.id == id }
 
-    fun availableGrainName(prefix: String = "Grain"): String = availableName(grains.map(Grain::name), prefix)
+    fun availableGrainName(prefix: String = "Agent"): String = availableName(grains.map(Grain::name), prefix)
 
     fun availableGrainId(): Int = availableId(grains.map(Grain::id))
 
@@ -1280,7 +1280,7 @@ data class GrainModel(
 
     fun grainIndex(grain: Grain) = grains.identityFirstIndexOf(grain)
 
-    fun newGrain(prefix: String = "Grain") =
+    fun newGrain(prefix: String = "Agent") =
         Grain(id = availableGrainId(), name = availableGrainName(prefix), color = availableColor())
 
     fun updateGrain(old: Grain, new: Grain): GrainModel {

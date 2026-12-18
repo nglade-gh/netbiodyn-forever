@@ -91,7 +91,7 @@ core/src/commonMain/kotlin/com/centyllion/
   - `val deltaX` : déplacement horizontal (-1, 0, 1)
   - `val deltaY` : déplacement vertical (-1, 0, 1)
   - `val opposite` : direction opposée
-- **Usage** : utilisé partout où un agent peut se déplacer (grains, champs, réactions).
+- **Usage** : utilisé partout où un agent peut se déplacer (agents, champs, réactions).
 - **Habitudes** : `Direction.default` = {Left, Up, Right, Down}, `extended` = {LeftUp, LeftDown, RightUp, RightDown}
 
 #### 3.1.2 `Predicate<C : Comparable<C>>`
@@ -142,9 +142,9 @@ core/src/commonMain/kotlin/com/centyllion/
   - `oppositeDirections` (transitoire) : directions opposées à `allowedDirection`
 - **Usage** : champ diffusif qui peut avoir une formule.
 
-#### 3.1.7 `Grain`
+#### 3.1.7 `Agent`
 
-- **Rôle** : grain (agent) de la simulation.
+- **Rôle** : agent de la simulation.
 - **Variables membres** :
   - `id: Int`
   - `name: String`
@@ -167,7 +167,7 @@ core/src/commonMain/kotlin/com/centyllion/
   - `iconString` (transitoire) : nom de l'icône
   - `updateFieldProduction`, `updateFieldInfluence`, `updateFieldPermeable` : mises à jour immutables
   - `moveBehaviour()` : crée un `Behaviour` de déplacement si `canMove`
-- **Usage** : les grains représentent les cellules ou agents.
+- **Usage** : les agents représentent les cellules ou agents.
 
 #### 3.1.8 `Reaction`
 
@@ -177,11 +177,11 @@ core/src/commonMain/kotlin/com/centyllion/
   - `productId: Int` (par défaut `-1`)
   - `sourceReactive: Int` (par défaut `-1`)
   - `allowedDirection: Set<Direction>` (par défaut `Direction.default`)
-- **Usage** : décrit comment une réaction transforme un grain réactif en un autre.
+- **Usage** : décrit comment une réaction transforme un agent réactif en un autre.
 
 #### 3.1.9 `Behaviour`
 
-- **Rôle** : comportement (règles de transition) d'un grain.
+- **Rôle** : comportement (règles de transition) d'un agent.
 - **Variables membres** :
   - `name: String`
   - `description: String`
@@ -202,15 +202,15 @@ core/src/commonMain/kotlin/com/centyllion/
   - `updateReaction`, `dropReaction`, `updateFieldPredicate`, `dropFieldPredicate`
   - `updateAgentCountPredicate`, `dropAgentCountPredicate`
   - `updateFieldInfluence` : mise à jour
-  - `applicable(grain: Grain?, age, fields, neighbours)` : vérifie si un comportement est applicable
-  - `usedGrains(model)` : grains utilisés par ce comportement
-- **Usage** : les comportements définissent les règles logiques (transition) des grains.
+  - `applicable(agent: Agent?, age, fields, neighbours)` : vérifie si un comportement est applicable
+  - `usedGrains(model)` : agents utilisés par ce comportement
+- **Usage** : les comportements définissent les règles logiques (transition) des agents.
 
 #### 3.1.9bis `AgentCountPredicate`
 
 - **Rôle** : prédicat sur le nombre de voisins d'un type donné.
 - **Variables membres** :
-  - `grainId: Int` (type d'agent à compter)
+  - `agentId: Int` (type d'agent à compter)
   - `op: Operator` (`=`, `!=`, `<`, `<=`, `>`, `>=`)
   - `count: Int` (seuil)
 - **Fonctions membres** :
@@ -221,7 +221,7 @@ core/src/commonMain/kotlin/com/centyllion/
 
 - **Rôle** : conditions booléennes complexes sur un comportement.
 - **Champ** : `Behaviour.conditionExpression: String`
-- **Fonctions disponibles** : `count(grainId)`, `step`, `x`, `y`, `z`, fonctions mathématiques
+- **Fonctions disponibles** : `count(agentId)`, `step`, `x`, `y`, `z`, fonctions mathématiques
 - **Opérateurs** : `&&`, `||`, `!`, `==`, `!=`, `<`, `<=`, `>`, `>=`, parenthèses
 - **Exemple** : `count(1) > 2 && (count(2) == 1 || count(3) == 0)`
 - **Évaluation** : dans `Behaviour.applicable()` via `NetbioDynEvaluator(null)`
@@ -235,10 +235,10 @@ core/src/commonMain/kotlin/com/centyllion/
 
 #### 3.1.11 `GrainModel`
 
-- **Rôle** : **modèle de simulation complet** (grains, comportements, champs).
+- **Rôle** : **modèle de simulation complet** (agents, comportements, champs).
 - **Variables membres** :
   - `name, description` (hérités de `ModelElement`)
-  - `grains: List<Grain>`
+  - `agents: List<Agent>`
   - `behaviours: List<Behaviour>`
   - `fields: List<Field>`
   - `uuid: Uuid` (transitoire)
@@ -248,7 +248,7 @@ core/src/commonMain/kotlin/com/centyllion/
   - `newGrain`, `updateGrain`, `dropGrain`
   - `availableFieldId`, `availableFieldName`, `newField`, `updateField`, `dropField`
   - `availableBehaviourName`, `newBehaviour`, `behaviourIndex`, `updateBehaviour`, `dropBehaviour`
-  - `doesGrainCountCanChange(grain)` : détermine si le nombre de grains peut changer
+  - `doesGrainCountCanChange(agent)` : détermine si le nombre d'agents peut changer
 - **Usage** : le modèle de données principal.
 
 #### 3.1.12 `SimulationSettings`
@@ -407,7 +407,7 @@ Ce package est un **moteur d'expression** (calculer des formules, prédicats, co
   - `currentAgents`, `fields`, `nextFields`
   - `grainCountHistory`, `fieldAmountHistory`
   - `step: Int`
-  - `speeds`, `reactiveGrains`, `grainIdArray`
+  - `speeds`, `reactiveGrains`, `agentIdArray`
   - `fieldMaxId`
 - **Fonctions membres** :
   - `oneStep()` : exécute une étape (retourne les comportements appliqués et les morts)
@@ -579,7 +579,7 @@ centyllion-app/
 
 | Catégorie | Fichiers principaux | Rôle |
 |-----------|-------------------|------|
-| **Modèle de données** | `model.kt`, `GrainModel`, `Behaviour`, `Grain`, `Field` | Représentation du modèle de simulation |
+| **Modèle de données** | `model.kt`, `GrainModel`, `Behaviour`, `Agent`, `Field` | Représentation du modèle de simulation |
 | **Moteur d'évaluation** | `Evaluation.kt`, `Expression.kt`, `Ast.kt`, `Lexer.kt`, `Parser.kt`, `Check.kt`, `Input.kt`, `Stdlib.kt` | Analyse, évaluation et vérification d'expressions |
 | **Moteur de simulation** | `simulator.kt` | Exécution de la simulation (étapes, agents, champs) |
 | **Interface utilisateur** | `AppState`, `AppContext`, `App`, `Toolbar`, `rows.kt`, `Plotter`, `tabs/`, `ComponentTree` | Gestion de l'interface et des interactions |
@@ -591,7 +591,7 @@ centyllion-app/
 
 ### 9.1 Pour modifier le modèle de données
 - **Fichier** : `core/src/commonMain/kotlin/com/centyllion/model/model.kt`
-- **Objet** : ajouter/modifier `Grain`, `Behaviour`, `Field`, `Simulation`, etc.
+- **Objet** : ajouter/modifier `Agent`, `Behaviour`, `Field`, `Simulation`, etc.
 - **Considérations** :
   - Les classes sont marquées `@Serializable` (pour la persistance JSON)
   - Les attributs `uuid` et `uuid` (transitoires) sont **non sauvegardés** dans le JSON
@@ -1190,7 +1190,7 @@ Evalutable <-- Expression
 
 ## 12. Points d'attention
 
-- **Immutabilité** : beaucoup de classes (`Grain`, `Behaviour`, `Field`, `GrainModel`) utilisent `copy()` pour la création d'instances modifiées.
+- **Immutabilité** : beaucoup de classes (`Agent`, `Behaviour`, `Field`, `GrainModel`) utilisent `copy()` pour la création d'instances modifiées.
 - **Annotations `@Serializable`** : les classes principales sont sérialisables pour la persistance via `kotlinx.serialization`.
 - **Annotations `@Transient`** : les attributs `uuid` et les propriétés calculées sont ignorés lors de la sérialisation.
 - **Expression** : le système d'expression est séparé (module `expression`) pour être indépendant du modèle.

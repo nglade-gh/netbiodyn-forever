@@ -123,12 +123,12 @@ class FieldEditController (
     )
 
     fun helpBody() = listOf(
-        helpLine("count(grainId)", "Number of neighbour agents with the given id (8 adjacent cells)"),
+        helpLine("count(agentId)", "Number of neighbour agents with the given id (8 adjacent cells)"),
         helpLine("field(id)", "Value of field id at the current cell"),
         helpLine("field(id, dx, dy)", "Value of field id at offset (dx, dy) from the current cell (e.g. 1, 0 = east neighbour)"),
         helpLine("agent(x, y)", "Agent id at position (x, y), -1 if none"),
-        helpLine("onAgent(id)", "True when at least one of the eight neighbours holds that grain (the cell itself is not counted)"),
-        helpLine("onAgent(id, dx, dy)", "True when the single cell at that offset holds that grain: dx and dy are -1, 0 or 1, (0, 0) being the cell itself"),
+        helpLine("onAgent(id)", "True when at least one of the eight neighbours holds that agent (the cell itself is not counted)"),
+        helpLine("onAgent(id, dx, dy)", "True when the single cell at that offset holds that agent: dx and dy are -1, 0 or 1, (0, 0) being the cell itself"),
         helpLine("hasAnyOf({ids})", "True when at least one of the listed agent types is present among the eight neighbours (the cell itself is not counted)"),
         helpLine("hasAllOf({ids})", "True when all the listed agent types are present among the eight neighbours (the cell itself is not counted)"),
         helpLine("hasOnly({ids})", "True when no agent type other than the listed ones is present among the eight neighbours: the listed ones may be absent or present"),
@@ -163,7 +163,7 @@ class FieldEditController (
     val metaActionsTable = Table(
         body = listOf(
             helpLine("Set(B|M|F|S|G, id, ON|OFF)", "Switches a behaviour, a modifier, a field, a sensor or a geometry on or off (simulation modifier only)"),
-            helpLine("SetBoundary(ObjectType, [id,] Boundary, Mode[, valeur])", "Changes a wall during the run. ObjectType: A agent, B behaviour, F field; Boundary: L, R, U, D; Mode: N closed, T toric, D Dirichlet (fields, followed by the imposed value). Without an identifier the wall applies to every element of the family — not to element 0"),
+            helpLine("SetBoundary(ObjectType, [id,] Boundary, Mode[, valeur])", "Changes a wall during the run. ObjectType: An agent, B behaviour, F field; Boundary: L, R, U, D; Mode: N closed, T toric, D Dirichlet (fields, followed by the imposed value). Without an identifier the wall applies to every element of the family — not to element 0"),
             helpLine("SetBoundary(G, id, champ, Mode[, valeur])", "Changes the state of a field (or of all, field = -1) on geometry id: Mode N (no flux), T (transparent) or D with its value"),
             helpLine("GetBoundaryType(ObjectType, id, Boundary)", "0 closed, 1 toric, 2 Dirichlet — state test, modifier condition only"),
             helpLine("GetBoundaryValue(Boundary, id)", "Imposed value of that wall of a field, 0 when the wall is not of Dirichlet"),
@@ -184,7 +184,7 @@ class FieldEditController (
         parametersTable,
         SubTitle(page.i18n("Model functions")),
         functionsTable,
-        p("Autorisé dans une formule de champ : step, x, y, current, count(grainId), count({ids}), field(id), field(id, dx, dy), agent(x, y), ageAt(x, y), onAgent et les quatre prédicats d'ensemble, les opérateurs et fonctions mathématiques."),
+        p("Autorisé dans une formule de champ : step, x, y, current, count(agentId), count({ids}), field(id), field(id, dx, dy), agent(x, y), ageAt(x, y), onAgent et les quatre prédicats d'ensemble, les opérateurs et fonctions mathématiques."),
         p("Interdit ici : get(\"masse\", reactive(n)) et age(n) — il n'y a pas d'agent, donc pas de réactif ; les tests d'état Is* et GetBoundary* — réservés à la condition d'un modificateur."),
         SubTitle(page.i18n("Properties and their actions")),
         propertyActionsTable,

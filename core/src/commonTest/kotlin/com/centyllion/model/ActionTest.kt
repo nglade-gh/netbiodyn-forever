@@ -44,7 +44,7 @@ class ActionTest {
         assertNull(validateModifierActions("EraseAgent(circle, 0, 0, 10, 10, 3)"))
         assertNull(validateModifierActions("EraseAgent(world, 0)"))
         // EraseAll is not an action: the refusal names the two forms that exist
-        assertTrue(validateModifierActions("EraseAll()")!!.contains("EraseAgent(world, 0, grain)"))
+        assertTrue(validateModifierActions("EraseAll()")!!.contains("EraseAgent(world, 0, agent)"))
         assertTrue(validateModifierActions("EraseAll(0)")!!.contains("EraseAgent(rect, 0, x1, y1, x2, y2)"))
         assertNull(validateModifierActions("Set(B, 1, ON); Set(B, 2, OFF)"))
         assertTrue(validateActionFormula("pause()")!!.contains("meta-action"))
