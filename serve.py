@@ -23,9 +23,17 @@ Usage :
 from __future__ import annotations
 
 import argparse
+import atexit
+import http.client
 import json
+import os
 import re
+import shlex
+import shutil
+import socket
+import subprocess
 import sys
+import time
 import uuid
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -36,7 +44,39 @@ SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
 class GalleryHandler(SimpleHTTPRequestHandler):
     gallery_dir: Path
+    php_port: int | None = None
     server_version = "NetBioDynGallery/1.0"
+
+    # --- bug-report PHP backend (local development) -----------------------
+
+    def is_php_endpoint(self) -> bool:
+        return self.php_port is not None and self.path.split("?")[0] in ("/admin.php", "/report.php")
+
+    def proxy_to_php(self) -> None:
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length) if length > 0 else None
+        headers = {}
+        for name in ("Cookie", "Content-Type", "Accept", "User-Agent"):
+            value = self.headers.get(name)
+            if value:
+                headers[name] = value
+        connection = http.client.HTTPConnection("127.0.0.1", self.php_port, timeout=30)
+        try:
+            connection.request(self.command, self.path, body=body, headers=headers)
+            response = connection.getresponse()
+            payload = response.read()
+            self.send_response(response.status, response.reason)
+            for name, value in response.getheaders():
+                if name.lower() in ("transfer-encoding", "connection", "content-length", "server", "date"):
+                    continue
+                self.send_header(name, value)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        except OSError as error:
+            self.reply_json(502, {"error": f"PHP local indisponible : {error}"})
+        finally:
+            connection.close()
 
     # --- helpers ---------------------------------------------------------
 
@@ -74,6 +114,9 @@ class GalleryHandler(SimpleHTTPRequestHandler):
     # --- routes ----------------------------------------------------------
 
     def do_GET(self) -> None:  # noqa: N802 (nom imposé par http.server)
+        if self.is_php_endpoint():
+            self.proxy_to_php()
+            return
         if self.path.split("?")[0] == "/api/gallery":
             db = self.local_db()
             if not db.is_file():
@@ -89,6 +132,9 @@ class GalleryHandler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self) -> None:  # noqa: N802
+        if self.is_php_endpoint():
+            self.proxy_to_php()
+            return
         route = self.path.split("?")[0]
         try:
             if route == "/api/gallery":
@@ -130,6 +176,67 @@ class GalleryHandler(SimpleHTTPRequestHandler):
         sys.stderr.write("%s - %s\n" % (self.address_string(), format % args))
 
 
+def start_php_backend(project: Path) -> tuple[subprocess.Popen, int, Path] | None:
+    """Local stand-in for the TuxFamily PHP service (admin.php and report.php).
+
+    The static app posts to /report.php and opens /admin.php at the root of the local
+    server. A small PHP built-in server serves these two scripts from a private runtime
+    folder that mirrors the TuxFamily layout; the static server proxies the two routes.
+    Mail (2FA code, notifications) is appended to a local log instead of being sent.
+    """
+    php = shutil.which("php")
+    source = project / "tools" / "bugreport"
+    if not php or not (source / "admin.php").is_file():
+        return None
+
+    runtime = project / "web" / ".bugreport-local"
+    htdocs = runtime / "htdocs"
+    htdocs.mkdir(parents=True, exist_ok=True)
+    for name in ("common.php", "report.php", "admin.php"):
+        shutil.copy2(source / name, htdocs / name)
+
+    data = runtime / "php-includes" / "netbiodyn-bugreport"
+    (data / "reports" / "new").mkdir(parents=True, exist_ok=True)
+    (data / "reports" / "done").mkdir(parents=True, exist_ok=True)
+    config_dest = data / "config.json"
+    config_source = project.parent / "bugreport-config.json"
+    if not config_dest.is_file() and config_source.is_file():
+        shutil.copyfile(config_source, config_dest)
+        os.chmod(config_dest, 0o600)
+
+    mail_log = runtime / "mail.log"
+    sendmail = runtime / "sendmail.sh"
+    sendmail.write_text(
+        "#!/bin/sh\n{\n  printf '=== MAIL ===\\n'\n  printf '%s\\n' \"$@\"\n  cat\n  printf '\\n=== END ===\\n'\n} >> "
+        + shlex.quote(str(mail_log))
+        + "\n",
+        encoding="utf-8",
+    )
+    sendmail.chmod(0o755)
+
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+
+    environment = os.environ.copy()
+    environment["BUGREPORT_DATA_DIR"] = str(data)
+    process = subprocess.Popen(
+        [php, "-d", f"sendmail_path={sendmail}", "-S", f"127.0.0.1:{port}", "-t", str(htdocs)],
+        env=environment,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    atexit.register(process.terminate)
+    for _ in range(50):
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.1):
+                return process, port, mail_log
+        except OSError:
+            time.sleep(0.05)
+    process.terminate()
+    return None
+
+
 def main() -> int:
     project = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Sert NetBioDyn avec la galerie persistante.")
@@ -137,6 +244,7 @@ def main() -> int:
     parser.add_argument("--bind", default="127.0.0.1")
     parser.add_argument("--webroot", default=str(project / "web" / "webroot"))
     parser.add_argument("--gallery", default=str(project / "Gallery"))
+    parser.add_argument("--no-php", action="store_true", help="ne pas démarrer le service PHP local")
     arguments = parser.parse_args()
 
     webroot = Path(arguments.webroot).resolve()
@@ -147,6 +255,12 @@ def main() -> int:
     gallery.mkdir(parents=True, exist_ok=True)
 
     GalleryHandler.gallery_dir = gallery
+    GalleryHandler.php_port = None
+    backend = None if arguments.no_php else start_php_backend(project)
+    mail_log: Path | None = None
+    if backend is not None:
+        _, php_port, mail_log = backend
+        GalleryHandler.php_port = php_port
 
     def handler(*args, **kwargs):
         return GalleryHandler(*args, directory=str(webroot), **kwargs)
@@ -155,6 +269,9 @@ def main() -> int:
         print(f"NetBioDyn  : http://localhost:{arguments.port}/")
         print(f"webroot    : {webroot}")
         print(f"galerie    : {gallery}  (ajouts dans local-gallery.json et local/)")
+        if backend is not None and mail_log is not None:
+            print(f"signalement: http://localhost:{arguments.port}/admin.php (PHP local)")
+            print(f"courriels locaux (code 2FA) : {mail_log}")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
