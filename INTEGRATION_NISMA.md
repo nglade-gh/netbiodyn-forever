@@ -1,23 +1,36 @@
-# Étude de faisabilité — NetBioDyn ↔ NISMA (NISMA as a service)
+# Étude de faisabilité — NetBioDyn ↔ NISMA (NISMA as a service, seul ou lié)
 
-Branche : `integration_nisma` (NF), étude du 18 décembre 2026, **version 4 — décision
-arrêtée : NISMA est un service**. Historique : v1 « IDE intégré à NetBioDyn » (`1ad882c8`),
-v2 « deux applications séparées » (`1a4d364d`), v3 « service ou statique » (révision
-précédente). Aucun code de production n'est touché par cette étude.
+Branche : `integration_nisma` (NF), étude du 18 décembre 2026, **version 5 — NISMA est un
+service, utilisable seul ou lié à NetBioDyn, et déployable en statique en option**.
+Historique : v1 « IDE intégré à NetBioDyn » (`1ad882c8`), v2 « deux applications séparées »
+(`1a4d364d`), v3 « service ou statique » (`f2ef1be5`), v4 « service seul » (`b5e73429`).
+Aucun code de production n'est touché par cette étude.
 
 ## 0. Verdict
 
 **Deux applications séparées : NetBioDyn Forever (statique) et NISMA (service ASP.NET).**
+NISMA a **trois usages**, tous avec le même code d'interface et le même compilateur C# :
 
-- Dans NetBioDyn, un **bouton NISMA** (pas de quatrième mode d'expertise) ouvre l'application
-  NISMA dans un onglet lié à l'onglet NetBioDyn ; NISMA renvoie le modèle compilé par
-  **`postMessage`** vers l'ouvrant (cas nominal), ou par un **jeton de transfert** lu sur le
-  serveur NISMA (repli quand l'ouvrant a disparu, et session NISMA autonome).
-- NISMA reste **l'application ASP.NET actuelle** (`NISMA_Ide`, .NET 8) : compilateur C# côté
-  serveur (`/api/compile`), exemples/aide/tutoriels lus sur le disque, plus les routes propres
-  à l'intégration (`/api/session-config`, `/api/handoff`).
-- **Aucun compilateur dans le navigateur, aucun bundle en plus dans NetBioDyn, aucune iframe.**
-  NetBioDyn reste une SPA statique inchangée dans sa mécanique ; NISMA reste sur son serveur.
+1. **Lié à NetBioDyn** (l'intégration décrite ici) : le service est interrogé à distance par
+   NetBioDyn. Un **bouton NISMA** (pas de quatrième mode d'expertise) ouvre l'application dans
+   un onglet lié ; NISMA renvoie le modèle compilé par **`postMessage`** vers l'ouvrant (cas
+   nominal), ou par un **jeton de transfert** lu sur le serveur NISMA (repli quand l'ouvrant a
+   disparu, et session NISMA ouverte seule).
+2. **Autonome sur serveur — comme aujourd'hui** : `NISMA_Ide` (ASP.NET, .NET 8) déployé sur un
+   serveur, utilisable **par les étudiants sans passer par NetBioDyn** : éditeur, `/api/compile`
+   (compilateur C#), exemples/aide/tutoriels, « Enregistrer sous » en `.nbd2`. Sans paramètres
+   de lancement, aucune fonctionnalité liée ne s'active ; rien ne change pour cet usage.
+3. **Statique — option possible** : le même `index.html`/`app.js`/`app.css` dans un dossier
+   autonome, sans serveur : compilateur **WebAssembly .NET 8** du même C# (`NISMA_Lang`), données
+   (exemples, aide, tutoriels, about) rendues en JSON au build, « Enregistrer sous » inchangé,
+   marche hors ligne. Pas de jeton `/api/handoff` (pas de serveur) : une session liée ouverte
+   par NetBioDyn fonctionne par `postMessage` seulement, avec repli fichier. Détail au §3bis.
+
+- **Pour l'intégration NetBioDyn, la voie retenue est le service** (aucun compilateur dans le
+  navigateur côté NetBioDyn, aucun bundle en plus dans NetBioDyn, aucune iframe). NetBioDyn
+  reste une SPA statique inchangée dans sa mécanique.
+- `wasm-tools` est installé sur chouette (workload 8.0.34, SDK 8.0.427) : la porte de l'option
+  statique est ouverte, sans engagement.
 
 « Session liée » : un **nonce** créé par NetBioDyn (par onglet) et transmis à NISMA au
 lancement, exigé en retour ; la liaison vit dans le navigateur (relation onglet parent/enfant)
@@ -41,6 +54,8 @@ traités au §5.
   verrouillé, source périmée, avertissement de retour.
 - `diagrams/04-service-nisma.png` — service NISMA : construction (`Program.cs`, `NISMA_Lang`,
   `NISMA_Core`, `wwwroot`, ressources), routes et configuration.
+- `diagrams/05-trois-usages-nisma.png` — les trois usages de NISMA : lié à NetBioDyn,
+  autonome sur serveur (étudiants), statique (option possible).
 
 Chaque schéma existe en `.png`, `.svg`, `.html` autonome (SVG en ligne) et source `.mmd`
 (Mermaid) dans `diagrams/`.
@@ -53,9 +68,9 @@ Chaque schéma existe en `.png`, `.svg`, `.html` autonome (SVG en ligne) et sour
 - Règles conservées : après compilation acceptée, la représentation NetBioDyn est présentée
   **verrouillée** ; éditer graphiquement coupe le lien avec la source NISMA, et y revenir **exige
   un avertissement**.
-- Le déploiement **statique** de NISMA (sans serveur, compilateur dans le navigateur) a été
-  étudié en v3 et **écarté** par cette décision ; il reste en annexe. `wasm-tools` a été
-  installé sur chouette entre-temps (workload 8.0.34) : il ne sert qu'à cette option.
+- NISMA doit rester **utilisable seul** (déployé sur un serveur, pour les étudiants sans
+  NetBioDyn) et peut aussi être déployé **en statique** (option possible, §3bis). L'intégration
+  NetBioDyn passe par le service ; les trois usages partagent interface et compilateur.
 
 ## 2. État des lieux utile à cette option
 
@@ -97,6 +112,54 @@ Voir `diagrams/01-architecture.png` et `diagrams/04-service-nisma.png`.
 - **Bouton NF masqué** si aucune URL NISMA n'est configurée ; si NISMA est injoignable, le
   navigateur affiche son erreur, le reste de NetBioDyn n'est pas touché.
 
+## 3bis. Les trois usages de NISMA
+
+| | 1 · **Lié à NetBioDyn** | 2 · **Autonome sur serveur** (aujourd'hui) | 3 · **Statique** (option) |
+|---|---|---|---|
+| Qui l'utilise | NetBioDyn, bouton NISMA | étudiants, URL de l'IDE | étudiants / NetBioDyn, dossier |
+| Déploiement | `NISMA_Ide` (ASP.NET net8.0) | le même `NISMA_Ide` | dossier statique, aucun serveur |
+| Lancement | `?from=netbiodyn…` (nonce, origine, source en fragment) | URL nue, aucun paramètre | URL nue ou `?from=netbiodyn…` |
+| Compilation | `POST /api/compile` (C# serveur) | `POST /api/compile` (C# serveur) | compilateur **WASM .NET 8** dans la page |
+| Données | `scripts/*.ni`, `.md`, tutoriels lus sur disque | idem | `examples.json`, `help.json`, `tutorials.json`, `about.json` rendus au build |
+| Retour vers NetBioDyn | `postMessage` + jeton `/api/handoff` | sans objet | `postMessage` seulement (sinon fichier `.nbd2`) |
+| Enregistrer sous `.nbd2` | oui | oui | oui (sans changement) |
+| Hors ligne | non (serveur requis) | non | oui |
+| Code | `NISMA_Ide/wwwroot` + `Program.cs` | le même | les mêmes `wwwroot` + couche d'adaptation + bundle WASM |
+
+Le mode autonome ne demande **aucun code** : sans paramètres de session, `app.js` n'affiche ni
+bandeau lié ni bouton d'envoi ; `/api/session-config` annonce simplement `allowedReturnOrigins`
+(éventuellement vide). Le mode statique est l'option étudiée en v3, conservée ici en §3ter.
+
+### Fabrication du mode statique (option)
+
+Commande d'export à ajouter à `NISMA_Ide` (`--export-static <dossier>`) : copie de `wwwroot` ;
+`examples.json`, `help.json`, `tutorials.json`, `about.json` produits par `Documentation.cs` /
+`Markdown.cs` / `About.cs` ; `nisma-config.json` (`mode: static`, `allowedNfOrigins`) ; bundle
+compilateur WASM + petit adaptateur JS. Dans `app.js`, une couche d'adaptation choisit, via
+`nisma-config.json`, entre les routes `/api/*` (service) et le compilateur WASM + JSON locaux
+(statique). Les fonctionnalités de session liée restent identiques ; `handoff` n'existe qu'en
+service. Voir §3ter pour le compilateur et l'outillage.
+
+## 3ter. Compilateur pour le mode statique (option seulement)
+
+- **Voie retenue si l'option est activée : WebAssembly .NET 8.** Un petit projet `[JSExport]`
+  autour de `NISMA_Lang` et `NISMA_Core` (une fonction `compile(script)` rendant le même
+  contrat JSON que `/api/compile`), publié en `-r browser-wasm` avec globalisation invariante,
+  donne un dossier `_framework/` statique joint à l'export. **Une seule source** (le C# de
+  NISMA), pas de dérive. Le mode service continue d'appeler `/api/compile` : le bundle WASM
+  n'existe que dans l'export statique.
+- **Outillage** : `wasm-tools` est **installé** sur chouette (`dotnet workload install
+  wasm-tools` → workload 8.0.34, SDK 8.0.427). À documenter sur les machines/CI qui
+  construisent l'export statique ; à défaut, un `_framework/` précompilé peut être joint à la
+  distribution.
+- **À mesurer au POC** : taille totale et compressée du bundle, temps de démarrage du runtime,
+  temps de compilation, sortie identique au CLI C# sur les 10 `scripts/*.ni` et des cas
+  d'erreur. Critères indicatifs Go : sortie identique, bundle ≤ ~5 Mo compressé, démarrage
+  ≤ 1 s, build reproductible par un script documenté.
+- **Repli si le POC échoue** : port JS/Kotlin du compilateur (≈4 300 lignes C# à réécrire,
+  deuxième implémentation à maintenir) — viabilité réelle, coût et dérive élevés.
+- Ce chantier ne touche ni NetBioDyn ni le protocole de session : il est confiné au dépôt NISMA.
+
 ## 4. Le protocole de session liée
 
 ### 4.1 Lancement depuis NetBioDyn (NF → NISMA)
@@ -130,7 +193,9 @@ Voir `diagrams/01-architecture.png` et `diagrams/04-service-nisma.png`.
 ### 4.2 Retour nominal : `postMessage` vers l'ouvrant
 
 1. Dans NISMA, « Envoyer vers NetBioDyn » n'est actif que si une compilation a réussi et que la
-   source n'a pas changé depuis (sinon le bouton indique « recompiler »).
+   source n'a pas changé depuis (sinon le bouton indique « recompiler »). En session autonome
+   (aucun paramètre de lancement), ce bouton n'apparaît pas : l'interface est celle d'aujourd'hui
+   (compilation, onglets, exemples/aide/tutoriels, « Enregistrer sous »).
 2. NISMA envoie :
    ```
    { type: 'nisma:model', version: 1,
@@ -224,7 +289,13 @@ le jeton ; il détruit l'état d'édition fin et perd l'`opener`.
   - `NISMA_Ide/README.md` : paramètres de lancement, session liée, configuration des origines,
     routes handoff.
 - Tests : `verify_*.py` inchangés (compilateur inchangé) ; tests serveur du handoff (TTL, usage
-  unique, origine refusée, taille, CORS) ; test navigateur du `postMessage`.
+  unique, origine refusée, taille, CORS) ; test navigateur du `postMessage` ; test de l'usage
+  autonome (URL nue : pas de bandeau lié, pas de bouton d'envoi, compilation et « Enregistrer
+  sous » inchangés).
+- Option statique (si activée) : export `--export-static`, couche d'adaptation de `app.js`,
+  compilateur WASM (`[JSExport]` autour de `NISMA_Lang`/`NISMA_Core`, `browser-wasm`,
+  globalisation invariante), corpus d'or C# contre sortie navigateur ; le build WASM exige
+  `wasm-tools` (installé sur chouette ; à documenter sur les machines/CI).
 
 ### 5.2 Côté NetBioDyn — bouton, réception, remplacement
 
@@ -329,10 +400,13 @@ Voir `diagrams/03-etats-netbiodyn.png`.
 | **1** | Protocole nominal : bouton NISMA + `nisma.json` dans NF ; `window.open` (nonce + source en fragment) ; NISMA : `/api/session-config`, lecture des paramètres, bandeau lié, « Envoyer vers NetBioDyn » ; `postMessage` ; NF décode, valide et charge (aperçu d'abord sans verrou si besoin) | en local sur deux ports, boucle NF → NISMA → NF complète sur un script ; refus silencieux des mauvaises origines/nonces |
 | **2** | Verrou et état : `nismaSource`/`nismaOutdated` + tests ; verrou de l'aperçu (toutes les surfaces), bandeau et sorties ; confirmation de remplacement ; avertissement de source périmée ; `undoRedo.reset` | impossible d'éditer en aperçu ; simulation/affichage OK ; sauvegarde/relecture conserve source et drapeau ; avertissement au retour si source périmée, pas sinon |
 | **3** | Repli serveur et cas autonomes : `/api/handoff` POST/GET + CORS + allowlists + TTL/usage unique ; repli même onglet/popup bloqué ; NISMA ouvert seul ; erreurs (jeton expiré/rejoué, NISMA indisponible) | chaque repli testé au navigateur sur deux origines ; aucun `fetch` vers une origine non configurée |
-| **4** | Finition : docs/i18n/help des deux dépôts, tests complets, nettoyage, revue ; éventuel port EB (hors périmètre) | `./test.sh NF`, `./build.sh NF`, `dotnet build NISMA.sln` verts ; docs livrées avec le code |
+| **4** | Finition : docs/i18n/help des deux dépôts, tests complets (dont usage autonome étudiants), nettoyage, revue ; éventuel port EB (hors périmètre) | `./test.sh NF`, `./build.sh NF`, `dotnet build NISMA.sln` verts ; docs livrées avec le code |
+| **5 (option)** | NISMA statique : `--export-static`, données JSON rendues, `nisma-config.json`, compilateur WASM + adaptateur, `app.js` adapté | dossier autonome testé hors ligne : compiler, enregistrer/réouvrir `.nbd2`, aide/tutoriels/exemples ; en lié, envoi `postMessage` ou repli fichier |
 
 Ordre de grandeur : étapes 1–3 = NF ≈300–500 lignes Kotlin + audit du verrou, NISMA ≈150–250
-lignes JS/C# + tests ; aucun compilateur à porter, aucun bundle en plus dans NetBioDyn.
+lignes JS/C# + tests ; aucun compilateur à porter, aucun bundle en plus dans NetBioDyn. L'étape
+5 optionnelle (statique) = NISMA ≈300–500 lignes C#/JS + POC WASM (taille, démarrage, corpus
+d'or).
 
 ## 9. Points à trancher
 
@@ -349,6 +423,8 @@ lignes JS/C# + tests ; aucun compilateur à porter, aucun bundle en plus dans Ne
 6. **EB** : champs `nismaSource`/`nismaOutdated` et bouton NISMA hors périmètre ; planifier ou
    documenter la perte.
 7. **Stockage du handoff** : mémoire seule (proposé) ou fichier temporaire ?
+8. **NISMA statique (option)** : à financer maintenant ou plus tard ? Si oui : hébergement cible
+   et origines NF figées dans `nisma-config.json` ; `wasm-tools` déjà installé sur chouette.
 
 ## Annexe — options écartées
 
@@ -357,8 +433,7 @@ lignes JS/C# + tests ; aucun compilateur à porter, aucun bundle en plus dans Ne
   ou WebAssembly .NET). Écartée.
 - **v3 (déploiement statique de NISMA)** : même interface en dossier autonome, compilateur dans
   le navigateur (WebAssembly .NET 8 de `NISMA_Lang`, données exemples/aide/tutoriels rendues en
-  JSON au build). **Écartée par la décision « NISMA as a service »** : conservée comme réserve
-  documentaire. Pour mémoire, `dotnet workload install wasm-tools` a réussi sur chouette
-  (workload 8.0.34, SDK 8.0.427) ; il ne sert qu'à cette option et n'est requis par aucune
-  étape de la présente version.
+  JSON au build). **Conservée comme option possible** (§3bis/§3ter, étape 5 optionnelle) ;
+  `dotnet workload install wasm-tools` a réussi sur chouette (workload 8.0.34, SDK 8.0.427),
+  ce qui ouvre la porte du POC WASM. L'intégration NetBioDyn, elle, passe par le service.
 - **Serveur d'API intégré à NetBioDyn** : jamais retenu (NF reste statique).
