@@ -501,10 +501,12 @@ NISMA (masqué par erreur), le parcours jeton après correction de l'en-tête `C
 
 **Étape 5 — export statique (livrée)** : côté NISMA uniquement (aucun changement NetBioDyn).
 
-- `NISMA_Wasm` (net8.0 `browser-wasm`, hors solution) : `[JSExport] Program.Compile(script)`,
-  même contrat JSON que `/api/compile`, mêmes `NISMA_Lang`/`NISMA_Core` (sources reprises car
-  `NISMA_Lang` est un exe non self-contained), `TrimmerRootAssembly` sur `NISMA_Core` et
-  `NISMA_Wasm` ; bundle `_framework/` 4,6 Mo.
+- `NISMA_Wasm` (`browser-wasm`, hors solution, TFM choisie selon le SDK : `net8.0` sur SDK 8,
+  `net9.0` sur SDK 9, `net10.0` sur SDK 10 via `-p:WasmTargetFramework=…`, surchargeable par
+  `NISMA_WASM_TFM`) : `[JSExport] Program.Compile(script)`, même contrat JSON que `/api/compile`,
+  mêmes `NISMA_Lang`/`NISMA_Core` (sources reprises car `NISMA_Lang` est un exe non
+  self-contained), `TrimmerRootAssembly` sur `NISMA_Core` et `NISMA_Wasm` ; bundle `_framework/`
+  4,6 Mo (mesuré sur SDK 8).
 - `NISMA_Ide --export-static <dossier>` (`StaticExport.cs`) : copie `wwwroot` + `_framework/`,
   écrit `data/examples.json` (10 scripts), `help.json` (`GUIDE`/`LANGAGE`/`GLOSSAIRE`),
   `tutorials.json` + `tutorials/<id>.json`, `about.json`, `nisma-config.json`
