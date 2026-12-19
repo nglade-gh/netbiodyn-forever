@@ -13,15 +13,24 @@ class UndoRedoSupport<T>(
 
     private var undoModel = false
 
+    /** Verrou de l'aperçu NISMA : boutons désactivés et opérations sans effet. */
+    var locked: Boolean = false
+        set(value) {
+            field = value
+            undoButton.disabled = value || history.isEmpty()
+            redoButton.disabled = value || future.isEmpty()
+        }
+
     private var history: List<T> by observable(emptyList()) { _, _, new ->
-        undoButton.disabled = new.isEmpty()
+        undoButton.disabled = locked || new.isEmpty()
     }
 
     private var future: List<T> by observable(emptyList()) { _, _, new ->
-        redoButton.disabled = new.isEmpty()
+        redoButton.disabled = locked || new.isEmpty()
     }
 
     val undoButton = iconButton(Icon("undo"), ElementColor.Warning, rounded = true) {
+        if (locked || history.isEmpty()) return@iconButton
         val restoredModel = history.last()
         history = history.dropLast(1)
         undoModel = true
@@ -30,6 +39,7 @@ class UndoRedoSupport<T>(
     }
 
     val redoButton = iconButton(Icon("redo"), ElementColor.Warning, rounded = true) {
+        if (locked || future.isEmpty()) return@iconButton
         val restoredModel = future.last()
         set(restoredModel)
     }

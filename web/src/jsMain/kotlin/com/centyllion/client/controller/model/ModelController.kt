@@ -199,9 +199,27 @@ class ModelController(
         window.setTimeout({ alignChartsFrame() }, 0)
     }
 
+    private var locked: Boolean = false
+
+    /** Verrou de l'aperçu lié à NISMA : posé et levé par la page seulement. */
     override var readOnly: Boolean
-        get() = false
-        set(_) {}
+        get() = locked
+        set(value) {
+            if (locked == value) return
+            locked = value
+            applyLock()
+        }
+
+    private fun applyLock() {
+        val readOnly = locked
+        listOf(
+            addFieldButton, addGrainButton, addBehaviourButton, addModifierButton,
+            addMeasureButton, addGeometryButton, addExportButton
+        ).forEach { it.disabled = readOnly }
+        variablesController.readOnly = readOnly
+        simulationController.readOnly = readOnly
+        editorController?.readOnly = readOnly
+    }
 
     private fun MultipleController<*, *, *, *, *>.updateSelection(value: Any?) {
         val found =

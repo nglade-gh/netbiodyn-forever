@@ -1039,6 +1039,16 @@ data class GrainModel(
      * `set(P, "nom", valeur)`. Absent des fichiers qui n'en déclarent pas.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val variables: List<GlobalVariable> = emptyList(),
+    /**
+     * Source `.ni` associée au modèle : présente après un retour de NISMA, absente sinon.
+     * Sert de point de départ quand on rouvre l'éditeur NISMA.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val nismaSource: String? = null,
+    /**
+     * Vrai quand le modèle a été modifié dans NetBioDyn après sa dernière compilation NISMA.
+     * Le retour vers NISMA avertit alors que la source ne reflète plus le modèle courant.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val nismaOutdated: Boolean = false,
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
 

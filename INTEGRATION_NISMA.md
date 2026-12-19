@@ -4,7 +4,7 @@ Branche : `integration_nisma` (NF), étude du 18 décembre 2026, **version 5 —
 service, utilisable seul ou lié à NetBioDyn, et déployable en statique en option**.
 Historique : v1 « IDE intégré à NetBioDyn » (`1ad882c8`), v2 « deux applications séparées »
 (`1a4d364d`), v3 « service ou statique » (`f2ef1be5`), v4 « service seul » (`b5e73429`).
-Aucun code de production n'est touché par cette étude.
+Cette étude a servi de base à l'implémentation : voir §11 pour l'état livré.
 
 ## 0. Verdict
 
@@ -437,3 +437,51 @@ d'or).
   `dotnet workload install wasm-tools` a réussi sur chouette (workload 8.0.34, SDK 8.0.427),
   ce qui ouvre la porte du POC WASM. L'intégration NetBioDyn, elle, passe par le service.
 - **Serveur d'API intégré à NetBioDyn** : jamais retenu (NF reste statique).
+
+
+## 11. Mise en œuvre (état au 19 décembre 2026)
+
+Implémenté sur la branche `integration_nisma` (NF) et sur `master` (NISMA) : étapes 1 à 3 de
+l'étude, soit le parcours nominal complet et ses garde-fous.
+
+**NISMA (service)** — `NISMA_Ide/Program.cs` : `GET /api/session-config`, `POST /api/handoff`,
+`GET /api/handoff/{id}` (CORS allowlisté, `no-store`, `Vary: Origin`, usage unique, TTL 10 min,
+plafonds 200 jetons / 5 Mo modèle / 1 Mo source), origines lues dans
+`Nisma:AllowedReturnOrigins` ou `NISMA_ALLOWED_RETURN_ORIGINS`. `app.js`/`index.html`/`app.css` :
+lecture de la configuration, paramètres `from/nf_origin/nf_url/session`, source en fragment
+`#source=` effacée de l'URL, bandeau de session liée, bouton **Envoyer vers NetBioDyn** actif
+seulement quand la compilation correspond à la source, `postMessage` vers l'ouvrant ou repli
+`/api/handoff` + ouverture de NetBioDyn avec le jeton, brouillon `nisma.ide.session.<nonce>`.
+L'usage autonome et l'usage statique sont inchangés.
+
+**NetBioDyn Forever** — `core` : `GrainModel.nismaSource` / `nismaOutdated` (absents par défaut,
+sérialisés seulement s'ils existent ; test `NismaSourceTest`). `web` : `NismaSession.kt` (config
+`nisma.json`, nonce `sessionStorage`, encodage base64url, écoute `message` avec contrôles
+origine/fenêtre/type/version/nonce/tailles, paramètres de jeton) ; `ShowPage.kt` (bouton NISMA
+masqué sans configuration, avertissement de source périmée, confirmation de remplacement,
+bandeau verrouillé, `setNismaLocked`, réception `postMessage` et jeton) ; verrous propagés par
+`ModelController.readOnly` (boutons d'ajout, variables, éditeurs, `simulationController.readOnly`,
+`settingsController.readOnly`), `UndoRedoSupport.locked`, `SimulatorViewController.readOnly`
+(dessin/pointerdown neutralisés, barre d'édition masquée, pan à la souris conservé), radios de
+taille de grille désactivées ; `webroot/nisma.json` livré avec `url` vide ; chaînes i18n EN/FR ;
+aide `help.html` §19, README §4.19 et §9.4, `PROJECT_DOCUMENTATION.md` §8.4quater.
+
+**Vérifications faites** : `./test.sh NF` → 658 tests, 0 échec (655 + 3) ; `./build.sh NF` vert ;
+`curl` sur `/api/session-config`, `POST /api/handoff` (origine refusée / acceptée), `GET` jeton
+(403 mauvaise origine, 200 avec CORS, 404 au second appel) ; navigateur : clic réel sur le bouton
+NISMA (URL liée avec nonce, sans fragment si pas de source), bandeau et bouton d'envoi dans NISMA,
+compilation d'un script (Jeu de la vie), envoi `postMessage` → modèle reçu et verrouillé dans
+NetBioDyn (bandeau, Nouveau/Galerie/Import masqués, information du modèle et réglages désactivés,
+Annuler/Rétablir désactivés, éditeurs et grille en lecture seule), retour vers NISMA avec source en
+fragment rechargée et fragment effacé, déverrouillage par **Edit in NetBioDyn** avec confirmation,
+renommage d'un agent → avertissement « NISMA source outdated » au clic NISMA, et parcours de repli
+`/api/handoff` dans un onglet NISMA sans ouvrant puis ouverture d'une URL `from=nisma&handoff=…`
+(confirmation de remplacement, réception, verrou). Le parcours `postMessage` a été validé après correction du bouton
+NISMA (masqué par erreur), le parcours jeton après correction de l'en-tête `Content-Type` de
+`Api.fetch`.
+
+**Reste à faire** : étape 4 de l'étude (tests automatisés du protocole : Playwright côté NF et
+tests d'API C# côté NISMA), étape 5 optionnelle (compilateur WASM pour le mode statique). Le verrou
+couvre les contrôles listés ci-dessus ; en dernier ressort, le garde-fou `if (!nismaLocked)` sur le
+canal `ModelController -> page` empêche une modification issue d'un contrôle non désactivé
+d'atteindre le modèle.

@@ -24,6 +24,7 @@ import com.centyllion.client.tutorial.TutorialLayer
 import com.centyllion.client.capture.WorkFolderController
 import com.centyllion.client.gallery.GalleryController
 import com.centyllion.model.JournalLevel
+import com.centyllion.model.diagnose
 import com.centyllion.model.ModelAndSimulation
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
@@ -98,8 +99,23 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
      *  from IndexedDB on start (same browser profile, even after a restart). */
     private var saveHandle: dynamic = null
 
+    /** Session liée à l'éditeur NISMA (config `nisma.json`, nonce, messages, jeton). */
+    private val nismaSession = NismaSession()
+
+    /** Aperçu verrouillé : modèle reçu de NISMA, éditable seulement après confirmation. */
+    private var nismaLocked: Boolean = false
+
     var model: ModelAndSimulation by observable(ModelAndSimulation.empty) { _, old, new ->
         if (new != old) {
+            // une édition graphique après un retour de NISMA périme la source .ni
+            val previousSource = old.model.nismaSource
+            if (!nismaLocked && previousSource != null &&
+                new.model.nismaSource == previousSource && !new.model.nismaOutdated &&
+                (new.model != old.model || new.simulation != old.simulation)
+            ) {
+                model = new.copy(model = new.model.copy(nismaOutdated = true))
+                return@observable
+            }
             // tout proxy d'agent non nul a son comportement explicite, même pour un modèle
             // construit par un tutoriel ou chargé par un chemin qui n'appelle pas migrated()
             val withProxies = new.model.withGeneratedBehaviours()
@@ -113,7 +129,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             modelDescription.data = new.model.description
 
             if (model.expert && mode != ExpertiseMode.Expert) mode = ExpertiseMode.Expert
-            modeSelect.disabled = model.expert
+            modeSelect.disabled = model.expert || nismaLocked
 
             refreshButtons()
             saveToStorage(model)
@@ -126,7 +142,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             modeSelect.selectedIndex = new.ordinal
             modelController.mode = new
         }
-        modeSelect.disabled = model.expert
+        modeSelect.disabled = model.expert || nismaLocked
     }
 
     private val undoRedo = UndoRedoSupport(model) { model = it }
@@ -137,7 +153,9 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     /** Redo button, framed on its own by the tour of the first connection. */
     val redoButton get() = undoRedo.redoButton
 
-    val modelController = ModelController(this, model) { _, new, _ -> model = new }
+    val modelController = ModelController(this, model) { _, new, _ ->
+        if (!nismaLocked) model = new
+    }
 
     init {
         // the model may refuse a mode change (graphical predicates, execution blocks): then
@@ -272,11 +290,33 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         if (selected != null) mode = selected
     }
 
+    val nismaControl = Control(Button(
+        i18n("NISMA editor"), Icon("code"), color = ElementColor.Primary
+    ) { openNisma() }).apply { hidden = true }
+
+    /** Bandeau de l'aperçu verrouillé, au-dessus des colonnes. */
+    val nismaBanner: Div = Div(
+        Label(i18n("Linked session: the compiled model can be sent back to NetBioDyn.")),
+        BField(
+            Control(Button(i18n("Back to the NISMA editor"), Icon("code"), color = ElementColor.Primary) { openNisma() }),
+            Control(Button(i18n("Edit in NetBioDyn"), Icon("edit"), color = ElementColor.Warning) { askUnlockFromNisma() }),
+            grouped = true
+        )
+    ).apply {
+        root.classList.add("notification", "is-info")
+        root.style.marginBottom = "0.75rem"
+        root.style.padding = "0.6rem 0.9rem"
+        hidden = true
+    }
+
+    val importControl = Control(fileInput)
+
     val tools = BField(
         galleryControl,
         newControl,
-        Control(fileInput),
+        importControl,
         saveAsControl,
+        nismaControl,
         tutorialControl,
         helpControl,
         aboutControl,
@@ -288,6 +328,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     )
 
     val container: BulmaElement = Div(
+        nismaBanner,
         Columns(
             Column(
                 Level(
@@ -309,6 +350,115 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             multiline = true, centered = true
         )
     )
+
+    // ------------------------------------------------------------------ NISMA
+
+    private fun openNisma() {
+        if (!nismaSession.isConfigured) return
+        if (model.model.nismaOutdated) {
+            modalDialog(
+                i18n("NISMA source outdated"),
+                listOf(p(i18n("This model was modified in NetBioDyn after its last NISMA compilation. Reopening NISMA starts again from the source; compiling and sending it back will replace the current model."))),
+                textButton(i18n("Open NISMA"), ElementColor.Primary) { doOpenNisma() },
+                textButton(i18n("Cancel"), ElementColor.Light) { }
+            )
+        } else {
+            doOpenNisma()
+        }
+    }
+
+    private fun doOpenNisma() {
+        nismaSession.open(model.model.nismaSource)
+        journal(JournalLevel.INFO, "NISMA opened in a linked tab.")
+    }
+
+    private fun askUnlockFromNisma() {
+        modalDialog(
+            i18n("Cut the link with the NISMA source?"),
+            listOf(p(i18n("Editing in NetBioDyn cuts the link with the NISMA source. Returning to NISMA will restart from the earlier source and warn before replacing the model."))),
+            textButton(i18n("Edit"), ElementColor.Primary) {
+                setNismaLocked(false)
+                journal(JournalLevel.INFO, "Model unlocked.")
+            },
+            textButton(i18n("Cancel"), ElementColor.Light) { }
+        )
+    }
+
+    private fun setNismaLocked(locked: Boolean) {
+        nismaLocked = locked
+        nismaBanner.hidden = !locked
+        undoRedo.locked = locked
+        modelController.readOnly = locked
+        modelController.settingsController.readOnly = locked
+        modelName.readOnly = locked
+        modelDescription.readOnly = locked
+        modelInfoButton.disabled = locked
+        newControl.hidden = locked
+        galleryControl.hidden = locked
+        importControl.hidden = locked
+        modeSelect.disabled = locked || model.expert
+        nismaControl.hidden = !nismaSession.isConfigured
+    }
+
+    private fun receiveNismaModel(source: String, nbd2: String) {
+        val decoded = try {
+            netbiodynJson.decodeFromString<ModelAndSimulation>(nbd2).migrated()
+        } catch (t: Throwable) {
+            journal(JournalLevel.ERROR, "Unable to decode the model received from NISMA: %0", t.message ?: "")
+            return
+        }
+        val blocking = decoded.model
+            .diagnose(appContext.locale, decoded.simulation.width, decoded.simulation.height)
+            .filter { !it.warning }
+        if (blocking.isNotEmpty()) {
+            journal(JournalLevel.ERROR, "The model received from NISMA is invalid: %0", blocking.first().message)
+            return
+        }
+        val proposed = decoded.copy(model = decoded.model.copy(nismaSource = source, nismaOutdated = false))
+        fun apply() {
+            setNismaLocked(true)
+            undoRedo.reset(proposed)
+            model = proposed
+            journal(JournalLevel.INFO, "NISMA model received.")
+        }
+        val current = model
+        val hasContent = current.model.grains.isNotEmpty() || current.model.behaviours.isNotEmpty() ||
+            current.model.name.isNotBlank() || current.model.fields.isNotEmpty() ||
+            current.model.modifiers.isNotEmpty() || current.model.measures.isNotEmpty() ||
+            current.simulation.agents.any { it >= 0 }
+        if (!hasContent) {
+            apply()
+        } else {
+            modalDialog(
+                i18n("Replace the current model?"),
+                listOf(p(i18n("A model compiled in NISMA will replace the current model."))),
+                textButton(i18n("Replace"), ElementColor.Danger) { apply() },
+                textButton(i18n("Cancel"), ElementColor.Light) { }
+            )
+        }
+    }
+
+    private fun consumePendingNismaHandoff() {
+        val pending = nismaSession.pendingHandoff() ?: return
+        journal(JournalLevel.INFO, "Receiving the model from the NISMA token…")
+        val url = pending.origin + "/api/handoff/" + pending.id
+        // GET simple, sans en-tête Content-Type : pas de précontrôle CORS à faire accepter
+        appContext.api.fetch("GET", url, null, null).then(
+            onFulfilled = { text ->
+                val response = try {
+                    netbiodynJson.decodeFromString<NismaHandoff>(text)
+                } catch (_: Throwable) { null }
+                if (response != null && response.ok) {
+                    receiveNismaModel(response.source, response.nbd2)
+                } else {
+                    journal(JournalLevel.ERROR, "NISMA handoff refused: %0", response?.error ?: "unreadable")
+                }
+            },
+            onRejected = {
+                journal(JournalLevel.ERROR, "The NISMA session link failed: %0", url)
+            },
+        )
+    }
 
     override val root: HTMLElement = container.root
 
@@ -444,7 +594,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         this.model = model
         // opening a model sets the level its content needs (Beginner, Advanced or Expert)
         mode = requiredMode(this.model)
-        modeSelect.disabled = this.model.expert
+        modeSelect.disabled = this.model.expert || nismaLocked
         refreshButtons()
     }
 
@@ -595,7 +745,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                 model = storage
                 // an existing model opens at the level its content needs
                 mode = requiredMode(this.model)
-                modeSelect.disabled = this.model.expert
+                modeSelect.disabled = this.model.expert || nismaLocked
             }
         }
 
@@ -608,6 +758,22 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             versionSha = it.sha
             versionDate = it.date
         }
+
+        // session liée à NISMA : URL de l'éditeur dans nisma.json (absent = bouton masqué)
+        appContext.api.fetch("GET", "/nisma.json").then(
+            onFulfilled = { text ->
+                val config = try {
+                    netbiodynJson.decodeFromString<NismaConfig>(text)
+                } catch (_: Throwable) { NismaConfig() }
+                nismaSession.configure(config.url)
+                if (nismaSession.isConfigured) {
+                    nismaSession.listen { source, nbd2 -> receiveNismaModel(source, nbd2) }
+                    consumePendingNismaHandoff()
+                }
+                nismaControl.hidden = !nismaSession.isConfigured
+            },
+            onRejected = { nismaControl.hidden = true },
+        )
 
         // restore the file handle of the last saved file (quick save across restarts)
         restoreFileHandle("save").then { handle: dynamic -> saveHandle = handle }
