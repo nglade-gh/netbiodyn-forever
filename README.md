@@ -1194,7 +1194,8 @@ NISMA renvoie le modèle compilé (`{type:'nisma:model', version, session, nbd2,
 par `postMessage` vers la fenêtre qui l'a ouvert ; NetBioDyn contrôle l'origine, la fenêtre source,
 le type, la version, le nonce et les tailles avant de décoder. Si l'ouvrant a disparu, NISMA passe
 par un jeton à usage unique (`POST /api/handoff`, puis `GET /api/handoff/<id>` avec CORS limité à
-l'origine autorisée, TTL 10 min, sans cookie) et ouvre NetBioDyn avec
+l'origine autorisée, TTL 10 min, sans cookie ; disponible seulement quand NISMA tourne en service)
+et ouvre NetBioDyn avec
 `from=nisma&handoff=…&nisma=…&session=…`.
 
 À la réception, le modèle est décodé, diagnostiqué (les avertissements n'empêchent pas la réception),
@@ -1214,4 +1215,6 @@ sérialisés dans le `.nbd2` (`nismaSource`, `nismaOutdated`) ; absents des fich
 Côté NISMA, les origines autorisées se déclarent dans `Nisma:AllowedReturnOrigins` (tableau de
 configuration) ou par la variable d'environnement `NISMA_ALLOWED_RETURN_ORIGINS` (liste séparée par
 des virgules) ; une origine absente est refusée en `POST /api/handoff` et en `GET /api/handoff/<id>`.
-Voir `INTEGRATION_NISMA.md` §11, `NISMA_Ide/README.md` et l'aide (`help.html` §19).
+Voir `INTEGRATION_NISMA.md` §11, `NISMA_Ide/README.md` et l'aide (`help.html` §19). Si NISMA est
+déployé en **export statique** (sans serveur, `publish_static.sh`), l'URL est la même et la session
+liée fonctionne par `postMessage` seulement (le jeton `/api/handoff` n'existe pas).

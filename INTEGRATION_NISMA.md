@@ -499,7 +499,30 @@ NISMA (masqué par erreur), le parcours jeton après correction de l'en-tête `C
   confirmation de remplacement) a été rejoué après ce refactor. Il reste un parcours manuel
   (browser_use), pas encore un test Playwright versionné.
 
-**Reste à faire** : étape 5 optionnelle (compilateur WASM pour le mode statique). Le verrou couvre
-les contrôles listés ci-dessus ; en dernier ressort, le garde-fou `if (!nismaLocked)` sur le canal
+**Étape 5 — export statique (livrée)** : côté NISMA uniquement (aucun changement NetBioDyn).
+
+- `NISMA_Wasm` (net8.0 `browser-wasm`, hors solution) : `[JSExport] Program.Compile(script)`,
+  même contrat JSON que `/api/compile`, mêmes `NISMA_Lang`/`NISMA_Core` (sources reprises car
+  `NISMA_Lang` est un exe non self-contained), `TrimmerRootAssembly` sur `NISMA_Core` et
+  `NISMA_Wasm` ; bundle `_framework/` 4,6 Mo.
+- `NISMA_Ide --export-static <dossier>` (`StaticExport.cs`) : copie `wwwroot` + `_framework/`,
+  écrit `data/examples.json` (10 scripts), `help.json` (`GUIDE`/`LANGAGE`/`GLOSSAIRE`),
+  `tutorials.json` + `tutorials/<id>.json`, `about.json`, `nisma-config.json`
+  (`mode: "static"`, `allowedReturnOrigins`). `publish_static.sh` enchaîne publish WASM + export
+  (prérequis `wasm-tools`).
+- `app.js` : lecture de `nisma-config.json`, bascule `data/*.json` + `nisma-wasm.js` (import
+  paresseux, `window.nismaStaticCompile`), compilation par `NISMA_Wasm.Program.Compile`, erreur
+  de syntaxe et résumé inchangés ; en statique la session liée reste identique (source en
+  fragment, nonce, bandeau, envoi) mais `postMessage` seulement — sans ouvrant le bouton d'envoi
+  affiche « envoi impossible en mode statique : rouvrez NISMA depuis NetBioDyn ».
+- Vérifications au navigateur : export autonome (exemples, Aide, Tutoriels, À propos, compilation
+  sans erreur puis cas d'erreur ligne 2), **sortie identique au CLI (SHA-256) sur les 10
+  `scripts/*.ni`**, session liée depuis NetBioDyn avec NISMA statique (bouton NISMA → onglet
+  statique lié, compilation WASM ≈ 1,2 s, `postMessage` → modèle reçu et verrouillé dans NF),
+  retour avec source en fragment (312 caractères décodés) et message d'envoi sans ouvrant.
+  Mesures : dossier 4,9 Mo, gzip 1,78 Mo, démarrage ≈ 0,37 s, compilation ≈ 0,9–1,2 s.
+
+**Reste à faire** : rien de prévu dans l'étude (étapes 1–5 livrées). Le verrou couvre les contrôles
+listés ci-dessus ; en dernier ressort, le garde-fou `if (!nismaLocked)` sur le canal
 `ModelController -> page` empêche une modification issue d'un contrôle non désactivé d'atteindre le
-modèle.
+modèle. Les parcours navigateur restent vérifiés à la main (browser_use), pas par Playwright.

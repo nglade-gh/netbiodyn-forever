@@ -1010,6 +1010,8 @@ Les règles du protocole (origine, normalisation, encodage base64url de la sourc
 `core/src/commonMain/kotlin/com/centyllion/nisma/NismaProtocol.kt`, hors navigateur, et sont
 couvertes par `NismaProtocolTest` (6 tests JVM) ; `NismaSession` ne contient plus que le câblage
 DOM (`window.open`, `URLSearchParams`, `addEventListener`, `sessionStorage`, `history`).
+Si NISMA tourne en export statique (`publish_static.sh`), l'URL configurée est la même et seule la
+voie `postMessage` existe (pas de jeton `/api/handoff`).
 
 ### 8.5 Galerie personnelle : disque et repli navigateur
 
