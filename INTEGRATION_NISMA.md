@@ -1,49 +1,61 @@
-# Étude de faisabilité — deux applications séparées : NetBioDyn ↔ NISMA
+# Étude de faisabilité — NetBioDyn ↔ NISMA (NISMA as a service)
 
-Branche : `integration_nisma` (NF), étude du 18 décembre 2026, **version 3**. Versions précédentes :
-v1 « IDE intégré dans NetBioDyn » (`1ad882c8`), v2 « deux applications séparées » (`1a4d364d`),
-conservées dans l'historique. Aucun code de production n'est touché.
+Branche : `integration_nisma` (NF), étude du 18 décembre 2026, **version 4 — décision
+arrêtée : NISMA est un service**. Historique : v1 « IDE intégré à NetBioDyn » (`1ad882c8`),
+v2 « deux applications séparées » (`1a4d364d`), v3 « service ou statique » (révision
+précédente). Aucun code de production n'est touché par cette étude.
 
 ## 0. Verdict
 
-**Option recommandée : deux applications séparées qui se parlent, et NISMA déployable en service
-comme en statique.**
+**Deux applications séparées : NetBioDyn Forever (statique) et NISMA (service ASP.NET).**
 
-- **NetBioDyn Forever** reste une application statique Kotlin/JS. Un **bouton NISMA** (pas de
-  quatrième mode d'expertise) ouvre l'application NISMA dans un onglet lié, et NISMA renvoie le
-  modèle compilé par **`postMessage`** (cas nominal) ou par un **jeton de transfert** lu sur le
-  serveur NISMA (repli, mode service uniquement).
-- **NISMA a deux déploiements du même code** (même `index.html`, `app.js`, `app.css`) :
-  1. **service** — l'application ASP.NET actuelle (`NISMA_Ide`) : compilation par
-     `/api/compile` (C# côté serveur), exemples/aide/tutoriels lus sur le disque, et routes
-     propres à l'intégration (`/api/session-config`, `/api/handoff`) ;
-  2. **statique** — un dossier de fichiers sans serveur : l'IDE actuel, mais la compilation et
-     les données (exemples, aide, tutoriels, à propos) sont embarquées ; on travaille **comme
-     aujourd'hui** (éditeur, compiler, enregistrer le `.nbd2`), hors ligne, sans compte ni
-     NetBioDyn.
-- Le **seul** point technique nouveau apporté par le mode statique : faire tourner le
-  compilateur C# dans le navigateur. C'est un chantier **isolé dans NISMA** (NetBioDyn n'en
-  dépend pas) ; la voie recommandée est la compilation WebAssembly .NET 8 du compilateur existant
-  (source unique), avec un POC mesuré à l'étape 1 (§3bis).
-- Ce que l'option ne change pas (voir §6) : verrouillage de l'aperçu NetBioDyn reçu, avertissement
-  au retour vers NISMA après édition graphique, `GrainModel.nismaSource` + `nismaOutdated`.
+- Dans NetBioDyn, un **bouton NISMA** (pas de quatrième mode d'expertise) ouvre l'application
+  NISMA dans un onglet lié à l'onglet NetBioDyn ; NISMA renvoie le modèle compilé par
+  **`postMessage`** vers l'ouvrant (cas nominal), ou par un **jeton de transfert** lu sur le
+  serveur NISMA (repli quand l'ouvrant a disparu, et session NISMA autonome).
+- NISMA reste **l'application ASP.NET actuelle** (`NISMA_Ide`, .NET 8) : compilateur C# côté
+  serveur (`/api/compile`), exemples/aide/tutoriels lus sur le disque, plus les routes propres
+  à l'intégration (`/api/session-config`, `/api/handoff`).
+- **Aucun compilateur dans le navigateur, aucun bundle en plus dans NetBioDyn, aucune iframe.**
+  NetBioDyn reste une SPA statique inchangée dans sa mécanique ; NISMA reste sur son serveur.
 
-« Session liée » veut dire ici : un **nonce** créé par NetBioDyn (par onglet) et transmis à NISMA
-au lancement, exigé en retour ; en mode service, un enregistrement court (10 min, usage unique)
-sur le serveur pour le repli. Sans compte utilisateur : l'API actuelle de NF
-(`api.centyllion.com`) n'a pas d'authentification ; une session authentifiée serait un chantier
-distinct.
+« Session liée » : un **nonce** créé par NetBioDyn (par onglet) et transmis à NISMA au
+lancement, exigé en retour ; la liaison vit dans le navigateur (relation onglet parent/enfant)
+et, pour le repli, dans un enregistrement court (TTL 10 min, usage unique) sur le serveur NISMA.
+**Aucune authentification** n'est requise : pas de compte, pas de cookie ; l'API actuelle de NF
+(`api.centyllion.com`) n'a d'ailleurs pas d'authentification. Une session liée à un compte
+serait un chantier distinct.
+
+Ce que la décision ne change pas : le **verrouillage** de la vue NetBioDyn après réception d'un
+modèle NISMA, l'**avertissement** au retour vers NISMA après édition graphique, et la
+persistance de la source (`GrainModel.nismaSource` + `nismaOutdated`). Ces trois points sont
+traités au §5.
+
+### Schémas
+
+- `diagrams/01-architecture.png` — vue d'ensemble : navigateur (NetBioDyn, NismaSession, aperçu
+  verrouillé) ↔ service NISMA ↔ routes et canaux.
+- `diagrams/02-sequence.png` — séquence lancement → compilation → retour (postMessage, ou jeton
+  one-shot), contrôles et aperçu verrouillé.
+- `diagrams/03-etats-netbiodyn.png` — états de NetBioDyn : graphique, session NISMA, aperçu
+  verrouillé, source périmée, avertissement de retour.
+- `diagrams/04-service-nisma.png` — service NISMA : construction (`Program.cs`, `NISMA_Lang`,
+  `NISMA_Core`, `wwwroot`, ressources), routes et configuration.
+
+Chaque schéma existe en `.png`, `.svg`, `.html` autonome (SVG en ligne) et source `.mmd`
+(Mermaid) dans `diagrams/`.
 
 ## 1. Demande et principe
 
-- Dans NetBioDyn, un **bouton NISMA** fait basculer vers l'application NISMA, potentiellement
+- Un **bouton NISMA** dans NetBioDyn fait basculer vers l'application NISMA, potentiellement
   déployée à une autre adresse, **dans une session liée** à la session NetBioDyn en cours.
 - NISMA peut, en retour, **envoyer vers NetBioDyn un modèle compilé**.
-- NISMA peut **aussi tourner en statique** : l'utilisateur choisit de travailler seul dans NISMA
-  comme aujourd'hui (écrire le script, compiler, enregistrer le `.nbd2`).
 - Règles conservées : après compilation acceptée, la représentation NetBioDyn est présentée
   **verrouillée** ; éditer graphiquement coupe le lien avec la source NISMA, et y revenir **exige
   un avertissement**.
+- Le déploiement **statique** de NISMA (sans serveur, compilateur dans le navigateur) a été
+  étudié en v3 et **écarté** par cette décision ; il reste en annexe. `wasm-tools` a été
+  installé sur chouette entre-temps (workload 8.0.34) : il ne sert qu'à cette option.
 
 ## 2. État des lieux utile à cette option
 
@@ -54,103 +66,36 @@ distinct.
 | NF n'a pas d'authentification : `Api(dbUrl = https://api.centyllion.com)` n'expose que recherche et `simulation/{id}` | `client/Api.kt`, `client/index.kt` |
 | Un modèle `.nbd2` pèse **1 Ko à 120 Ko** (galerie : 1–120 Ko ; sorties NISMA : 1–105 Ko) ; une source `.ni` : 0,3–3,3 Ko (10 fichiers, 11,2 Ko) | `Gallery/*.nbd2`, `NISMA/scripts/*.ni` |
 | NISMA est une application **serveur** ASP.NET `net8.0` (`NISMA_Ide`) avec compilateur C# intégré ; interface vanilla JS/CSS de 46 Ko ; six `fetch('/api/…')` ; aucune session, auth ni CORS | `NISMA_Ide/Program.cs`, `wwwroot/` |
-| NISMA a déjà ce qu'il faut pour exporter tout le contenu de l'IDE en statique : `Documentation.cs` + `Markdown.cs` rendent LANGAGE/GUIDE/GLOSSAIRE/tutoriels en HTML, `About.cs` fournit l'identité du build, `/api/examples` lit `scripts/*.ni` | `NISMA_Ide/{Documentation,Markdown,About}.cs`, `NISMA/scripts/` |
-| Le compilateur `NISMA_Lang` + `NISMA_Core` n'utilise que `System.Text.Json`, `System.Globalization`, `System.Text` — aucune dépendance NuGet, bon candidat WebAssembly | `NISMA_Lang/*.csproj`, `NISMA_Core/*.csproj` |
 | NF accepte des paramètres d'URL (`?mode=`, `?model=`), ouvre un modèle distant par `fetch`, décode un `.nbd2` par `decodeModelAndSimulation(...).migrated()` puis `diagnose(...)` | `page/ShowPage.kt`, `model/validation.kt` |
 | Développement local : NF (`serve.py`, 8081) et NISMA service (`NISMA_Ide`, 5080) → origines différentes (le port fait partie de l'origine) ; le scénario croisé se teste sur une machine | `serve.py`, `NISMA_Ide/Program.cs` |
-| Outillage WASM : SDK .NET 8.0.427 présent ; `dotnet workload list` : aucun workload ; `wasm-tools` visible dans `dotnet workload search` ; NuGet joignable ici | commandes `dotnet` sur chouette |
 
 Conséquences : la source NISMA (≤ 3,3 Ko) peut passer dans un fragment d'URL, **pas le modèle
-compilé** (jusqu'à 120 Ko) ; la liaison de session doit être explicite (nonce + relation d'onglet,
-ou jeton serveur) ; en mode statique, l'absence de serveur se traduit par des données embarquées
-et un compilateur dans la page, et par l'absence du jeton de transfert (le `postMessage` reste).
+compilé** (jusqu'à 120 Ko) ; la liaison de session doit être explicite (nonce + relation
+d'onglet, ou jeton serveur) ; le compilateur reste sur le serveur NISMA.
 
 ## 3. Architecture cible
 
 ```
 ┌──────────────────────────────┐     ① clic « NISMA »              ┌───────────────────────────────┐
-│  NetBioDyn Forever           │  window.open(url#source, nonce)    │  NISMA                        │
-│  statique (origine NF)       │ ────────────────────────────────► │  — déploiement service (.NET) │
-│  modèle courant (localStorage)│                                   │    compile serveur + handoff  │
-│  aperçu verrouillé / édition │ ◄──────────────────────────────── │  — ou déploiement statique    │
-│  nismaSource, nismaOutdated  │   ② modèle compilé :               │    compile embarquée, fichiers │
-│                              │      postMessage à l'ouvrant       │  même index/app.js/app.css    │
-│                              │      ou jeton de transfert (service)│                              │
+│  NetBioDyn Forever           │  window.open(url#source, nonce)    │  NISMA — service (ASP.NET)    │
+│  statique (origine NF)       │ ────────────────────────────────► │  origine NS (ailleurs)        │
+│  modèle courant (localStorage)│                                   │  IDE (wwwroot)                │
+│  aperçu verrouillé / édition │ ◄──────────────────────────────── │  /api/compile (NISMA_Lang C#) │
+│  nismaSource, nismaOutdated  │   ② modèle compilé :               │  /api/session-config          │
+│                              │      postMessage à l'ouvrant       │  /api/handoff (TTL, one-shot) │
+│                              │      ou jeton de transfert         │  exemples/aide/tutoriels      │
 └──────────────────────────────┘                                    └───────────────────────────────┘
 ```
 
+Voir `diagrams/01-architecture.png` et `diagrams/04-service-nisma.png`.
+
 - **Origines** : NF = `http://127.0.0.1:8081` en dev, le site statique en production ; NISMA =
-  `http://127.0.0.1:5080` (service) ou un dossier statique (même origine que NF ou autre) en
-  production. NF connaît l'URL NISMA (`nisma.json`, une origine) ; NISMA connaît la liste des
-  origines NF autorisées (configuration serveur en mode service, configuration embarquée au
-  build en mode statique).
+  `http://127.0.0.1:5080` en dev, son propre déploiement en production. NF connaît l'URL NISMA
+  (`nisma.json`, une origine) ; NISMA connaît la liste des origines NF autorisées (configuration
+  serveur, `Nisma:AllowedReturnOrigins`).
 - **Aucune dépendance nouvelle côté NetBioDyn** : Gradle/Kotlin/Node inchangés.
 - **Bouton NF masqué** si aucune URL NISMA n'est configurée ; si NISMA est injoignable, le
   navigateur affiche son erreur, le reste de NetBioDyn n'est pas touché.
-
-## 3bis. Les deux déploiements de NISMA
-
-| Aspect | Mode **service** (ASP.NET, aujourd'hui) | Mode **statique** (nouveau) |
-|---|---|---|
-| Fichiers | `wwwroot` + serveur `NISMA_Ide` | un dossier servi par n'importe quel hébergeur statique |
-| Compilation | `POST /api/compile` (compilateur C# côté serveur) | compilateur **dans le navigateur** (WebAssembly du même C#, §3ter) |
-| Exemples `.ni` | lus sur le disque (`scripts/*.ni`) | `examples.json` généré au build |
-| Aide (LANGAGE/GUIDE/GLOSSAIRE) et tutoriels | rendus par `Documentation.cs` à la demande | HTML/JSON pré-rendus au build (même code C#) |
-| À propos | `About.cs` à la demande | `about.json` embarqué |
-| Enregistrer sous | File System Access + repli Blob + `localStorage` (déjà en place) | identique |
-| Session liée par `postMessage` | oui | oui, si la liste d'origines NF est embarquée au build |
-| Jeton `/api/handoff` | oui (service) | **non** : sans autre repli que « Enregistrer sous » puis « Import » dans NF |
-| Hors ligne | non (serveur requis) | **oui**, après chargement de la page |
-| `localStorage` des brouillons | par origine | par origine (déployé sous l'origine NF, partage le stockage de NF — sans en dépendre) |
-
-Fonctions communes aux deux modes : éditeur, coloration, onglets résumé/`.nbd2`/problèmes/aide,
-tutoriels, exemples, compilation avec erreurs ligne à ligne, résumé, « Enregistrer sous »,
-brouillon `localStorage`, fenêtre « À propos ».
-
-### Fabrication du mode statique
-
-Un script d'export, à ajouter à `NISMA_Ide` (par exemple `nisma-ide --export-static <dossier>`),
-produit un dossier autonome :
-
-1. copie de `wwwroot` (`index.html`, `app.js`, `app.css`) ;
-2. `examples.json`, `help.json`, `tutorials.json` (+ HTML par tutoriel), `about.json`, produits
-   par le code C# existant (`Documentation.cs`, `Markdown.cs`, `About.cs`) — une seule source
-   pour les deux modes ;
-3. `nisma-config.json` : `{ "mode": "static", "allowedNfOrigins": ["https://…"] }` ;
-4. le compilateur navigateur (bundle WebAssembly, §3ter) et son petit adaptateur JS.
-
-`app.js` utilise une **couche d'adaptation** décidée au démarrage par `nisma-config.json` :
-`compile(script)`, `examples()`, `help()`, `tutorials()`, `tutorial(id)`, `about()`,
-`handoff(...)`. En mode service, `compile` et les données passent par les routes actuelles (et le
-serveur peut injecter les origines autorisées) ; en mode statique, `compile` appelle le
-compilateur embarqué et les données sont lues dans les JSON du dossier. Les `fetch('/api/…')`
-directs six endroits d'`app.js` passent par cette couche.
-
-## 3ter. Le compilateur dans le navigateur (mode statique seulement)
-
-- **Voie recommandée — WebAssembly .NET 8.** Un petit projet d'exposition autour de
-  `NISMA_Lang` et `NISMA_Core` (`[JSExport]` d'une fonction `compile(script) -> JSON` du même
-  contrat que `/api/compile`), publié en `-r browser-wasm` avec globalisation invariante,
-  donne un dossier `_framework/` statique. Le mode service continue d'appeler son
-  `/api/compile` : le bundle WASM n'est embarqué que dans l'export statique. **Source unique**
-  (le C# de NISMA), pas de dérive.
-  - Outillage : `wasm-tools` **n'est pas installé** (SDK 8.0.427 ; `dotnet workload search`
-    le propose ; réseau joignable). Son installation modifie le SDK partagé de chouette : à
-    valider ; en CI, c'est une étape de build à documenter. À défaut d'installation, un
-    artefact `_framework/` précompilé peut être produit sur une machine outillée et joint à la
-    distribution statique (taille de l'ordre de quelques Mo, **à mesurer**).
-  - À mesurer à l'étape 1 : taille totale et compressée du bundle, temps de démarrage du
-    runtime, temps de compilation d'un script, sortie identique au CLI C# sur les 10
-    `scripts/*.ni`. Critères indicatifs Go : sortie identique, bundle ≤ ~5 Mo compressé,
-    démarrage ≤ 1 s, build reproductible par un script documenté.
-- **Repli si le POC WASM échoue ou si le workload est refusé** : port du compilateur en
-  JavaScript/Kotlin dans NISMA (≈4 300 lignes C# à réécrire, deuxième implémentation à
-  maintenir, corpus d'or C# contre port à chaque évolution du langage). Viabilité réelle mais
-  coût et dérive élevés ; ce n'est pas la recommandation.
-- Un mode statique **sans compilation** (éditeur seul) ne répondrait pas à la demande (« compiler
-  et sauvegarder un modèle dans un fichier nbd2 ») : écarté.
-- Ce chantier ne touche ni NetBioDyn ni le protocole de session : c'est la seule partie
-  « compilateur » de cette étude, et elle est confinée au dépôt NISMA.
 
 ## 4. Le protocole de session liée
 
@@ -169,11 +114,10 @@ directs six endroits d'`app.js` passent par cette couche.
    - ouverture par `window.open(url, 'nisma')` **sans `noopener`** (on garde `window.opener`),
      depuis le gestionnaire de clic. Si la fenêtre est refusée (`null`), repli : navigation dans
      l'onglet courant (`location.href = url`) ; la session NF est sauvée par le `localStorage`,
-     mais sans `opener` le retour dépend du jeton serveur (mode service) ou du fichier (statique).
-2. À l'ouverture, NISMA (les deux modes) :
+     mais sans `opener` le retour passe par le jeton serveur (§4.3).
+2. À l'ouverture, NISMA :
    - valide `from=netbiodyn`, puis `nf_origin` contre **sa** liste d'origines autorisées
-     (serveur : configuration ; statique : `nisma-config.json` embarqué au build) ; sinon elle
-     ignore la liaison et se comporte en session autonome ;
+     (`/api/session-config`) ; sinon elle ignore la liaison et se comporte en session autonome ;
    - décode `#source=` dans l'éditeur, puis efface le fragment (`history.replaceState`) pour
      qu'un rechargement ne réapplique pas une source périmée ;
    - affiche un bandeau « Session liée à NetBioDyn » et le bouton « Envoyer vers NetBioDyn » ;
@@ -181,9 +125,9 @@ directs six endroits d'`app.js` passent par cette couche.
      ne pas écraser le brouillon autonome (`nisma.ide.source`).
 3. Si le modèle NF n'a **pas** de source, le fragment est omis : NISMA s'ouvre vide (sans
    charger le brouillon autonome) ; la première compilation renvoie un modèle que NF remplacera
-   après confirmation (§6.2).
+   après confirmation (§5.2).
 
-### 4.2 Retour nominal : `postMessage` vers l'ouvrant (service et statique)
+### 4.2 Retour nominal : `postMessage` vers l'ouvrant
 
 1. Dans NISMA, « Envoyer vers NetBioDyn » n'est actif que si une compilation a réussi et que la
    source n'a pas changé depuis (sinon le bouton indique « recompiler »).
@@ -201,19 +145,17 @@ directs six endroits d'`app.js` passent par cette couche.
      `data.type === 'nisma:model'`, `data.session === nonce` de `sessionStorage`, tailles
      bornées ; sinon : ignore (console seulement) ;
    - si le modèle courant n'est pas vide et diffère, demande confirmation du remplacement
-     (§6.2) ; sinon charge directement ;
-   - met le modèle reçu en **aperçu verrouillé** (§6), pose `nismaSource = source`,
+     (§5.2) ; sinon charge directement ;
+   - met le modèle reçu en **aperçu verrouillé** (§5.3), pose `nismaSource = source`,
      `nismaOutdated = false` ; le `.nbd2` est décodé par `decodeModelAndSimulation` + `migrated()`
      puis passé à `diagnose()` : refus si `Problem` bloquant, sinon aperçu.
 4. NISMA affiche « Modèle envoyé à NetBioDyn » et propose de fermer son onglet
    (`window.close()`, autorisé pour une fenêtre ouverte par script) ; `window.opener.focus()`
    ramène l'utilisateur à NetBioDyn.
-5. Si l'`opener` a disparu (onglet NF fermé/rechargé, lancement dans le même onglet) :
-   - **mode service** : NISMA bascule sur le **jeton de transfert** (§4.3) ;
-   - **mode statique** : pas de serveur, donc pas de jeton ; NISMA le dit et renvoie vers
-     « Enregistrer sous » puis « Import » dans NetBioDyn (non lié).
+5. Si l'`opener` a disparu (onglet NF fermé/rechargé, lancement dans le même onglet) : NISMA
+   bascule sur le **jeton de transfert** (§4.3).
 
-### 4.3 Repli et session autonome : jeton de transfert (mode service seulement)
+### 4.3 Repli et session autonome : jeton de transfert
 
 - `POST /api/handoff` (même origine que l'IDE) : corps
   `{ nbd2, source, summary, notes, session, target_origin }`. Le serveur vérifie que
@@ -225,11 +167,11 @@ directs six endroits d'`app.js` passent par cette couche.
   seulement pour une origine autorisée, `Vary: Origin`, `Cache-Control: no-store`, sans
   cookies) : rend l'enregistrement et le **supprime** (usage unique ; 404/410 si inconnu ou
   expiré). Pas d'`Access-Control-Allow-Credentials` : la capacité est le jeton.
-- Côté IDE NISMA (mode service), si `postMessage` n'est pas possible : `POST /api/handoff` puis
-  ouverture de NetBioDyn à `<nf_url>?from=nisma&handoff=<id>&nisma=<origine NISMA>&session=<nonce>`
-  (nouvel onglet, ou navigation si NISMA a été ouvert dans le même onglet). En session autonome
-  (NISMA ouvert directement), l'adresse de retour est l'URL par défaut configurée, toujours dans
-  la liste autorisée.
+- Côté IDE NISMA, si `postMessage` n'est pas possible : `POST /api/handoff` puis ouverture de
+  NetBioDyn à `<nf_url>?from=nisma&handoff=<id>&nisma=<origine NISMA>&session=<nonce>` (nouvel
+  onglet, ou navigation si NISMA a été ouvert dans le même onglet). En session autonome (NISMA
+  ouvert directement), l'adresse de retour est l'URL par défaut configurée, toujours dans la
+  liste autorisée.
 - Côté NetBioDyn, au chargement avec ces paramètres :
   - vérifie que l'origine de `nisma=` est exactement l'origine configurée de NISMA (jamais de
     `fetch` vers une origine venue de l'URL) ;
@@ -238,93 +180,72 @@ directs six endroits d'`app.js` passent par cette couche.
     `history.replaceState` ;
   - même contrôle et même chargement que §4.2 (confirmation, `diagnose`, aperçu verrouillé).
 - Jeton déjà consommé (double chargement) : message clair, rien de changé ; relancer l'envoi.
-- **Dernier repli, sans protocole** (les deux modes) : « Enregistrer sous » → NF « Import » ;
-  modèle non lié, c'est le comportement actuel.
+- **Dernier repli, sans protocole** : « Enregistrer sous » → NF « Import » ; modèle non lié,
+  c'est le comportement actuel.
 
-### 4.4 Pourquoi pas un modèle dans l'URL ou le partage de stockage
+### 4.4 Ce que le protocole ne fait pas
 
-- URL : 100 Ko de `.nbd2` → encodage > 150 Ko, limites pratiques de l'historique et des
-  intermédiaires ; réservé à la source (3,3 Ko max).
-- `localStorage`/IndexedDB : par origine (sauf si NISMA statique est déployé sous l'origine NF —
-  cas optionnel, non requis par le protocole).
-- `BroadcastChannel` : même origine uniquement.
-- `window.name` : plus fiable entre origines sur les navigateurs modernes.
-- Compte partagé (api.centyllion.com) : sans authentification aujourd'hui ; chantier séparé.
+- Pas de modèle dans une URL (100 Ko de `.nbd2` → encodage > 150 Ko) ; la source seule passe
+  dans le fragment.
+- Pas de partage de stockage entre origines (`localStorage`/IndexedDB par origine,
+  `BroadcastChannel` même origine, `window.name` non fiable entre origines).
+- Pas d'authentification ni de compte : nonce par onglet + jeton de capacité éphémère.
+- Pas de retour modèle → source (pas de décompilation) : le retour à NISMA repart toujours de la
+  source.
 
 ### 4.5 Onglet séparé ou même onglet
 
 Recommandation : **nouvel onglet** (`window.open`, `opener` conservé). NetBioDyn garde son état
 (mémoire, undo, simulation) pendant que NISMA est ouvert ; le `postMessage` est direct ; rien
 n'est perdu si l'utilisateur ferme NISMA sans envoyer. Le cas « même onglet » reste couvert par
-le jeton (service) ou le fichier (statique) ; il détruit l'état d'édition fin et perd l'`opener`.
+le jeton ; il détruit l'état d'édition fin et perd l'`opener`.
 
-## 5. Modifications côté NISMA
+## 5. Modifications
 
-### 5.1 Mode service (`NISMA_Ide`)
+### 5.1 Côté NISMA (service)
 
-- `Program.cs` :
-  - configuration `Nisma:AllowedReturnOrigins` (origines NF autorisées ; vide par défaut → aucune
-    session liée) ;
-  - `GET /api/session-config` (ou champ injecté dans l'index) : mode `service`, origines
-    autorisées, `about` ;
-  - `POST /api/handoff`, `GET /api/handoff/{id}` (stockage mémoire, TTL, usage unique, plafond,
-    CORS ciblé) ;
-  - pas de changement du compilateur ni des routes existantes.
-- `app.js` : couche d'adaptation (§3bis), lecture des paramètres de lancement, bandeau lié,
-  bouton « Envoyer vers NetBioDyn », brouillon par session, handoff.
+- `NISMA_Ide/Program.cs` :
+  - configuration `Nisma:AllowedReturnOrigins` (liste d'origines NF autorisées ; vide par défaut
+    → aucune session liée, l'IDE reste utilisable seul et « Enregistrer sous » inchangé) ;
+  - `GET /api/session-config` : `{ mode: "service", allowedReturnOrigins, about }` (ou champ
+    injecté dans l'index) ;
+  - `POST /api/handoff`, `GET /api/handoff/{id}` : stockage mémoire, TTL, usage unique, plafond,
+    CORS ciblé (`Vary: Origin`, `no-store`), style des `MapPost`/`MapGet` existants ;
+  - pas de changement du compilateur ni des routes `/api/compile`, `/api/examples`, `/api/help`,
+    `/api/tutorials`, `/api/about`.
+- `NISMA_Ide/wwwroot/app.js` :
+  - lecture des paramètres de lancement et du fragment `#source`, validation de l'origine avec
+    `/api/session-config` ;
+  - bandeau « Session liée à NetBioDyn », état lié en mémoire ;
+  - bouton « Envoyer vers NetBioDyn » (actif selon compilation valide et source non modifiée),
+    envoi `postMessage`, puis repli handoff + ouverture/redirection NF ;
+  - brouillon sous `nisma.ide.session.<nonce>` quand lié ; brouillon autonome
+    `nisma.ide.source` et « Enregistrer sous » inchangés ;
+  - `NISMA_Ide/README.md` : paramètres de lancement, session liée, configuration des origines,
+    routes handoff.
+- Tests : `verify_*.py` inchangés (compilateur inchangé) ; tests serveur du handoff (TTL, usage
+  unique, origine refusée, taille, CORS) ; test navigateur du `postMessage`.
 
-### 5.2 Mode statique
-
-- **Export statique** : commande (`--export-static <dossier>`) qui écrit `wwwroot`, les JSON de
-  données rendus par `Documentation.cs`/`Markdown.cs`/`About.cs`, `nisma-config.json`, et le
-  bundle compilateur + adaptateur. Résultat : un dossier à publier sur n'importe quel hébergeur
-  statique (ou sous l'origine de NetBioDyn, p. ex. `/nisma/`).
-- **Compilateur navigateur** : projet d'exposition `[JSExport]` autour de `NISMA_Lang` et
-  `NISMA_Core`, publication `browser-wasm` (globalisation invariante) ; script de build
-  documenté (workload `wasm-tools` à installer, ou artefact précompilé joint). Adapter JS :
-  `compile(script) -> Promise<{ok, nbd2, notes, summary} | {ok:false, error:{line, message}}>`
-  avec le même contrat que l'API, y compris le format d'erreur.
-- **`app.js`** : `mode: static` dans `nisma-config.json` → `compile` appelle le compilateur
-  embarqué, `examples/help/tutorials/about` lisent les JSON locaux ; `handoff` absent (bouton
-  « Envoyer vers NetBioDyn » uniquement par `postMessage` quand la session est liée) ;
-  sauvegarde `.nbd2` inchangée (File System Access + repli Blob, testée aussi hors ligne).
-- **Liste d'origines NF** : embarquée dans `nisma-config.json` au build (vide par défaut →
-  session liée refusée, l'IDE reste utilisable seul).
-- Documentation `NISMA_Ide/README.md` : deux modes, export statique, prérequis de build du
-  compilateur.
-
-### 5.3 Commun
-
-- Tests du compilateur : corpus d'or C# (CLI) contre sortie navigateur (WASM) sur les 10
-  `scripts/*.ni` et des cas d'erreur ; tests serveur du handoff ; tests d'export statique
-  (présence des JSON, pas de `fetch('/api/…')` résiduel en mode statique).
-
-## 6. Modifications côté NetBioDyn
-
-### 6.1 Bouton, configuration, session
+### 5.2 Côté NetBioDyn — bouton, réception, remplacement
 
 - Configuration statique `web/webroot/nisma.json` : `{ "url": "https://…/" }` ; absent ou vide →
-  bouton NISMA masqué. L'URL peut pointer indifféremment vers le déploiement service ou
-  statique : le protocole de lancement est le même (`from`, `nf_origin`, `nf_url`, `session`,
-  fragment `#source`).
+  bouton NISMA masqué. Changer l'URL ne demande pas de reconstruire le bundle.
 - Bouton « NISMA » dans la barre d'outils de `ShowPage` (à côté de Tutoriel/Aide), infobulle et
   i18n fr/en.
 - Module client `NismaSession` (≈200–300 lignes) : nonce `sessionStorage`, URL de lancement,
   `window.open`, écouteur `message`, réception du jeton (`?from=nisma&handoff=…`), nettoyage
   d'URL, validations origine/nonce/forme, `diagnose`/décodage.
 - Le bouton respecte les états : édition graphique → ouvre NISMA (source si présente) ; aperçu
-  verrouillé → ouvre NISMA avec la source ; `nismaOutdated` → avertissement modal (§6.3).
+  verrouillé → ouvre NISMA avec la source (« Retour à l'éditeur NISMA ») ; `nismaOutdated` →
+  avertissement modal (§5.3).
+- Réception d'un modèle (postMessage ou jeton) : décoder (`decodeModelAndSimulation`), refus si
+  échec ; `diagnose(locale, width, height)` bloquant → message + onglet Problèmes, modèle courant
+  intact ; si modèle courant non vide et différent → **confirmation modale** de remplacement
+  (annuler = rien ne change) ; accepté → `undoRedo.reset`, modèle posé, simulation
+  réinitialisée, mode d'expertise requis, `nismaSource = source`, `nismaOutdated = false`,
+  **aperçu verrouillé** et message au journal.
 
-### 6.2 Réception d'un modèle et remplacement
-
-Par `postMessage` ou par jeton : décoder (`decodeModelAndSimulation`) ; refus si échec ;
-`diagnose(locale, width, height)` bloquant → message + onglet Problèmes, modèle courant intact ;
-si modèle courant non vide et différent → **confirmation modale** de remplacement (annuler = rien
-ne change) ; accepté → `undoRedo.reset`, modèle posé, simulation réinitialisée, mode d'expertise
-requis, `nismaSource = source`, `nismaOutdated = false`, **aperçu verrouillé** et message au
-journal.
-
-### 6.3 États, verrouillage et avertissements
+### 5.3 États, verrouillage et avertissements
 
 ```
               ouvrir NISMA (source)                     envoi accepté
@@ -337,6 +258,8 @@ journal.
               « Retour à l'éditeur NISMA » (nismaOutdated=false) : sans avertissement
 ```
 
+Voir `diagrams/03-etats-netbiodyn.png`.
+
 - **Aperçu verrouillé** : `ModelController.readOnly` (figé `false` aujourd'hui) devient un vrai
   drapeau : éditeurs d'explorateur, outils de grille et souris (`SimulationRunController`,
   `SimulatorViewController`), nom/description, réglages de simulation, Nouveau/Import/Galerie,
@@ -348,82 +271,77 @@ journal.
 - **Clic NISMA avec `nismaOutdated`** : avertissement modal — « Ce modèle a été modifié en
   NetBioDyn après sa dernière compilation NISMA. Revenir à NISMA rouvre la source antérieure ;
   une compilation renvoyée remplacera le modèle actuel. » « Ouvrir NISMA » / « Annuler ».
+  (Avec le nouvel onglet, NetBioDyn n'est pas détruit : annuler laisse tout en place, et
+  l'utilisateur peut enregistrer son modèle graphique avant.)
 - **Modèle sans source** : le bouton ouvre une session vide ; l'envoi remplace le modèle courant
   après confirmation.
 - **Rechargement de NF** : modèle restauré du `localStorage` (source et drapeau compris) ;
   l'état « aperçu verrouillé » est transitoire ; `nismaOutdated` se conserve.
-- **Fichier `.nbd2`** : `GrainModel.nismaSource` et `nismaOutdated`
-  (`@EncodeDefault(NEVER)`, omis s'ils sont nuls/faux) + `PersistenceTest` ; anciens fichiers
-  inchangés ; EB perdra ces champs à la réécriture (à porter plus tard, `PORTAGE.md`).
+- **Fichier `.nbd2`** : `GrainModel.nismaSource` et `nismaOutdated` (`@EncodeDefault(NEVER)`,
+  omis s'ils sont nuls/faux) + `PersistenceTest` ; anciens fichiers inchangés ; lecteurs
+  actuels tolérants (`ignoreUnknownKeys`) ; EB perdra ces champs à la réécriture (à porter plus
+  tard, `PORTAGE.md`).
 - En aperçu verrouillé, le sélecteur de mode graphique est masqué (les modèles NISMA ont souvent
   `expert = true` via formules/actions : la mécanique `mode = Expert` ne doit pas interférer).
 
-## 7. Sécurité, vie privée, fonctionnement
+## 6. Sécurité, vie privée, fonctionnement
 
 - **Allowlists des deux côtés** : NF n'ouvre que son URL NISMA configurée et ne fait confiance
-  qu'à cette origine ; NISMA n'accepte que `nf_origin`/`nf_url` autorisées (config depuis le
-  base en service ; liste embarquée dans `nisma-config.json` en statique). Aucune redirection
-  ouverte, aucun `fetch` vers une origine venue d'un paramètre non vérifié.
+  qu'à cette origine ; NISMA n'accepte que `nf_origin`/`nf_url` de sa liste
+  (`Nisma:AllowedReturnOrigins`). Aucune redirection ouverte, aucun `fetch` vers une origine
+  venue d'un paramètre non vérifié.
 - **postMessage** : `targetOrigin` exact ; réception avec contrôle d'origine, fenêtre source,
   type, nonce, tailles avant décodage ; jamais d'`eval`.
-- **Jeton de transfert** (service) : ≥ 128 bits, usage unique, TTL 10 min, plafonds, mémoire,
+- **Jeton de transfert** : ≥ 128 bits aléatoires, usage unique, TTL 10 min, plafonds, mémoire,
   CORS limité, pas de cookie, pas de journalisation du contenu ; capacité éphémère, pas identité.
-- **Mode statique** : aucun serveur, donc aucune donnée quitte la machine de l'utilisateur ;
-  la liste d'origines NF est figée au build ; le compilateur WASM est servi par le même
-  hébergeur statique (pas de ressource externe). Le mode service envoie déjà le script au
-  serveur pour compiler ; le handoff y stocke temporairement le modèle compilé.
-- **HTTPS** en production (contenu mixte bloqué sinon) ; en dev, deux ports locaux suffisent.
+- **Données** : le script est envoyé au serveur NISMA pour compiler (c'est déjà le cas) ; le
+  handoff y stocke temporairement le modèle compilé ; la voie `postMessage` ne stocke rien côté
+  serveur.
+- **HTTPS** en production des deux côtés (contenu mixte bloqué sinon) ; en dev, deux ports
+  locaux suffisent à tester le caractère cross-origin.
 - **Indisponibilité** : bouton masqué si non configuré ; erreur du navigateur si NISMA est
   arrêté ; NF ne dépend d'aucune route NISMA.
 
-## 8. Documentation, i18n et tests
+## 7. Documentation, i18n et tests
 
 - NF : clés `english.kt` **et** `french.kt` (bouton NISMA, bandeau verrouillé, sorties,
   avertissement de source périmée, remplacement, erreurs de réception) ; `help.html` (section
   « NISMA »), aide contextuelle/infobulles, `README.md`, `PROJECT_DOCUMENTATION.md`,
-  `PORTAGE.md` ; ce document.
-- NISMA : `NISMA_Ide/README.md` (deux modes, session liée, paramètres de lancement, origines,
-  export statique, build du compilateur) ; aide en ligne inchangée.
-- Tests NF : `PersistenceTest` ; logique d'état/session testable en JVM ; `./test.sh NF`,
-  `./build.sh NF`.
-- Tests NISMA : handoff (TTL, usage unique, origine refusée, taille, CORS) ; corpus d'or C#
-  (CLI) contre compilateur WASM (10 scripts + cas d'erreur) ; export statique (JSON présents,
-  aucune requête `/api` en mode statique, compilation et « Enregistrer sous » hors ligne) ;
-  `dotnet build NISMA.sln` ; `verify_*.py` inchangés.
+  `PORTAGE.md` ; ce document et ses schémas.
+- NISMA : `NISMA_Ide/README.md` (session liée, paramètres de lancement, origines, routes
+  handoff) ; aide en ligne inchangée.
+- Tests NF : `PersistenceTest` (champs NISMA) ; logique d'état/session testable en JVM ;
+  `./test.sh NF`, `./build.sh NF`.
+- Tests NISMA : handoff (TTL, usage unique, origine refusée, taille, CORS) ; `dotnet build
+  NISMA.sln` ; `verify_*.py` inchangés.
 - Tests navigateur croisés (deux origines locales : `serve.py` + `nisma-ide`) : lancement,
   source préremplie, compilation, envoi `postMessage`, réception en aperçu verrouillé ; surfaces
   verrouillées refusées ; « Retour à l'éditeur NISMA » ; « Éditer en NetBioDyn » puis clic NISMA
-  = avertissement ; NISMA rouvert seul → handoff (service) ; jeton rejoué → message ;
-  origine/nonce faux → ignorés ; popup bloqué → repli même onglet ; **et** NISMA statique :
-  ouverture directe, compilation hors ligne, « Enregistrer sous », aide/tutoriels/exemples,
-  session liée par `postMessage` seulement, pas de bouton handoff.
+  = avertissement ; NISMA rouvert seul → handoff ; jeton rejoué → message ; origine/nonce faux →
+  ignorés ; popup bloqué → repli même onglet ; NISMA indisponible → bouton/erreur sans effet sur
+  NetBioDyn.
 
-## 9. Étapes proposées
+## 8. Étapes proposées
 
 | Étape | Contenu | Critère d'acceptation |
 |---|---|---|
-| **0** | Cette étude (version 3) | accord sur les points du §10 |
-| **1** | **POC compilateur statique** (NISMA seul) : projet `[JSExport]` autour de `NISMA_Lang`, publication `browser-wasm` dans un dossier de travail, appel depuis une page et compilation d'un script ; mesures taille/démarrage/temps | sortie identique au CLI C# sur `turing.ni` ; tailles et temps mesurés ; décision Go WASM, sinon repli JS/Kotlin acté. Rien de modifié dans NF |
-| **2** | Protocole nominal (service) : bouton NISMA + `nisma.json` dans NF ; `window.open` (nonce + source en fragment) ; NISMA lit les paramètres, bandeau lié, « Envoyer vers NetBioDyn » ; `postMessage` ; NF décode, valide et charge (aperçu d'abord sans verrou si besoin) | en local sur deux ports, boucle NF → NISMA → NF complète ; refus silencieux des mauvaises origines/nonces |
-| **3** | Verrou et état : `nismaSource`/`nismaOutdated` + tests ; verrou de l'aperçu (toutes les surfaces), bandeau et sorties ; confirmation de remplacement ; avertissement de source périmée ; `undoRedo.reset` | impossible d'éditer en aperçu ; simulation/affichage OK ; sauvegarde/relecture conserve source et drapeau ; avertissement au retour si source périmée, pas sinon |
-| **4** | Repli serveur et cas autonomes : `/api/handoff` POST/GET + CORS + allowlists + TTL/usage unique ; repli même onglet/popup bloqué ; NISMA ouvert seul ; erreurs | chaque repli testé au navigateur ; aucun `fetch` vers une origine non configurée |
-| **5** | **Mode statique de NISMA** : commande d'export (`--export-static`), données JSON rendues, `nisma-config.json`, compilateur WASM + adaptateur, `app.js` adapté ; session liée en `postMessage` seulement | dossier autonome testé hors ligne (serveur statique simple) : compiler, enregistrer/réouvrir `.nbd2`, aide/tutoriels/exemples ; en lié, envoi par `postMessage` ou repli fichier annoncé |
-| **6** | Finition : docs/i18n/help des deux dépôts, tests complets, nettoyage, revue ; éventuel port EB (hors périmètre) | `./test.sh NF`, `./build.sh NF`, `dotnet build NISMA.sln` verts ; docs livrées avec le code |
+| **0** | Cette étude (v4) et ses schémas | accord sur les points du §9 |
+| **1** | Protocole nominal : bouton NISMA + `nisma.json` dans NF ; `window.open` (nonce + source en fragment) ; NISMA : `/api/session-config`, lecture des paramètres, bandeau lié, « Envoyer vers NetBioDyn » ; `postMessage` ; NF décode, valide et charge (aperçu d'abord sans verrou si besoin) | en local sur deux ports, boucle NF → NISMA → NF complète sur un script ; refus silencieux des mauvaises origines/nonces |
+| **2** | Verrou et état : `nismaSource`/`nismaOutdated` + tests ; verrou de l'aperçu (toutes les surfaces), bandeau et sorties ; confirmation de remplacement ; avertissement de source périmée ; `undoRedo.reset` | impossible d'éditer en aperçu ; simulation/affichage OK ; sauvegarde/relecture conserve source et drapeau ; avertissement au retour si source périmée, pas sinon |
+| **3** | Repli serveur et cas autonomes : `/api/handoff` POST/GET + CORS + allowlists + TTL/usage unique ; repli même onglet/popup bloqué ; NISMA ouvert seul ; erreurs (jeton expiré/rejoué, NISMA indisponible) | chaque repli testé au navigateur sur deux origines ; aucun `fetch` vers une origine non configurée |
+| **4** | Finition : docs/i18n/help des deux dépôts, tests complets, nettoyage, revue ; éventuel port EB (hors périmètre) | `./test.sh NF`, `./build.sh NF`, `dotnet build NISMA.sln` verts ; docs livrées avec le code |
 
-Ordres de grandeur : étapes 2–4 = NF ≈300–500 lignes Kotlin + audit du verrou, NISMA ≈150–250
-lignes JS/C# + tests ; étape 5 = NISMA ≈300–500 lignes C#/JS (export + adaptateur + config) +
-script de build WASM ; l'étape 1 est un POC borné (taille/démarrage à mesurer). Aucun bundle
-supplémentaire dans NetBioDyn.
+Ordre de grandeur : étapes 1–3 = NF ≈300–500 lignes Kotlin + audit du verrou, NISMA ≈150–250
+lignes JS/C# + tests ; aucun compilateur à porter, aucun bundle en plus dans NetBioDyn.
 
-## 10. Points à trancher
+## 9. Points à trancher
 
 1. **« Session liée »** : liaison technique par onglet/nonce + jeton (cette étude) ou session
    authentifiée par compte (pas d'auth aujourd'hui dans l'API NF : chantier distinct) ? Défaut :
-   liaison technique.
-2. **Nouvel onglet** (recommandé) ou même onglet ? Le repli (jeton service, fichier statique)
-   couvre les deux.
-3. **URL de NISMA** dans `nisma.json` : déploiement service ou statique indifféremment ; quelles
-   origines NF autoriser (prod + dev) ?
+   liaison technique, sans authentification.
+2. **Nouvel onglet** (recommandé) ou même onglet ? Le repli jeton couvre les deux.
+3. **URL de NISMA** dans `nisma.json` : quel déploiement (prod + dev) et quelles origines NF
+   autoriser dans `Nisma:AllowedReturnOrigins` ?
 4. **Sens unique** : aucun retour modèle → source NISMA (pas de décompilation) ; le retour à
    NISMA repart toujours de la source. Confirmer.
 5. **Remplacement du modèle courant** : confirmation systématique quand il est non vide (proposé)
@@ -431,19 +349,16 @@ supplémentaire dans NetBioDyn.
 6. **EB** : champs `nismaSource`/`nismaOutdated` et bouton NISMA hors périmètre ; planifier ou
    documenter la perte.
 7. **Stockage du handoff** : mémoire seule (proposé) ou fichier temporaire ?
-8. **Mode statique** : hébergement cible (même origine que NF sous `/nisma/`, ou autre hôte
-   statique) ; acceptation d'installer `wasm-tools` sur la machine de build, ou précompilation
-   puis artefact `_framework/` joint à la distribution ; liste d'origines NF à figer dans
-   `nisma-config.json`.
 
-## Annexe — versions précédentes (historique)
+## Annexe — options écartées
 
 - **v1** (`1ad882c8`) : IDE NISMA intégré dans NetBioDyn (4e entrée du sélecteur, iframe plein
   écran) ; exigeait le compilateur C# dans le navigateur de NetBioDyn (port Kotlin ~4 500 lignes
   ou WebAssembly .NET). Écartée.
-- **v2** (`1a4d364d`) : deux applications séparées, session liée par nonce/`postMessage`/jeton ;
-  NISMA reste service ASP.NET. La **v3** ajoute le déploiement **statique** de NISMA (même
-  interface, compilation et données embarquées) : le besoin de compilateur navigateur
-  réapparaît, mais **confiné au dépôt NISMA** (mode statique), NetBioDyn n'en dépendant pas.
-  Verrou, avertissements et persistance (`nismaSource`, `nismaOutdated`) restent ceux des
-  versions précédentes (§6).
+- **v3 (déploiement statique de NISMA)** : même interface en dossier autonome, compilateur dans
+  le navigateur (WebAssembly .NET 8 de `NISMA_Lang`, données exemples/aide/tutoriels rendues en
+  JSON au build). **Écartée par la décision « NISMA as a service »** : conservée comme réserve
+  documentaire. Pour mémoire, `dotnet workload install wasm-tools` a réussi sur chouette
+  (workload 8.0.34, SDK 8.0.427) ; il ne sert qu'à cette option et n'est requis par aucune
+  étape de la présente version.
+- **Serveur d'API intégré à NetBioDyn** : jamais retenu (NF reste statique).

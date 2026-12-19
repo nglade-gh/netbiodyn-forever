@@ -1,0 +1,25 @@
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":"14px","primaryColor":"#0b1220","primaryTextColor":"#e2e8f0","primaryBorderColor":"#22d3ee","lineColor":"#94a3b8","secondaryColor":"#0f172a","tertiaryColor":"#020617","clusterBkg":"#0b1220","clusterBorder":"#334155","edgeLabelBackground":"#0f172a","noteBkgColor":"#111827","noteBorderColor":"#fbbf24","noteTextColor":"#e2e8f0"}}}%%
+flowchart LR
+  subgraph BROWSER["Navigateur · origine NetBioDyn (site statique)"]
+    NF["NetBioDyn Forever (Kotlin/JS)<br/>modèle courant · localStorage"]
+    NS["NismaSession<br/>nonce sessionStorage (par onglet)<br/>window.open · écouteur message · réception jeton"]
+    LOCK["Aperçu verrouillé<br/>lecture + simulation<br/>édition interdite"]
+    NF --- NS
+    NS --> LOCK
+  end
+  subgraph SERVICE["NISMA SERVICE · ASP.NET net8.0 · origine NS"]
+    IDES["IDE<br/>index.html · app.js · app.css"]
+    COMP["POST /api/compile<br/>NISMA_Lang C# → .nbd2"]
+    HAND["POST / GET /api/handoff<br/>mémoire · TTL 10 min · usage unique · CORS"]
+    CFG["GET /api/session-config<br/>mode service · origines NF autorisées"]
+    DATA["exemples · aide · tutoriels · about<br/>lus sur le disque"]
+    IDES --> COMP
+    IDES --> DATA
+    IDES --> CFG
+    IDES -. "envoi sans opener" .-> HAND
+  end
+  NS -- "① clic NISMA : window.open(?from=netbiodyn&nf_origin&nf_url&session#source)" --> IDES
+  IDES -- "② postMessage {type, session, nbd2, source, notes} → opener (targetOrigin exact)" --> NF
+  NF -. "repli : GET /api/handoff/id (CORS allowlist, no-store) puis suppression" .-> HAND
+  NOTE["Choix arrêté : NISMA = service unique<br/>compilation C# sur le serveur, aucun compilateur dans le navigateur<br/>pas de serveur ni de bundle en plus dans NetBioDyn"]
+  BROWSER ~~~ NOTE
