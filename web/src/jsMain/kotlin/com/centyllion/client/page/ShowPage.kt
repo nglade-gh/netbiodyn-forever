@@ -25,6 +25,9 @@ import com.centyllion.client.capture.WorkFolderController
 import com.centyllion.client.gallery.GalleryController
 import com.centyllion.model.JournalLevel
 import com.centyllion.model.diagnose
+import com.centyllion.nisma.NismaConfig
+import com.centyllion.nisma.NismaHandoff
+import com.centyllion.nisma.NismaProtocol
 import com.centyllion.model.ModelAndSimulation
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
@@ -448,7 +451,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                 val response = try {
                     netbiodynJson.decodeFromString<NismaHandoff>(text)
                 } catch (_: Throwable) { null }
-                if (response != null && response.ok) {
+                if (response != null && NismaProtocol.acceptsHandoffResponse(response, pending.session)) {
                     receiveNismaModel(response.source, response.nbd2)
                 } else {
                     journal(JournalLevel.ERROR, "NISMA handoff refused: %0", response?.error ?: "unreadable")

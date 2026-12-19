@@ -480,8 +480,26 @@ renommage d'un agent → avertissement « NISMA source outdated » au clic NISMA
 NISMA (masqué par erreur), le parcours jeton après correction de l'en-tête `Content-Type` de
 `Api.fetch`.
 
-**Reste à faire** : étape 4 de l'étude (tests automatisés du protocole : Playwright côté NF et
-tests d'API C# côté NISMA), étape 5 optionnelle (compilateur WASM pour le mode statique). Le verrou
-couvre les contrôles listés ci-dessus ; en dernier ressort, le garde-fou `if (!nismaLocked)` sur le
-canal `ModelController -> page` empêche une modification issue d'un contrôle non désactivé
-d'atteindre le modèle.
+**Étape 4 — tests automatisés du protocole (livrée)** :
+
+- **NISMA** : `NISMA_Ide/tests/verify_session.py` démarre le service sur un port libre avec une
+  liste d'origines de test, puis vérifie `GET /api/session-config` (mode, normalisation des
+  origines), `POST /api/handoff` (origine refusée, champs manquants, `nbd2` > 5 Mo, source > 1 Mo,
+  origine cible avec barre finale), `GET /api/handoff/{id}` (Origin absent ou faux → 403, bonne
+  origine → 200 + `Access-Control-Allow-Origin` exact + `Cache-Control: no-store` + `Vary: Origin`,
+  contenu restitué, jeton consommé une seule fois, jeton inconnu → 404) et le plafond de 200 jetons
+  vivants (429 puis place libérée). Résultat : 228 contrôles verts.
+- **NF** : les règles du protocole sont sorties dans `core/.../nisma/NismaProtocol.kt` (`originOf`,
+  `normalizeOrigin`, `isAllowedOrigin`, `acceptsModelPayload`, `acceptsHandoffResponse`,
+  `base64UrlEncode`) et couvertes par `NismaProtocolTest` (6 tests JVM) : origines (ports par défaut,
+  majuscules, IPv6, identifiants refusés), vecteurs base64url UTF-8, charge utile valide et rejets
+  (type, version, nonce, origine, tailles), réponses de jeton (succès, session, tailles). La suite
+  passe de 658 à **664 tests** verts. `NismaSession` consume ces règles sans les dupliquer.
+- Le parcours navigateur complet (jeton puis `postMessage`, source en fragment décodée, verrou,
+  confirmation de remplacement) a été rejoué après ce refactor. Il reste un parcours manuel
+  (browser_use), pas encore un test Playwright versionné.
+
+**Reste à faire** : étape 5 optionnelle (compilateur WASM pour le mode statique). Le verrou couvre
+les contrôles listés ci-dessus ; en dernier ressort, le garde-fou `if (!nismaLocked)` sur le canal
+`ModelController -> page` empêche une modification issue d'un contrôle non désactivé d'atteindre le
+modèle.

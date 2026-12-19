@@ -1005,6 +1005,12 @@ passe par une confirmation ; la source reste attachée (`GrainModel.nismaSource`
 ultérieure du modèle ou de la simulation pose `nismaOutdated`, signalé au clic suivant sur
 **NISMA editor**.
 
+Les règles du protocole (origine, normalisation, encodage base64url de la source, validation d'un
+`postMessage` et d'une réponse de jeton, plafonds de taille) vivent dans
+`core/src/commonMain/kotlin/com/centyllion/nisma/NismaProtocol.kt`, hors navigateur, et sont
+couvertes par `NismaProtocolTest` (6 tests JVM) ; `NismaSession` ne contient plus que le câblage
+DOM (`window.open`, `URLSearchParams`, `addEventListener`, `sessionStorage`, `history`).
+
 ### 8.5 Galerie personnelle : disque et repli navigateur
 
 La galerie personnelle (les modèles ajoutés par le visiteur, par opposition à la galerie
