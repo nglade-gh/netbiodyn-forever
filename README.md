@@ -1185,7 +1185,9 @@ ces formes et donnent les exemples.
 
 Quand `webroot/nisma.json` contient l'URL de l'éditeur NISMA (`{"url": "https://..."}`), un bouton
 **NISMA editor** apparaît dans la barre d'outils ; fichier absent ou `url` vide : aucun bouton et
-aucun autre changement. Le clic ouvre NISMA dans un onglet lié, sans authentification : un nonce par
+aucun autre changement. Le fichier livré contient `{"url": "http://localhost:5080/"}` ; le remplacer
+par l'URL de l'instance (service ou export statique). Procédure complète d'installation, de build,
+de configuration et de déploiement : `INSTALL.md` à la racine du dépôt. Le clic ouvre NISMA dans un onglet lié, sans authentification : un nonce par
 onglet (`sessionStorage`), l'origine de NetBioDyn et son URL de retour passent en paramètres, et la
 source `.ni` du modèle (si elle existe) voyage dans le fragment (`#source=`, jamais envoyée au
 serveur). Une session liée travaille sur son propre brouillon `localStorage`.

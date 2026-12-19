@@ -463,7 +463,7 @@ bandeau verrouillé, `setNismaLocked`, réception `postMessage` et jeton) ; verr
 `ModelController.readOnly` (boutons d'ajout, variables, éditeurs, `simulationController.readOnly`,
 `settingsController.readOnly`), `UndoRedoSupport.locked`, `SimulatorViewController.readOnly`
 (dessin/pointerdown neutralisés, barre d'édition masquée, pan à la souris conservé), radios de
-taille de grille désactivées ; `webroot/nisma.json` livré avec `url` vide ; chaînes i18n EN/FR ;
+taille de grille désactivées ; `webroot/nisma.json` livré avec `http://localhost:5080/` (`e2eae7ea`) ; chaînes i18n EN/FR ;
 aide `help.html` §19, README §4.19 et §9.4, `PROJECT_DOCUMENTATION.md` §8.4quater.
 
 **Vérifications faites** : `./test.sh NF` → 658 tests, 0 échec (655 + 3) ; `./build.sh NF` vert ;
