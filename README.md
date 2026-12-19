@@ -924,7 +924,11 @@ contenu de `Gallery/` au moment du build. Côté client :
 
 Ce que l'instance doit fournir : le bundle `web.js`, `css/`, `font/`, `index.html`,
 `help.html`, `favicon.ico` et `Gallery/`. Aucun service particulier, aucune base de
-données, aucun compte utilisateur.
+données, aucun compte utilisateur. En option, un fichier `nisma.json` posé à côté de
+`version.json` (`{"url": "https://nisma.example/"}`) active le bouton **NISMA editor** et la
+session liée (§4.19) ; sans fichier ou avec une URL vide, le bouton reste masqué. L'instance
+NISMA doit alors autoriser l'origine de NetBioDyn (variable `NISMA_ALLOWED_RETURN_ORIGINS` ou
+configuration `Nisma:AllowedReturnOrigins`).
 
 **Trois points à vérifier avant la mise en service** (ils ne se voient qu'en
 production) :
@@ -1175,3 +1179,42 @@ avec les mêmes écritures pour la valeur par défaut. Le langage des formules f
 
 La documentation de l'aide (`help.html` §18) et l'aide contextuelle de l'onglet Variables décrivent
 ces formes et donnent les exemples.
+
+
+### 4.19 Éditeur NISMA (session liée)
+
+Quand `webroot/nisma.json` contient l'URL de l'éditeur NISMA (`{"url": "https://..."}`), un bouton
+**NISMA editor** apparaît dans la barre d'outils ; fichier absent ou `url` vide : aucun bouton et
+aucun autre changement. Le clic ouvre NISMA dans un onglet lié, sans authentification : un nonce par
+onglet (`sessionStorage`), l'origine de NetBioDyn et son URL de retour passent en paramètres, et la
+source `.ni` du modèle (si elle existe) voyage dans le fragment (`#source=`, jamais envoyée au
+serveur). Une session liée travaille sur son propre brouillon `localStorage`.
+
+NISMA renvoie le modèle compilé (`{type:'nisma:model', version, session, nbd2, source, summary, notes}`)
+par `postMessage` vers la fenêtre qui l'a ouvert ; NetBioDyn contrôle l'origine, la fenêtre source,
+le type, la version, le nonce et les tailles avant de décoder. Si l'ouvrant a disparu, NISMA passe
+par un jeton à usage unique (`POST /api/handoff`, puis `GET /api/handoff/<id>` avec CORS limité à
+l'origine autorisée, TTL 10 min, sans cookie ; disponible seulement quand NISMA tourne en service)
+et ouvre NetBioDyn avec
+`from=nisma&handoff=…&nisma=…&session=…`.
+
+À la réception, le modèle est décodé, diagnostiqué (les avertissements n'empêchent pas la réception),
+puis installé après confirmation s'il existe déjà un modèle non vide. Il est alors **verrouillé** :
+bandeau « Linked session… » avec **Back to the NISMA editor** et **Edit in NetBioDyn** ; Nouveau,
+Galerie et Import masqués ; information du modèle, taille de grille, réglages de simulation,
+variables et sélecteur de niveau désactivés ; éditeurs d'agents, de comportements, etc. en lecture
+seule ; barre d'édition de la grille masquée et dessin neutralisé ; Annuler/Rétablir désactivés. La
+simulation peut toujours tourner et **Save As** reste disponible.
+
+**Edit in NetBioDyn** demande confirmation, lève le verrou et conserve la source dans le modèle.
+Toute modification ultérieure du modèle ou de la simulation marque la source comme périmée
+(`nismaOutdated`) ; le prochain clic sur NISMA editor avertit (« NISMA source outdated ») et un
+retour compilé remplacera le modèle courant après confirmation. La source `.ni` et l'indicateur sont
+sérialisés dans le `.nbd2` (`nismaSource`, `nismaOutdated`) ; absents des fichiers qui n'en ont pas.
+
+Côté NISMA, les origines autorisées se déclarent dans `Nisma:AllowedReturnOrigins` (tableau de
+configuration) ou par la variable d'environnement `NISMA_ALLOWED_RETURN_ORIGINS` (liste séparée par
+des virgules) ; une origine absente est refusée en `POST /api/handoff` et en `GET /api/handoff/<id>`.
+Voir `INTEGRATION_NISMA.md` §11, `NISMA_Ide/README.md` et l'aide (`help.html` §19). Si NISMA est
+déployé en **export statique** (sans serveur, `publish_static.sh`), l'URL est la même et la session
+liée fonctionne par `postMessage` seulement (le jeton `/api/handoff` n'existe pas).

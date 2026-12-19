@@ -981,6 +981,38 @@ commentée, matrice vide ; identifiants inconnus (comptés, listés, cellule vid
 entièrement vide ; texte quelconque refusé, contenu vide refusé, messages FR/EN ; projet `.nbd2`
 recadré, préréglage carré, projet vide et projet illisible ; ordre rangée par rangée.
 
+### 8.4quater Éditeur NISMA (session liée)
+
+Un fichier `webroot/nisma.json` (`{"url": "https://..."}`) active un bouton **NISMA editor** dans
+la barre d'outils ; absent ou vide, rien n'est affiché. Le clic ouvre l'application NISMA dans un
+onglet lié sans authentification (`NismaSession.kt`) : nonce par onglet dans `sessionStorage`,
+origine et URL de retour de NetBioDyn en paramètres, source `.ni` en fragment `#source=` (base64url
+UTF-8, jamais envoyée au serveur). Le modèle compilé revient par `postMessage`
+(`type: "nisma:model"`, `version: 1`, `session`, `nbd2`, `source`, `summary`, `notes`) vers
+l'ouvrant, ou par jeton à usage unique (`POST /api/handoff` côté NISMA puis
+`GET /api/handoff/<id>` sans en-tête `Content-Type` pour rester une requête CORS simple) si
+l'ouvrant n'est plus joignable. Origine, fenêtre source, type, version, nonce et tailles sont
+vérifiés avant tout décodage ; le diagnostic bloque seulement les problèmes non-avertissements.
+
+À la réception, un modèle courant non vide déclenche une confirmation de remplacement, puis le
+modèle est verrouillé (`ShowPage.setNismaLocked`) : bandeau avec **Back to the NISMA editor** et
+**Edit in NetBioDyn**, `ModelController.readOnly` (boutons d'ajout, variables, éditeurs,
+`settingsController.readOnly`, `simulationController.readOnly`), `UndoRedoSupport.locked`,
+sélecteur de niveau et information du modèle désactivés, Nouveau/Galerie/Import masqués. Côté
+grille, `SimulatorViewController.readOnly` masque la barre d'édition et neutralise
+`pointerdown`/`drawOnSimulation` ; la vue reste déplaçable avec l'outil Move. Le déverrouillage
+passe par une confirmation ; la source reste attachée (`GrainModel.nismaSource`) et toute édition
+ultérieure du modèle ou de la simulation pose `nismaOutdated`, signalé au clic suivant sur
+**NISMA editor**.
+
+Les règles du protocole (origine, normalisation, encodage base64url de la source, validation d'un
+`postMessage` et d'une réponse de jeton, plafonds de taille) vivent dans
+`core/src/commonMain/kotlin/com/centyllion/nisma/NismaProtocol.kt`, hors navigateur, et sont
+couvertes par `NismaProtocolTest` (6 tests JVM) ; `NismaSession` ne contient plus que le câblage
+DOM (`window.open`, `URLSearchParams`, `addEventListener`, `sessionStorage`, `history`).
+Si NISMA tourne en export statique (`publish_static.sh`), l'URL configurée est la même et seule la
+voie `postMessage` existe (pas de jeton `/api/handoff`).
+
 ### 8.5 Galerie personnelle : disque et repli navigateur
 
 La galerie personnelle (les modèles ajoutés par le visiteur, par opposition à la galerie

@@ -175,6 +175,7 @@ tr:hover td { background: var(--panel-2); }
   <a href="#mesures">11. Mesures et capteurs</a>
   <a href="#bugreport">17. Signaler un bug</a>
   <a href="#variables" class="sub">18. Variables globales, matrices et calcul matriciel</a>
+  <a href="#nisma" class="sub">19. Éditeur NISMA (session liée)</a>
 </nav>
 
 <main>
@@ -2303,6 +2304,39 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       <code>-m</code> ; <code>transpose(m)</code>, <code>det(m)</code>,
       <code>inverse(m)</code> ; <code>abs(m)</code> donne le déterminant.</li>
   </ul>
+</section>
+
+<section id="nisma">
+  <h2>19. Éditeur NISMA (session liée)</h2>
+  <p>
+    Le bouton <b>NISMA editor</b> n'apparaît que si l'instance fournit un fichier
+    <code>nisma.json</code> contenant l'URL de l'éditeur NISMA (à côté de
+    <code>version.json</code>). Il ouvre NISMA dans un onglet <b>lié</b> à la page courante,
+    sans compte ni mot de passe : un identifiant de session par onglet est transmis à
+    l'éditeur, et la source <code>.ni</code> du modèle (s'il en a une) suit dans le fragment
+    d'URL, donc sans passer par aucun serveur.
+  </p>
+  <p>Dans NISMA, une fois le script compilé, le bouton <b>Envoyer vers NetBioDyn</b> renvoie le
+    modèle dans cette page. S'il existe déjà un modèle non vide, une confirmation demande s'il
+    faut le remplacer. Le modèle reçu est ensuite <b>verrouillé</b> : un bandeau bleu le signale,
+    avec deux boutons :</p>
+  <ul>
+    <li><b>Back to the NISMA editor</b> rouvre NISMA avec la source associée ;</li>
+    <li><b>Edit in NetBioDyn</b> demande confirmation puis rend la main sur le modèle.</li>
+  </ul>
+  <p>Pendant le verrou, la simulation reste exécutable et <b>Save As</b> reste disponible ; en
+    revanche la grille ne se dessine plus, les panneaux et éditeurs sont en lecture seule,
+    Nouveau/Galerie/Import, le niveau d'expertise, les réglages de simulation, les variables et
+    Annuler/Rétablir sont désactivés ou masqués.</p>
+  <p>Si NISMA est publié en export statique (sans serveur), le bouton et le bandeau fonctionnent
+    à l'identique ; seul l'envoi depuis un onglet NISMA qui n'a pas été ouvert par NetBioDyn est
+    refusé (message « envoi impossible en mode statique ») : rouvrir NISMA depuis NetBioDyn.</p>
+  <p>Après <b>Edit in NetBioDyn</b>, la source NISMA reste attachée au modèle. Toute modification
+    du modèle ou de la simulation la marque comme périmée : le clic suivant sur
+    <b>NISMA editor</b> affiche un avertissement « NISMA source outdated » et rappelle que
+    recompiler et renvoyer remplacera le modèle courant. La source et cet indicateur sont
+    conservés dans le fichier <code>.nbd2</code> enregistré (<code>nismaSource</code>,
+    <code>nismaOutdated</code>).</p>
 </section>
 
 </main>

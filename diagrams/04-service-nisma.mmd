@@ -1,0 +1,34 @@
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":"14px","primaryColor":"#0b1220","primaryTextColor":"#e2e8f0","primaryBorderColor":"#22d3ee","lineColor":"#94a3b8","secondaryColor":"#0f172a","tertiaryColor":"#020617","clusterBkg":"#0b1220","clusterBorder":"#334155","edgeLabelBackground":"#0f172a","noteBkgColor":"#111827","noteBorderColor":"#fbbf24","noteTextColor":"#e2e8f0"}}}%%
+flowchart TB
+  subgraph BUILD["Construction"]
+    UI["NISMA_Ide/wwwroot<br/>index.html · app.js · app.css"]
+    PRG["NISMA_Ide/Program.cs<br/>ASP.NET Core net8.0"]
+    LANG["NISMA_Lang (C#)<br/>Lexer · Parser · Compiler"]
+    CORE["NISMA_Core (C#)<br/>modèle · JsonUtils.SaveNbd"]
+    RES["Ressources du dépôt<br/>scripts/*.ni · LANGAGE.md · GUIDE.md · GLOSSAIRE.md · tutorials/"]
+    PRG --> UI
+    PRG --> LANG
+    LANG --> CORE
+    RES --> PRG
+  end
+  subgraph ROUTES["Routes"]
+    R0["GET / · GET /api/health · GET /api/about"]
+    R1["GET /api/examples · /api/help<br/>GET /api/tutorials[/id]"]
+    R2["POST /api/compile<br/>{script} → {ok, nbd2, notes, summary} | erreur {line, message}"]
+    R3["GET /api/session-config<br/>mode=service · AllowedReturnOrigins"]
+    R4["POST /api/handoff<br/>nbd2, source, session, target_origin → id"]
+    R5["GET /api/handoff/{id}<br/>CORS allowlist · no-store · rend puis supprime"]
+    R4 --> R5
+  end
+  subgraph CONFIG["Configuration"]
+    C1["Nisma:AllowedReturnOrigins<br/>(appsettings / variables d'environnement)<br/>vide par défaut → aucune session liée"]
+    C2["stockage handoff en mémoire<br/>TTL 10 min · usage unique · plafond taille et nombre"]
+    C3["pas de changement de /api/compile<br/>compilateur C# inchangé"]
+  end
+  PRG --> ROUTES
+  C1 --> R3
+  C1 --> R5
+  C2 --> R4
+  C3 --> R2
+  DEPLOY["Déploiement : dotnet NISMA_Ide (service) · NetBioDyn statique + nisma.json<br/>hors-ligne : NISMA non disponible, NetBioDyn inchangé"]
+  ROUTES ~~~ DEPLOY

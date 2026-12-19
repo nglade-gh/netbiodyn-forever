@@ -1,0 +1,27 @@
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":"14px","primaryColor":"#0b1220","primaryTextColor":"#e2e8f0","primaryBorderColor":"#22d3ee","lineColor":"#94a3b8","secondaryColor":"#0f172a","tertiaryColor":"#020617","clusterBkg":"#0b1220","clusterBorder":"#334155","edgeLabelBackground":"#0f172a","noteBkgColor":"#111827","noteBorderColor":"#fbbf24","noteTextColor":"#e2e8f0"}}}%%
+flowchart LR
+  subgraph A["1 · Lié à NetBioDyn"]
+    A1["NetBioDyn (statique)<br/>clic bouton NISMA"]
+    A2["NISMA service (ASP.NET)<br/>session liée par nonce<br/>/api/compile · /api/session-config · /api/handoff"]
+    A3["Retour du modèle<br/>postMessage à l'ouvrant<br/>ou jeton one-shot (repli)"]
+    A4["NetBioDyn : aperçu verrouillé<br/>nismaSource · nismaOutdated"]
+    A1 --> A2
+    A2 --> A3
+    A3 --> A4
+  end
+  subgraph B["2 · Autonome sur serveur"]
+    B1["Étudiant ouvre l'URL de NISMA<br/>(aucun paramètre de session)"]
+    B2["Même NISMA service (ASP.NET)<br/>/api/compile · exemples · aide · tutoriels"]
+    B3["Enregistrer sous → fichier .nbd2<br/>(File System Access / Blob)<br/>brouillon localStorage"]
+    B1 --> B2
+    B2 --> B3
+  end
+  subgraph C["3 · Statique (option)"]
+    C1["Dossier autonome<br/>index/app.js/app.css + JSON rendus<br/>+ compilateur WASM .NET 8"]
+    C2["Hors ligne : compiler et<br/>enregistrer le .nbd2"]
+    C3["S'il est ouvert par NetBioDyn :<br/>session liée par postMessage seulement<br/>(pas de jeton ; repli fichier)"]
+    C1 --> C2
+    C1 --> C3
+  end
+  NOTE["Même code d'interface et même compilateur C# dans les trois cas.<br/>La décision d'intégration à NetBioDyn passe par le service (1).<br/>Les modes 2 et 3 ne dépendent pas de NetBioDyn."]
+  B ~~~ NOTE

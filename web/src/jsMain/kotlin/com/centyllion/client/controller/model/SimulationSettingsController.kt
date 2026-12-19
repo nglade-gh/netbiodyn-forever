@@ -75,6 +75,8 @@ class SimulationSettingsController (
             widthStepper.enabled(!new && customSize)
             heightStepper.enabled(!new && customSize)
             colorController.readOnly = new
+            customRadioInput.disabled = new
+            presetRadioInput.disabled = new
             showGridSwitch.disabled = new
             saturationController.disabled = new
             gridTextureUrlController.readOnly = new

@@ -1,0 +1,33 @@
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":"13px","primaryColor":"#0b1220","primaryTextColor":"#e2e8f0","primaryBorderColor":"#22d3ee","lineColor":"#94a3b8","signalColor":"#94a3b8","signalTextColor":"#e2e8f0","actorBkg":"#0b1220","actorBorder":"#22d3ee","actorTextColor":"#e2e8f0","activationBkgColor":"#1e293b","activationBorderColor":"#22d3ee","noteBkgColor":"#111827","noteBorderColor":"#fbbf24","noteTextColor":"#e2e8f0","labelBoxBkgColor":"#0f172a","labelBoxBorderColor":"#22d3ee","labelTextColor":"#e2e8f0"}}}%%
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant NF as NetBioDyn (onglet)
+  participant NI as NISMA (onglet lié)
+  participant SRV as NISMA service (ASP.NET)
+  participant FS as Fichier .nbd2
+  U->>NF: clic « NISMA »
+  NF->>NF: nonce = aléa (sessionStorage)<br/>source = nismaSource si présent
+  NF->>NI: window.open(url?from=netbiodyn&nf_origin&nf_url&session=nonce#source=…)
+  NI->>NI: valide nf_origin (allowlist du service)<br/>lit #source, efface le fragment<br/>bandeau « Session liée à NetBioDyn »
+  U->>NI: édite le script .ni et compile
+  NI->>SRV: POST /api/compile {script}
+  SRV-->>NI: compilateur C# : {ok, nbd2, summary, notes}<br/>ou {ok:false, error{line,message}}
+  NI-->>U: résumé, onglet .nbd2, problèmes<br/>« Envoyer vers NetBioDyn » actif
+  U->>NI: clic « Envoyer vers NetBioDyn »
+  alt opener présent
+    NI->>NF: postMessage {type:'nisma:model', session, nbd2, source, notes}<br/>(targetOrigin = nf_origin)
+  else pas d'opener (onglet NF fermé, même onglet, popup bloqué)
+    NI->>SRV: POST /api/handoff {nbd2, source, session, target_origin}
+    SRV-->>NI: {ok, id} (mémoire, TTL 10 min, usage unique)
+    NI->>NF: ouvre nf_url?from=nisma&handoff=id&nisma=NS&session=nonce
+    NF->>SRV: GET /api/handoff/id (CORS allowlist, no-store)
+    SRV-->>NF: {nbd2, source, …} puis supprime l'enregistrement
+  end
+  NF->>NF: contrôle origine + fenêtre source + session + tailles
+  NF->>NF: decode + migrated() + diagnose()<br/>confirmation de remplacement si modèle non vide
+  NF-->>U: aperçu NetBioDyn VERROUILLÉ<br/>nismaSource posé, nismaOutdated = false
+  NI-->>U: « Modèle envoyé » · focus sur NetBioDyn<br/>proposition de fermer l'onglet NISMA
+  NI->>FS: dernier repli manuel : « Enregistrer sous » .nbd2
+  FS-->>NF: Import dans NetBioDyn (modèle non lié)
+  Note over NF,NI: Session liée = nonce par onglet + relation opener, sans authentification.<br/>Allowlists des origines des deux côtés, le modèle ne passe jamais par une URL.

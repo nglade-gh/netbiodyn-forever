@@ -130,6 +130,10 @@ class SimulatorViewController(
         if (old != new) {
             toolbar.hidden = new
             editToolbar.hidden = new
+            if (new) {
+                drawStep = -1
+                if (selecting) finishSelection(null)
+            }
         }
     }
 
@@ -821,6 +825,16 @@ class SimulatorViewController(
         display.addEventListener("pointerdown", { event ->
             val evt = event as MouseEvent
             evt.preventDefault()
+            if (readOnly) {
+                // aperçu verrouillé : seul le déplacement de la vue reste possible
+                if (selectedTool == EditTool.Move) {
+                    panning = true
+                    panX = evt.clientX.toDouble()
+                    panY = evt.clientY.toDouble()
+                    display.style.cursor = "grabbing"
+                }
+                return@addEventListener
+            }
             // Shift + left button: rectangle selection, never a drawing action
             if (evt.shiftKey && evt.button.toInt() == 0) {
                 beginSelection(evt)
@@ -883,6 +897,14 @@ class SimulatorViewController(
 
         display.addEventListener("pointerup", { event ->
             val evt = event as MouseEvent
+            if (readOnly) {
+                if (panning) {
+                    panning = false
+                    display.style.cursor = "crosshair"
+                }
+                evt.preventDefault()
+                return@addEventListener
+            }
             if (selecting) {
                 finishSelection(evt)
             } else if (panning) {
@@ -1012,6 +1034,7 @@ class SimulatorViewController(
     }
 
     fun drawOnSimulation() {
+        if (readOnly) return
         when (selectedTool) {
             EditTool.Pen -> if (drawStep >= 0) {
                 selectedGrain?.id?.let { id -> circle(simulationX, simulationY) { i, j -> writeGrain(i, j, id) } }

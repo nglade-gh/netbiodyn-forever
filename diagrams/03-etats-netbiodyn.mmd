@@ -1,0 +1,38 @@
+%%{init: {"theme":"dark","themeVariables":{"fontFamily":"ui-monospace, SFMono-Regular, Menlo, Consolas, monospace","fontSize":"14px","primaryColor":"#0b1220","primaryTextColor":"#e2e8f0","primaryBorderColor":"#22d3ee","lineColor":"#94a3b8","secondaryColor":"#0f172a","tertiaryColor":"#020617","noteBkgColor":"#111827","noteBorderColor":"#fbbf24","noteTextColor":"#e2e8f0"}}}%%
+stateDiagram-v2
+  direction LR
+  [*] --> Graphique
+  state "Édition graphique<br/>(modèle normal ou source à jour)" as Graphique
+  state "Session NISMA<br/>(onglet lié, ouvert depuis NF)" as Session
+  state "Aperçu NetBioDyn verrouillé<br/>(modèle reçu de NISMA)" as Apercu
+  state "Avertissement de retour<br/>source nismaOutdated" as Avert
+  state "Édition graphique<br/>source périmée (nismaOutdated)" as Perime
+  Graphique --> Session: clic NISMA<br/>(source transmise en fragment)
+  Session --> Apercu: envoi accepté · validation NF OK<br/>remplacement confirmé · verrou · nismaSource · nismaOutdated=false
+  Session --> Graphique: onglet NISMA fermé sans envoi
+  Apercu --> Session: « Retour à l'éditeur NISMA »<br/>(sans avertissement, sans perte)
+  Apercu --> Graphique: « Éditer en NetBioDyn »<br/>(confirmation brève, déverrouille)
+  Graphique --> Perime: 1re édition graphique<br/>nismaOutdated = true
+  Perime --> Avert: clic NISMA
+  Avert --> Session: « Ouvrir NISMA »<br/>(source antérieure)
+  Avert --> Perime: « Annuler »
+  note right of Apercu
+    Run / Step / Rewind / Stop / vitesse
+    et barre d'affichage restent actifs.
+    Éditeurs, grille, réglages, nom,
+    Import/Galerie, undo/redo verrouillés.
+    « Enregistrer sous » permis.
+  end note
+  note left of Avert
+    « Ce modèle a été modifié en NetBioDyn
+    après sa dernière compilation NISMA.
+    Revenir à NISMA rouvre la source
+    antérieure ; une compilation renvoyée
+    remplacera le modèle actuel. »
+  end note
+  note left of Graphique
+    Rechargement de NF : modèle restauré
+    du localStorage (source + drapeau) ;
+    l'aperçu verrouillé est transitoire,
+    nismaOutdated est conservé.
+  end note
