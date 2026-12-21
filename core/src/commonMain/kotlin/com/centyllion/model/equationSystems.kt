@@ -277,6 +277,34 @@ fun EquationSystem.diagnose(model: GrainModel, locale: Locale, result: MutableLi
     }
 }
 
+fun diagnoseEquationSystemOverlaps(
+    systems: List<EquationSystem>,
+    locale: Locale,
+    result: MutableList<Problem>,
+) {
+    val owners = mutableMapOf<String, EquationSystem>()
+    for (system in systems.filter { it.enabled }) {
+        val keys = when (system.kind) {
+            SYSTEM_KIND_ODE -> when (system.target.kind) {
+                SYSTEM_TARGET_AGENT -> system.target.properties.map { "agent:${system.target.grain}:$it" }
+                SYSTEM_TARGET_VARIABLES -> system.target.variables.map { "variable:$it" }
+                else -> emptyList()
+            }
+            SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> system.target.fields.map { "field:$it" }
+            else -> emptyList()
+        }
+        for (key in keys) {
+            val previous = owners.putIfAbsent(key, system)
+            if (previous != null && previous !== system) {
+                val shown = key.substringAfter(':')
+                result.add(Problem(system, "Target", locale.i18n(
+                    "State '%0' is already driven by system '%1'", shown, previous.label()
+                )))
+            }
+        }
+    }
+}
+
 private fun EquationSystem.diagnoseOde(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
     val target = target
     val expected: List<String>
@@ -292,6 +320,9 @@ private fun EquationSystem.diagnoseOde(model: GrainModel, locale: Locale, result
                 result.add(Problem(this, "Target", locale.i18n("An ODE system needs at least one agent property")))
             }
             expected.forEach { name ->
+                if (name == AGE_PROPERTY) {
+                    result.add(Problem(this, "Target", locale.i18n("The built-in age cannot be an equation state")))
+                }
                 val property = grain.property(name)
                 if (property == null) {
                     result.add(Problem(this, "Target", locale.i18n("Agent '%0' has no property '%1'", grain.label(), name)))
