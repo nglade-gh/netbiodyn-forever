@@ -54,6 +54,11 @@ class NetbioDynEvaluator(
      */
     var spatialAgesAllowed: Boolean = false
 
+    var solverMode: Boolean = false
+
+    /** Laplacian hook used while evaluating a field equation system: field id -> cell Laplacian. */
+    var solverLaplacian: ((Int) -> Float)? = null
+
     /** Names of functions provided by this evaluator (in addition to [functions]) */
     private val dynamicFunctions = setOf(
         "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent", "get", "measure", "rand"
@@ -116,7 +121,8 @@ class NetbioDynEvaluator(
      * les appeler ailleurs que dans `get` est refusé par [function].
      */
     override fun hasFunction(name: String): Boolean =
-        stateTestFunctions.contains(name) || dynamicFunctions.contains(name) ||
+        (solverMode && name == "laplacian") ||
+            stateTestFunctions.contains(name) || dynamicFunctions.contains(name) ||
             (exportContextAllowed && (name == "population" || name == "totalAgents")) ||
             addressFunctions.contains(name) || super.hasFunction(name)
 
@@ -176,6 +182,11 @@ class NetbioDynEvaluator(
     }
 
     override fun function(name: String, args: List<Value>): Value = when (name) {
+        "laplacian" -> {
+            if (!solverMode) throw EvaluationException("laplacian is only available in a field equation system")
+            if (args.size != 1) throw EvaluationException("laplacian expects one field id")
+            (solverLaplacian?.invoke(args[0].int) ?: 0f).v
+        }
         "agent" ->  {
             if (simulator != null) {
                 val sim = simulator.simulation

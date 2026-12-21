@@ -1,0 +1,446 @@
+package com.centyllion.model
+
+import com.benasher44.uuid.Uuid
+import com.benasher44.uuid.uuid4
+import com.centyllion.expression.ExprType
+import com.centyllion.expression.Expression
+import com.centyllion.expression.inferType
+import com.centyllion.expression.parseExpression
+import com.centyllion.i18n.Locale
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
+
+/** Kind of an equation system: coupled ODEs on agents/variables, explicit PDEs on fields, or a
+ *  continuous kernel automaton (Lenia/SmoothLife). */
+const val SYSTEM_KIND_ODE = "ode"
+const val SYSTEM_KIND_FIELD = "field"
+const val SYSTEM_KIND_KERNEL = "kernel"
+
+const val SYSTEM_TARGET_AGENT = "agent"
+const val SYSTEM_TARGET_VARIABLES = "variables"
+const val SYSTEM_TARGET_FIELD = "field"
+
+const val SYSTEM_METHOD_EULER = "euler"
+
+@Serializable
+data class EquationTarget(
+    /** `agent`, `variables` or `field`. */
+    val kind: String = SYSTEM_TARGET_AGENT,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val grain: Int = -1,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val properties: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val variables: List<String> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val fields: List<Int> = emptyList(),
+)
+
+@Serializable
+data class SystemEquation(
+    /** State name: an agent property, a global variable, or a field name. */
+    val state: String = "",
+    /** Right-hand side of `d(state)/dt = rate`. */
+    val rate: String = "",
+)
+
+@Serializable
+data class SystemKernel(
+    /** `lenia` or `smoothlife`. */
+    val preset: String = "lenia",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val radius: Int = 13,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val innerRadius: Int = 3,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val core: String = "polynomial",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val rank: Int = 1,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val beta: List<Double> = listOf(1.0),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val growth: String = "gaussian",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val mu: Double = 0.15,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val sigma: Double = 0.015,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val birth1: Double = 0.278,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val birth2: Double = 0.365,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val survival1: Double = 0.267,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val survival2: Double = 0.445,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val alphaN: Double = 0.028,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val alphaM: Double = 0.147,
+)
+
+/**
+ * A system of evolution equations, sibling of a behaviour. It carries no state of its own:
+ * its target state lives in agent properties, global variables or fields. The equations are
+ * integrated by an explicit scheme on the state at the end of the step, so behaviours read the
+ * previous value and the next step sees the new one; a field driven by a system skips its
+ * built-in diffusion/decay/formula.
+ */
+@Serializable
+data class EquationSystem(
+    override val name: String = "",
+    override val description: String = "",
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val id: Int = 0,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val enabled: Boolean = true,
+    val kind: String = SYSTEM_KIND_ODE,
+    val target: EquationTarget = EquationTarget(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val equations: List<SystemEquation> = emptyList(),
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val method: String = SYSTEM_METHOD_EULER,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val dt: Double = 1.0,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val substeps: Int = 1,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val kernel: SystemKernel? = null,
+    @Transient override val uuid: Uuid = uuid4(),
+) : ModelElement {
+
+    fun label(long: Boolean = false) = when {
+        long && description.isNotBlank() -> description
+        name.isNotBlank() -> name
+        else -> "$id"
+    }
+
+}
+
+// ---------------------------------------------------------------------------
+// Expression translation and compilation
+// ---------------------------------------------------------------------------
+
+/**
+ * Transforms an equation expression into the model formula language:
+ * - bare agent properties become `get("prop")`;
+ * - bare global variables become `get(P, "var")`;
+ * - bare field names become `field(id)` and `laplacian(name)` becomes `laplacian(id)` for a
+ *   field system.
+ *
+ * Strings and function names are preserved. This keeps the stored equation readable while the
+ * evaluator reuses the existing formula engine (including property and field access).
+ */
+fun transformSystemRate(
+    rate: String,
+    properties: Map<String, String> = emptyMap(),
+    variables: Map<String, String> = emptyMap(),
+    fields: Map<String, Int> = emptyMap(),
+    laplacianFields: Map<String, Int> = emptyMap(),
+): String {
+    var text = rate
+    if (laplacianFields.isNotEmpty()) {
+        val regex = Regex("laplacian\\s*\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\)")
+        text = regex.replace(text) { m ->
+            val id = laplacianFields[m.groupValues[1]]
+            if (id == null) m.value else "laplacian($id)"
+        }
+    }
+    val out = StringBuilder()
+    var i = 0
+    while (i < text.length) {
+        val c = text[i]
+        if (c == '"' || c == '\'') {
+            val quote = c
+            out.append(c)
+            i++
+            while (i < text.length) {
+                val d = text[i]
+                out.append(d)
+                if (d == '\\' && i + 1 < text.length) {
+                    out.append(text[i + 1])
+                    i += 2
+                    continue
+                }
+                i++
+                if (d == quote) break
+            }
+            continue
+        }
+        if (c.isLetter() || c == '_') {
+            val start = i
+            i++
+            while (i < text.length && (text[i].isLetterOrDigit() || text[i] == '_')) i++
+            val name = text.substring(start, i)
+            var j = i
+            while (j < text.length && text[j].isWhitespace()) j++
+            val isCall = j < text.length && text[j] == '('
+            val replacement = when {
+                isCall -> null
+                properties.containsKey(name) -> properties[name]
+                variables.containsKey(name) -> variables[name]
+                fields.containsKey(name) -> "field(${fields[name]})"
+                else -> null
+            }
+            out.append(replacement ?: name)
+            continue
+        }
+        out.append(c)
+        i++
+    }
+    return out.toString()
+}
+
+private fun systemRateNames(
+    system: EquationSystem,
+    model: GrainModel,
+): Triple<Map<String, String>, Map<String, String>, Map<String, Int>> {
+    val properties = mutableMapOf<String, String>()
+    val variables = mutableMapOf<String, String>()
+    val fields = mutableMapOf<String, Int>()
+    when (system.kind) {
+        SYSTEM_KIND_ODE -> {
+            if (system.target.kind == SYSTEM_TARGET_AGENT) {
+                val grain = model.grainForId(system.target.grain)
+                grain?.properties?.forEach { properties[it.name] = "get(\"${it.name}\")" }
+                properties[AGE_PROPERTY] = "get(\"$AGE_PROPERTY\")"
+            }
+            // Global variables are readable in both ODE target kinds; a property of the same name
+            // takes precedence for agent targets, so insert variables only when absent.
+            model.variables.forEach { variables.putIfAbsent(it.name, "get(P, \"${it.name}\")") }
+        }
+        SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> {
+            model.fields.forEach { field ->
+                if (field.name.isNotBlank()) fields.putIfAbsent(field.name, field.id)
+            }
+        }
+    }
+    return Triple(properties, variables, fields)
+}
+
+/** Field ids of a field/kernel system, resolved by name from the target list. */
+fun EquationSystem.targetFieldIds(model: GrainModel): List<Int> =
+    target.fields.mapNotNull { model.fieldForId(it)?.id }
+
+/** Field names of a field/kernel system. */
+fun EquationSystem.targetFieldNames(model: GrainModel): List<String> =
+    target.fields.mapNotNull { model.fieldForId(it)?.name?.takeIf { name -> name.isNotBlank() } }
+
+/** Transformed rate for one equation of this system. */
+fun EquationSystem.transformedRate(equation: SystemEquation, model: GrainModel): String {
+    val (properties, variables, fields) = systemRateNames(this, model)
+    return when (kind) {
+        SYSTEM_KIND_ODE -> transformSystemRate(
+            equation.rate,
+            properties = properties,
+            variables = variables,
+        )
+        SYSTEM_KIND_FIELD -> transformSystemRate(
+            equation.rate,
+            fields = fields,
+            laplacianFields = fields,
+        )
+        else -> equation.rate
+    }
+}
+
+/** Parses all equations of a system; unknown/malformed expressions throw. */
+fun EquationSystem.compiledRates(model: GrainModel): Map<String, Expression> =
+    equations.associate { it.state to transformedRate(it, model).parseExpression() }
+
+/** Static check of one rate expression. Returns an error message, or null when valid. */
+fun validateSystemRate(
+    system: EquationSystem,
+    equation: SystemEquation,
+    model: GrainModel,
+): String? {
+    val transformed = system.transformedRate(equation, model)
+    val parsed = try {
+        transformed.parseExpression()
+    } catch (e: Exception) {
+        return e.message ?: "invalid expression"
+    }
+    val evaluator = createEvaluator().also {
+        it.solverMode = true
+        it.globalVariableDefinitions = model.variables.associateBy { variable -> variable.name }
+    }
+    val errors = evaluator.check(parsed)
+    if (errors.isNotEmpty()) return errors.first().message
+    return try {
+        val type = parsed.inferType(model.variables.expressionTypes())
+        if (type != ExprType.Number) "The rate must be a number" else null
+    } catch (e: Exception) {
+        e.message
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Diagnostics
+// ---------------------------------------------------------------------------
+
+fun EquationSystem.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+    if (kind !in setOf(SYSTEM_KIND_ODE, SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL)) {
+        result.add(Problem(this, "Kind", locale.i18n("Unknown equation system kind '%0'", kind)))
+        return
+    }
+    if (method != SYSTEM_METHOD_EULER) {
+        result.add(Problem(this, "Method", locale.i18n("Unknown integration method '%0' (only euler is available)", method)))
+    }
+    if (!dt.isFinite() || dt <= 0.0) {
+        result.add(Problem(this, "Step", locale.i18n("dt must be a positive finite number")))
+    }
+    if (substeps < 1 || substeps > 100) {
+        result.add(Problem(this, "Substeps", locale.i18n("Substeps must be between 1 and 100")))
+    }
+    when (kind) {
+        SYSTEM_KIND_ODE -> diagnoseOde(model, locale, result)
+        SYSTEM_KIND_FIELD -> diagnoseField(model, locale, result)
+        SYSTEM_KIND_KERNEL -> diagnoseKernel(model, locale, result)
+    }
+    if (equations.map { it.state }.distinct().size != equations.size) {
+        result.add(Problem(this, "Equations", locale.i18n("A state is declared twice in this equation system")))
+    }
+}
+
+private fun EquationSystem.diagnoseOde(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+    val target = target
+    val expected: List<String>
+    when (target.kind) {
+        SYSTEM_TARGET_AGENT -> {
+            val grain = model.grainForId(target.grain)
+            if (grain == null) {
+                result.add(Problem(this, "Target", locale.i18n("Unknown agent type %0", target.grain)))
+                return
+            }
+            expected = target.properties
+            if (expected.isEmpty()) {
+                result.add(Problem(this, "Target", locale.i18n("An ODE system needs at least one agent property")))
+            }
+            expected.forEach { name ->
+                val property = grain.property(name)
+                if (property == null) {
+                    result.add(Problem(this, "Target", locale.i18n("Agent '%0' has no property '%1'", grain.label(), name)))
+                } else if (!property.type.numeric) {
+                    result.add(Problem(this, "Target", locale.i18n("Property '%0' is not numeric", name)))
+                }
+            }
+        }
+        SYSTEM_TARGET_VARIABLES -> {
+            expected = target.variables
+            if (expected.isEmpty()) {
+                result.add(Problem(this, "Target", locale.i18n("An ODE system needs at least one global variable")))
+            }
+            expected.forEach { name ->
+                val variable = model.variableForName(name)
+                if (variable == null) {
+                    result.add(Problem(this, "Target", locale.i18n("Unknown global variable '%0'", name)))
+                } else if (!variable.type.numeric) {
+                    result.add(Problem(this, "Target", locale.i18n("Variable '%0' is not numeric", name)))
+                }
+            }
+        }
+        else -> {
+            result.add(Problem(this, "Target", locale.i18n("An ODE system targets agent properties or global variables, got '%0'", target.kind)))
+            return
+        }
+    }
+    val states = equations.map { it.state }
+    if (states.toSet() != expected.toSet() || states.size != expected.size) {
+        result.add(Problem(this, "Equations", locale.i18n(
+            "The equations must cover exactly the target states: expected %0, got %1",
+            expected.joinToString(", "), states.joinToString(", ")
+        )))
+    }
+    equations.forEach { equation ->
+        if (equation.rate.isBlank()) {
+            result.add(Problem(this, "Equation", locale.i18n("Equation for '%0' has an empty rate", equation.state)))
+        } else validateSystemRate(this, equation, model)?.let { message ->
+            result.add(Problem(this, "Equation", locale.i18n("Equation '%0': %1", equation.state, message)))
+        }
+    }
+}
+
+private fun EquationSystem.diagnoseField(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+    if (target.kind != SYSTEM_TARGET_FIELD) {
+        result.add(Problem(this, "Target", locale.i18n("A field system must target fields, got '%0'", target.kind)))
+        return
+    }
+    if (target.fields.isEmpty()) {
+        result.add(Problem(this, "Target", locale.i18n("A field system needs at least one field")))
+        return
+    }
+    val names = mutableListOf<String>()
+    target.fields.forEach { id ->
+        val field = model.fieldForId(id)
+        if (field == null) {
+            result.add(Problem(this, "Target", locale.i18n("Unknown field %0", id)))
+        } else if (field.name.isBlank()) {
+            result.add(Problem(this, "Target", locale.i18n("Field %0 must have a name to be used in an equation", id)))
+        } else {
+            names.add(field.name)
+            if (field.formula.isNotBlank()) {
+                result.add(Problem(this, "Target", locale.i18n(
+                    "Field '%0' has a formula; the equation system replaces its evolution (clear the formula or use another field)",
+                    field.name
+                ), warning = true))
+            }
+            if (field.speed != 0f || field.halfLife != 0) {
+                result.add(Problem(this, "Target", locale.i18n(
+                    "Field '%0' has built-in diffusion or decay; they are ignored while the field is driven by an equation system",
+                    field.name
+                ), warning = true))
+            }
+        }
+    }
+    val states = equations.map { it.state }
+    if (states.toSet() != names.toSet() || states.size != names.size) {
+        result.add(Problem(this, "Equations", locale.i18n(
+            "The equations must cover exactly the target fields: expected %0, got %1",
+            names.joinToString(", "), states.joinToString(", ")
+        )))
+    }
+    equations.forEach { equation ->
+        if (equation.rate.isBlank()) {
+            result.add(Problem(this, "Equation", locale.i18n("Equation for '%0' has an empty rate", equation.state)))
+        } else validateSystemRate(this, equation, model)?.let { message ->
+            result.add(Problem(this, "Equation", locale.i18n("Equation '%0': %1", equation.state, message)))
+        }
+    }
+}
+
+private fun EquationSystem.diagnoseKernel(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+    if (target.kind != SYSTEM_TARGET_FIELD) {
+        result.add(Problem(this, "Target", locale.i18n("A kernel system must target a field, got '%0'", target.kind)))
+        return
+    }
+    if (target.fields.size != 1) {
+        result.add(Problem(this, "Target", locale.i18n("A kernel system targets exactly one field")))
+    }
+    target.fields.forEach { id ->
+        val field = model.fieldForId(id)
+        if (field == null) {
+            result.add(Problem(this, "Target", locale.i18n("Unknown field %0", id)))
+        } else {
+            if (field.formula.isNotBlank()) {
+                result.add(Problem(this, "Target", locale.i18n(
+                    "Field '%0' has a formula; the kernel system replaces its evolution",
+                    field.name
+                ), warning = true))
+            }
+            if (field.speed != 0f || field.halfLife != 0) {
+                result.add(Problem(this, "Target", locale.i18n(
+                    "Field '%0' has built-in diffusion or decay; they are ignored while the field is driven by a kernel system",
+                    field.name
+                ), warning = true))
+            }
+        }
+    }
+    val k = kernel
+    if (k == null) {
+        result.add(Problem(this, "Kernel", locale.i18n("A kernel system needs a kernel specification")))
+        return
+    }
+    when (k.preset) {
+        "lenia" -> {
+            if (k.radius !in 1..64) result.add(Problem(this, "Kernel", locale.i18n("Kernel radius must be between 1 and 64")))
+            if (k.rank !in 1..8) result.add(Problem(this, "Kernel", locale.i18n("Kernel rank must be between 1 and 8")))
+            if (k.beta.isEmpty()) result.add(Problem(this, "Kernel", locale.i18n("Kernel peaks beta cannot be empty")))
+            if (k.core !in setOf("polynomial", "exponential", "rectangular")) {
+                result.add(Problem(this, "Kernel", locale.i18n("Unknown kernel core '%0'", k.core)))
+            }
+            if (k.growth !in setOf("gaussian", "polynomial", "rectangular")) {
+                result.add(Problem(this, "Kernel", locale.i18n("Unknown growth function '%0'", k.growth)))
+            }
+            if (k.sigma <= 0.0 || !k.sigma.isFinite()) {
+                result.add(Problem(this, "Growth", locale.i18n("Growth width sigma must be positive")))
+            }
+        }
+        "smoothlife" -> {
+            if (k.innerRadius < 0 || k.radius <= k.innerRadius) {
+                result.add(Problem(this, "Kernel", locale.i18n("SmoothLife needs 0 <= innerRadius < radius")))
+            }
+            if (k.alphaN <= 0.0 || k.alphaM <= 0.0) {
+                result.add(Problem(this, "Kernel", locale.i18n("SmoothLife sigmoid widths must be positive")))
+            }
+        }
+        else -> result.add(Problem(this, "Kernel", locale.i18n("Unknown kernel preset '%0'", k.preset)))
+    }
+    if (equations.isNotEmpty()) {
+        result.add(Problem(this, "Equations", locale.i18n("A kernel system does not take equations")))
+    }
+}
