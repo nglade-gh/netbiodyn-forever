@@ -23,11 +23,12 @@ deux. Il s'adresse à un humain comme à une IA qui doit exécuter l'installatio
 > 7. Le rapport final est court, en français : ce qui a été fait, fichiers modifiés, commandes
 >    exécutées et résultats réels, limites restantes.
 
-État de référence (19 décembre 2026 ; à revérifier par `git log`) :
+État de référence (21 décembre 2026 ; à revérifier par `git log`) :
 
-- `Centyllion/NetBioDyn_Forever` — branche `main`, intégration NISMA fusionnée (`5ec4a2a1`), config
-  locale `nisma.json` (`e2eae7ea`) ; 664 tests noyau.
-- `NISMA` — branche `master` (`6580a24`) ; service, tests `verify_session.py`, export statique.
+- `Centyllion/NetBioDyn_Forever` — branche `main`, déploiement La Forge + VirtuLab fusionné
+  (`d33016b8`) : `bugreport.json` client, CORS PHP, INSTALL §0/§4.5/§6.1 ; 664 tests noyau.
+- `NISMA` — branche `master` (`92846f9`) : API relatives et reverse proxy sous-chemin ; service,
+  tests `verify_session.py` (228 contrôles), export statique.
 - `Centyllion/Endless_Bloom` — branche `main` (`ea373a752`), hors périmètre NISMA.
 - Dépôts : NF `https://github.com/nglade-gh/netbiodyn-forever.git`, NISMA
   `https://github.com/nglade-gh/NISMA.git`, EB `https://github.com/nglade-gh/centyllion-app-EH.git`.
