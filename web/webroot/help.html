@@ -747,7 +747,9 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   <p>
     Un champ piloté par un système <strong>ignore sa formule, sa diffusion (<code>speed</code>)
     et sa demi-vie intégrées</strong> : le système remplace toute son évolution. Un avertissement le
-    rappelle dans l'éditeur et dans le diagnostic, sans bloquer la simulation.
+    rappelle dans l'éditeur et dans le diagnostic, sans bloquer la simulation ; l'éditeur du champ
+    remplace alors la ligne Formule par une note qui nomme le système. Une formule vide reste
+    valide pour un champ sans système (le champ garde sa valeur ou ne fait que diffuser).
   </p>
   <p>
     Exemple — équation de réaction-diffusion : champ <code>State</code>, système « Réaction »,

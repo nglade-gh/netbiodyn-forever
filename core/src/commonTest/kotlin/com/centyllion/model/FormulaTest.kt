@@ -95,8 +95,11 @@ class FormulaTest {
         // boolean formulas are rejected
         assertTrue(validateNumericFormula("count(0) >= 3")!!.contains("return a number"))
         assertTrue(validateNumericFormula("current > 0.1")!!.contains("return a number"))
-        // syntax errors are still reported
+        // syntax errors are still reported, and an empty field formula is valid
         assertEquals("Variable 'toto' doesn't exist", validateNumericFormula("toto * 2"))
+        assertNull(validateNumericFormula(""))
+        assertNull(validateNumericFormula("   "))
+        assertTrue(validateNumericFormula("current +") != null)
     }
 
     @Test

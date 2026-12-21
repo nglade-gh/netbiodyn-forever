@@ -233,6 +233,42 @@ class FieldEditController (
         )
     }
 
+    /** Systèmes qui pilotent ce champ : leur formule intégrée est alors ignorée. */
+    private fun drivingSystems(): List<EquationSystem> =
+        context.equationSystems.filter { system ->
+            system.enabled &&
+                (system.kind == SYSTEM_KIND_FIELD || system.kind == SYSTEM_KIND_KERNEL) &&
+                data.id in system.targetFieldIds(context)
+        }
+
+    val formulaDrivenLabel = Label("").apply {
+        root.classList.add("has-text-grey", "is-italic")
+    }
+
+    val formulaLine = HorizontalField(
+        Label(page.i18n("Formula")), BField(Control(formulaHelpButton)), formulaController.container
+    )
+
+    val formulaDrivenLine = HorizontalField(
+        Label(page.i18n("Formula")), BField(formulaDrivenLabel)
+    )
+
+    private fun refreshFormulaAvailability() {
+        val systems = drivingSystems()
+        formulaLine.hidden = systems.isNotEmpty()
+        formulaDrivenLine.hidden = systems.isEmpty()
+        if (systems.isNotEmpty()) {
+            val names = systems.joinToString(", ") { it.name.ifBlank { "?" } }
+            formulaDrivenLabel.root.textContent = page.i18n(
+                "This field is driven by equation system(s) %0: its formula is ignored.", names
+            )
+        }
+    }
+
+    init {
+        refreshFormulaAvailability()
+    }
+
     override val container = editorBox(page.i18n("Field"), fieldIcon,
         HorizontalField(
             Label(page.i18n("Name")),
@@ -254,7 +290,8 @@ class FieldEditController (
             BField(Control(directionController)),
         ),
         fieldWallsController.container,
-        HorizontalField(Label(page.i18n("Formula")), BField(Control(formulaHelpButton)), formulaController.container),
+        formulaLine,
+        formulaDrivenLine,
         // blue separator: the settings below it only affect the display
         Div(classes = "field").apply {
             root.style.borderTop = "2px solid #3273dc"
@@ -276,6 +313,7 @@ class FieldEditController (
         halfLifeController.refresh()
         opacityController.refresh()
         formulaController.refresh()
+        refreshFormulaAvailability()
     }
 
 }
