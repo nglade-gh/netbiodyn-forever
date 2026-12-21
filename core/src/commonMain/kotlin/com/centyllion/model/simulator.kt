@@ -794,6 +794,7 @@ class Simulator(
     private class CompiledEquationSystem(
         val system: EquationSystem,
         val rates: Map<String, Expression>,
+        val initialRates: Map<String, Expression>,
         val targetFields: List<Field>,
     )
 
@@ -805,7 +806,14 @@ class Simulator(
                     else -> emptyList()
                 }
                 val rates = if (system.kind == SYSTEM_KIND_KERNEL) emptyMap() else system.compiledRates(model)
-                CompiledEquationSystem(system, rates, targetFields)
+                val initialRates = if (system.kind == SYSTEM_KIND_ODE || system.initial.isEmpty()) emptyMap() else {
+                    system.initial.mapNotNull { (name, expression) ->
+                        runCatching {
+                            name to system.transformedRate(SystemEquation(name, expression), model).parseExpression()
+                        }.getOrNull()
+                    }.toMap()
+                }
+                CompiledEquationSystem(system, rates, initialRates, targetFields)
             }.getOrNull()
         }
 
@@ -2175,7 +2183,7 @@ class Simulator(
                 when (compiled.system.kind) {
                     SYSTEM_KIND_ODE -> applyOdeSystem(compiled, evaluator)
                     SYSTEM_KIND_FIELD -> applyFieldSystem(compiled, evaluator)
-                    SYSTEM_KIND_KERNEL -> applyKernelSystem(compiled)
+                    SYSTEM_KIND_KERNEL -> applyKernelSystem(compiled, evaluator)
                 }
             }
         } catch (e: Throwable) {
@@ -2261,6 +2269,20 @@ class Simulator(
         val arrays = compiled.targetFields.associate { it.id to fields[it.id]!! }
         var currentCell = 0
         evaluator.solverLaplacian = { fieldId -> laplacianAt(fieldId, currentCell) }
+        if (step == 1 && compiled.initialRates.isNotEmpty()) {
+            val outputs = arrays.mapValues { it.value.copyOf() }
+            for (index in 0 until simulation.dataSize) {
+                setEvaluatorCell(evaluator, index)
+                for ((state, expression) in compiled.initialRates) {
+                    val target = byName[state] ?: continue
+                    evaluator.current = arrays[target.id]!![index].v
+                    val value = evaluator.evaluate(expression).float
+                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                }
+            }
+            outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
+            return
+        }
         repeat(system.substeps) {
             val outputs = arrays.mapValues { FloatArray(simulation.dataSize) { minField } }
             for (index in 0 until simulation.dataSize) {
@@ -2268,6 +2290,7 @@ class Simulator(
                 setEvaluatorCell(evaluator, index)
                 for ((state, expression) in compiled.rates) {
                     val target = byName[state] ?: continue
+                    evaluator.current = arrays[target.id]!![index].v
                     val rate = evaluator.evaluate(expression).float
                     val value = arrays[target.id]!![index] + system.dt.toFloat() * rate
                     outputs[target.id]!![index] = value.coerceIn(minField, 1f)
@@ -2284,7 +2307,7 @@ class Simulator(
         return simulation.toIndex(x, y, position.z)
     }
 
-    private fun applyKernelSystem(compiled: CompiledEquationSystem) {
+    private fun applyKernelSystem(compiled: CompiledEquationSystem, evaluator: NetbioDynEvaluator) {
         val system = compiled.system
         val kernel = system.kernel ?: return
         val field = compiled.targetFields.firstOrNull() ?: return
@@ -2292,6 +2315,17 @@ class Simulator(
         val size = simulation.dataSize
         val dt = system.dt
         val substeps = system.substeps.coerceAtLeast(1)
+        if (step == 1 && compiled.initialRates.isNotEmpty()) {
+            val expression = compiled.initialRates[field.name] ?: compiled.initialRates.values.firstOrNull()
+            if (expression != null) {
+                for (index in 0 until size) {
+                    setEvaluatorCell(evaluator, index)
+                    evaluator.current = array[index].v
+                    array[index] = evaluator.evaluate(expression).float.coerceIn(minField, 1f)
+                }
+                return
+            }
+        }
         when (kernel.preset) {
             "lenia" -> {
                 val radius = kernel.radius.coerceAtLeast(1)

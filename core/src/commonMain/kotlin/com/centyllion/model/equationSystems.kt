@@ -77,6 +77,12 @@ data class EquationSystem(
     val kind: String = SYSTEM_KIND_ODE,
     val target: EquationTarget = EquationTarget(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val equations: List<SystemEquation> = emptyList(),
+    /**
+     * Conditions initiales des champs pilotés : nom du champ -> expression évaluée case par case
+     * au premier pas (les champs absents restent à leur valeur courante). Absent des systèmes ODE
+     * et des fichiers qui n'en déclarent pas.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val initial: Map<String, String> = emptyMap(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val method: String = SYSTEM_METHOD_EULER,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val dt: Double = 1.0,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val substeps: Int = 1,
@@ -357,6 +363,9 @@ private fun EquationSystem.diagnoseOde(model: GrainModel, locale: Locale, result
             expected.joinToString(", "), states.joinToString(", ")
         )))
     }
+    if (initial.isNotEmpty()) {
+        result.add(Problem(this, "Initial", locale.i18n("An ODE system does not take field initial conditions")))
+    }
     equations.forEach { equation ->
         if (equation.rate.isBlank()) {
             result.add(Problem(this, "Equation", locale.i18n("Equation for '%0' has an empty rate", equation.state)))
@@ -410,6 +419,24 @@ private fun EquationSystem.diagnoseField(model: GrainModel, locale: Locale, resu
             result.add(Problem(this, "Equation", locale.i18n("Equation for '%0' has an empty rate", equation.state)))
         } else validateSystemRate(this, equation, model)?.let { message ->
             result.add(Problem(this, "Equation", locale.i18n("Equation '%0': %1", equation.state, message)))
+        }
+    }
+    diagnoseFieldInitial(model, names, locale, result)
+}
+
+private fun EquationSystem.diagnoseFieldInitial(
+    model: GrainModel,
+    fieldNames: List<String>,
+    locale: Locale,
+    result: MutableList<Problem>,
+) {
+    initial.forEach { (name, expression) ->
+        if (name !in fieldNames) {
+            result.add(Problem(this, "Initial", locale.i18n("Initial condition for unknown target field '%0'", name)))
+        } else if (expression.isBlank()) {
+            result.add(Problem(this, "Initial", locale.i18n("Initial condition for '%0' is empty", name)))
+        } else validateSystemRate(this, SystemEquation(name, expression), model)?.let { message ->
+            result.add(Problem(this, "Initial", locale.i18n("Initial condition '%0': %1", name, message)))
         }
     }
 }
@@ -474,4 +501,6 @@ private fun EquationSystem.diagnoseKernel(model: GrainModel, locale: Locale, res
     if (equations.isNotEmpty()) {
         result.add(Problem(this, "Equations", locale.i18n("A kernel system does not take equations")))
     }
+    val names = targetFieldNames(model)
+    if (names.isNotEmpty()) diagnoseFieldInitial(model, names, locale, result)
 }

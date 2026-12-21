@@ -72,12 +72,14 @@ class EquationSystemsTest {
                     name = "Heat", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 0.1,
                     target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
                     equations = listOf(SystemEquation("u", "0.25 * laplacian(u)")),
+                    initial = mapOf("u" to "x == 2 && y == 2 ? 1 : 0"),
                 )
             )
         )
         assertTrue(model.diagnose(English).isEmpty(), "modele valide")
         val sim = Simulator(model, createSimulation(size = 5) { -1 })
-        sim.fields[0]!![2 * 5 + 2] = 1f
+        sim.oneStep() // initialise le champ au premier pas
+        assertEquals(1f, sim.fields[0]!![2 * 5 + 2], "condition initiale")
         val before = sim.fields[0]!!.sum()
         sim.oneStep()
         val after = sim.fields[0]!!
