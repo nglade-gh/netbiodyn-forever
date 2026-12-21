@@ -444,7 +444,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     private fun consumePendingNismaHandoff() {
         val pending = nismaSession.pendingHandoff() ?: return
         journal(JournalLevel.INFO, "Receiving the model from the NISMA token…")
-        val url = pending.origin + "/api/handoff/" + pending.id
+        val url = nismaSession.handoffUrl(pending.id)
         // GET simple, sans en-tête Content-Type : pas de précontrôle CORS à faire accepter
         appContext.api.fetch("GET", url, null, null).then(
             onFulfilled = { text ->
@@ -776,6 +776,17 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                 nismaControl.hidden = !nismaSession.isConfigured
             },
             onRejected = { nismaControl.hidden = true },
+        )
+
+        // service de signalement : endpoints dans bugreport.json (absent = report.php/admin.php relatifs)
+        appContext.api.fetch("GET", "/bugreport.json").then(
+            onFulfilled = { text ->
+                val config = try {
+                    netbiodynJson.decodeFromString<BugReportConfig>(text)
+                } catch (_: Throwable) { BugReportConfig() }
+                BugReportDialog.configure(config)
+            },
+            onRejected = { BugReportDialog.configure(null) },
         )
 
         // restore the file handle of the last saved file (quick save across restarts)

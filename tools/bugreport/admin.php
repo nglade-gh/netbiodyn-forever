@@ -7,13 +7,12 @@
  * co-administrators and notification recipients.
  */
 
-$secureCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+require_once __DIR__ . '/common.php';
+$secureCookie = (bugreport_request_scheme() === 'https');
 session_set_cookie_params(0, '/', '', $secureCookie, true);
 @ini_set('session.cookie_samesite', 'Lax');
 @ini_set('session.use_strict_mode', '1');
 session_start();
-
-require __DIR__ . '/common.php';
 
 function admin_csrf() {
     if (empty($_SESSION['csrf'])) {
@@ -560,7 +559,7 @@ if (!$isLoggedIn) {
         }
         echo '<h1>Connexion</h1>';
         if (!is_array($config) || !$config['admins']) {
-            echo '<div class="error">Aucun administrateur n\'est configuré : placez un fichier <code>config.json</code> contenant au moins un compte dans le dossier de données privé (<code>php-include/netbiodyn-bugreport/</code> sur TuxFamily, <code>web/.bugreport-local/php-includes/netbiodyn-bugreport/</code> en local), ou créez le premier compte en ligne de commande avec <code>php setup.php</code> depuis le dossier contenant <code>admin.php</code>.</div>';
+            echo '<div class="error">Aucun administrateur n\'est configuré : placez un fichier <code>config.json</code> contenant au moins un compte dans le dossier de données privé (défini par <code>BUGREPORT_DATA_DIR</code>, <code>bugreport-config.php</code>, ou <code>php-include/netbiodyn-bugreport/</code>), ou créez le premier compte en ligne de commande avec <code>php setup.php</code> depuis le dossier contenant <code>admin.php</code>.</div>';
         } else {
             echo '<form method="post" action="admin.php">' . admin_csrf_field();
             echo '<input type="hidden" name="action" value="login">';

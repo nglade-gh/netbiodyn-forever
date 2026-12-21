@@ -57,7 +57,7 @@ class GalleryHandler(SimpleHTTPRequestHandler):
             "Service PHP local indisponible.\n\n"
             "Lancez le serveur avec 'python3 serve.py' (et non 'python3 -m http.server') "
             "sur une machine ou 'php' (CLI) est installé (commande 'php -v'), ou utilisez "
-            "le site TuxFamily une fois admin.php/report.php deployes.\n"
+            "le service PHP une fois admin.php/report.php deployes (ou renseignez bugreport.json).\n"
         )
         body = message.encode("utf-8")
         self.send_response(503)
@@ -197,11 +197,11 @@ class GalleryHandler(SimpleHTTPRequestHandler):
 
 
 def start_php_backend(project: Path) -> tuple[subprocess.Popen, int, Path] | None:
-    """Local stand-in for the TuxFamily PHP service (admin.php and report.php).
+    """Local stand-in for the PHP bug-report service (admin.php and report.php).
 
     The static app posts to /report.php and opens /admin.php at the root of the local
     server. A small PHP built-in server serves these two scripts from a private runtime
-    folder that mirrors the TuxFamily layout; the static server proxies the two routes.
+    private runtime folder (same script/data separation as production); the static server proxies the two routes.
     Mail (2FA code, notifications) is appended to a local log instead of being sent.
     """
     php = shutil.which("php")

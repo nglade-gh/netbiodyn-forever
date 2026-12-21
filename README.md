@@ -1143,11 +1143,26 @@ fenêtre). Le modèle courant peut être joint (`Inclure le modèle courant`, ju
 caractères ; au-delà, le contrôle est désactivé et le modèle n'est pas envoyé). La fenêtre ne
 propose que **Envoyer** et **Annuler**.
 
-L'envoi fait un `POST` JSON vers `report.php`, placé à côté des dossiers `release-<sha>/` du site
-(`/forever/report.php`). Un bouton **Admin** ouvre la console réservée aux concepteurs
-(connexion à deux facteurs : mot de passe puis code envoyé par e-mail). En développement local,
-`python3 serve.py` (port 8081) sert aussi `admin.php` et `report.php` via PHP et écrit les e-mails
-(dont le code 2FA) dans `web/.bugreport-local/mail.log`.
+Le service de signalement peut être **séparé du site NetBioDyn**. Un fichier
+`webroot/bugreport.json` (modèle : `bugreport.json.example`) donne les URLs publiques du service
+et de sa console :
+
+```json
+{
+  "reportUrl": "https://virtulab.univ-brest.fr/<dossier>/report.php",
+  "adminUrl": "https://virtulab.univ-brest.fr/<dossier>/admin.php"
+}
+```
+
+Le bouton **Signaler un bug** envoie un `POST` JSON à `reportUrl` (CORS allowlisté côté serveur
+sur l'origine exacte de NetBioDyn) ; le bouton **Admin** ouvre `adminUrl` dans un nouvel onglet
+(console réservée aux concepteurs : identifiant, mot de passe puis code à 6 chiffres envoyé par
+e-mail). Sans `bugreport.json` (ou champ vide), les endpoints relatifs `report.php` /
+`admin.php` à côté de la page restent utilisés — c'est le cas du développement local :
+`python3 serve.py` (port 8081) sert aussi `admin.php` et `report.php` via PHP et écrit les
+e-mails (dont le code 2FA) dans `web/.bugreport-local/mail.log`. Le déploiement recommandé est
+NetBioDyn statique sur La Forge Éducation et le service PHP + la console sur VirtuLab
+(`INSTALL.md` §6.1 ; exploitation : `Centyllion/ReadmeAdmin.md`).
 
 ### 4.18 Variables globales, matrices et calcul matriciel
 

@@ -36,6 +36,12 @@ class NismaSession {
         origin = if (url.isEmpty()) "" else NismaProtocol.originOf(url)
     }
 
+    /**
+     * URL de lecture du jeton de transfert, sur la base configurée dans `nisma.json`
+     * (un NISMA servi dans un sous-chemin, ex. `/nisma/`, garde ainsi son préfixe).
+     */
+    fun handoffUrl(id: String): String = url.trimEnd('/') + "/api/handoff/" + id
+
     /** Ouvre NISMA dans un onglet lié, avec la source éventuelle en fragment. */
     fun open(source: String?) {
         if (!isConfigured) return

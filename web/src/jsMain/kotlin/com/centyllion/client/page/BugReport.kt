@@ -20,7 +20,14 @@ import kotlinx.browser.window
 import kotlinx.serialization.Serializable
 import org.w3c.xhr.XMLHttpRequest
 
-/** Payload sent to `report.php`; every field is optional except [description]. */
+/** Public endpoints of the bug-report service, read from `bugreport.json`. */
+@Serializable
+data class BugReportConfig(
+    val reportUrl: String = "",
+    val adminUrl: String = "",
+)
+
+/** Payload sent to the bug-report service; every field is optional except [description]. */
 @Serializable
 data class BugReport(
     val description: String,
@@ -42,8 +49,10 @@ data class BugReport(
  * "Report a bug" window of the main page.
  *
  * The user only sees the description fields, the optional model and the Send/Cancel buttons:
- * the report is posted to `report.php` next to the release directories on the web server
- * (`/forever/report.php`). The administration page is opened by the separate Admin button.
+ * the report is posted to the URL configured in `bugreport.json` (a service independent of
+ * the static app, e.g. on VirtuLab). Without that file, the historical relative endpoints
+ * `report.php` / `admin.php` next to the page are used (local `serve.py`). The administration
+ * page is opened by the separate Admin button.
  */
 class BugReportDialog(
     private val page: ShowPage,
@@ -132,6 +141,12 @@ class BugReportDialog(
                     if (request.status.toInt() in 200..299) {
                         dialog?.active = false
                         notification(page.i18n("Bug report sent. Thank you!"), ElementColor.Success, 4000)
+                    } else if (request.status.toInt() == 0) {
+                        // statut 0 : requête bloquée (CORS, réseau) sans réponse HTTP
+                        setStatus(
+                            page.i18n("Sending failed. Please check your connection and try again."),
+                            danger = true
+                        )
                     } else {
                         setStatus(
                             page.i18n("Sending failed (HTTP %0). Please try again later.", request.status.toInt()),
@@ -188,8 +203,18 @@ class BugReportDialog(
         /** Above this size the model is not attached to the JSON payload. */
         const val MAX_MODEL_CHARS = 250_000
 
+        private var configuredReportUrl: String = ""
+        private var configuredAdminUrl: String = ""
+
+        /** Reads `bugreport.json`; an absent or empty URL keeps the relative fallback. */
+        fun configure(config: BugReportConfig?) {
+            configuredReportUrl = config?.reportUrl?.trim().orEmpty()
+            configuredAdminUrl = config?.adminUrl?.trim().orEmpty()
+        }
+
         /**
-         * Public service next to the release directories: the app is served from
+         * Historical public service next to the release directories, used when no external
+         * endpoint is configured (local `serve.py`, old deployments): the app is served from
          * `/forever/release-<sha>/` and reached `/forever/report.php` or `/forever/admin.php`.
          */
         private fun serviceBase(): String {
@@ -201,8 +226,10 @@ class BugReportDialog(
             }
         }
 
-        fun endpoint(): String = serviceBase() + "report.php"
+        fun endpoint(): String =
+            if (configuredReportUrl.isNotEmpty()) configuredReportUrl else serviceBase() + "report.php"
 
-        fun adminEndpoint(): String = serviceBase() + "admin.php"
+        fun adminEndpoint(): String =
+            if (configuredAdminUrl.isNotEmpty()) configuredAdminUrl else serviceBase() + "admin.php"
     }
 }
