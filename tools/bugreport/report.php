@@ -6,15 +6,29 @@
  * addresses listed in config.json. No response reveals whether the config exists.
  */
 
+require __DIR__ . '/common.php';
+
+$config = bugreport_load_config();
+$cors = bugreport_cors_decision($config);
+bugreport_cors_headers($cors);
 header('Content-Type: application/json; charset=utf-8');
 
-if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+if (!$cors['allowed']) {
+    http_response_code(403);
+    echo json_encode(array('ok' => false, 'error' => 'origin'));
+    exit;
+}
+
+if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(array('ok' => false, 'error' => 'method'));
     exit;
 }
-
-require __DIR__ . '/common.php';
 
 $MAX_BODY = 1200000;
 $raw = file_get_contents('php://input', false, null, 0, $MAX_BODY + 1);
@@ -83,7 +97,6 @@ if ($json === false || @file_put_contents($path, $json . "\n", LOCK_EX) === fals
 }
 @chmod($path, 0600);
 
-$config = bugreport_load_config();
 if (is_array($config)) {
     bugreport_mail_notify($config, $report);
 }

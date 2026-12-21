@@ -1011,7 +1011,10 @@ Les règles du protocole (origine, normalisation, encodage base64url de la sourc
 couvertes par `NismaProtocolTest` (6 tests JVM) ; `NismaSession` ne contient plus que le câblage
 DOM (`window.open`, `URLSearchParams`, `addEventListener`, `sessionStorage`, `history`).
 Si NISMA tourne en export statique (`publish_static.sh`), l'URL configurée est la même et seule la
-voie `postMessage` existe (pas de jeton `/api/handoff`).
+voie `postMessage` existe (pas de jeton `/api/handoff`). L'URL de `nisma.json` peut désigner un
+service ou un export statique dans un sous-chemin (`https://hôte/nisma/`, barre finale) : le
+client NISMA appelle `api/...` en relatif et `NismaSession.handoffUrl()` construit le jeton sur
+cette base, tandis que l'origine seule sert à la validation `postMessage`.
 
 ### 8.5 Galerie personnelle : disque et repli navigateur
 
@@ -1251,6 +1254,13 @@ JAVA_TOOL_OPTIONS="-Dskiko.renderApi=SOFTWARE" xvfb-run -a ./gradlew :compose:sh
 ## 11. Déploiement
 
 ### 11.1 Web (site en ligne)
+
+**Déploiement Forge Éducation + VirtuLab** : NetBioDyn est servi en statique par GitLab Pages
+(dossier `public/` = `web/webroot`, aucun PHP) ; `bugreport.json` pointe vers `report.php` et
+`admin.php` déployés sur VirtuLab (données privées hors racine web, CORS allowlisté sur
+l'origine Forge) et `nisma.json` vers NISMA sur VirtuLab. Le service PHP local (`serve.py`) et
+les endpoints relatifs restent le repli quand `bugreport.json` est absent. Procédure complète :
+`INSTALL.md` §6.1 ; exploitation : `Centyllion/ReadmeAdmin.md`.
 
 Le site `www.centyllion.com` sert :
 1. `webroot/index.html` (charge le CSS, Font Awesome, et `centyllion.js`).

@@ -37,15 +37,24 @@ deux. Il s'adresse à un humain comme à une IA qui doit exécuter l'installatio
 ## 0. Architecture en une page
 
 ```
-NetBioDyn Forever (statique, web/webroot)            NISMA (ASP.NET, NISMA_Ide)
-  bouton « NISMA editor » (si nisma.json url)  ──►   http://localhost:5080/  (service)
-  aperçu verrouillé, réception postMessage/jeton      ou export statique WASM (publish_static.sh)
-        ▲                                                   │
-        └──────────── modèle compilé + source .ni ◄────────┘
+La Forge Éducation (site statique, aucun backend)        VirtuLab (backend, PHP / ASP.NET)
+  NetBioDyn Forever (public/ = web/webroot)                report.php  ◄── POST JSON + CORS
+    index.html, js/centyllion/centyllion.js, Gallery/       admin.php   (console à part)
+    nisma.json      ──► URL publique de NISMA                données privées hors racine web
+    bugreport.json  ──► URLs report.php + admin.php        NISMA (service ASP.NET ou statique)
+    bouton « Signaler un bug » / « Admin »  ──────────────►      ▲
+    bouton « NISMA editor » (fenêtre liée)  ─────────────────────┘  postMessage / jeton
+        ▲
+        └──────────── modèle compilé + source .ni ◄───────────────
 ```
 
 - **NF** : SPA statique (`web/webroot`, bundle `js/centyllion/centyllion.js`). Aucun backend
-  d'exécution en production ; `serve.py` n'est qu'un serveur de développement.
+  d'exécution sur La Forge ; `serve.py` n'est qu'un serveur de développement. Les URLs des
+  services externes sont dans `nisma.json` (NISMA) et `bugreport.json` (signalement/admin).
+- **Signalement de bug et console admin** : service PHP séparé sur VirtuLab
+  (`tools/bugreport/`), avec données privées hors racine web, CORS allowlisté sur l'origine
+  de La Forge. La console admin (`admin.php`) est une page à part, ouverte par le bouton
+  **Admin** ou directement dans le navigateur.
 - **NISMA** a trois usages (détail : `Centyllion/NetBioDyn_Forever/INTEGRATION_NISMA.md`) :
   1. **lié à NetBioDyn** — session liée sans authentification (nonce par onglet, source dans le
      fragment `#source=`, retour par `postMessage`, repli par jeton `/api/handoff` en service) ;
@@ -53,8 +62,8 @@ NetBioDyn Forever (statique, web/webroot)            NISMA (ASP.NET, NISMA_Ide)
   3. **statique (option)** — dossier autonome sans serveur applicatif, compilation par
      `NISMA_Wasm` (WebAssembly .NET 8/9/10), données JSON générées à l'export ; session liée par
      `postMessage` uniquement.
-- **Aucune authentification** : la confiance repose sur l'origine allowlistée côté NISMA, le nonce
-  d'onglet et le caractère éphémère du jeton (mémoire, TTL 10 min, usage unique).
+- **Aucune authentification NISMA** : la confiance repose sur l'origine allowlistée côté NISMA,
+  le nonce d'onglet et le caractère éphémère du jeton (mémoire, TTL 10 min, usage unique).
 
 ---
 
@@ -65,6 +74,7 @@ NetBioDyn Forever (statique, web/webroot)            NISMA (ASP.NET, NISMA_Ide)
 | Linux (Ubuntu testée) + shell POSIX | | `uname -a` |
 | Git | clone, branches, hooks | `git --version` |
 | Python 3 | `serve.py`, tests `verify_session.py`, `http.server` | `python3 --version` (≥ 3.10) |
+| PHP 8 (CLI) | service de signalement local (`serve.py`) et déploiement VirtuLab | `php -v` |
 | JDK 21 | Gradle 8.11 / Kotlin 2.1 / tests noyau | `java -version` |
 | Node.js | webpack Kotlin/JS (Gradle utilise le Node système, `download = false`) | `node --version` (≥ 18) |
 | SDK .NET | 8.0 minimum ; 8, 9 ou 10 acceptés. Service : cible `net8.0` | `dotnet --version` |
@@ -240,11 +250,13 @@ cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/NISMA
 {"url": "http://localhost:5080/"}
 ```
 
-- C'est la valeur livrée par défaut (commit `e2eae7ea`). Remplacer par l'URL publique de NISMA en
-  déploiement (`https://nisma.example/`) ou par l'URL de l'export statique
-  (`http://localhost:8080/`).
-- Fichier lu au chargement de la page (`GET nisma.json`, `cache: no-store`) : aucun rebuild n'est
-  nécessaire après édition, un rechargement de page suffit.
+- C'est la valeur livrée par défaut pour le développement local (commit `e2eae7ea`). En
+  déploiement Forge + VirtuLab, la remplacer par l'URL publique de NISMA sur VirtuLab avec une
+  barre finale (`https://virtulab.univ-brest.fr/nisma/`) ou par l'URL d'un export statique
+  (`https://virtulab.univ-brest.fr/nisma-static/`). La barre finale compte : l'application
+  construit ses appels `api/...` et le jeton en relatif à cette base.
+- Fichier lu au chargement de la page (`GET /nisma.json`, `cache: no-store`) : aucun rebuild
+  n'est nécessaire après édition sur le serveur, un rechargement de page suffit.
 - Fichier absent, vide ou `url` vide → bouton **NISMA editor** masqué et aucun autre changement.
 - Fichier suivi par Git : une modification locale apparaît dans `git status`. Pour un déploiement,
   c'est une configuration d'instance à conserver hors du dépôt ou à commiter explicitement.
@@ -285,11 +297,43 @@ relancer `./publish_static.sh dist/static "<origines>"` et redéployer le dossie
 - **Développement** : `python3 serve.py` depuis `Centyllion/NetBioDyn_Forever` (port 8081,
   en-têtes `no-cache`, galerie locale).
 - **Production** : publier `Centyllion/NetBioDyn_Forever/web/webroot/` (inclure `Gallery/`) par
-  n'importe quel serveur statique. `index.html` référence `/css/…` et `/js/…` **à la racine du
-  domaine** : servir dans un sous-répertoire casse l'application ; utiliser un sous-domaine dédié.
-  Mettre `Cache-Control: no-cache` sur `index.html`, les `.js`, `nisma.json`, `version.json`.
+  n'importe quel serveur statique ou en **GitLab Pages sur La Forge Éducation** (`public/`).
+  `index.html` référence `/css/…` et `/js/…` **à la racine du domaine** : servir dans un
+  sous-répertoire casse l'application. Sur La Forge, laisser l'option **Utiliser un domaine
+  unique** cochée (URL racine `https://<projet>-<suffixe>.forge.apps.education.fr/`) ; la
+  décocher place le site sous un chemin (`/<projet>/`) et casse ces chemins absolus. Mettre
+  `Cache-Control: no-cache` sur `index.html`, les `.js`, `nisma.json`, `bugreport.json`,
+  `version.json` quand le serveur le permet.
 - Les polices d'icônes FontAwesome sont chargées depuis `use.fontawesome.com` (autoriser le domaine
   ou héberger localement).
+
+### 4.5 NetBioDyn Forever — `web/webroot/bugreport.json`
+
+Sur La Forge (statique sans PHP), le bouton **Signaler un bug** et le bouton **Admin** doivent
+pointer vers le service hébergé sur VirtuLab. Créer `bugreport.json` à côté de `index.html`
+(modèle : `web/webroot/bugreport.json.example`) :
+
+```json
+{
+  "reportUrl": "https://virtulab.univ-brest.fr/<dossier>/report.php",
+  "adminUrl": "https://virtulab.univ-brest.fr/<dossier>/admin.php"
+}
+```
+
+- `reportUrl` et `adminUrl` sont des URLs absolues (ou relatives au site) ; ils sont lus au
+  chargement (`GET /bugreport.json`). Fichier absent ou champ vide → repli historique sur
+  `report.php` / `admin.php` relatifs à la page (développement avec `serve.py`, anciens
+  déploiements). En production Forge, le fichier doit exister avec les URLs VirtuLab.
+- Le `POST` JSON étant cross-origin, l'origine exacte de La Forge doit figurer dans
+  `allowed_origins` (ou `BUGREPORT_ALLOWED_ORIGINS`) de la configuration PHP sur VirtuLab
+  (`schéma://hôte[:port]`, sans chemin ni barre finale ; `localhost` ≠ `127.0.0.1`). Voir
+  `Centyllion/ReadmeAdmin.md`. Côté client, un statut HTTP 0 (CORS bloqué ou réseau) affiche
+  le message d'échec générique.
+- Le bouton **Admin** ouvre `adminUrl` dans un nouvel onglet : la console est une page à part
+  sur VirtuLab, sans dépendance à NF ni au backend Forge.
+- Pour tester localement avec une URL absolue, créer un `bugreport.json` temporaire dans le
+  webroot ; `serve.py` proxifie toujours `/report.php` et `/admin.php` en relatif quand le
+  fichier est absent. Ne pas committer de configuration d'instance dans le dépôt.
 
 > 🤖 **ENCART IA — configuration et secrets**
 >
@@ -341,6 +385,12 @@ ouvert, vérifier le verrou (bandeau, **Back to the NISMA editor**, **Edit in Ne
 Galerie/Import masqués, éditeurs en lecture seule, grille non dessinable, simulation et Save As
 possibles).
 
+Sans `bugreport.json` (cas local), le bouton **Signaler un bug** poste vers `/report.php` et
+**Admin** ouvre `/admin.php` : les deux routes sont servies par le PHP local de `serve.py` et les
+e-mails (code 2FA, notifications) sont écrits dans `web/.bugreport-local/mail.log`. Pour tester
+un service distant, créer un `bugreport.json` temporaire dans le webroot avec les URLs absolues
+(voir §4.5).
+
 ### 5.3 Export statique NISMA (port 8080)
 
 ```bash
@@ -357,7 +407,216 @@ NetBioDyn ».
 
 ## 6. Déployer
 
-### 6.1 Option A — NF statique + NISMA service (déploiement recommandé)
+La cible est : **NF statique sur La Forge Éducation** (pas de PHP, pas de base), **service PHP
++ console admin sur VirtuLab**, **NISMA sur VirtuLab**. La variante auto-hébergée reste
+possible (§6.2 et §6.3). Les détails de comptes, 2FA et sécurité du service PHP sont dans
+`Centyllion/ReadmeAdmin.md` (hors dépôt public).
+
+### 6.1 Cible — NF sur La Forge, signalement + admin + NISMA sur VirtuLab
+
+#### 6.1.1 Construire et publier NF sur La Forge Éducation
+
+1. Construire le bundle web et vérifier `version.json` :
+
+   ```bash
+   cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/Centyllion
+   ./build.sh NF                  # tests + bundle + syncJs + version.json
+   cat NetBioDyn_Forever/web/webroot/version.json
+   ```
+
+2. Créer/récupérer un projet sur La Forge Éducation avec GitLab Pages (par exemple depuis le
+   « Modèle de site HTML » de la Forge : un dépôt avec `.gitlab-ci.yml` et un dossier
+   `public/`). Conserver le `.gitlab-ci.yml` fourni par le modèle. Remplacer le contenu de
+   `public/` par celui de `web/webroot/` (inclure `Gallery/`, `css/`, `js/`, `font/`,
+   `images/`, `help.html`, `version.json`, `nisma.json`) :
+
+   ```bash
+   # exemple depuis le dépôt Forge cloné (adapter le chemin)
+   rsync -a --delete --exclude='.git' \
+     Centyllion/NetBioDyn_Forever/web/webroot/ /chemin/forge-projet/public/
+   ```
+
+3. Écrire les deux configurations d'instance dans `public/` (elles ne contiennent aucun
+   secret) :
+
+   - `public/bugreport.json` :
+     ```json
+     {
+       "reportUrl": "https://virtulab.univ-brest.fr/<dossier>/report.php",
+       "adminUrl": "https://virtulab.univ-brest.fr/<dossier>/admin.php"
+     }
+     ```
+   - `public/nisma.json` :
+     ```json
+     {"url": "https://virtulab.univ-brest.fr/nisma/"}
+     ```
+     (URL de NISMA sur VirtuLab, barre finale comprise ; voir §6.1.3.)
+
+4. Committer et pousser sur le dépôt Forge ; laisser GitLab Pages déployer. Vérifier dans
+   **Déploiement → Pages** que l'option **Utiliser un domaine unique** est cochée (URL à la
+   racine du domaine, par exemple `https://projet-xxxx.forge.apps.education.fr/`). La
+   décocher placerait le site sous `/<projet>/` et casserait les chemins absolus `/css/…` et
+   `/js/…` de NF.
+
+5. Vérifier après déploiement, depuis un navigateur ou `curl` :
+   - `GET https://<forge>/` → 200, bundle JS chargé, pas de 404 sur `/css`, `/js`, `/version.json` ;
+   - `GET https://<forge>/nisma.json` et `/bugreport.json` → 200 avec les URLs VirtuLab ;
+   - `GET https://<forge>/Gallery/gallery.json` → 200 ;
+   - bouton **Signaler un bug** visible ; bouton **Admin** ouvre l'URL VirtuLab (test complet
+     en 6.1.4).
+
+#### 6.1.2 Déployer le signalement + la console admin sur VirtuLab
+
+1. Copier les scripts publics dans un dossier du site VirtuLab (par exemple
+   `https://virtulab.univ-brest.fr/<dossier>/`) :
+
+   ```bash
+   rsync -av Centyllion/NetBioDyn_Forever/tools/bugreport/{common.php,report.php,admin.php,setup.php} \
+     LOGIN@virtulab.univ-brest.fr:/chemin/du/site/<dossier>/
+   ```
+
+2. Créer un dossier privé **hors racine web** (0700), par exemple
+   `/home/LOGIN/private/netbiodyn-bugreport`, et le déclarer dans `bugreport-config.php` à
+   côté des scripts :
+
+   ```php
+   <?php
+   return ['data_dir' => '/home/LOGIN/private/netbiodyn-bugreport'];
+   ```
+
+   (ou variable d'environnement `BUGREPORT_DATA_DIR`). Ne jamais placer ce dossier sous
+   `public_html` ni le rendre lisible par le serveur web.
+
+3. Initialiser `config.json` et le premier compte (sur le serveur en SSH, ou localement avec
+   `--data` puis transfert SFTP sans commit) :
+
+   ```bash
+   cd /chemin/du/site/<dossier>
+   php setup.php \
+     --data=/home/LOGIN/private/netbiodyn-bugreport \
+     --user=<identifiant> --email=<adresse> --name="<Prénom Nom>" \
+     --allowed-origin=https://<forge-origin> \
+     --mail-from=netbiodyn-bugs@virtulab.univ-brest.fr
+   ```
+
+   `allowed_origins` dans `config.json` doit contenir l'origine **exacte** de La Forge
+   (`https://<forge>` sans chemin ni barre finale) ; `--allowed-origin` accepte une liste
+   séparée par des virgules. Voir `Centyllion/ReadmeAdmin.md` pour les comptes, `mail_from`,
+   `admin_url` et la compatibilité avec un `config.json` existant.
+
+4. Vérifier le service et le CORS depuis le poste :
+
+   ```bash
+   curl -s -i -X OPTIONS https://virtulab.univ-brest.fr/<dossier>/report.php \
+     -H 'Origin: https://<forge-origin>' -H 'Access-Control-Request-Method: POST'
+   # attendu : 204 + Access-Control-Allow-Origin: https://<forge-origin> + Vary: Origin
+   curl -s -i -X POST https://virtulab.univ-brest.fr/<dossier>/report.php \
+     -H 'Origin: https://<forge-origin>' -H 'Content-Type: application/json' \
+     --data '{"description":"test de déploiement"}'
+   # attendu : 200 {"ok":true,"id":"..."}
+   curl -s -i -X POST https://virtulab.univ-brest.fr/<dossier>/report.php \
+     -H 'Origin: https://origine-non-autorisee.example' -H 'Content-Type: application/json' \
+     --data '{"description":"refusé"}'
+   # attendu : 403 {"ok":false,"error":"origin"} sans Access-Control-Allow-Origin
+   curl -s -i https://virtulab.univ-brest.fr/<dossier>/admin.php | head
+   ```
+
+   Vérifier que `mail()` fonctionne (code 2FA reçu, notification à `notify`) ; sans transport
+   e-mail, les rapports sont stockés mais la connexion à la console échoue. L'accès à
+   `admin.php` exige identifiant + mot de passe + code à 6 chiffres (voir `ReadmeAdmin.md`).
+
+#### 6.1.3 Déployer NISMA sur VirtuLab
+
+Le client NISMA utilise des chemins relatifs (`api/compile`, `api/examples`, …) et NF construit
+l'URL du jeton à partir de `nisma.json` : NISMA fonctionne donc à la racine d'un hôte comme
+dans un sous-chemin `https://virtulab.univ-brest.fr/nisma/`.
+
+**Option service ASP.NET Core (recommandée si VirtuLab autorise .NET 8 et un reverse proxy)** :
+
+1. Conserver un clone du dépôt NISMA sur le serveur (les exemples, l'aide et les tutoriels
+   sont lus dans l'arbre : `scripts/`, `tutorials/`, `GUIDE.md`, `LANGAGE.md`, `GLOSSAIRE.md`).
+   Construire en Release et lancer le binaire avec `ContentRoot = NISMA_Ide` :
+
+   ```bash
+   cd /opt/nisma/NISMA
+   DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 dotnet build NISMA.sln -c Release
+   ```
+
+   ```ini
+   # /etc/systemd/system/nisma.service
+   [Unit]
+   Description=NISMA — service de compilation
+   After=network.target
+
+   [Service]
+   User=nisma
+   WorkingDirectory=/opt/nisma/NISMA/NISMA_Ide
+   ExecStart=/usr/bin/dotnet /opt/nisma/NISMA/NISMA_Ide/bin/Release/net8.0/nisma-ide.dll
+   Environment=ASPNETCORE_URLS=http://127.0.0.1:5080
+   Environment=NISMA_ALLOWED_RETURN_ORIGINS=https://<forge-origin>
+   Restart=on-failure
+   NoNewPrivileges=true
+   PrivateTmp=true
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+
+   Mettre `https://<forge-origin>` (origine exacte de La Forge) dans
+   `NISMA_ALLOWED_RETURN_ORIGINS` ; ajouter `http://localhost:8081` si un développement local
+   doit aussi être accepté. Redémarrer et vérifier
+   `curl -s http://127.0.0.1:5080/api/session-config`.
+
+2. Reverse proxy HTTPS VirtuLab vers `127.0.0.1:5080`. Deux formes possibles :
+
+   - **sous-domaine dédié** (`https://nisma.virtulab.univ-brest.fr/`) : proxy direct vers
+     `http://127.0.0.1:5080` ;
+   - **sous-chemin** (`https://virtulab.univ-brest.fr/nisma/`) : nginx doit **retirer le
+     préfixe** (barre finale dans `proxy_pass`) :
+
+     ```nginx
+     location /nisma/ {
+         proxy_pass http://127.0.0.1:5080/;
+         proxy_set_header Host $host;
+         proxy_set_header X-Forwarded-Proto $scheme;
+     }
+     ```
+
+   Ne pas exposer `NISMA_Ide/bin`, ni `.git`, ni les fichiers de configuration ; ne pas mettre
+   en cache les réponses API (`Cache-Control: no-store` est déjà posé par le service sur les
+   fichiers et les jetons). Si le proxy ne retire pas le préfixe, `/nisma/api/...` répond 404 :
+   c'est le symptôme d'un `location` sans barre finale ou d'une réécriture incomplète.
+
+3. Renseigner `public/nisma.json` sur La Forge avec l'URL publique complète et sa barre finale
+   (`https://virtulab.univ-brest.fr/nisma/`). Vérifier `GET /nisma/api/session-config`
+   (mode `service`, l'origine Forge présente), puis le parcours lié (6.1.4).
+
+**Option export statique NISMA (si VirtuLab n'héberge que du PHP/statique)** : sur le poste,
+`./publish_static.sh dist/static "https://<forge-origin>"`, puis copier `dist/static/` dans
+un dossier VirtuLab (`.../nisma/`) et pointer `nisma.json` vers son URL avec barre finale.
+En statique, pas de `/api/handoff` ni de jeton : l'envoi vers NF passe uniquement par
+`postMessage` (fonctionne entre origines dès que NISMA a été ouverte depuis NF et que
+`nisma-config.json` autorise l'origine Forge). L'usage autonome et la compilation WASM
+restent disponibles.
+
+#### 6.1.4 Recette de bout en bout (Forge → VirtuLab)
+
+1. Ouvrir `https://<forge>/` : NF se charge, le bouton **Signaler un bug** s'ouvre, le bouton
+   **Admin** ouvre la console VirtuLab dans un nouvel onglet.
+2. Envoyer un signalement depuis NF : dans l'onglet Réseau, le précontrôle `OPTIONS` puis le
+   `POST` vers `https://virtulab.../<dossier>/report.php` répondent 204/200 avec
+   `Access-Control-Allow-Origin: https://<forge-origin>` ; le rapport apparaît dans
+   `admin.php` (après connexion 2FA) et la notification arrive si `mail()` est configuré.
+   Un formulaire minimal (description seule) suffit ; joindre un modèle teste le stockage.
+3. Ouvrir **NISMA editor** depuis NF : l'onglet NISMA (VirtuLab, éventuellement sous-chemin)
+   affiche le bandeau « Session liée à NetBioDyn », compile (`api/compile`), et **Envoyer vers
+   NetBioDyn** revient dans la fenêtre Forge (`postMessage`), avec repli jeton uniquement si
+   NISMA est un service (pas en export statique). Le fragment `#source=` n'est pas envoyé au
+   serveur.
+4. Vérifier qu'aucun contenu mixte HTTP/HTTPS n'est demandé et que la console du navigateur ne
+   montre ni erreur CORS ni 404 sur `/css`, `/js`, `/nisma.json`, `/bugreport.json`.
+
+### 6.2 Variante — NF statique + NISMA service et bugreport sur un même hôte auto-hébergé
 
 1. **Construire** NF (`./build.sh NF`) et NISMA (`dotnet build NISMA.sln -c Release`).
 2. **NF** : publier `web/webroot/` (avec `Gallery/` et `nisma.json` pointant vers l'URL publique
@@ -373,83 +632,59 @@ NetBioDyn ».
    }
    ```
 
-3. **NISMA** : conserver un clone du dépôt sur le serveur (les exemples, l'aide et les tutoriels
-   sont lus dans l'arbre : `scripts/`, `tutorials/`, `GUIDE.md`, `LANGAGE.md`, `GLOSSAIRE.md`).
-   Construire en Release, puis lancer le binaire avec `ContentRoot = NISMA_Ide` :
+3. **NISMA** : même service que §6.1.3 (systemd + reverse proxy + `NISMA_ALLOWED_RETURN_ORIGINS`
+   contenant l'origine NF).
+4. **Signalement PHP** : déployer `tools/bugreport/` selon `ReadmeAdmin.md` (ou §6.1.2) sur le
+   même hôte ; soit `report.php`/`admin.php` à côté de NF avec repli relatif (sans
+   `bugreport.json`), soit service séparé et `bugreport.json` pointant dessus. Dans ce dernier
+   cas, déclarer l'origine NF dans `allowed_origins`.
 
-   ```ini
-   # /etc/systemd/system/nisma.service
-   [Unit]
-   Description=NISMA — service de compilation
-   After=network.target
-
-   [Service]
-   User=nisma
-   WorkingDirectory=/opt/nisma/NISMA/NISMA_Ide
-   ExecStart=/usr/bin/dotnet /opt/nisma/NISMA/NISMA_Ide/bin/Release/net8.0/nisma-ide.dll
-   Environment=ASPNETCORE_URLS=http://127.0.0.1:5080
-   Environment=NISMA_ALLOWED_RETURN_ORIGINS=https://netbiodyn.example
-   Restart=on-failure
-   NoNewPrivileges=true
-   PrivateTmp=true
-
-   [Install]
-   WantedBy=multi-user.target
-   ```
-
-   ```bash
-   sudo systemctl daemon-reload && sudo systemctl enable --now nisma
-   curl -s http://127.0.0.1:5080/api/session-config
-   ```
-
-4. **Reverse proxy NISMA** (HTTPS) vers `127.0.0.1:5080` sur `nisma.example` (transmettre `Origin`,
-   ne pas mettre en cache ; le service pose déjà `Cache-Control: no-store` sur ses fichiers et
-   `Vary: Origin` sur les réponses de jeton).
-5. **Origines** : `nisma.json` pointe vers `https://nisma.example/` ; `NISMA_ALLOWED_RETURN_ORIGINS`
-   contient `https://netbiodyn.example` (et `http://localhost:8081` si dev sur le même serveur).
-6. **Vérifier après déploiement** :
-   - `curl -s https://nisma.example/api/session-config` : `mode: service`, origine NF présente ;
-   - chargement de `https://netbiodyn.example/` : bouton **NISMA editor** visible ;
-   - parcours complet compilation → envoi → verrou ; texte source absent des journaux serveur
-     (fragment `#source=` jamais envoyé) ; jeton consommé une seule fois.
-
-### 6.2 Option B — NF statique + NISMA statique (sans serveur applicatif NISMA)
+### 6.3 Variante — NF statique + NISMA statique (sans serveur applicatif NISMA)
 
 1. `./publish_static.sh dist/static "https://netbiodyn.example"` (origines NF définitives).
-2. Copier `dist/static/` sur un hébergement statique (nginx/Apache ; racine ou sous-répertoire, les
-   chemins de NISMA sont relatifs). Servir avec `Cache-Control: no-cache` au moins sur
-   `index.html`, `app.js`, `nisma-wasm.js`, `nisma-config.json`, `data/*.json` ; `_framework/`
-   peut être mis en cache avec des en-têtes longs.
-3. `nisma.json` de NF : URL publique de ce dossier. Vérifier HTTPS des deux côtés.
+2. Copier `dist/static/` sur un hébergement statique (ou un dossier VirtuLab ; chemins relatifs).
+   Servir avec `Cache-Control: no-cache` au moins sur `index.html`, `app.js`, `nisma-wasm.js`,
+   `nisma-config.json`, `data/*.json` ; `_framework/` peut être mis en cache longtemps.
+3. `nisma.json` de NF : URL publique de ce dossier (barre finale). Vérifier HTTPS des deux côtés.
 4. En statique : pas de `/api/handoff` (pas de jeton), pas de limite de débit serveur ; le
    compilateur tourne dans le navigateur (WASM ~ 4,6 Mo à télécharger une fois).
-5. Limites connues : pas de mesure centralisée des usages ; portabilité navigateur WASM (Chrome/
-   Firefox/Edge récents) ; serveur web requis pour `fetch` des JSON (ouverture `file://` non
-   supportée).
+5. Limites connues : pas de mesure centralisée des usages ; portabilité navigateur WASM
+   (Chrome/Firefox/Edge récents) ; serveur web requis pour `fetch` des JSON (ouverture `file://`
+   non supportée).
 
-### 6.3 Mises à jour et retour arrière
+### 6.4 Mises à jour et retour arrière
 
-- Mise à jour : `git pull --ff-only` (ou synchro `sync_from_chouette.sh`) sur le serveur, rebuild,
-  redéploiement du dossier statique et redémarrage du service NISMA ; vérifier les tests et le
-  parcours navigateur.
-- Retour arrière : redéployer l'ancien dossier `webroot`/`dist/static` et redémarrer l'ancien
-  binaire (conserver la version précédente du Répertoire de Release) ; ne jamais réécrire
-  l'historique partagé. Les données sont statiques (modèles `.nbd2` dans le navigateur ou la
-  galerie), aucun schéma de base à migrer.
+- **Forge** : reconstruire NF, repousser `public/` ; GitLab Pages redéploie. Les fichiers
+  `bugreport.json` et `nisma.json` de l'instance doivent être conservés/remis à jour dans le
+  dépôt Forge (ou générés avant chaque push).
+- **VirtuLab** : mise à jour des scripts PHP par rsync (ne pas écraser le dossier privé),
+  redémarrage/rechargement de NISMA ; sauvegarder le dossier privé avant toute mise à jour
+  (`tar czf ...`). Retour arrière : redéployer l'ancien `public/`/`admin.php`/binaire et
+  restaurer la sauvegarde des données si nécessaire. Ne jamais réécrire l'historique partagé.
+  Les données NF sont statiques (modèles `.nbd2` dans le navigateur ou la galerie) ; seul le
+  service de signalement a des données à sauvegarder.
 
 > 🤖 **ENCART IA — déploiement**
 >
 > - Vérifier **avant** d'annoncer une mise en service : `curl /api/health`, `curl
->   /api/session-config`, chargement de l'URL NF, bouton NISMA visible, test navigateur complet.
->   Un `systemctl start` réussi n'est pas une preuve de fonctionnement.
-> - L'URL dans `nisma.json` et l'origine dans `NISMA_ALLOWED_RETURN_ORIGINS` sont un couple :
->   changer l'une sans l'autre produit un bouton muet ou un envoi refusé (côté NF ou côté jeton).
+>   /api/session-config` (NISMA), chargement de l'URL Forge, `GET /bugreport.json` et
+>   `/nisma.json`, précontrôle CORS `OPTIONS` et `POST` réel vers VirtuLab, bouton NISMA
+>   visible, parcours navigateur complet. Un `systemctl start` réussi n'est pas une preuve de
+>   fonctionnement.
+> - L'URL dans `nisma.json` et l'origine dans `NISMA_ALLOWED_RETURN_ORIGINS` (ou
+>   `nisma-config.json` en statique) sont un couple : changer l'une sans l'autre produit un
+>   bouton muet ou un envoi refusé. De même, `bugreport.json` et `allowed_origins` côté PHP
+>   sont un couple ; ne jamais mettre `*` dans les origines CORS.
 > - NISMA doit être lancé avec `ContentRoot = NISMA_Ide` (WorkingDirectory ou `dotnet run
 >   --project NISMA_Ide`) ; depuis un autre répertoire, aide/exemples sont vides et `wwwroot`
->   peut être introuvable.
-> - Ne pas exposer `NISMA_Ide/bin` ni `.git` par le serveur web ; ne pas servir NISMA sur un
->   sous-chemin avec des chemins absolus NF.
-> - Signaler toute limite restante (ex. parcours navigateur manuel, pas de Playwright versionné).
+>   peut être introuvable. Derrière un sous-chemin, le proxy doit retirer le préfixe
+>   (`proxy_pass http://127.0.0.1:5080/;`).
+> - Ne pas exposer `NISMA_Ide/bin`, `.git`, ni le dossier privé `netbiodyn-bugreport` par le
+>   serveur web ; ne pas servir NISMA sur un sous-chemin avec des chemins absolus NF.
+> - Sur La Forge, le site doit rester sur un domaine unique à la racine (`/css`, `/js` absolus) ;
+>   ne pas décocher « Utiliser un domaine unique » sans adapter `index.html`.
+> - Signaler toute limite restante (ex. parcours navigateur manuel, pas de Playwright versionné,
+>   `mail()` indisponible sur VirtuLab).
 
 ---
 
@@ -470,7 +705,23 @@ cd ../Centyllion
 cd ../NISMA
 ./publish_static.sh dist/static "http://localhost:8081"
 # dossier NISMA/dist/static : index.html, app.js, nisma-wasm.js, _framework/, data/, nisma-config.json
+
+# 4. Service PHP de signalement (local, si php est installé)
+cd ../Centyllion/NetBioDyn_Forever
+php -l tools/bugreport/common.php
+php -l tools/bugreport/report.php
+php -l tools/bugreport/admin.php
+php -l tools/bugreport/setup.php
+python3 tools/bugreport/tests/verify_cors.py                              # 13 contrôles CORS/stockage
 ```
+
+Recette Forge + VirtuLab (après déploiement §6.1) :
+
+1. `curl -s https://<forge>/nisma.json` et `/bugreport.json` → URLs VirtuLab ;
+2. `curl -s -i -X OPTIONS https://virtulab.../<dossier>/report.php -H 'Origin: https://<forge>' -H 'Access-Control-Request-Method: POST'` → 204 + `Access-Control-Allow-Origin` exact ; un `POST` avec une origine non autorisée → 403 sans en-tête CORS ;
+3. signalement depuis la page Forge → visible dans `admin.php` sur VirtuLab ;
+4. bouton **Admin** → console VirtuLab ; bouton **NISMA editor** → session liée, compilation et envoi vers la fenêtre Forge (ou jeton en service) ;
+5. `curl -s https://virtulab.../nisma/api/session-config` (ou `/api/session-config` à la racine) → `mode: service`, origine Forge présente.
 
 Recette navigateur (service, après lancement §5) :
 
@@ -523,6 +774,25 @@ Recette navigateur (service, après lancement §5) :
   rsync mettre le script à jour.
 - **Bouton NISMA absent** : `web/webroot/nisma.json` absent/vide ou `url` vide, ou cache du
   navigateur ; recharger, vérifier le JSON servi (`curl http://localhost:8081/nisma.json`).
+- **Signalement en échec sur La Forge (HTTP 0 ou 404)** : `bugreport.json` absent ou encore à
+  URLs relatives ; vérifier `GET https://<forge>/bugreport.json` ; vérifier que l'origine
+  exacte de La Forge est dans `allowed_origins`/`BUGREPORT_ALLOWED_ORIGINS` sur VirtuLab et
+  que le précontrôle `OPTIONS` répond 204 avec `Access-Control-Allow-Origin`. Un 403
+  `{"ok":false,"error":"origin"}` confirme l'origine refusée ; `localhost` ≠ `127.0.0.1`,
+  `http` ≠ `https`.
+- **Page blanche / ressources 404 sur La Forge** : l'option « Utiliser un domaine unique »
+  est décochée (site sous `/<projet>/` alors que `index.html` charge `/css` et `/js` à la
+  racine), ou le dossier `public/` ne contient pas tout `web/webroot/` (`Gallery/`, `css/`,
+  `js/`, `version.json`).
+- **Administrateur bloqué à la connexion VirtuLab** : le code 2FA n'est pas envoyé — tester
+  `mail()`/sendmail et `mail_from` (adresse du domaine) ; les rapports restent consultables
+  dans le dossier privé. Vérifier aussi que `config.json` est dans le dossier privé déclaré
+  par `bugreport-config.php`/`BUGREPORT_DATA_DIR`, lisible par PHP (0600) et que le dossier
+  est inscriptible.
+- **NISMA en sous-chemin VirtuLab : `/nisma/api/...` en 404** : le reverse proxy ne retire pas
+  le préfixe ; utiliser `location /nisma/ { proxy_pass http://127.0.0.1:5080/; ... }` (barre
+  finale) ou un sous-domaine dédié. Vérifier que `nisma.json` finit par `/` et que
+  `NISMA_ALLOWED_RETURN_ORIGINS` contient l'origine exacte de La Forge.
 - **NISMA ouvert mais pas de bandeau lié / pas de bouton d'envoi** : `nf_origin` n'est pas dans les
   origines autorisées (`GET /api/session-config`) ; en statique, vérifier `nisma-config.json`.
 - **« envoi impossible en mode statique »** : NISMA statique ouvert sans `window.opener` ; rouvrir
@@ -546,8 +816,14 @@ Recette navigateur (service, après lancement §5) :
 > - [ ] `./test.sh NF` : 664 tests ; `./build.sh NF` vert.
 > - [ ] Si export statique : `./publish_static.sh dist/static "<origines>"` vert, dossier complet,
 >       `nisma-config.json` avec les bonnes origines.
-> - [ ] `nisma.json` de NF cohérent avec l'URL NISMA (service 5080 ou statique 8080) et origine
->       correspondante dans NISMA.
+> - [ ] `nisma.json` de NF cohérent avec l'URL NISMA (Forge→VirtuLab en production, ou local)
+>       et origine correspondante dans NISMA (`NISMA_ALLOWED_RETURN_ORIGINS` ou `nisma-config.json`).
+> - [ ] `bugreport.json` de NF cohérent avec les URLs VirtuLab (`report.php`, `admin.php`) et
+>       origine exacte de La Forge dans `allowed_origins`/`BUGREPORT_ALLOWED_ORIGINS` du service PHP ;
+>       précontrôle OPTIONS et POST testés.
+> - [ ] Si déploiement Forge : `public/` contient tout `web/webroot/`, `.gitlab-ci.yml` conservé,
+>       domaine unique coché ; si VirtuLab : dossier privé hors racine web, `php setup.php`/`config.json`,
+>       `mail()` testé, NISMA derrière reverse proxy (préfixe retiré si sous-chemin).
 > - [ ] Parcours navigateur complet observé (NF → NISMA → NF, verrou, déverrouillage, avertissement
 >       source périmée).
 > - [ ] Docs synchronisées : `INTEGRATION_NISMA.md`, `README.md`, `PROJECT_DOCUMENTATION.md`,

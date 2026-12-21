@@ -100,6 +100,28 @@ if (!bugreport_ensure_dir($dataDir) || !bugreport_ensure_dir($dataDir . '/report
     exit(1);
 }
 
+$allowedArg = setup_arg('allowed-origin');
+$allowedOrigins = array();
+if ($allowedArg !== null && trim($allowedArg) !== '') {
+    foreach (explode(',', $allowedArg) as $item) {
+        $normalized = bugreport_normalize_origin($item);
+        if ($normalized !== '' && !in_array($normalized, $allowedOrigins, true)) {
+            $allowedOrigins[] = $normalized;
+        }
+    }
+}
+
+$mailFromArg = setup_arg('mail-from');
+$defaultHost = isset($_SERVER['HTTP_HOST'])
+    ? preg_replace('/[^A-Za-z0-9.-]/', '', (string) $_SERVER['HTTP_HOST'])
+    : 'localhost';
+if ($defaultHost === '') {
+    $defaultHost = 'localhost';
+}
+$mailFrom = ($mailFromArg !== null && bugreport_valid_email($mailFromArg))
+    ? $mailFromArg
+    : 'netbiodyn-bugs@' . $defaultHost;
+
 $notify = array($email);
 if ($notifyArg !== null && $notifyArg !== '') {
     foreach (explode(',', $notifyArg) as $item) {
@@ -121,7 +143,8 @@ $config = array(
         ),
     ),
     'notify' => $notify,
-    'mail_from' => 'netbiodyn-bugs@' . (isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'netbiodyn.tuxfamily.org'),
+    'mail_from' => $mailFrom,
+    'allowed_origins' => $allowedOrigins,
 );
 
 if (!bugreport_save_config($config)) {
@@ -132,4 +155,5 @@ if (!bugreport_save_config($config)) {
 fwrite(STDOUT, "Configuration écrite : $configFile\n");
 fwrite(STDOUT, "Dossier privé : $dataDir\n");
 fwrite(STDOUT, "Notifications : " . implode(', ', $notify) . "\n");
-fwrite(STDOUT, "Déposez report.php, admin.php et common.php dans htdocs/forever/ puis ouvrez admin.php.\n");
+fwrite(STDOUT, "Origines CORS autorisées : " . (count($allowedOrigins) ? implode(', ', $allowedOrigins) : '(aucune)') . "\n");
+fwrite(STDOUT, "Déposez report.php, admin.php et common.php dans le dossier web du site puis ouvrez admin.php.\n");
