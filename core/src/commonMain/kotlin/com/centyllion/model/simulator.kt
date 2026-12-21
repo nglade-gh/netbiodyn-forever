@@ -14,10 +14,13 @@ import com.centyllion.expression.v
 import com.centyllion.i18n.Locale
 import com.centyllion.i18n.Locales
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 const val minField = 1e-15f
 const val minFieldLevel = 1e-14f
@@ -787,6 +790,39 @@ class Simulator(
 
     val fieldMaxId = model.fields.maxOfOrNull { it.id } ?: 0
 
+    /** Equation systems with their compiled rates and target fields; enabled systems only. */
+    private class CompiledEquationSystem(
+        val system: EquationSystem,
+        val rates: Map<String, Expression>,
+        val initialRates: Map<String, Expression>,
+        val targetFields: List<Field>,
+    )
+
+    private val compiledEquationSystems: List<CompiledEquationSystem> =
+        model.equationSystems.filter { it.enabled }.mapNotNull { system ->
+            runCatching {
+                val targetFields = when (system.kind) {
+                    SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> system.target.fields.mapNotNull { model.fieldForId(it) }
+                    else -> emptyList()
+                }
+                val rates = if (system.kind == SYSTEM_KIND_KERNEL) emptyMap() else system.compiledRates(model)
+                val initialRates = if (system.kind == SYSTEM_KIND_ODE || system.initial.isEmpty()) emptyMap() else {
+                    system.initial.mapNotNull { (name, expression) ->
+                        runCatching {
+                            name to system.transformedRate(SystemEquation(name, expression), model).parseExpression()
+                        }.getOrNull()
+                    }.toMap()
+                }
+                CompiledEquationSystem(system, rates, initialRates, targetFields)
+            }.getOrNull()
+        }
+
+    /** Fields whose built-in diffusion/decay/formula is skipped because an equation system owns them. */
+    private val solverOwnedFieldIds: Set<Int> =
+        compiledEquationSystems.filter {
+            it.system.kind == SYSTEM_KIND_FIELD || it.system.kind == SYSTEM_KIND_KERNEL
+        }.flatMap { compiled -> compiled.targetFields.map { it.id } }.toSet()
+
     val fields get() = if (currentFields) fields1 else fields2
 
     val nextFields get() = if (!currentFields) fields1 else fields2
@@ -1460,7 +1496,14 @@ class Simulator(
         }
 
         try {
-            return oneStepInternal()
+            val result = oneStepInternal()
+            // The equation systems read and write the state of the step that just ended. The
+            // parallel buffers have already been swapped (or the sequential state is direct),
+            // so setting inStep=false makes them read the consolidated state; their writes are
+            // visible to the next step and to the measures/exports sampled below.
+            if (parallelUpdate) inStep = false
+            applyEquationSystems()
+            return result
         } finally {
             if (parallelUpdate) {
                 inStep = false
@@ -1986,6 +2029,14 @@ class Simulator(
                 continue
             }
 
+            // A field driven by an equation system (PDE or kernel) keeps its value through the
+            // built-in field pass; the system phase computes its evolution after the swap.
+            if (next != null && current != null && field.id in solverOwnedFieldIds) {
+                next[i] = current[i]
+                currentFieldAmounts[slot] += next[i]
+                continue
+            }
+
             val count = field.allowedDirection.size
 
             // parois du champ : Neumann et Dirichlet bloquent le passage vers l'extérieur,
@@ -2103,6 +2154,255 @@ class Simulator(
                     var walls = wallsOf(field).withState(side, state)
                     if (state == FieldWallState.DIRICHLET) walls = walls.withValue(side, value)
                     fieldWallOverrides[id] = walls
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ equation systems
+
+    private fun setEvaluatorCell(evaluator: NetbioDynEvaluator, index: Int) {
+        val z = if (simulation.depth > 1) index / simulation.levelSize else 0
+        val rest = index - z * simulation.levelSize
+        val y = rest / simulation.width
+        val x = rest - y * simulation.width
+        evaluator.step = step.v
+        evaluator.x = x.v
+        evaluator.y = y.v
+        evaluator.z = z.v
+    }
+
+    private fun applyEquationSystems() {
+        if (compiledEquationSystems.isEmpty()) return
+        val evaluator = expressionEvaluator
+        try {
+            evaluator.solverMode = true
+            evaluator.solverLaplacian = null
+            evaluator.absoluteCoordinates = false
+            for (compiled in compiledEquationSystems) {
+                when (compiled.system.kind) {
+                    SYSTEM_KIND_ODE -> applyOdeSystem(compiled, evaluator)
+                    SYSTEM_KIND_FIELD -> applyFieldSystem(compiled, evaluator)
+                    SYSTEM_KIND_KERNEL -> applyKernelSystem(compiled, evaluator)
+                }
+            }
+        } catch (e: Throwable) {
+            journal.add(step, JournalLevel.WARNING, "Equation system failed: " + (e.message ?: e.toString()))
+        } finally {
+            evaluator.solverMode = false
+            evaluator.solverLaplacian = null
+            evaluator.absoluteCoordinates = false
+        }
+    }
+
+    private fun applyOdeSystem(compiled: CompiledEquationSystem, evaluator: NetbioDynEvaluator) {
+        val dtValue = com.centyllion.expression.FloatValue(compiled.system.dt.toFloat())
+        val system = compiled.system
+        when (system.target.kind) {
+            SYSTEM_TARGET_AGENT -> {
+                val grainId = system.target.grain
+                val grain = model.grainForId(grainId) ?: return
+                val names = system.target.properties
+                val results = names.associateWith { arrayOfNulls<PropertyValue>(simulation.dataSize) }
+                for (index in 0 until simulation.dataSize) {
+                    if (agents[index] != grainId) continue
+                    setEvaluatorCell(evaluator, index)
+                    for ((state, expression) in compiled.rates) {
+                        val type = grain.property(state)?.type ?: continue
+                        val current = propertyValue(index, state) ?: continue
+                        val rate = evaluator.evaluate(expression)
+                        val updated = current.toExpressionValue() + rate * dtValue
+                        val value = updated.toPropertyValueOrNull(type) ?: continue
+                        results[state]?.set(index, value)
+                    }
+                }
+                for (index in 0 until simulation.dataSize) {
+                    if (agents[index] != grainId) continue
+                    for (state in names) {
+                        results[state]?.get(index)?.let { setPropertyValue(index, state, it) }
+                    }
+                }
+            }
+            SYSTEM_TARGET_VARIABLES -> {
+                val computed = LinkedHashMap<String, com.centyllion.expression.Value>()
+                for ((state, expression) in compiled.rates) {
+                    val declared = model.variableForName(state) ?: continue
+                    val current = runtimeVariables[state] ?: com.centyllion.expression.Value.Zero
+                    val rate = evaluator.evaluate(expression)
+                    val updated = current + rate * dtValue
+                    val value = updated.toPropertyValueOrNull(declared.type) ?: continue
+                    computed[state] = value.toExpressionValue()
+                }
+                computed.forEach { (name, value) -> runtimeVariables[name] = value }
+            }
+        }
+    }
+
+    /**
+     * Discrete Laplacian (five-point stencil) of field [fieldId] at [index], reading the current
+     * fields. A toric wall wraps; Neumann uses the centre value (zero flux); Dirichlet uses the
+     * imposed wall value. Geometry masks are not part of this first version.
+     */
+    private fun laplacianAt(fieldId: Int, index: Int): Float {
+        val field = model.fieldForId(fieldId) ?: return 0f
+        val array = fields[fieldId] ?: return 0f
+        val center = array[index]
+        val walls = wallsOf(field)
+        val position = simulation.toPosition(index)
+        var sum = 0f
+        for (direction in arrayOf(Direction.Left, Direction.Right, Direction.Up, Direction.Down)) {
+            val side = wallCrossedBy(position, direction, simulation.width, simulation.height)
+            sum += if (side < 0) {
+                array[simulation.moveIndex(index, direction)]
+            } else when (walls.state(side)) {
+                FieldWallState.TORIC -> array[simulation.moveIndex(index, direction)]
+                FieldWallState.NEUMANN -> center
+                FieldWallState.DIRICHLET -> walls.value(side)
+            }
+        }
+        return sum - 4f * center
+    }
+
+    private fun applyFieldSystem(compiled: CompiledEquationSystem, evaluator: NetbioDynEvaluator) {
+        val system = compiled.system
+        val byName = compiled.targetFields.associateBy { it.name }
+        val arrays = compiled.targetFields.associate { it.id to fields[it.id]!! }
+        var currentCell = 0
+        evaluator.solverLaplacian = { fieldId -> laplacianAt(fieldId, currentCell) }
+        if (step == 1 && compiled.initialRates.isNotEmpty()) {
+            val outputs = arrays.mapValues { it.value.copyOf() }
+            for (index in 0 until simulation.dataSize) {
+                setEvaluatorCell(evaluator, index)
+                for ((state, expression) in compiled.initialRates) {
+                    val target = byName[state] ?: continue
+                    evaluator.current = arrays[target.id]!![index].v
+                    val value = evaluator.evaluate(expression).float
+                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                }
+            }
+            outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
+            return
+        }
+        repeat(system.substeps) {
+            val outputs = arrays.mapValues { FloatArray(simulation.dataSize) { minField } }
+            for (index in 0 until simulation.dataSize) {
+                currentCell = index
+                setEvaluatorCell(evaluator, index)
+                for ((state, expression) in compiled.rates) {
+                    val target = byName[state] ?: continue
+                    evaluator.current = arrays[target.id]!![index].v
+                    val rate = evaluator.evaluate(expression).float
+                    val value = arrays[target.id]!![index] + system.dt.toFloat() * rate
+                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                }
+            }
+            outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
+        }
+    }
+
+    private fun kernelIndex(index: Int, dx: Int, dy: Int): Int {
+        val position = simulation.toPosition(index)
+        val x = wrapCoordinate(position.x + dx, simulation.width)
+        val y = wrapCoordinate(position.y + dy, simulation.height)
+        return simulation.toIndex(x, y, position.z)
+    }
+
+    private fun applyKernelSystem(compiled: CompiledEquationSystem, evaluator: NetbioDynEvaluator) {
+        val system = compiled.system
+        val kernel = system.kernel ?: return
+        val field = compiled.targetFields.firstOrNull() ?: return
+        val array = fields[field.id] ?: return
+        val size = simulation.dataSize
+        val dt = system.dt
+        val substeps = system.substeps.coerceAtLeast(1)
+        if (step == 1 && compiled.initialRates.isNotEmpty()) {
+            val expression = compiled.initialRates[field.name] ?: compiled.initialRates.values.firstOrNull()
+            if (expression != null) {
+                for (index in 0 until size) {
+                    setEvaluatorCell(evaluator, index)
+                    evaluator.current = array[index].v
+                    array[index] = evaluator.evaluate(expression).float.coerceIn(minField, 1f)
+                }
+                return
+            }
+        }
+        when (kernel.preset) {
+            "lenia" -> {
+                val radius = kernel.radius.coerceAtLeast(1)
+                val rank = kernel.rank.coerceAtLeast(1)
+                val beta = if (kernel.beta.isEmpty()) listOf(1.0) else kernel.beta
+                val taps = ArrayList<FloatArray>() // dx, dy, weight
+                var total = 0.0
+                for (dy in -radius..radius) for (dx in -radius..radius) {
+                    val rho = hypot(dx.toDouble(), dy.toDouble()) / radius
+                    if (rho <= 0.0 || rho >= 1.0) continue
+                    val scaled = rank * rho
+                    val ring = kotlin.math.floor(scaled).toInt().coerceIn(0, rank - 1)
+                    val frac = scaled - kotlin.math.floor(scaled)
+                    if (frac <= 0.0 || frac >= 1.0) continue
+                    val core = when (kernel.core) {
+                        "exponential" -> exp(4.0 - 1.0 / (frac * (1.0 - frac)))
+                        "rectangular" -> if (frac in 0.25..0.75) 1.0 else 0.0
+                        else -> (4.0 * frac * (1.0 - frac)).pow(4)
+                    }
+                    val weight = beta.getOrElse(ring) { beta.last() } * core
+                    if (weight > 0.0) {
+                        taps.add(floatArrayOf(dx.toFloat(), dy.toFloat(), weight.toFloat()))
+                        total += weight
+                    }
+                }
+                if (taps.isEmpty() || total <= 0.0) return
+                for (tap in taps) tap[2] = (tap[2] / total).toFloat()
+                repeat(substeps) {
+                    val output = FloatArray(size)
+                    for (index in 0 until size) {
+                        var u = 0f
+                        for (tap in taps) {
+                            u += tap[2] * array[kernelIndex(index, tap[0].toInt(), tap[1].toInt())]
+                        }
+                        val growth = when (kernel.growth) {
+                            "rectangular" -> if (abs(u - kernel.mu) <= kernel.sigma) 1.0 else -1.0
+                            "polynomial" -> {
+                                val d = u - kernel.mu
+                                if (abs(d) <= 3.0 * kernel.sigma) 2.0 * (1.0 - d * d / (9.0 * kernel.sigma * kernel.sigma)).pow(4) - 1.0 else -1.0
+                            }
+                            else -> 2.0 * exp(-((u - kernel.mu) * (u - kernel.mu)) / (2.0 * kernel.sigma * kernel.sigma)) - 1.0
+                        }
+                        output[index] = (array[index] + dt * growth).toFloat().coerceIn(minField, 1f)
+                    }
+                    output.copyInto(array)
+                }
+            }
+            "smoothlife" -> {
+                val innerTaps = ArrayList<FloatArray>()
+                val outerTaps = ArrayList<FloatArray>()
+                val innerR2 = kernel.innerRadius * kernel.innerRadius
+                val outerR2 = kernel.radius * kernel.radius
+                for (dy in -kernel.radius..kernel.radius) for (dx in -kernel.radius..kernel.radius) {
+                    val d2 = dx * dx + dy * dy
+                    if (d2 <= innerR2) innerTaps.add(floatArrayOf(dx.toFloat(), dy.toFloat()))
+                    else if (d2 <= outerR2) outerTaps.add(floatArrayOf(dx.toFloat(), dy.toFloat()))
+                }
+                if (innerTaps.isEmpty() || outerTaps.isEmpty()) return
+                fun sigmoid(x: Double, x0: Double, alpha: Double): Double =
+                    1.0 / (1.0 + exp(-4.0 / alpha * (x - x0)))
+                repeat(substeps) {
+                    val output = FloatArray(size)
+                    for (index in 0 until size) {
+                        var mSum = 0.0
+                        for (tap in innerTaps) mSum += array[kernelIndex(index, tap[0].toInt(), tap[1].toInt())]
+                        var nSum = 0.0
+                        for (tap in outerTaps) nSum += array[kernelIndex(index, tap[0].toInt(), tap[1].toInt())]
+                        val m = mSum / innerTaps.size
+                        val n = nSum / outerTaps.size
+                        val alive = sigmoid(m, 0.5, kernel.alphaM)
+                        val t1 = kernel.birth1 + (kernel.survival1 - kernel.birth1) * alive
+                        val t2 = kernel.birth2 + (kernel.survival2 - kernel.birth2) * alive
+                        val s1 = sigmoid(n, t1, kernel.alphaN)
+                        val s2 = sigmoid(n, t2, kernel.alphaN)
+                        output[index] = (s1 * (1.0 - s2)).toFloat().coerceIn(minField, 1f)
+                    }
+                    output.copyInto(array)
                 }
             }
         }

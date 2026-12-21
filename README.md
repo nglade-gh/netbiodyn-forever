@@ -1235,3 +1235,52 @@ des virgules) ; une origine absente est refusée en `POST /api/handoff` et en `G
 Voir `INTEGRATION_NISMA.md` §11, `NISMA_Ide/README.md` et l'aide (`help.html` §19). Si NISMA est
 déployé en **export statique** (sans serveur, `publish_static.sh`), l'URL est la même et la session
 liée fonctionne par `postMessage` seulement (le jeton `/api/handoff` n'existe pas).
+
+
+### 4.20 Systèmes d'équations (EDO, champs, noyaux)
+
+La section **Systèmes d'équations** de l'explorateur (modes **Avancé** et **Expert** ; masquée en
+Débutant) édite les `equationSystems` du modèle. Chaque ligne porte un témoin radio d'activité, le
+nom et l'identifiant, un résumé (nature et nombre d'équations, ou noyau et préréglage), la
+duplication et la suppression ; le bouton **+** crée un système par `GrainModel.newEquationSystem`.
+Les modifications passent par `ModelAndSimulation.addEquationSystem`,
+`updateEquationSystem` et `dropEquationSystem` : le modèle est marqué modifié et persisté comme
+pour les autres éléments.
+
+L'éditeur d'un système présente : **nom**, **description**, **Active**, **nature** (EDO, Champ,
+Noyau), la méthode affichée (**Euler explicite**, seule disponible), le pas **dt** (nombre fini
+strictement positif) et les **sous-pas** (1 à 100). Le bloc de droite dépend de la nature :
+
+- **EDO** — cible **propriétés d'agent** (choix du type d'agent, cases à cocher des propriétés
+  déclarées numériques ; `age` n'est pas proposé) ou **variables globales** (cases des variables
+  numériques). Chaque état coché donne une ligne `d(état)/dt = taux` ; cocher ou décocher met à
+  jour `target.properties`/`target.variables` et `equations` en conservant les taux déjà saisis.
+  Le taux est une formule sur les états et les variables globales écrits par leur nom nu
+  (`-v`, `0.1 * y`). Un taux vide est signalé, et chaque taux est validé par
+  `validateSystemRate` (même contrôle que le diagnostic), erreur affichée sur la ligne.
+- **Champ** — cases des champs nommés (`target.fields`), une équation `d(champ)/dt = taux` par
+  champ ciblé (`state` = nom du champ). Aide : `laplacian(nom)`, exemple
+  `0.2 * laplacian(State) + State * (1 - State)`. Un avertissement rappelle qu'un champ piloté
+  ignore sa formule, sa diffusion (`speed`) et sa demi-vie intégrées (le diagnostic le signale
+  aussi, sans bloquer).
+- **Noyau** — un champ cible unique, le préréglage **Lenia** (rayon 1..64, cœur
+  polynomial/exponentiel/rectangulaire, rang 1..8, pics `beta` en liste de nombres, croissance
+  gaussienne/polynomiale/rectangulaire, `mu`, `sigma`) ou **SmoothLife** (rayon intérieur, rayon
+  supérieur, `birth1`, `birth2`, `survival1`, `survival2`, `alphaN`, `alphaM`). Pas d'équation.
+
+Pour les natures Champ et Noyau, l'éditeur ajoute une **condition initiale par champ cible**
+(`system.initial`, clé = nom du champ) : expression évaluée case par case au premier pas, avec
+`x`, `y` et `step` disponibles, par exemple `x == 20 && y == 20 ? 1 : 0`. Le pas 1 initialise
+seulement le champ, sans appliquer la dynamique ; un champ laissé vide reste inchangé. C'est
+indispensable pour Lenia/SmoothLife, dont le champ part à sa valeur minimale. Une EDO ne prend pas
+de condition initiale (diagnostic). Deux systèmes actifs ne peuvent pas piloter le même état.
+
+Le bas de l'éditeur affiche le diagnostic complet du système ; les systèmes sont intégrés en fin
+de pas (Euler explicite, `d(état)/dt`, sous-pas `dt`). Aide utilisateur : `help.html` §2.4, avec
+exemples (décroissance `-v` avec `dt = 0.5`, réaction-diffusion
+`0.2 * laplacian(State) + State * (1 - State)` avec `dt = 0.1`).
+
+Modèles de démonstration à la racine `Centyllion/` : `SmoothLife_solver.nbd2` et
+`Lenia_solver.nbd2` portent les prototypes `_demo.nbd2` sur un système `kernel` (même dynamique,
+champ identique à `3·10⁻⁶` près, environ 20× plus rapide) ; les scripts NISMA correspondants sont
+`NISMA/scripts/smoothlife.ni` et `NISMA/scripts/lenia.ni`.

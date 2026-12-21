@@ -1040,6 +1040,11 @@ data class GrainModel(
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val variables: List<GlobalVariable> = emptyList(),
     /**
+     * Systemes d'equations (EDO/EDP/noyaux) : absents des fichiers qui n'en declarent pas, un
+     * modele sans systeme se charge exactement comme avant.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val equationSystems: List<EquationSystem> = emptyList(),
+    /**
      * Source `.ni` associée au modèle : présente après un retour de NISMA, absente sinon.
      * Sert de point de départ quand on rouvre l'éditeur NISMA.
      */
@@ -1443,6 +1448,22 @@ data class GrainModel(
 
     fun dropModifier(modifier: SimulationModifier): GrainModel =
         copy(modifiers = modifiers.filter { it.uuid != modifier.uuid })
+
+    fun updateEquationSystem(old: EquationSystem, new: EquationSystem): GrainModel =
+        copy(equationSystems = equationSystems.map { if (it.uuid == old.uuid) new else it })
+
+    fun dropEquationSystem(system: EquationSystem): GrainModel =
+        copy(equationSystems = equationSystems.filter { it.uuid != system.uuid })
+
+    fun newEquationSystem(prefix: String = "Système"): EquationSystem =
+        EquationSystem(
+            name = availableName(equationSystems.map { it.name }, prefix),
+            id = (equationSystems.maxOfOrNull { it.id } ?: -1) + 1,
+            target = EquationTarget(
+                kind = SYSTEM_TARGET_AGENT,
+                grain = grains.firstOrNull()?.id ?: -1
+            ),
+        )
 
     fun newBehaviour(prefix: String = "Behaviour") = (grains.firstOrNull()?.id ?: -1).let {
         Behaviour(name = availableBehaviourName(prefix), mainReactiveId = it, mainProductId = it, sourceReactive = 0, id = (behaviours.maxOfOrNull { b -> b.id } ?: -1) + 1)
@@ -2205,6 +2226,15 @@ data class ModelAndSimulation(
 
     fun dropExport(export: Export): ModelAndSimulation =
         updateModel(model.dropExport(export))
+
+    fun addEquationSystem(system: EquationSystem): ModelAndSimulation =
+        updateModel(model.copy(equationSystems = model.equationSystems + system))
+
+    fun updateEquationSystem(old: EquationSystem, new: EquationSystem): ModelAndSimulation =
+        updateModel(model.updateEquationSystem(old, new))
+
+    fun dropEquationSystem(system: EquationSystem): ModelAndSimulation =
+        updateModel(model.dropEquationSystem(system))
 
     companion object {
         val empty = ModelAndSimulation(GrainModel.empty, Simulation.empty)
