@@ -1354,10 +1354,14 @@ fun validateBoundaryPredicate(
  * Returns an error message, or null when valid.
  */
 fun validateNumericFormula(formula: String, grainIds: Set<Int>? = null, variables: List<GlobalVariable> = emptyList()): String? {
+    // Une formule de champ est facultative : un champ sans formule garde sa valeur (ou est piloté
+    // par un système d'équations). Une formule vide est donc valide, et une formule mal formée
+    // doit renvoyer un message sans faire échouer l'éditeur.
+    if (formula.isBlank()) return null
     formula.stateTestUsedName()?.let { return misplacedStateTest(it, "the formula of a field") }
-    if (formula.parseExpression().containsFunctionCall("rand")) return RANDOM_IN_FIELD
-    runCatching { formula.parseExpression() }
-        .getOrNull()?.reactiveAccessError("une formule de champ")?.let { return it }
+    val parsed = runCatching { formula.parseExpression() }.getOrNull()
+    if (parsed != null && parsed.containsFunctionCall("rand")) return RANDOM_IN_FIELD
+    parsed?.reactiveAccessError("une formule de champ")?.let { return it }
     val error = validateFormula(formula, grainIds = grainIds, variables = variables)
     if (error != null) return error
     return try {

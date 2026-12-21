@@ -1264,7 +1264,8 @@ strictement positif) et les **sous-pas** (1 à 100). Le bloc de droite dépend d
   champ ciblé (`state` = nom du champ). Aide : `laplacian(nom)`, exemple
   `0.2 * laplacian(State) + State * (1 - State)`. Un avertissement rappelle qu'un champ piloté
   ignore sa formule, sa diffusion (`speed`) et sa demi-vie intégrées (le diagnostic le signale
-  aussi, sans bloquer).
+  aussi, sans bloquer) ; l'éditeur du champ remplace alors la ligne Formule par une note qui
+  nomme le système, et une formule vide reste valide pour un champ sans système.
 - **Noyau** — un champ cible unique, le préréglage **Lenia** (rayon 1..64, cœur
   polynomial/exponentiel/rectangulaire, rang 1..8, pics `beta` en liste de nombres, croissance
   gaussienne/polynomiale/rectangulaire, `mu`, `sigma`) ou **SmoothLife** (rayon intérieur, rayon
