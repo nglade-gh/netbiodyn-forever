@@ -144,6 +144,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         if (old != new) {
             modeSelect.selectedIndex = new.ordinal
             modelController.mode = new
+            updateNismaVisibility()
         }
         modeSelect.disabled = model.expert || nismaLocked
     }
@@ -297,11 +298,15 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         i18n("NISMA editor"), Icon("code"), color = ElementColor.Primary
     ) { openNisma() }).apply { hidden = true }
 
+    val backToNismaButton = Button(
+        i18n("Back to the NISMA editor"), Icon("code"), color = ElementColor.Primary
+    ) { openNisma() }
+
     /** Bandeau de l'aperçu verrouillé, au-dessus des colonnes. */
     val nismaBanner: Div = Div(
         Label(i18n("Linked session: the compiled model can be sent back to NetBioDyn.")),
         BField(
-            Control(Button(i18n("Back to the NISMA editor"), Icon("code"), color = ElementColor.Primary) { openNisma() }),
+            Control(backToNismaButton),
             Control(Button(i18n("Edit in NetBioDyn"), Icon("edit"), color = ElementColor.Warning) { askUnlockFromNisma() }),
             grouped = true
         )
@@ -356,8 +361,15 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
     // ------------------------------------------------------------------ NISMA
 
+    private fun updateNismaVisibility() {
+        // L'accès à l'éditeur NISMA est réservé aux modes Avancé et Expert.
+        val allowed = nismaSession.isConfigured && mode != ExpertiseMode.Beginner
+        nismaControl.hidden = !allowed
+        backToNismaButton.hidden = !allowed
+    }
+
     private fun openNisma() {
-        if (!nismaSession.isConfigured) return
+        if (!nismaSession.isConfigured || mode == ExpertiseMode.Beginner) return
         if (model.model.nismaOutdated) {
             modalDialog(
                 i18n("NISMA source outdated"),
@@ -400,7 +412,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         galleryControl.hidden = locked
         importControl.hidden = locked
         modeSelect.disabled = locked || model.expert
-        nismaControl.hidden = !nismaSession.isConfigured
+        updateNismaVisibility()
     }
 
     private fun receiveNismaModel(source: String, nbd2: String) {
@@ -774,7 +786,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                     nismaSession.listen { source, nbd2 -> receiveNismaModel(source, nbd2) }
                     consumePendingNismaHandoff()
                 }
-                nismaControl.hidden = !nismaSession.isConfigured
+                updateNismaVisibility()
             },
             onRejected = { nismaControl.hidden = true },
         )

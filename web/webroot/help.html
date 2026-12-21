@@ -2419,7 +2419,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   <p>
     Le bouton <b>NISMA editor</b> n'apparaît que si l'instance fournit un fichier
     <code>nisma.json</code> contenant l'URL de l'éditeur NISMA (à côté de
-    <code>version.json</code>). Il ouvre NISMA dans un onglet <b>lié</b> à la page courante,
+    <code>version.json</code>) et uniquement en modes <b>Avancé</b> et <b>Expert</b> (comme les
+    champs et les systèmes d'équations), jamais en Débutant. Il ouvre NISMA dans un onglet
+    <b>lié</b> à la page courante,
     sans compte ni mot de passe : un identifiant de session par onglet est transmis à
     l'éditeur, et la source <code>.ni</code> du modèle (s'il en a une) suit dans le fragment
     d'URL, donc sans passer par aucun serveur.
