@@ -29,6 +29,10 @@ const val GOLDBETER_CONTACT_CDK =
 const val GOLDBETER_CONTACT_PROTEASE =
     "0.85 * get(\"protease\", reactive(1)) + 0.15 * get(\"protease\", reactive(2))"
 
+/** Seuil de cdk qui déclenche la division ; la fille reçoit la moitié de la cycline. */
+const val GOLDBETER_DIVISION_THRESHOLD = "0.5"
+const val GOLDBETER_DIVISION_RESET = "0.01"
+
 fun oscillatorTutorialModel(): ModelAndSimulation {
     val cell = Grain(
         id = 0,
@@ -68,11 +72,25 @@ fun oscillatorTutorialModel(): ModelAndSimulation {
             "set(\"protease\", product(1), $GOLDBETER_CONTACT_PROTEASE)\n" +
             "set(\"protease\", product(2), 0.85 * get(\"protease\", reactive(2)) + 0.15 * get(\"protease\", reactive(1)))",
     )
+    val division = Behaviour(
+        id = 2,
+        name = "Division",
+        mainReactiveId = 0,
+        mainProductId = 0,
+        formula = "get(\"cdk\", reactive(1)) > $GOLDBETER_DIVISION_THRESHOLD && countEmpty() > 0",
+        actions = "AddProduct(0, 1)\n" +
+            "set(\"cyclin\", created(1), get(\"cyclin\", reactive(1)) / 2)\n" +
+            "set(\"cyclin\", product(1), get(\"cyclin\", reactive(1)) / 2)\n" +
+            "set(\"cdk\", created(1), $GOLDBETER_DIVISION_RESET)\n" +
+            "set(\"cdk\", product(1), $GOLDBETER_DIVISION_RESET)\n" +
+            "set(\"protease\", created(1), $GOLDBETER_DIVISION_RESET)\n" +
+            "set(\"protease\", product(1), $GOLDBETER_DIVISION_RESET)",
+    )
     val model = GrainModel(
         name = "Goldbeter cell rhythms",
         description = "A population of cells with the same mitotic oscillator and different initial phases; contact mixes their state",
         grains = listOf(cell),
-        behaviours = listOf(init, collision),
+        behaviours = listOf(init, collision, division),
         equationSystems = listOf(
             EquationSystem(
                 id = 0,

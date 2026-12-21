@@ -102,6 +102,37 @@ class TutorialEquationModelsTest {
     }
 
     @Test
+    fun divisionCreatesADaughterAtCdkPeakAndRestartsBothCycles() {
+        val model = filledOscillator()
+        assertTrue(model.diagnose(English).isEmpty(), model.diagnose(English).joinToString { it.message })
+        val centre = 12 * OSCILLATOR_SIZE + 12
+        val sim = Simulator(model, createSimulation("osc", size = OSCILLATOR_SIZE) {
+            if (it == centre) 0 else -1
+        })
+        var divisionStep = -1
+        for (step in 1..160) {
+            sim.oneStep()
+            if ((sim.grainsCounts()[0] ?: 0) > 1) {
+                divisionStep = step
+                break
+            }
+        }
+        assertTrue(divisionStep > 0, "une cellule doit se diviser au pic de cdk")
+        assertEquals(2, sim.grainsCounts()[0] ?: 0)
+        val cells = (0 until OSCILLATOR_SIZE * OSCILLATOR_SIZE).filter { sim.idAtIndex(it) == 0 }
+        assertEquals(2, cells.size)
+        cells.forEach { index ->
+            val cdk = (sim.propertyValue(index, "cdk") as PropertyValue.Real).value
+            val protease = (sim.propertyValue(index, "protease") as PropertyValue.Real).value
+            val cyclin = (sim.propertyValue(index, "cyclin") as PropertyValue.Real).value
+            assertTrue(cdk < 0.1 && protease < 0.1, "cdk et protease remis a un seuil bas apres division")
+            assertTrue(cyclin > 0.0, "cycline positive dans chaque fille")
+        }
+        sim.oneStep()
+        assertEquals(2, sim.grainsCounts()[0] ?: 0, "pas de nouvelle division immediate")
+    }
+
+    @Test
     fun turingModelStartsRandomEverywhereAndEvolves() {
         val base = turingTutorialModel()
         val model = base.model.copy(

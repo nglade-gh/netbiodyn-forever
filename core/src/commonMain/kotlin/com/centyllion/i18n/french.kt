@@ -1611,6 +1611,12 @@ object French: Locale {
         "Change the mixing fraction 0.15 in the collision behaviour to see stronger or weaker coupling." -> "Changez la fraction de mélange 0.15 dans le comportement de collision pour voir un couplage plus fort ou plus faible."
         "Set the cell speed to 0.5 to make collisions rarer." -> "Réglez la vitesse des cellules à 0.5 pour rendre les collisions plus rares."
         "Add a second cell type with different parameters and let it collide with the first." -> "Ajoutez un second type de cellule avec d'autres paramètres et laissez-le entrer en collision avec le premier."
+        "When cdk exceeds 0.5 and an empty neighbouring cell exists, the behaviour 'Division' creates a daughter cell, splits cyclin in half and resets cdk and protease to 0.01: the cycle starts again in both cells." -> "Quand cdk dépasse 0.5 et qu'une cellule voisine est libre, le comportement « Division » crée une cellule fille, partage la cycline en deux et remet cdk et protease à 0.01 : le cycle repart dans les deux cellules."
+        "The model is created with the cell, the ODE system and the three behaviours; you will write the three rates, enable movement, draw cells and run the simulation." -> "Le modèle est créé avec la cellule, le système EDO et les trois comportements ; vous allez écrire les trois taux, activer le déplacement, dessiner des cellules et lancer la simulation."
+        "Look at the division behaviour" -> "Regarder le comportement de division"
+        "Click the behaviour 'Division' in the explorer: when cdk exceeds 0.5 and a neighbouring cell is empty, it creates a daughter cell, gives it half of the cyclin and resets cdk and protease to 0.01 in both cells." -> "Cliquez sur le comportement « Division » dans l'explorateur : quand cdk dépasse 0.5 et qu'une cellule voisine est libre, il crée une cellule fille, lui donne la moitié de la cycline et remet cdk et protease à 0.01 dans les deux cellules."
+        "Click Run: the cells move, their cyclin/cdk/protease rhythm evolves, cells divide when cdk exceeds 0.5, and when two cells touch the collision behaviour shifts their values." -> "Cliquez sur Lancer : les cellules se déplacent, leur rythme cycline/cdk/protease évolue, les cellules se divisent quand cdk dépasse 0.5, et quand deux cellules se touchent le comportement de collision décale leurs valeurs."
+        "Watch the population grow: each division is triggered at the cdk peak." -> "Regardez la population croître : chaque division est déclenchée au pic de cdk."
         else -> null
     }
 }

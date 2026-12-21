@@ -38,7 +38,10 @@ class OdeTutorial(
                 "them from the position (x, y) of each cell.")),
         p(i18n("The cells move. When two cells touch, the behaviour 'Collision' exchanges 15 % of " +
                 "their cyclin, cdk and protease values, so the shock changes their rhythm.")),
-        p(i18n("The model is created with the cell, the ODE system and the two behaviours; you will " +
+        p(i18n("When cdk exceeds 0.5 and an empty neighbouring cell exists, the behaviour 'Division' " +
+                "creates a daughter cell, splits cyclin in half and resets cdk and protease to 0.01: " +
+                "the cycle starts again in both cells.")),
+        p(i18n("The model is created with the cell, the ODE system and the three behaviours; you will " +
                 "write the three rates, enable movement, draw cells and run the simulation.")),
         p(i18n("The tutorial starts from a fresh model and replaces the one you have open; the Undo " +
                 "button brings it back."))
@@ -90,6 +93,11 @@ class OdeTutorial(
     private fun collisionRow() =
         page.modelController.behavioursController.dataControllers
             .firstOrNull { it.data.name == "Collision" }?.root
+            ?: page.modelController.addBehaviourButton.root
+
+    private fun divisionRow() =
+        page.modelController.behavioursController.dataControllers
+            .firstOrNull { it.data.name == "Division" }?.root
             ?: page.modelController.addBehaviourButton.root
 
     override val steps: List<TutorialStep> = listOf(
@@ -162,6 +170,14 @@ class OdeTutorial(
             { page.modelController.editorController.takeInstance<BehaviourEditController>()?.data?.name == "Collision" }
         ),
         TutorialStep(
+            i18n("Look at the division behaviour"),
+            listOf(p(i18n("Click the behaviour 'Division' in the explorer: when cdk exceeds 0.5 " +
+                    "and a neighbouring cell is empty, it creates a daughter cell, gives it half " +
+                    "of the cyclin and resets cdk and protease to 0.01 in both cells."))),
+            { divisionRow() },
+            { page.modelController.editorController.takeInstance<BehaviourEditController>()?.data?.name == "Division" }
+        ),
+        TutorialStep(
             i18n("Open the Simulation page"),
             listOf(p(i18n("Now let's draw a population of cells and watch their rhythms."))),
             { page.modelController.simulationItem.title.root },
@@ -182,9 +198,10 @@ class OdeTutorial(
         TutorialStep(
             i18n("Run the simulation"),
             listOf(p(i18n("Click Run: the cells move, their cyclin/cdk/protease rhythm evolves, " +
-                    "and when two cells touch the collision behaviour shifts their values."))),
+                    "cells divide when cdk exceeds 0.5, and when two cells touch the collision " +
+                    "behaviour shifts their values."))),
             { page.simulationController.runButton.root },
-            { page.simulationController.simulator.step > startStep + 60 },
+            { page.simulationController.simulator.step > startStep + 80 },
             { page.simulationController.stop() }
         )
     )
@@ -198,6 +215,7 @@ class OdeTutorial(
                 li { +i18n("Change the initial condition behaviour to 0.05 + 0.25 * rand() for random phases.") }
                 li { +i18n("Change the mixing fraction 0.15 in the collision behaviour to see stronger or weaker coupling.") }
                 li { +i18n("Set the cell speed to 0.5 to make collisions rarer.") }
+                li { +i18n("Watch the population grow: each division is triggered at the cdk peak.") }
                 li { +i18n("Add a second cell type with different parameters and let it collide with the first.") }
             }
         }

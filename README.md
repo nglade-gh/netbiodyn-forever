@@ -1071,7 +1071,9 @@ forme ou de propriété, un ciblage ou un lancement a réellement changé le mod
   vitesse de déplacement 1, regarder le comportement `Collision`, dessiner vingt cellules à la
   bombe de spray, puis lancer. Chaque cellule a le même rythme mais une condition initiale
   différente calculée depuis sa position (`x`, `y`) par le comportement `Initialisation` ; quand
-  deux cellules se touchent, `Collision` échange 15 % de leurs trois valeurs.
+  deux cellules se touchent, `Collision` échange 15 % de leurs trois valeurs. Quand `cdk` dépasse
+  0.5 et qu'une case voisine est libre, `Division` crée une fille, partage la cycline en deux et
+  remet `cdk` et `protease` à 0.01 dans les deux cellules.
 - **PDE : Turing patterns from random noise** : écrire les deux équations EDP de U et V
   (Schnakenberg avec `laplacian`), saisir les deux conditions initiales aléatoires
   `0.2 + 0.1 * rand()` et `0.18 + 0.1 * rand()` sur toute la grille, puis lancer ; le bruit

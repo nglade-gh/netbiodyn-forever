@@ -2310,7 +2310,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       <code>Collision</code>, dessiner vingt cellules puis lancer. Chaque cellule a le même rythme
       mais une condition initiale différente calculée depuis sa position par
       <code>Initialisation</code> ; au contact, <code>Collision</code> échange 15 % de leurs trois
-      valeurs.</li>
+      valeurs ; quand <code>cdk &gt; 0.5</code> et qu'une case voisine est libre,
+      <code>Division</code> crée une fille, partage la cycline en deux et remet <code>cdk</code>
+      et <code>protease</code> à 0.01.</li>
     <li><b>PDE : motifs de Turing à partir du bruit</b> : ouvrir le système « Turing », écrire les
       deux équations EDP de U et V (<code>laplacian</code> + réaction de Schnakenberg), saisir les
       deux conditions initiales aléatoires <code>0.2 + 0.1 * rand()</code> et
