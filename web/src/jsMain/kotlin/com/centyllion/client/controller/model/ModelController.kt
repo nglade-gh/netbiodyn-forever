@@ -20,6 +20,7 @@ import com.centyllion.expression.applyTo
 import com.centyllion.model.PropertyType
 import com.centyllion.model.PropertyValue
 import com.centyllion.model.*
+import com.benasher44.uuid.uuid4
 import bulma.Field as BField
 import com.centyllion.model.Field
 import io.data2viz.geom.size
@@ -38,6 +39,7 @@ private fun GrainModel.holds(element: ModelElement): Boolean = when (element) {
     is Measure -> measures.any { it.uuid == element.uuid }
     is Geometry -> geometries.any { it.uuid == element.uuid }
     is Export -> exports.any { it.uuid == element.uuid }
+    is EquationSystem -> equationSystems.any { it.uuid == element.uuid }
     else -> false
 }
 
@@ -62,6 +64,8 @@ class ModelController(
                 geometriesController.data = data.model.geometries
                 exportsController.context = data.model
                 exportsController.data = data.model.exports
+                equationSystemsController.context = data.model
+                equationSystemsController.data = data.model.equationSystems
                 simulationController.context = data.model
                 variablesController.update(data.model.variables, rerender = true)
 
@@ -140,6 +144,7 @@ class ModelController(
         showFields(value.showsFields)
         showGeometries(value.showsGeometries)
         showExports(value.showsExports)
+        showEquationSystems(value.showsEquationSystems)
         when (val c = editorController) {
             is BehaviourEditController -> c.mode = value
             is GrainEditController -> c.mode = value
@@ -153,6 +158,7 @@ class ModelController(
             is Geometry -> !value.showsGeometries
             is Export -> !value.showsExports
             is SimulationModifier -> !value.showsModifiers
+            is EquationSystem -> !value.showsEquationSystems
             else -> false
         }
         if (hidden) selected = null
@@ -214,7 +220,7 @@ class ModelController(
         val readOnly = locked
         listOf(
             addFieldButton, addGrainButton, addBehaviourButton, addModifierButton,
-            addMeasureButton, addGeometryButton, addExportButton
+            addMeasureButton, addGeometryButton, addExportButton, addEquationSystemButton
         ).forEach { it.disabled = readOnly }
         variablesController.readOnly = readOnly
         simulationController.readOnly = readOnly
@@ -360,6 +366,13 @@ class ModelController(
                     data = data.copy(model = data.model.updateExport(current ?: new, merged))
                 }
 
+                is EquationSystem -> EquationSystemEditController(newSelection, data.model, page) { _, new, _ ->
+                    // the identifier belongs to the model: the editor never writes it back
+                    val current = data.model.equationSystems.firstOrNull { it.uuid == new.uuid }
+                    val merged = if (current != null) new.copy(id = current.id) else new
+                    data = data.updateEquationSystem(current ?: new, merged)
+                }
+
                 else -> null
               }
             } catch (e: Throwable) {
@@ -382,6 +395,7 @@ class ModelController(
             measuresController.updateSelection(newSelection)
             geometriesController.updateSelection(newSelection)
             exportsController.updateSelection(newSelection)
+            equationSystemsController.updateSelection(newSelection)
 
             // update simulation selected grain
             if (newSelection is Grain) {
@@ -419,6 +433,7 @@ class ModelController(
         is SimulationModifier -> "sliders-h"
         is Measure -> "crosshairs"
         is Export -> "file-csv"
+        is EquationSystem -> "calculator"
         else -> ""
     }
 
@@ -437,6 +452,7 @@ class ModelController(
         behavioursController.data = data.model.behaviours.filtered(filter)
         measuresController.data = data.model.measures.filtered(filter)
         exportsController.data = data.model.exports.filtered(filter)
+        equationSystemsController.data = data.model.equationSystems.filtered(filter)
     }
 
     val addFieldButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
@@ -777,6 +793,65 @@ class ModelController(
 
     val exportsHeader = sectionHeader("file-csv", "Exports", exportsController, addExportButton)
 
+    val addEquationSystemButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
+        val system = data.model.newEquationSystem(page.i18n("Equation system"))
+        this.data = data.addEquationSystem(system)
+        selected = system
+        editionTabPages.selectedPage = editionItem
+    }
+
+    /**
+     * Systèmes d'équations : même rangement que les mesures et les exports — section pliable,
+     * ligne sélectionnable, éditeur à droite. Masqués en mode Débutant.
+     */
+    val equationSystemsController:
+        MultipleController<EquationSystem, GrainModel, Columns, Column, Controller<EquationSystem, GrainModel, Column>> =
+        columnsController(
+            initialList = data.model.equationSystems,
+            initialContext = data.model,
+            onClick = { system, _ -> selected = system }
+        ) { system, previous ->
+            previous ?: EquationSystemDisplayController(page, system, data.model).wrap { controller ->
+                controller.onDelete = {
+                    data = data.dropEquationSystem(controller.data)
+                    selected = null
+                }
+                controller.onEnabledChange = { enabled ->
+                    val current = data.model.equationSystems.firstOrNull { it.uuid == controller.data.uuid }
+                    if (current != null && current.enabled != enabled) {
+                        data = data.updateEquationSystem(current, current.copy(enabled = enabled))
+                        val editor = editorController as? EquationSystemEditController
+                        if (editor != null && editor.data.uuid == current.uuid) {
+                            editor.data = editor.data.copy(enabled = enabled)
+                        }
+                    }
+                }
+                controller.onDuplicate = {
+                    val copy = controller.data.copy(
+                        name = copyName(controller.data.name, data.model.equationSystems.map { it.name }),
+                        id = (data.model.equationSystems.maxOfOrNull { it.id } ?: -1) + 1,
+                        uuid = uuid4()
+                    )
+                    data = data.updateModel(
+                        data.model.copy(
+                            equationSystems = data.model.equationSystems.withCopyAfter(controller.data, copy)
+                        )
+                    )
+                    selected = copy
+                    editionTabPages.selectedPage = editionItem
+                }
+                Column(controller.container, size = ColumnSize.Full)
+            }
+        }
+
+    val equationSystemsHeader = sectionHeader("calculator", "Equation systems", equationSystemsController, addEquationSystemButton)
+
+    /** Les systèmes d'équations sont accessibles à partir du mode Avancé. */
+    private fun showEquationSystems(visible: Boolean) {
+        equationSystemsHeader.hidden = !visible
+        equationSystemsController.hidden = !visible
+    }
+
     val grainsHeader = sectionHeader(grainIcon, "Agents", grainsController, addGrainButton)
     val behavioursHeader = sectionHeader(behaviourIcon, "Behaviours", behavioursController, addBehaviourButton)
     val fieldsHeader = sectionHeader(fieldIcon, "Fields", fieldsController, addFieldButton)
@@ -787,6 +862,7 @@ class ModelController(
         showFields(mode.showsFields)
         showGeometries(mode.showsGeometries)
         showExports(mode.showsExports)
+        showEquationSystems(mode.showsEquationSystems)
     }
 
     val leftColumn = Column(
@@ -801,6 +877,8 @@ class ModelController(
         measuresController,
         geometriesHeader,
         geometriesController,
+        equationSystemsHeader,
+        equationSystemsController,
         modifiersHeader,
         modifiersController,
         problemsMessage,
