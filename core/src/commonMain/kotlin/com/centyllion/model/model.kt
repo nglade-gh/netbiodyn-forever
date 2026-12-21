@@ -1078,9 +1078,54 @@ data class GrainModel(
             else -> generated
         }
         // géométries : l'ancienne liste de boundaries se replie en un masque et une table de cibles
-        val migratedGeometries = withBlocks.geometries.map { it.migrated() }
-        return if (migratedGeometries == withBlocks.geometries) withBlocks
-        else withBlocks.copy(geometries = migratedGeometries)
+        val withFieldFormulas = withBlocks.migratedFieldFormulas()
+        val migratedGeometries = withFieldFormulas.geometries.map { it.migrated() }
+        return if (migratedGeometries == withFieldFormulas.geometries) withFieldFormulas
+        else withFieldFormulas.copy(geometries = migratedGeometries)
+    }
+
+    /**
+     * Déplace les formules de champ historiques dans des systèmes « Champ » (kind `formula`) et
+     * vide le champ. Un champ déjà piloté par un système actif perd sa formule ignorée. La formule
+     * d'origine était appliquée après diffusion/production/demi-vie et remplaçait la valeur : sa
+     * traduction en taux est `(formule) - current`, avec dt = 1, pour retrouver exactement la
+     * valeur d'origine au pas suivant. Migration idempotente.
+     */
+    private fun migratedFieldFormulas(): GrainModel {
+        if (fields.none { it.formula.isNotBlank() }) return this
+        val owned = equationSystems
+            .filter { it.enabled && it.kind in setOf(SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA, SYSTEM_KIND_KERNEL) }
+            .flatMap { it.targetFieldIds(this) }
+            .toSet()
+        val existingNames = equationSystems.map { it.name }.toMutableSet()
+        var nextId = (equationSystems.maxOfOrNull { it.id } ?: -1) + 1
+        val created = mutableListOf<EquationSystem>()
+        fields.forEach { field ->
+            val formula = field.formula.trim()
+            if (formula.isEmpty() || formula == "current") return@forEach
+            if (field.id in owned || field.name.isBlank()) return@forEach
+            val base = "Champ ${field.name}"
+            var name = base
+            var suffix = 2
+            while (!existingNames.add(name)) {
+                name = "$base $suffix"
+                suffix++
+            }
+            created.add(
+                EquationSystem(
+                    id = nextId++,
+                    name = name,
+                    kind = SYSTEM_KIND_FORMULA,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(field.id)),
+                    equations = listOf(SystemEquation(state = field.name, rate = "($formula) - current")),
+                    dt = 1.0,
+                )
+            )
+        }
+        return copy(
+            fields = fields.map { if (it.formula.isNotEmpty()) it.copy(formula = "") else it },
+            equationSystems = equationSystems + created
+        )
     }
 
     /** Prochain identifiant de comportement libre. */

@@ -142,6 +142,8 @@ object English: Locale {
         "Message" -> "Message"
         "Source" -> "Source"
         "Field" -> "Field"
+        "PDE" -> "PDE"
+        "Field formula" -> "Field formula"
         "Fields" -> "Fields"
         "Agent" -> "Agent"
         "Agents" -> "Agents"

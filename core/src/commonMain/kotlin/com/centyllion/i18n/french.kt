@@ -142,6 +142,8 @@ object French: Locale {
         "Message" -> "Message"
         "Source" -> "Source"
         "Field" -> "Champ"
+        "PDE" -> "EDP"
+        "Field formula" -> "Champ"
         "Fields" -> "Champs"
         "Agent" -> "Agent"
         "Agents" -> "Agents"

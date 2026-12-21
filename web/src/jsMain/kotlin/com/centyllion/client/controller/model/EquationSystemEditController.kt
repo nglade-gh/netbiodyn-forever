@@ -11,6 +11,7 @@ import com.centyllion.model.EquationSystem
 import com.centyllion.model.EquationTarget
 import com.centyllion.model.GrainModel
 import com.centyllion.model.SYSTEM_KIND_FIELD
+import com.centyllion.model.SYSTEM_KIND_FORMULA
 import com.centyllion.model.SYSTEM_KIND_KERNEL
 import com.centyllion.model.SYSTEM_KIND_ODE
 import com.centyllion.model.SYSTEM_METHOD_EULER
@@ -33,8 +34,10 @@ import org.w3c.dom.events.Event
  *
  * - **EDO** : cible (propriétés numériques d'un type d'agent ou variables globales), états cochés
  *   et une ligne `d(état)/dt = taux` par état ;
- * - **Champ** : champs ciblés cochés et une ligne `d(champ)/dt = taux` par champ, `laplacian(nom)`
- *   disponible ;
+ * - **EDP** : champs ciblés cochés et une ligne `d(champ)/dt = taux` par champ, `laplacian(nom)`
+ *   disponible ; le champ ignore sa diffusion et sa demi-vie intégrées ;
+ * - **Champ** : équation de taux ajoutée à l'évolution intégrée du champ (diffusion, production,
+ *   demi-vie) ; c'est là qu'est déplacée la formule historique d'un champ ;
  * - **Noyau** : un champ cible et les paramètres Lenia ou SmoothLife.
  *
  * Comme les autres éditeurs, les lignes d'équations ne sont reconstruites qu'à l'ajout ou au retrait
@@ -119,12 +122,13 @@ class EquationSystemEditController(
         new.trim().toIntOrNull()?.takeIf { it in 1..100 }?.let { this.data = this.data.copy(substeps = it) }
     }
 
-    private val kinds = listOf(SYSTEM_KIND_ODE, SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL)
+    private val kinds = listOf(SYSTEM_KIND_ODE, SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL, SYSTEM_KIND_FORMULA)
 
     private fun kindLabel(kind: String): String = page.i18n(when (kind) {
         SYSTEM_KIND_ODE -> "ODE"
-        SYSTEM_KIND_FIELD -> "Field"
+        SYSTEM_KIND_FIELD -> "PDE"
         SYSTEM_KIND_KERNEL -> "Kernel"
+        SYSTEM_KIND_FORMULA -> "Field formula"
         else -> kind
     })
 
@@ -148,12 +152,19 @@ class EquationSystemEditController(
     /** Messages d'erreur des conditions initiales, par nom de champ. */
     private val initialErrors = mutableMapOf<String, Label>()
 
+    /** Contrôleurs de taux par état, exposés aux tutoriels (champ de saisie à guider). */
+    private val rateControllers = mutableMapOf<String, EditableStringController>()
+
+    fun rateController(state: String): EditableStringController? = rateControllers[state]
+
     private fun renderKind() {
         rateErrors.clear()
         initialErrors.clear()
+        rateControllers.clear()
         kindBody.body = when (data.kind) {
             SYSTEM_KIND_ODE -> renderOde()
-            SYSTEM_KIND_FIELD -> renderField()
+            SYSTEM_KIND_FIELD -> renderField(formulaKind = false)
+            SYSTEM_KIND_FORMULA -> renderField(formulaKind = true)
             SYSTEM_KIND_KERNEL -> renderKernel()
             else -> listOf(warning(page.i18n("Unknown equation system kind '%0'", data.kind)))
         }
@@ -197,7 +208,7 @@ class EquationSystemEditController(
         add(note(page.i18n("The rate is a formula on the states and the global variables; for example -v or 0.1 * y.")))
     }
 
-    private fun renderField(): List<BulmaElement> = buildList {
+    private fun renderField(formulaKind: Boolean): List<BulmaElement> = buildList {
         add(blockTitle(page.i18n("Target fields")))
         val fields = context.fields.filter { it.name.isNotBlank() }
         if (fields.isEmpty()) {
@@ -205,16 +216,22 @@ class EquationSystemEditController(
         } else {
             add(fieldCheckboxes(fields))
             fields.filter { it.id in data.target.fields }.forEach { field ->
-                addAll(fieldWarnings(field, kernel = false))
+                addAll(fieldWarnings(field, kernel = false, formulaKind = formulaKind))
             }
         }
         add(blockTitle(page.i18n("Equations")))
         if (data.equations.isEmpty()) {
             add(note(page.i18n("Check at least one field: each selected field gets a line d(field)/dt = rate.")))
         } else {
-            addAll(equationRows(hint = "0.2 * laplacian(State) + State * (1 - State)"))
+            val hint = if (formulaKind) "0.5 * sin(x / 10 + step / 5) - current"
+                       else "0.2 * laplacian(State) + State * (1 - State)"
+            addAll(equationRows(hint = hint))
         }
-        add(note(page.i18n("The rate names the fields directly and may use laplacian(name). A driven field ignores its own formula, diffusion and half-life.")))
+        if (formulaKind) {
+            add(note(page.i18n("This rate is added to the field's built-in diffusion, production and half-life; laplacian is reserved to PDE systems. The historical field formula becomes such an equation, with rate (formula) - current and dt 1.")))
+        } else {
+            add(note(page.i18n("The rate names the fields directly and may use laplacian(name). A driven field ignores its own formula, diffusion and half-life.")))
+        }
 
         add(blockTitle(page.i18n("Initial conditions")))
         val targeted = context.fields.filter { it.name.isNotBlank() && it.id in data.target.fields }
@@ -501,7 +518,7 @@ class EquationSystemEditController(
             )
         }
 
-        SYSTEM_KIND_FIELD -> {
+        SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA -> {
             // un système de noyau ne vise qu'un champ : le passer en champ le garde coché
             val fields = system.target.fields.filter { context.fieldForId(it) != null }
             val names = fields.mapNotNull { context.fieldForId(it)?.name?.takeIf { n -> n.isNotBlank() } }
@@ -630,6 +647,7 @@ class EquationSystemEditController(
             root.style.flex = "none"
         }
         rateErrors[state] = error
+        rateControllers[state] = rateController
 
         return Level(
             left = listOf(Label("d($state)/dt =").apply { root.classList.add("has-text-weight-bold") }),
@@ -714,15 +732,18 @@ class EquationSystemEditController(
         root.style.color = "#b8860b"
     }
 
-    private fun fieldWarnings(field: ModelField, kernel: Boolean): List<BulmaElement> = buildList {
+    private fun fieldWarnings(field: ModelField, kernel: Boolean, formulaKind: Boolean = false): List<BulmaElement> = buildList {
         if (field.formula.isNotBlank()) {
             add(warning(page.i18n(
-                if (kernel) "Field '%0' has a formula; the kernel system replaces its evolution"
-                else "Field '%0' has a formula; the equation system replaces its evolution (clear the formula or use another field)",
+                when {
+                    kernel -> "Field '%0' has a formula; the kernel system replaces its evolution"
+                    formulaKind -> "Field '%0' has a legacy formula; the Champ equation system replaces its evolution"
+                    else -> "Field '%0' has a formula; the equation system replaces its evolution (clear the formula or use another field)"
+                },
                 field.name
             )))
         }
-        if (field.speed != 0f || field.halfLife != 0) {
+        if (!formulaKind && (field.speed != 0f || field.halfLife != 0)) {
             add(warning(page.i18n(
                 if (kernel) "Field '%0' has built-in diffusion or decay; they are ignored while the field is driven by a kernel system"
                 else "Field '%0' has built-in diffusion or decay; they are ignored while the field is driven by an equation system",
@@ -742,18 +763,18 @@ class EquationSystemEditController(
         p("Un système d'équations fait évoluer un ou plusieurs états par des équations d(state)/dt = taux, intégrées par la méthode d'Euler explicite en fin de pas de simulation. Chaque pas est découpé en substeps sous-pas de durée dt."),
         Table(
             body = listOf(
-                helpLine(page.i18n("Kind"), "EDO : propriétés numériques d'un type d'agent ou variables globales ; Champ : un ou plusieurs champs, avec laplacian(nom) ; Noyau : automate continu Lenia ou SmoothLife sur un champ."),
+                helpLine(page.i18n("Kind"), "EDO : propriétés numériques d'un type d'agent ou variables globales ; EDP : un ou plusieurs champs, avec laplacian(nom) ; Champ : un ou plusieurs champs, taux ajouté à leur diffusion, production et demi-vie (formule historique déplacée ici) ; Noyau : automate continu Lenia ou SmoothLife sur un champ."),
                 helpLine(page.i18n("Step (dt)"), "Durée d'un sous-pas, strictement positive : le taux est multiplié par dt à chaque sous-pas."),
                 helpLine(page.i18n("Substeps"), "Nombre de sous-pas par pas de simulation, entre 1 et 100."),
                 helpLine(page.i18n("Target"), "États ciblés : chaque état coché donne exactement une ligne d(state)/dt = taux."),
-                helpLine("laplacian(nom)", "Champ seulement : laplacien discret à cinq points du champ nommé, en respectant ses parois (torique, imperméable ou imposée)."),
+                helpLine("laplacian(nom)", "EDP seulement : laplacien discret à cinq points du champ nommé, en respectant ses parois (torique, imperméable ou imposée)."),
             ),
             fullWidth = true, striped = true
         ),
-        p("Les taux s'écrivent avec la syntaxe des formules. Pour une EDO, les propriétés du type d'agent ciblé et les variables globales se lisent par leur nom nu (par exemple -v, 0.1 * y). Pour un champ, les champs se lisent par leur nom nu et leur laplacien s'écrit laplacian(nom), par exemple 0.2 * laplacian(State) + State * (1 - State)."),
-        p("Un champ piloté par un système ignore sa formule, sa diffusion intégrée et sa demi-vie : le système remplace toute son évolution. Un système désactivé n'est pas exécuté. Chaque système lit l'état du pas courant et écrit le nouvel état en fin de pas, avant le pas suivant."),
+        p("Les taux s'écrivent avec la syntaxe des formules. Pour une EDO, les propriétés du type d'agent ciblé et les variables globales se lisent par leur nom nu (par exemple -v, 0.1 * y). Pour un champ, les champs se lisent par leur nom nu ; une EDP ajoute laplacian(nom), par exemple 0.2 * laplacian(State) + State * (1 - State)."),
+        p("Une EDP pilote toute l'évolution du champ : sa formule, sa diffusion et sa demi-vie sont ignorées. Un système Champ ajoute son taux à la diffusion, à la production et à la demi-vie du champ, qui restent actives ; la formule historique d'un champ y est déplacée en taux (formule - current, dt 1) pour conserver la valeur calculée. Un système désactivé n'est pas exécuté. Chaque système lit l'état du pas courant et écrit le nouvel état en fin de pas, avant le pas suivant."),
         SubTitle(page.i18n("Initial conditions")),
-        p("Un système de champ ou de noyau peut donner une condition initiale par champ cible : une expression évaluée case par case au premier pas, où x et y désignent la position et step le numéro de pas (par exemple x == 20 && y == 20 ? 1 : 0). Le pas 1 initialise seulement le champ, sans appliquer la dynamique ; un champ laissé vide garde sa valeur courante. Pour un noyau Lenia ou SmoothLife, la condition initiale est indispensable : sans elle le champ part à sa valeur minimale et reste mort. Une EDO ne prend pas de condition initiale de champ."),
+        p("Un système EDP, Champ ou Noyau peut donner une condition initiale par champ cible : une expression évaluée case par case au premier pas, où x et y désignent la position et step le numéro de pas (par exemple x == 20 && y == 20 ? 1 : 0). Le pas 1 initialise seulement le champ, sans appliquer la dynamique ; un champ laissé vide garde sa valeur courante. Pour un noyau Lenia ou SmoothLife, la condition initiale est indispensable : sans elle le champ part à sa valeur minimale et reste mort. Une EDO ne prend pas de condition initiale de champ."),
     )
 
     private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {

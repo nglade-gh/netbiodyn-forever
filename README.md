@@ -1240,7 +1240,7 @@ déployé en **export statique** (sans serveur, `publish_static.sh`), l'URL est 
 liée fonctionne par `postMessage` seulement (le jeton `/api/handoff` n'existe pas).
 
 
-### 4.20 Systèmes d'équations (EDO, champs, noyaux)
+### 4.20 Systèmes d'équations (EDO, EDP, Noyau, Champ)
 
 La section **Systèmes d'équations** de l'explorateur (modes **Avancé** et **Expert** ; masquée en
 Débutant) édite les `equationSystems` du modèle. Chaque ligne porte un témoin radio d'activité, le
@@ -1250,41 +1250,53 @@ Les modifications passent par `ModelAndSimulation.addEquationSystem`,
 `updateEquationSystem` et `dropEquationSystem` : le modèle est marqué modifié et persisté comme
 pour les autres éléments.
 
-L'éditeur d'un système présente : **nom**, **description**, **Active**, **nature** (EDO, Champ,
-Noyau), la méthode affichée (**Euler explicite**, seule disponible), le pas **dt** (nombre fini
-strictement positif) et les **sous-pas** (1 à 100). Le bloc de droite dépend de la nature :
+L'éditeur d'un système présente : **nom**, **description**, **Active**, **nature** (EDO, EDP,
+Noyau, Champ), la méthode affichée (**Euler explicite**, seule disponible), le pas **dt** (nombre
+fini strictement positif) et les **sous-pas** (1 à 100). Le bloc de droite dépend de la nature :
 
-- **EDO** — cible **propriétés d'agent** (choix du type d'agent, cases à cocher des propriétés
-  déclarées numériques ; `age` n'est pas proposé) ou **variables globales** (cases des variables
-  numériques). Chaque état coché donne une ligne `d(état)/dt = taux` ; cocher ou décocher met à
-  jour `target.properties`/`target.variables` et `equations` en conservant les taux déjà saisis.
-  Le taux est une formule sur les états et les variables globales écrits par leur nom nu
+- **EDO** (`kind: ode`) — cible **propriétés d'agent** (choix du type d'agent, cases à cocher des
+  propriétés déclarées numériques ; `age` n'est pas proposé) ou **variables globales** (cases des
+  variables numériques). Chaque état coché donne une ligne `d(état)/dt = taux` ; cocher ou décocher
+  met à jour `target.properties`/`target.variables` et `equations` en conservant les taux déjà
+  saisis. Le taux est une formule sur les états et les variables globales écrits par leur nom nu
   (`-v`, `0.1 * y`). Un taux vide est signalé, et chaque taux est validé par
   `validateSystemRate` (même contrôle que le diagnostic), erreur affichée sur la ligne.
-- **Champ** — cases des champs nommés (`target.fields`), une équation `d(champ)/dt = taux` par
-  champ ciblé (`state` = nom du champ). Aide : `laplacian(nom)`, exemple
-  `0.2 * laplacian(State) + State * (1 - State)`. Un avertissement rappelle qu'un champ piloté
-  ignore sa formule, sa diffusion (`speed`) et sa demi-vie intégrées (le diagnostic le signale
-  aussi, sans bloquer) ; l'éditeur du champ remplace alors la ligne Formule par une note qui
-  nomme le système, et une formule vide reste valide pour un champ sans système.
-- **Noyau** — un champ cible unique, le préréglage **Lenia** (rayon 1..64, cœur
+- **EDP** (`kind: field`, anciennement nature « Champ ») — cases des champs nommés
+  (`target.fields`), une équation `d(champ)/dt = taux` par champ ciblé (`state` = nom du champ).
+  Aide : `laplacian(nom)`, exemple `0.2 * laplacian(State) + State * (1 - State)`. Un
+  avertissement rappelle qu'un champ piloté par une EDP ignore sa diffusion (`speed`) et sa
+  demi-vie intégrées (le diagnostic le signale aussi, sans bloquer).
+- **Champ** (`kind: formula`) — les mêmes champs ciblés et une équation de taux par champ, mais le
+  taux est **ajouté** à l'évolution intégrée du champ (diffusion, production, demi-vie), qui reste
+  active ; `laplacian` est réservé à l'EDP. C'est la nature qui reçoit la formule historique d'un
+  champ : la migration automatique la déplace en taux `(formule) - current` avec `dt = 1` pour
+  conserver exactement la valeur calculée. Exemple : `Wave` avec diffusion 0.2 et demi-vie 10,
+  taux `0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current`.
+- **Noyau** (`kind: kernel`) — un champ cible unique, le préréglage **Lenia** (rayon 1..64, cœur
   polynomial/exponentiel/rectangulaire, rang 1..8, pics `beta` en liste de nombres, croissance
   gaussienne/polynomiale/rectangulaire, `mu`, `sigma`) ou **SmoothLife** (rayon intérieur, rayon
   supérieur, `birth1`, `birth2`, `survival1`, `survival2`, `alphaN`, `alphaM`). Pas d'équation.
 
-Pour les natures Champ et Noyau, l'éditeur ajoute une **condition initiale par champ cible**
+Pour les natures EDP, Champ et Noyau, l'éditeur ajoute une **condition initiale par champ cible**
 (`system.initial`, clé = nom du champ) : expression évaluée case par case au premier pas, avec
 `x`, `y` et `step` disponibles, par exemple `x == 20 && y == 20 ? 1 : 0`. Le pas 1 initialise
 seulement le champ, sans appliquer la dynamique ; un champ laissé vide reste inchangé. C'est
 indispensable pour Lenia/SmoothLife, dont le champ part à sa valeur minimale. Une EDO ne prend pas
 de condition initiale (diagnostic). Deux systèmes actifs ne peuvent pas piloter le même état.
 
+L'éditeur du champ n'a plus de ligne Formule : à l'ouverture d'un modèle, `GrainModel.migrated()`
+déplace les formules historiques de champ dans des systèmes de nature Champ et vide le champ (un
+champ déjà ciblé par une EDP ou un noyau actif perd sa formule ignorée). La formule vide reste
+valide pour un champ sans système. L'éditeur du champ remplace la ligne Formule par une note qui
+nomme le système pilote.
+
 Le bas de l'éditeur affiche le diagnostic complet du système ; les systèmes sont intégrés en fin
 de pas (Euler explicite, `d(état)/dt`, sous-pas `dt`). Aide utilisateur : `help.html` §2.4, avec
 exemples (décroissance `-v` avec `dt = 0.5`, réaction-diffusion
-`0.2 * laplacian(State) + State * (1 - State)` avec `dt = 0.1`).
+`0.2 * laplacian(State) + State * (1 - State)` avec `dt = 0.1`, champ ondulant
+`0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current` avec `dt = 1`).
 
-Modèles de démonstration à la racine `Centyllion/` : `SmoothLife_solver.nbd2` et
+Modèles de démonstration dans `NetBioDyn_Models/` : `SmoothLife_solver.nbd2` et
 `Lenia_solver.nbd2` portent les prototypes `_demo.nbd2` sur un système `kernel` (même dynamique,
 champ identique à `3·10⁻⁶` près, environ 20× plus rapide) ; les scripts NISMA correspondants sont
-`NISMA/scripts/smoothlife.ni` et `NISMA/scripts/lenia.ni`.
+`NISMA/scripts/smoothlife.ni`, `NISMA/scripts/lenia.ni` et `NISMA/scripts/champ_formule.ni`.

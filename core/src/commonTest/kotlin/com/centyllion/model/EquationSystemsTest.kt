@@ -168,4 +168,115 @@ class EquationSystemsTest {
         val unknown = agentModel(agentSystem(), equation = "v + inconnue")
         assertTrue(unknown.diagnose(English).isNotEmpty(), "une propriete inconnue doit etre signalee")
     }
+
+    @Test
+    fun formulaSystemAddsRateToBuiltInFieldDynamics() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Champ", kind = SYSTEM_KIND_FORMULA, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    equations = listOf(SystemEquation("u", "0.25 - current")),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele Champ valide: " + model.diagnose(English).joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 4) { -1 })
+        for (i in sim.fields[0]!!.indices) sim.fields[0]!![i] = 0.5f
+        sim.oneStep()
+        assertTrue(sim.fields[0]!!.all { kotlin.math.abs(it - 0.25f) < 1e-5f }, "le taux du systeme Champ conduit le champ")
+    }
+
+    @Test
+    fun formulaSystemKeepsBuiltInDiffusion() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u", speed = 0.2f, halfLife = 0)),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Champ", kind = SYSTEM_KIND_FORMULA, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    equations = listOf(SystemEquation("u", "0")),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele Champ valide: " + model.diagnose(English).joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 5) { -1 })
+        for (i in sim.fields[0]!!.indices) sim.fields[0]!![i] = 0f
+        sim.fields[0]!![2 * 5 + 2] = 1f
+        sim.oneStep()
+        assertTrue(sim.fields[0]!![2 * 5 + 2] < 1f, "le centre diffuse")
+        assertTrue(sim.fields[0]!![2 * 5 + 1] > 0f, "un voisin recoit la diffusion integree")
+    }
+
+    @Test
+    fun legacyFieldFormulaMigratesToFormulaSystemAndKeepsBehaviour() {
+        val legacy = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u", speed = 0.2f, halfLife = 10, formula = "1 / (x + 1) + 0.02 * step")),
+        )
+        val migrated = legacy.migrated()
+        assertEquals("", migrated.fields.single().formula, "la formule du champ est videe")
+        val system = migrated.equationSystems.single()
+        assertEquals(SYSTEM_KIND_FORMULA, system.kind)
+        assertEquals(SYSTEM_TARGET_FIELD, system.target.kind)
+        assertEquals(listOf(0), system.target.fields)
+        assertEquals("(1 / (x + 1) + 0.02 * step) - current", system.equations.single().rate)
+        assertEquals(1.0, system.dt, 1e-9)
+        assertTrue(migrated.diagnose(English).isEmpty(), "modele migre valide: " + migrated.diagnose(English).joinToString { it.message })
+        assertEquals(migrated, migrated.migrated(), "migration idempotente")
+
+        val a = Simulator(legacy, createSimulation(size = 6) { -1 })
+        val b = Simulator(migrated, createSimulation(size = 6) { -1 })
+        for (i in a.fields[0]!!.indices) {
+            val value = 0.1f + 0.01f * i
+            a.fields[0]!![i] = value
+            b.fields[0]!![i] = value
+        }
+        repeat(4) {
+            a.oneStep()
+            b.oneStep()
+        }
+        for (i in a.fields[0]!!.indices) {
+            assertEquals(a.fields[0]!![i], b.fields[0]!![i], 1e-4f, "meme valeur apres migration (cellule $i)")
+        }
+    }
+
+    @Test
+    fun legacyFieldFormulaTargetedByKernelIsClearedWithoutNewSystem() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0, formula = "current * 0.9")),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Lenia", kind = SYSTEM_KIND_KERNEL, method = SYSTEM_METHOD_EULER, dt = 0.1,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    kernel = SystemKernel(preset = "lenia", radius = 3, core = "polynomial", rank = 1, beta = listOf(1.0), growth = "gaussian", mu = 0.15, sigma = 0.015),
+                )
+            ),
+        )
+        val migrated = model.migrated()
+        assertEquals("", migrated.fields.single().formula)
+        assertEquals(1, migrated.equationSystems.size)
+        assertEquals(SYSTEM_KIND_KERNEL, migrated.equationSystems.single().kind)
+        assertTrue(migrated.diagnose(English).isEmpty(), "plus d'avertissement: " + migrated.diagnose(English).joinToString { it.message })
+    }
+
+    @Test
+    fun formulaSystemRejectsLaplacian() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u")),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Champ", kind = SYSTEM_KIND_FORMULA, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    equations = listOf(SystemEquation("u", "laplacian(u)")),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isNotEmpty(), "laplacian refuse hors EDP")
+    }
 }

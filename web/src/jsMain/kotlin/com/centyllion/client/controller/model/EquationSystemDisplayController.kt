@@ -5,6 +5,7 @@ import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.EquationSystem
 import com.centyllion.model.GrainModel
 import com.centyllion.model.SYSTEM_KIND_FIELD
+import com.centyllion.model.SYSTEM_KIND_FORMULA
 import com.centyllion.model.SYSTEM_KIND_KERNEL
 import com.centyllion.model.SYSTEM_KIND_ODE
 import kotlinx.browser.document
@@ -108,7 +109,8 @@ class EquationSystemDisplayController(
 
     private fun kindLabel(kind: String): String = page.i18n(when (kind) {
         SYSTEM_KIND_ODE -> "ODE"
-        SYSTEM_KIND_FIELD -> "Field"
+        SYSTEM_KIND_FIELD -> "PDE"
+        SYSTEM_KIND_FORMULA -> "Field formula"
         SYSTEM_KIND_KERNEL -> "Kernel"
         else -> kind
     })

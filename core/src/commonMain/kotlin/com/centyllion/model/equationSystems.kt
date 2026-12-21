@@ -11,10 +11,11 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
-/** Kind of an equation system: coupled ODEs on agents/variables, explicit PDEs on fields, or a
- *  continuous kernel automaton (Lenia/SmoothLife). */
+/** Kind of an equation system: coupled ODEs on agents/variables, explicit PDEs on fields,
+ *  a field's historical formula promoted to a rate equation, or a continuous kernel automaton. */
 const val SYSTEM_KIND_ODE = "ode"
 const val SYSTEM_KIND_FIELD = "field"
+const val SYSTEM_KIND_FORMULA = "formula"
 const val SYSTEM_KIND_KERNEL = "kernel"
 
 const val SYSTEM_TARGET_AGENT = "agent"
@@ -192,7 +193,7 @@ private fun systemRateNames(
                 if (!variables.containsKey(it.name)) variables[it.name] = "get(P, \"${it.name}\")"
             }
         }
-        SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> {
+        SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA, SYSTEM_KIND_KERNEL -> {
             model.fields.forEach { field ->
                 if (field.name.isNotBlank() && !fields.containsKey(field.name)) fields[field.name] = field.id
             }
@@ -223,6 +224,10 @@ fun EquationSystem.transformedRate(equation: SystemEquation, model: GrainModel):
             fields = fields,
             laplacianFields = fields,
         )
+        SYSTEM_KIND_FORMULA -> transformSystemRate(
+            equation.rate,
+            fields = fields,
+        )
         else -> equation.rate
     }
 }
@@ -244,7 +249,9 @@ fun validateSystemRate(
         return e.message ?: "invalid expression"
     }
     val evaluator = createEvaluator().also {
-        it.solverMode = true
+        // laplacian n'est autorisé que dans une EDP ; une EDO, une formule de champ et un noyau
+        // ne disposent pas de l'opérateur spatial.
+        it.solverMode = system.kind == SYSTEM_KIND_FIELD
         it.globalVariableDefinitions = model.variables.associateBy { variable -> variable.name }
     }
     val errors = evaluator.check(parsed)
@@ -262,7 +269,7 @@ fun validateSystemRate(
 // ---------------------------------------------------------------------------
 
 fun EquationSystem.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
-    if (kind !in setOf(SYSTEM_KIND_ODE, SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL)) {
+    if (kind !in setOf(SYSTEM_KIND_ODE, SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA, SYSTEM_KIND_KERNEL)) {
         result.add(Problem(this, "Kind", locale.i18n("Unknown equation system kind '%0'", kind)))
         return
     }
@@ -278,6 +285,7 @@ fun EquationSystem.diagnose(model: GrainModel, locale: Locale, result: MutableLi
     when (kind) {
         SYSTEM_KIND_ODE -> diagnoseOde(model, locale, result)
         SYSTEM_KIND_FIELD -> diagnoseField(model, locale, result)
+        SYSTEM_KIND_FORMULA -> diagnoseFieldFormula(model, locale, result)
         SYSTEM_KIND_KERNEL -> diagnoseKernel(model, locale, result)
     }
     if (equations.map { it.state }.distinct().size != equations.size) {
@@ -301,7 +309,7 @@ fun diagnoseEquationSystemOverlaps(
                 SYSTEM_TARGET_VARIABLES -> system.target.variables.map { name -> "variable:$name" to name }
                 else -> emptyList()
             }
-            SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> system.target.fields.map { id ->
+            SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA, SYSTEM_KIND_KERNEL -> system.target.fields.map { id ->
                 val name = model.fieldForId(id)?.label() ?: id.toString()
                 "field:$id" to name
             }
@@ -411,6 +419,55 @@ private fun EquationSystem.diagnoseField(model: GrainModel, locale: Locale, resu
             if (field.speed != 0f || field.halfLife != 0) {
                 result.add(Problem(this, "Target", locale.i18n(
                     "Field '%0' has built-in diffusion or decay; they are ignored while the field is driven by an equation system",
+                    field.name
+                ), warning = true))
+            }
+        }
+    }
+    val states = equations.map { it.state }
+    if (states.toSet() != names.toSet() || states.size != names.size) {
+        result.add(Problem(this, "Equations", locale.i18n(
+            "The equations must cover exactly the target fields: expected %0, got %1",
+            names.joinToString(", "), states.joinToString(", ")
+        )))
+    }
+    equations.forEach { equation ->
+        if (equation.rate.isBlank()) {
+            result.add(Problem(this, "Equation", locale.i18n("Equation for '%0' has an empty rate", equation.state)))
+        } else validateSystemRate(this, equation, model)?.let { message ->
+            result.add(Problem(this, "Equation", locale.i18n("Equation '%0': %1", equation.state, message)))
+        }
+    }
+    diagnoseFieldInitial(model, names, locale, result)
+}
+
+/**
+ * Système « Champ » : équations de taux ajoutées à l'évolution intégrée du champ (diffusion,
+ * production, demi-vie) ; la formule historique du champ y est déplacée. La cible, les
+ * équations et les conditions initiales se contrôlent comme pour une EDP, mais la diffusion et
+ * la demi-vie du champ restent actives et `laplacian` n'est pas disponible (rôle de l'EDP).
+ */
+private fun EquationSystem.diagnoseFieldFormula(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+    if (target.kind != SYSTEM_TARGET_FIELD) {
+        result.add(Problem(this, "Target", locale.i18n("A field system must target fields, got '%0'", target.kind)))
+        return
+    }
+    if (target.fields.isEmpty()) {
+        result.add(Problem(this, "Target", locale.i18n("A field system needs at least one field")))
+        return
+    }
+    val names = mutableListOf<String>()
+    target.fields.forEach { id ->
+        val field = model.fieldForId(id)
+        if (field == null) {
+            result.add(Problem(this, "Target", locale.i18n("Unknown field %0", id)))
+        } else if (field.name.isBlank()) {
+            result.add(Problem(this, "Target", locale.i18n("Field %0 must have a name to be used in an equation", id)))
+        } else {
+            names.add(field.name)
+            if (field.formula.isNotBlank()) {
+                result.add(Problem(this, "Target", locale.i18n(
+                    "Field '%0' has a legacy formula; the Champ equation system replaces its evolution",
                     field.name
                 ), warning = true))
             }

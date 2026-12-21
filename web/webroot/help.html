@@ -695,12 +695,13 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
 </section>
 
 <section id="equation-systems">
-  <h2>2.4 Les systèmes d'équations (EDO, champs, noyaux)</h2>
+  <h2>2.4 Les systèmes d'équations (EDO, EDP, Noyau, Champ)</h2>
   <p>
     La section <strong>Systèmes d'équations</strong> de l'explorateur (modes Avancé et Expert)
     ajoute des systèmes qui font évoluer des états par des équations différentielles. Chaque
     système porte un nom, une description, un interrupteur <strong>Active</strong>, une nature
-    (<code>kind</code>) et une méthode d'intégration : seule <strong>Euler explicite</strong> est
+    (<code>kind</code> : EDO <code>ode</code>, EDP <code>field</code>, Noyau <code>kernel</code>,
+    Champ <code>formula</code>) et une méthode d'intégration : seule <strong>Euler explicite</strong> est
     disponible. Il a aussi un pas <code>dt</code>, nombre fini strictement positif, et un nombre
     de sous-pas <code>substeps</code> entre 1 et 100.
   </p>
@@ -737,29 +738,40 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <code>dt = 0.1</code>.
   </p>
 
-  <h3 id="equation-field">Champs et <code>laplacian</code></h3>
+  <h3 id="equation-field">EDP, Champ et <code>laplacian</code></h3>
   <p>
-    Nature <strong>Champ</strong> : on coche un ou plusieurs champs nommés et chaque champ ciblé
-    reçoit une ligne <code>d(champ)/dt = taux</code>. Le taux nomme les champs directement et
-    peut utiliser <code>laplacian(nom)</code>, le laplacien discret à cinq points du champ nommé ;
-    les bords suivent les parois du champ (torique, imperméable ou imposée).
+    Nature <strong>EDP</strong> (champ <code>kind = field</code>) : on coche un ou plusieurs champs
+    nommés et chaque champ ciblé reçoit une ligne <code>d(champ)/dt = taux</code>. Le taux nomme
+    les champs directement et peut utiliser <code>laplacian(nom)</code>, le laplacien discret à
+    cinq points du champ nommé ; les bords suivent les parois du champ (torique, imperméable ou
+    imposée).
   </p>
   <p>
-    Un champ piloté par un système <strong>ignore sa formule, sa diffusion (<code>speed</code>)
-    et sa demi-vie intégrées</strong> : le système remplace toute son évolution. Un avertissement le
-    rappelle dans l'éditeur et dans le diagnostic, sans bloquer la simulation ; l'éditeur du champ
-    remplace alors la ligne Formule par une note qui nomme le système. Une formule vide reste
-    valide pour un champ sans système (le champ garde sa valeur ou ne fait que diffuser).
+    Un champ piloté par une EDP <strong>ignore sa diffusion (<code>speed</code>) et sa demi-vie
+    intégrées</strong> : l'équation remplace toute son évolution. Un avertissement le rappelle dans
+    l'éditeur et dans le diagnostic, sans bloquer la simulation.
   </p>
   <p>
-    Exemple — équation de réaction-diffusion : champ <code>State</code>, système « Réaction »,
-    nature Champ, taux <code>0.2 * laplacian(State) + State * (1 - State)</code>,
-    <code>dt = 0.1</code>.
+    Nature <strong>Champ</strong> (champ <code>kind = formula</code>) : les mêmes champs ciblés et
+    une équation de taux par champ, mais le taux est <strong>ajouté</strong> à l'évolution intégrée
+    du champ (diffusion, production, demi-vie), qui reste active ; <code>laplacian</code> est
+    réservé à l'EDP. C'est cette nature qui reçoit la formule historique d'un champ, déplacée en
+    taux <code>(formule) - current</code> avec <code>dt = 1</code> pour conserver exactement la
+    valeur calculée. L'éditeur du champ n'a plus de ligne Formule : les formules historiques sont
+    migrées automatiquement à l'ouverture du modèle, et un champ ciblé par un système actif perd sa
+    formule ignorée.
+  </p>
+  <p>
+    Exemple — équation de réaction-diffusion (EDP) : champ <code>State</code>, système
+    « Réaction », nature EDP, taux <code>0.2 * laplacian(State) + State * (1 - State)</code>,
+    <code>dt = 0.1</code>. Exemple — champ ondulant (Champ) : champ <code>Wave</code> avec
+    diffusion 0.2 et demi-vie 10, système « Formule du champ », nature Champ, taux
+    <code>0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current</code>, <code>dt = 1</code>.
   </p>
 
   <h3 id="equation-initial">Conditions initiales des champs</h3>
   <p>
-    Pour une nature Champ ou Noyau, l'éditeur ajoute une <strong>condition initiale par champ
+    Pour une nature EDP, Champ ou Noyau, l'éditeur ajoute une <strong>condition initiale par champ
     cible</strong> (partie <code>initial</code> du système, par exemple
     <code>"initial": {"State": "x == 20 &amp;&amp; y == 20 ? 1 : 0"}</code>). L'expression est
     évaluée case par case au <strong>premier pas</strong>, avec <code>x</code>, <code>y</code> et
@@ -769,8 +781,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   </p>
   <p>
     Une condition initiale est indispensable pour un noyau Lenia ou SmoothLife : sans elle, le
-    champ part à sa valeur minimale et le noyau n'a rien à amplifier. Pour un système de champ,
-    elle permet d'installer un motif avant que l'équation ne commence à agir.
+    champ part à sa valeur minimale et le noyau n'a rien à amplifier. Pour une EDP ou un système
+    Champ, elle permet d'installer un motif avant que l'équation ne commence à agir.
   </p>
 
   <h3 id="equation-kernel">Noyaux Lenia et SmoothLife</h3>
@@ -795,8 +807,9 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
 
   <p>
     Fichier <code>.nbd2</code> : les systèmes sont enregistrés dans <code>equationSystems</code>
-    (chacun avec <code>kind</code>, <code>target</code>, <code>equations</code>,
-    <code>kernel</code>, <code>initial</code> quand il sert). L'éditeur ne crée que des systèmes
+    (chacun avec <code>kind</code> : <code>ode</code> (EDO), <code>field</code> (EDP),
+    <code>formula</code> (Champ), <code>kernel</code> (Noyau), <code>target</code>,
+    <code>equations</code>, <code>kernel</code>, <code>initial</code> quand il sert). L'éditeur ne crée que des systèmes
     valides pour le moteur ; les fichiers sans systèmes restent inchangés.
   </p>
 </section>
@@ -936,7 +949,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <tr><td><code>set(P, nom, valeur)</code></td><td>Écrit une variable globale dans son type déclaré ; accepté dans les actions d'un comportement et les méta-actions d'un modificateur. Un rembobinage rétablit la valeur initiale.</td><td>Actions et méta-actions</td></tr>
     <tr><td><code>m + n</code>, <code>m - n</code>, <code>m * n</code>, <code>m * v</code>, <code>v * m</code>, <code>3 * m</code>, <code>m / 3</code></td><td>Calcul matriciel : somme et différence de matrices de mêmes dimensions, produit matriciel, produit matrice-vecteur ou vecteur-matrice, multiplication et division par un scalaire.</td><td>Partout</td></tr>
     <tr><td><code>transpose(m)</code>, <code>det(m)</code>, <code>inverse(m)</code>, <code>abs(m)</code></td><td>Transposée, déterminant, inverse d'une matrice carrée ; <code>abs(m)</code> donne aussi le déterminant d'une matrice.</td><td>Partout</td></tr>
-    <tr><td><code>current</code></td><td>Valeur courante dans une formule de champ ou de propriété : la valeur de la case avant l'écriture de ce pas.</td><td>Champs, propriétés</td></tr>
+    <tr><td><code>current</code></td><td>Valeur courante dans un système Champ ou une formule de propriété : la valeur de l'état avant l'écriture de ce pas.</td><td>Champ, propriétés</td></tr>
     <tr><td><code>onAgent(id)</code></td><td>Vrai si <strong>au moins un des huit voisins</strong> contient un agent de l'agent <code>id</code> (la case centrale n'est pas comptée, comme pour <code>count()</code>).</td><td>Champs et comportements</td></tr>
     <tr><td><code>onAgent(id, dx, dy)</code></td><td>Vrai si la <strong>case unique</strong> à l'offset (dx, dy) contient un agent de l'agent <code>id</code> ; la case centrale est ici <strong>incluse</strong> pour <code>(0, 0)</code>. <code>dx</code> et <code>dy</code> valent -1, 0 ou 1 (toute autre valeur est refusée par la validation).</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasAnyOf({ids})</code></td><td>Vrai si <strong>au moins un</strong> des types d'agents listés est présent parmi les huit voisins (la case centrale n'est pas comptée).</td><td>Champs et comportements</td></tr>

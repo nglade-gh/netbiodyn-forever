@@ -802,7 +802,8 @@ class Simulator(
         model.equationSystems.filter { it.enabled }.mapNotNull { system ->
             runCatching {
                 val targetFields = when (system.kind) {
-                    SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> system.target.fields.mapNotNull { model.fieldForId(it) }
+                    SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA, SYSTEM_KIND_KERNEL ->
+                        system.target.fields.mapNotNull { model.fieldForId(it) }
                     else -> emptyList()
                 }
                 val rates = if (system.kind == SYSTEM_KIND_KERNEL) emptyMap() else system.compiledRates(model)
@@ -2183,6 +2184,7 @@ class Simulator(
                 when (compiled.system.kind) {
                     SYSTEM_KIND_ODE -> applyOdeSystem(compiled, evaluator)
                     SYSTEM_KIND_FIELD -> applyFieldSystem(compiled, evaluator)
+                    SYSTEM_KIND_FORMULA -> applyFormulaSystem(compiled, evaluator)
                     SYSTEM_KIND_KERNEL -> applyKernelSystem(compiled, evaluator)
                 }
             }
@@ -2293,6 +2295,47 @@ class Simulator(
                     evaluator.current = arrays[target.id]!![index].v
                     val rate = evaluator.evaluate(expression).float
                     val value = arrays[target.id]!![index] + system.dt.toFloat() * rate
+                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                }
+            }
+            outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
+        }
+    }
+
+    /**
+     * Système « Champ » : laisse le pas intégré du champ (diffusion, production, demi-vie),
+     * puis ajoute le taux des équations par Euler. La formule historique d'un champ est ainsi
+     * une équation de taux comme les autres ; le champ garde sa diffusion et sa demi-vie.
+     */
+    private fun applyFormulaSystem(compiled: CompiledEquationSystem, evaluator: NetbioDynEvaluator) {
+        val system = compiled.system
+        val byName = compiled.targetFields.associateBy { it.name }
+        val arrays = compiled.targetFields.associate { it.id to fields[it.id]!! }
+        evaluator.solverLaplacian = null
+        if (step == 1 && compiled.initialRates.isNotEmpty()) {
+            val outputs = arrays.mapValues { it.value.copyOf() }
+            for (index in 0 until simulation.dataSize) {
+                setEvaluatorCell(evaluator, index)
+                for ((state, expression) in compiled.initialRates) {
+                    val target = byName[state] ?: continue
+                    evaluator.current = arrays[target.id]!![index].v
+                    val value = evaluator.evaluate(expression).float
+                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                }
+            }
+            outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
+            return
+        }
+        repeat(system.substeps) {
+            val outputs = arrays.mapValues { it.value.copyOf() }
+            for (index in 0 until simulation.dataSize) {
+                setEvaluatorCell(evaluator, index)
+                for ((state, expression) in compiled.rates) {
+                    val target = byName[state] ?: continue
+                    val current = arrays[target.id]!![index]
+                    evaluator.current = current.v
+                    val rate = evaluator.evaluate(expression).float
+                    val value = current + system.dt.toFloat() * rate
                     outputs[target.id]!![index] = value.coerceIn(minField, 1f)
                 }
             }

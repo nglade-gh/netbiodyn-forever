@@ -23,7 +23,7 @@
 | **Mise à jour parallèle** | `Simulation.parallelUpdate` (défaut) : calculs depuis l'état initial du pas, adapté aux automates cellulaires |
 | **Conditions aux limites** | `boundaryConditions` par agent (4 parois toriques/imperméables) et `toric` par champ ; défaut torique partout, asymétrie autorisée (voir §4, §10) |
 | **Validation corrigée** | `validateFormula` vérifie maintenant les références et signale les erreurs |
-| **Systèmes d'équations** | `equationSystems` : EDO sur propriétés d'agent ou variables globales, équations de champ (`laplacian`), noyaux Lenia/SmoothLife, conditions initiales par champ ; éditeur web dans l'explorateur (modes Avancé et Expert), voir §4.20 du README et `help.html` §2.4 |
+| **Systèmes d'équations** | `equationSystems` : EDO (`ode`), EDP sur champs (`field`, `laplacian`), Champ (`formula`, taux ajouté à la diffusion/demi-vie intégrées), Noyau Lenia/SmoothLife (`kernel`), conditions initiales par champ ; migration automatique des formules de champ dans un système Champ ; éditeur web dans l'explorateur (modes Avancé et Expert), voir §4.20 du README et `help.html` §2.4 |
 | **Build standalone** | Application desktop autonome + site web statique, sans serveur |
 
 Voir le [README.md](README.md) pour l'installation et l'exécution.
