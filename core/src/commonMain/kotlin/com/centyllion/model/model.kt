@@ -1459,6 +1459,10 @@ data class GrainModel(
         EquationSystem(
             name = availableName(equationSystems.map { it.name }, prefix),
             id = (equationSystems.maxOfOrNull { it.id } ?: -1) + 1,
+            target = EquationTarget(
+                kind = SYSTEM_TARGET_AGENT,
+                grain = grains.firstOrNull()?.id ?: -1
+            ),
         )
 
     fun newBehaviour(prefix: String = "Behaviour") = (grains.firstOrNull()?.id ?: -1).let {

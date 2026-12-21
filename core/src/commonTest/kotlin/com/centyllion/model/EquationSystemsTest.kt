@@ -123,6 +123,20 @@ class EquationSystemsTest {
     }
 
     @Test
+    fun newEquationSystemTargetsTheFirstAgent() {
+        val model = GrainModel(
+            grains = listOf(
+                Grain(id = 3, name = "A"),
+                Grain(id = 7, name = "B"),
+            )
+        )
+        val system = model.newEquationSystem("Système")
+        assertEquals(SYSTEM_TARGET_AGENT, system.target.kind)
+        assertEquals(3, system.target.grain)
+        assertEquals(0, system.id)
+    }
+
+    @Test
     fun validationRejectsOdeInitialAndOverlappingSystems() {
         val model = agentModel(agentSystem()).copy(
             equationSystems = listOf(
