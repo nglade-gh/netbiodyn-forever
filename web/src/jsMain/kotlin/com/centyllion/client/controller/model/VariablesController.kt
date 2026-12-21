@@ -29,6 +29,11 @@ class VariablesController(
 
     private val rows = Div()
 
+    /** Contrôleurs des valeurs, exposés aux tutoriels (champ à guide). */
+    private val valueControllers = mutableMapOf<String, EditableStringController>()
+
+    fun valueController(name: String): EditableStringController? = valueControllers[name]
+
     private val addButton = Button(
         page.i18n("Add a variable"), color = ElementColor.Info, rounded = true, size = Size.Small
     ) {
@@ -91,6 +96,7 @@ class VariablesController(
     }
 
     private fun render() {
+        valueControllers.clear()
         rows.body = variables.mapIndexed { index, variable -> row(index, variable) }
         addButton.disabled = readOnly
     }
@@ -119,6 +125,7 @@ class VariablesController(
             replace(index, variable.copy(value = new))
         }
         value.readOnly = readOnly
+        valueControllers[variable.name] = value
 
         val delete = iconButton(Icon("times", Size.Small), ElementColor.Danger, true, size = Size.Small) {
             update(variables.filterIndexed { i, _ -> i != index }, rerender = true)

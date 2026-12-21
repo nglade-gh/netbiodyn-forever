@@ -14,6 +14,8 @@ import com.centyllion.client.tutorial.EditSelectionTutorial
 import com.centyllion.client.tutorial.GettingStartedTour
 import com.centyllion.client.tutorial.MeasuresGeometriesTutorial
 import com.centyllion.client.tutorial.MetaActionsTutorial
+import com.centyllion.client.tutorial.OdeTutorial
+import com.centyllion.client.tutorial.PdeTutorial
 import com.centyllion.client.tutorial.PropertiesTutorial
 import com.centyllion.client.tutorial.FieldFormulaTutorial
 import com.centyllion.client.tutorial.FieldTutorial
@@ -550,6 +552,8 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             expert to GameOfLifeTutorial(this),
             expert to ActionsTutorial(this),
             expert to FieldFormulaTutorial(this),
+            expert to OdeTutorial(this),
+            expert to PdeTutorial(this),
             expert to MetaActionsTutorial(this),
             expert to PropertiesTutorial(this),
             expert to MeasuresGeometriesTutorial(this),

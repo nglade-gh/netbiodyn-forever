@@ -157,10 +157,16 @@ class EquationSystemEditController(
 
     fun rateController(state: String): EditableStringController? = rateControllers[state]
 
+    /** Contrôleurs de conditions initiales par champ, exposés aux tutoriels. */
+    private val initialControllers = mutableMapOf<String, EditableStringController>()
+
+    fun initialController(state: String): EditableStringController? = initialControllers[state]
+
     private fun renderKind() {
         rateErrors.clear()
         initialErrors.clear()
         rateControllers.clear()
+        initialControllers.clear()
         kindBody.body = when (data.kind) {
             SYSTEM_KIND_ODE -> renderOde()
             SYSTEM_KIND_FIELD -> renderField(formulaKind = false)
@@ -363,6 +369,7 @@ class EquationSystemEditController(
             root.style.flex = "none"
         }
         initialErrors[name] = error
+        initialControllers[name] = controller
 
         Level(
             left = listOf(Label("$name (x, y) =").apply { root.classList.add("has-text-weight-bold") }),

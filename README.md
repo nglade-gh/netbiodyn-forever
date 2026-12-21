@@ -1066,6 +1066,16 @@ forme ou de propriété, un ciblage ou un lancement a réellement changé le mod
   « Mesure masses », ajouter une forme, ajouter une propriété de mesure, ouvrir
   « Géométrie_Cell », ajouter une forme, ouvrir « Géométrie_Mb » (prédicat de masse), ajouter
   une cible, ouvrir puis lancer la simulation.
+- **ODE : an oscillator in each agent** : écrire les deux taux de l'oscillateur
+  (`position`, `velocity`), lire les valeurs externes `omega` et `forcing` dans l'onglet
+  Variables, dessiner vingt oscillateurs à la bombe de spray, puis lancer.
+- **PDE : Turing patterns from random noise** : écrire les deux équations EDP de U et V
+  (Schnakenberg avec `laplacian`), saisir les deux conditions initiales aléatoires
+  `0.2 + 0.1 * rand()` et `0.18 + 0.1 * rand()` sur toute la grille, puis lancer ; le bruit
+  aléatoire partout remplace un motif régulier.
+- **Champ equations: a moving gradient** : écrire le taux d'un système de nature Champ
+  (`0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current`), lancer et observer le gradient animé
+  pendant que diffusion et demi-vie du champ restent actives.
 - Les autres tutoriels (bactéries, champ, formules, actions, modificateurs, propriétés)
   conservaient déjà une validation réelle à chaque étape.
 
