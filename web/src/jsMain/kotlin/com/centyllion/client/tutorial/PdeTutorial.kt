@@ -20,7 +20,7 @@ class PdeTutorial(
     override val page: ShowPage
 ) : Tutorial<ShowPage> {
 
-    override val name = "PDE: Turing patterns from random noise (expert mode)"
+    override val name = i18n("PDE: Turing patterns from random noise (expert mode)")
 
     override val introduction: List<BulmaElement> = listOf(
         p(i18n("With this tutorial you will write a two-field reaction-diffusion system (the " +

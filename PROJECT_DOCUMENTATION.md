@@ -823,7 +823,7 @@ Le code Kotlin/JS est compilé en **AMD modules** (`moduleKind = "amd"`), charge
 | `TutorialLayer.kt` | Tour du tutorial (étapes, validation, navigation, conclusion) ; supprime ses widgets au redémarrage. |
 | `BacteriasTutorial.kt` / `FieldTutorial.kt` | Tutoriels débutants pas-à-pas (bactéries, champs). |
 | `GameOfLifeTutorial.kt` / `ActionsTutorial.kt` / `FieldFormulaTutorial.kt` | Tutoriels experts : `count(0)`, actions + `age(1)`, équation Champ animée. |
-| `OdeTutorial.kt` / `PdeTutorial.kt` | Tutoriels experts : oscillateur EDO par agent avec valeurs externes `omega`/`forcing` ; motifs de Turing EDP sur U et V avec conditions initiales `rand()` partout. |
+| `OdeTutorial.kt` / `PdeTutorial.kt` | Tutoriels experts : oscillateur mitotique de Goldbeter (`cyclin`, `cdk`, `protease`) par cellule mobile, conditions initiales depuis `x`/`y` et collision qui échange 15 % des valeurs ; motifs de Turing EDP sur U et V avec conditions initiales `rand()` partout. |
 | `core/.../tutorialModels.kt` | Modèles de départ et constantes des tutoriels d'équations (`oscillatorTutorialModel`, `turingTutorialModel`, `fieldEquationTutorialModel`). |
 | `formulas.kt` | Vérifications sémantiques des formules saisies dans les tutoriels experts. |
 
@@ -1297,7 +1297,7 @@ Le bouton **Tutorial** ouvre une boîte de dialogue contenant une **liste dérou
 - **GameOfLifeTutorial** : le jeu de la vie de Conway avec `count(0)` — survie (`count(0) == 2 || count(0) == 3`), mort (`count(0) < 2 || count(0) > 3`, produit principal « aucun ») et naissance par génération spontanée (réactif principal « aucun », `count(0) == 3`). Recette vérifiée par `GameOfLifeTest` (clignotant de période 2, bloc stable, planeur translaté d'une case en 4 pas).
 - **ActionsTutorial** : un agent mobile laisse une piste (`AddProduct(1, 0, 1)`) et la miette disparaît au bout de six pas (`age(1) > 5`, produit « aucun »). Vérifié par `ExpertRecipesTest`.
 - **FieldFormulaTutorial** (Champ) : un champ piloté par `0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current` — gradient qui varie en espace et en temps, diffusion et demi-vie conservées.
-- **OdeTutorial** : oscillateur harmonique forcé dans chaque agent ; taux `position`/`velocity`, variables externes `omega` et `forcing`, dessin des agents.
+- **OdeTutorial** : population de cellules avec l'oscillateur mitotique de Goldbeter (1991) (`cyclin`, `cdk`, `protease`), même rythme et conditions initiales différentes calculées depuis `x`/`y`, déplacement et collision qui échange 15 % des valeurs.
 - **PdeTutorial** : motifs de Turing (Schnakenberg) sur U et V ; taux EDP avec `laplacian`, conditions initiales `rand()` partout.
 
 Chaque étape est une classe `TutorialStep` avec `title`, `content`, `selector` (éléments DOM à attendre), `validated` (condition booléenne) et `nextCallback` (action). `TutorialLayer` orchestre le succès et la navigation et supprime ses widgets avant un redémarrage (`next` ou nouveau choix dans le menu).

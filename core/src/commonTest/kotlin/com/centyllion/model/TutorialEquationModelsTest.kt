@@ -15,29 +15,90 @@ class TutorialEquationModelsTest {
         return system.copy(equations = system.equations.map { it.copy(rate = map[it.state] ?: it.rate) })
     }
 
-    @Test
-    fun oscillatorModelIsValidAndFollowsExternalValues() {
+    private fun filledOscillator(): GrainModel {
         val base = oscillatorTutorialModel()
-        val model = base.model.copy(
-            variables = listOf(
-                GlobalVariable("omega", PropertyType.DOUBLE, OSCILLATOR_OMEGA),
-                GlobalVariable("forcing", PropertyType.DOUBLE, OSCILLATOR_FORCING),
-            ),
+        return base.model.copy(
             equationSystems = base.model.equationSystems.map {
-                fill(it, "position" to OSCILLATOR_POSITION_RATE, "velocity" to OSCILLATOR_VELOCITY_RATE)
+                fill(it,
+                    "cyclin" to GOLDBETER_CYCLIN_RATE,
+                    "cdk" to GOLDBETER_CDK_RATE,
+                    "protease" to GOLDBETER_PROTEASE_RATE,
+                )
             },
         )
+    }
+
+    @Test
+    fun goldbeterModelIsValidAndCellsStartAtDifferentPhases() {
+        val model = filledOscillator()
         assertTrue(model.diagnose(English).isEmpty(), model.diagnose(English).joinToString { it.message })
-        val simulation = createSimulation("osc", size = 10) { if (it == 55) 0 else -1 }
+        val a = 0
+        val b = 24 * OSCILLATOR_SIZE + 24
+        val simulation = createSimulation("osc", size = OSCILLATOR_SIZE) { if (it == a || it == b) 0 else -1 }
         val sim = Simulator(model, simulation)
         sim.oneStep()
-        val position = (sim.propertyValue(55, "position") as PropertyValue.Real).value
-        val velocity = (sim.propertyValue(55, "velocity") as PropertyValue.Real).value
-        assertEquals(1.0, position, 1e-5, "position initiale conservee au premier pas")
-        assertEquals(0.1 * (-4.0 + 0.6 * kotlin.math.sin(2.0)), velocity, 1e-5, "vitesse tiree par l'oscillateur force")
+        fun value(index: Int, name: String) = (sim.propertyValue(index, name) as PropertyValue.Real).value
+        assertTrue(abs(value(a, "cyclin") - value(b, "cyclin")) > 0.01, "cyclines initiales differentes")
+        assertTrue(abs(value(a, "cdk") - value(b, "cdk")) > 0.01, "cdk initiaux differents")
+        assertTrue(abs(value(a, "protease") - value(b, "protease")) > 0.01, "proteases initiales differentes")
+        assertTrue(value(a, "cyclin") > 0.0 && value(a, "cdk") in 0.0..1.0 && value(a, "protease") in 0.0..1.0)
+    }
+
+    @Test
+    fun goldbeterCellsOscillateWithTheSameRhythm() {
+        val model = filledOscillator()
+        val simulation = createSimulation("osc", size = OSCILLATOR_SIZE) { if (it == 0) 0 else -1 }
+        val sim = Simulator(model, simulation)
+        var minC = Double.MAX_VALUE
+        var maxC = -Double.MAX_VALUE
+        for (i in 0 until 130) {
+            sim.oneStep()
+            val c = (sim.propertyValue(0, "cyclin") as PropertyValue.Real).value
+            minC = minOf(minC, c); maxC = maxOf(maxC, c)
+            assertTrue(c >= 0.0 && c < 2.0, "cycline positive et bornee")
+            val m = (sim.propertyValue(0, "cdk") as PropertyValue.Real).value
+            val x = (sim.propertyValue(0, "protease") as PropertyValue.Real).value
+            assertTrue(m in 0.0..1.0 && x in 0.0..1.0, "fractions bornees")
+        }
+        assertTrue(maxC - minC > 0.2, "la cycline oscille (plage ${maxC - minC})")
+    }
+
+    @Test
+    fun cellsMoveWhenSpeedIsPositive() {
+        val base = filledOscillator()
+        val model = base.copy(grains = base.grains.map { it.copy(movementProbability = 1.0) }).withGeneratedBehaviours()
+        assertTrue(model.behaviours.any { it.grainProxy?.kind == GrainProxyKind.MOVEMENT }, "comportement de mouvement genere")
+        val sim = Simulator(model, createSimulation("osc", size = OSCILLATOR_SIZE) { if (it == 0) 0 else -1 })
         sim.oneStep()
-        val velocity2 = (sim.propertyValue(55, "velocity") as PropertyValue.Real).value
-        assertTrue(abs(velocity2 - velocity) > 1e-4, "l'oscillateur evolue")
+        val moved = (0 until OSCILLATOR_SIZE * OSCILLATOR_SIZE).any { sim.idAtIndex(it) == 0 && it != 0 }
+        assertTrue(moved, "la cellule se deplace")
+    }
+
+    @Test
+    fun collisionMixesValuesOfTouchingCells() {
+        val base = oscillatorTutorialModel()
+        val collision = base.model.behaviours.first { it.name == "Collision" }
+        val model = base.model.copy(
+            grains = base.model.grains.map { it.copy(movementProbability = 0.0) },
+            behaviours = listOf(collision),
+            equationSystems = emptyList(),
+        )
+        assertTrue(model.diagnose(English).isEmpty(), model.diagnose(English).joinToString { it.message })
+        val sim = Simulator(model, createSimulation("osc", size = OSCILLATOR_SIZE) {
+            if (it == 0 || it == 1) 0 else -1
+        })
+        sim.setPropertyValue(0, "cyclin", PropertyValue.Real(0.1))
+        sim.setPropertyValue(1, "cyclin", PropertyValue.Real(0.5))
+        sim.setPropertyValue(0, "cdk", PropertyValue.Real(0.2))
+        sim.setPropertyValue(1, "cdk", PropertyValue.Real(0.8))
+        sim.oneStep()
+        val c0 = (sim.propertyValue(0, "cyclin") as PropertyValue.Real).value
+        val c1 = (sim.propertyValue(1, "cyclin") as PropertyValue.Real).value
+        val m0 = (sim.propertyValue(0, "cdk") as PropertyValue.Real).value
+        val m1 = (sim.propertyValue(1, "cdk") as PropertyValue.Real).value
+        assertTrue(c0 > 0.1 && c0 < 0.5, "la premiere cycline change par contact ($c0)")
+        assertTrue(c1 > 0.1 && c1 < 0.5, "la seconde cycline change par contact ($c1)")
+        assertTrue(m0 > 0.2 && m0 < 0.8 && m1 > 0.2 && m1 < 0.8, "les cdk changent par contact")
     }
 
     @Test

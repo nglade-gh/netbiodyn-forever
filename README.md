@@ -1066,9 +1066,12 @@ forme ou de propriété, un ciblage ou un lancement a réellement changé le mod
   « Mesure masses », ajouter une forme, ajouter une propriété de mesure, ouvrir
   « Géométrie_Cell », ajouter une forme, ouvrir « Géométrie_Mb » (prédicat de masse), ajouter
   une cible, ouvrir puis lancer la simulation.
-- **ODE : an oscillator in each agent** : écrire les deux taux de l'oscillateur
-  (`position`, `velocity`), lire les valeurs externes `omega` et `forcing` dans l'onglet
-  Variables, dessiner vingt oscillateurs à la bombe de spray, puis lancer.
+- **ODE : Goldbeter rhythms in moving cells** : écrire les trois taux du modèle mitotique minimal
+  de Goldbeter (1991) — `cyclin`, `cdk`, `protease` —, ouvrir l'agent `Cell` et lui donner une
+  vitesse de déplacement 1, regarder le comportement `Collision`, dessiner vingt cellules à la
+  bombe de spray, puis lancer. Chaque cellule a le même rythme mais une condition initiale
+  différente calculée depuis sa position (`x`, `y`) par le comportement `Initialisation` ; quand
+  deux cellules se touchent, `Collision` échange 15 % de leurs trois valeurs.
 - **PDE : Turing patterns from random noise** : écrire les deux équations EDP de U et V
   (Schnakenberg avec `laplacian`), saisir les deux conditions initiales aléatoires
   `0.2 + 0.1 * rand()` et `0.18 + 0.1 * rand()` sur toute la grille, puis lancer ; le bruit

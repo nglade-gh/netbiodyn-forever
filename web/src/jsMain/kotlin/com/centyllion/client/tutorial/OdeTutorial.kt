@@ -2,40 +2,47 @@ package com.centyllion.client.tutorial
 
 import bulma.*
 import com.centyllion.client.ExpertiseMode
+import com.centyllion.client.controller.model.BehaviourEditController
 import com.centyllion.client.controller.model.EquationSystemEditController
+import com.centyllion.client.controller.model.GrainEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
 import com.centyllion.model.*
 import kotlinx.html.*
 
 /**
- * Tutoriel EDO : un oscillateur harmonique forcé dans chaque agent.
+ * Tutoriel EDO : une population de cellules portant chacune l'oscillateur mitotique de Goldbeter
+ * (cyclin, cdk active, protease active).
  *
- * Chaque agent porte deux propriétés (`position`, `velocity`) et le même système EDO s'applique à
- * tous. Les valeurs `omega` et `forcing` viennent de l'extérieur de l'agent : ce sont deux
- * variables globales du modèle, partagées par tous les oscillateurs. Le tutoriel fait écrire les
- * deux taux, changer les deux valeurs externes, dessiner des agents puis lancer la simulation.
+ * Les trois variables et les constantes de Michaelis sont celles du modèle minimal de Goldbeter
+ * (1991) ; chaque cellule a le même rythme, mais la condition initiale de son système est calculée
+ * à partir de sa position (comportement « Initialisation », au pas 1). Les cellules se déplacent
+ * et, quand deux cellules se touchent, le comportement « Collision » échange 15 % de leurs trois
+ * valeurs. Le tutoriel fait écrire les trois taux, activer le déplacement, montrer le contact,
+ * dessiner des cellules et lancer.
  */
 class OdeTutorial(
     override val page: ShowPage
 ) : Tutorial<ShowPage> {
 
-    override val name = "ODE: an oscillator in each agent (expert mode)"
-
-    override val introduction: List<BulmaElement> = listOf(
-        p(i18n("With this tutorial you will complete an ODE system that makes every agent oscillate: " +
-                "position follows velocity, and velocity is pulled back by omega, damped, and pushed by " +
-                "an external forcing.")),
-        p(i18n("omega and forcing are global variables of the model: they are external to each agent " +
-                "and shared by all of them. The rate of each oscillator reads them by their name.")),
-        p(i18n("The model is created with the agent, the two global variables and the ODE system; you " +
-                "will write the rates, set the external values, draw oscillators and run the simulation.")),
-        p(i18n("The tutorial starts from a fresh model and replaces the one you have open; the Undo " +
-                "button brings it back."))
-    )
+    override val name = i18n("ODE: Goldbeter rhythms in moving cells (expert mode)")
 
     /** Pas du simulateur au début du tutoriel : la validation du lancement exige une progression. */
     private var startStep = 0
+
+    override val introduction: List<BulmaElement> = listOf(
+        p(i18n("With this tutorial you will complete the Goldbeter (1991) minimal mitotic oscillator " +
+                "in every cell: cyclin, active cdk and active cyclin protease.")),
+        p(i18n("All cells share the same equations and parameters, so they have the same rhythm. " +
+                "Their initial values are different: at step 1 the behaviour 'Initialisation' computes " +
+                "them from the position (x, y) of each cell.")),
+        p(i18n("The cells move. When two cells touch, the behaviour 'Collision' exchanges 15 % of " +
+                "their cyclin, cdk and protease values, so the shock changes their rhythm.")),
+        p(i18n("The model is created with the cell, the ODE system and the two behaviours; you will " +
+                "write the three rates, enable movement, draw cells and run the simulation.")),
+        p(i18n("The tutorial starts from a fresh model and replaces the one you have open; the Undo " +
+                "button brings it back."))
+    )
 
     override fun prepare() {
         val prepared = oscillatorTutorialModel()
@@ -48,23 +55,17 @@ class OdeTutorial(
     private fun onModelPage() =
         page.modelController.editionTabPages.selectedPage == page.modelController.editionItem
 
-    private fun onVariablesPage() =
-        page.modelController.editionTabPages.selectedPage == page.modelController.variablesItem
-
     private fun onSimulationPage() =
         page.modelController.editionTabPages.selectedPage == page.modelController.simulationItem
 
     private fun system(): EquationSystem? =
-        page.model.model.equationSystems.firstOrNull { it.name == "Oscillateur" }
+        page.model.model.equationSystems.firstOrNull { it.name == "Rythme de Goldbeter" }
 
     private fun rate(state: String): String =
         system()?.equations?.firstOrNull { it.state == state }?.rate?.trim() ?: ""
 
     private fun sameExpression(actual: String, expected: String): Boolean =
         actual.filterNot { it.isWhitespace() } == expected.filterNot { it.isWhitespace() }
-
-    private fun variable(name: String): Double? =
-        page.model.model.variables.firstOrNull { it.name == name }?.value?.trim()?.toDoubleOrNull()
 
     private fun systemEditor(): EquationSystemEditController? =
         page.modelController.editorController.takeInstance<EquationSystemEditController>()
@@ -76,9 +77,20 @@ class OdeTutorial(
     private fun rateInput(state: String) =
         systemEditor()?.rateController(state)?.root ?: systemRow()
 
-    private fun variableInput(name: String) =
-        page.modelController.variablesController.valueController(name)?.root
-            ?: page.modelController.variablesItem.title.root
+    private fun grainEditor(): GrainEditController? =
+        page.modelController.editorController.takeInstance<GrainEditController>()
+
+    private fun grainRow() =
+        page.modelController.grainsController.dataControllers.firstOrNull()?.root
+            ?: page.modelController.addGrainButton.root
+
+    private fun speedInput() =
+        grainEditor()?.speedController?.root ?: grainRow()
+
+    private fun collisionRow() =
+        page.modelController.behavioursController.dataControllers
+            .firstOrNull { it.data.name == "Collision" }?.root
+            ?: page.modelController.addBehaviourButton.root
 
     override val steps: List<TutorialStep> = listOf(
         TutorialStep(
@@ -88,55 +100,70 @@ class OdeTutorial(
             { onModelPage() }
         ),
         TutorialStep(
-            i18n("Open the oscillator system"),
-            listOf(p(i18n("In the explorer, click the equation system 'Oscillateur': it targets the " +
-                    "two properties of the Oscillator agent."))),
+            i18n("Open the Goldbeter system"),
+            listOf(p(i18n("In the explorer, click the equation system 'Rythme de Goldbeter': it targets " +
+                    "the three properties cyclin, cdk and protease of the Cell agent."))),
             { systemRow() },
-            { systemEditor()?.data?.name == "Oscillateur" }
+            { systemEditor()?.data?.name == "Rythme de Goldbeter" }
         ),
         TutorialStep(
-            i18n("Write the position equation"),
+            i18n("Write the cyclin equation"),
             listOf(
-                p(i18n("In the rate field of position, write: %0", OSCILLATOR_POSITION_RATE)),
+                p(i18n("In the rate field of cyclin, write: %0", GOLDBETER_CYCLIN_RATE)),
+                p(i18n("The cyclin is synthesized at rate 0.025, degraded by the active protease and " +
+                        "by a slow first-order term.")),
                 p(i18n("Press Enter to validate the rate."))
             ),
-            { rateInput("position") },
-            { sameExpression(rate("position"), OSCILLATOR_POSITION_RATE) }
+            { rateInput("cyclin") },
+            { sameExpression(rate("cyclin"), GOLDBETER_CYCLIN_RATE) }
         ),
         TutorialStep(
-            i18n("Write the velocity equation"),
+            i18n("Write the cdk equation"),
             listOf(
-                p(i18n("In the rate field of velocity, write: %0", OSCILLATOR_VELOCITY_RATE)),
-                p(i18n("omega and forcing are the two external values read by every oscillator; " +
-                        "0.2 is a damping term.")),
+                p(i18n("In the rate field of cdk, write: %0", GOLDBETER_CDK_RATE)),
+                p(i18n("Cyclin activates cdc2 kinase (cdk), while a kinase inactivates it: the " +
+                        "Michaelis terms create the threshold of the mitotic switch.")),
                 p(i18n("Press Enter to validate the rate."))
             ),
-            { rateInput("velocity") },
-            { sameExpression(rate("velocity"), OSCILLATOR_VELOCITY_RATE) }
+            { rateInput("cdk") },
+            { sameExpression(rate("cdk"), GOLDBETER_CDK_RATE) }
         ),
         TutorialStep(
-            i18n("Open the Variables tab"),
-            listOf(p(i18n("The two external values are global variables. Open the Variables tab to set them."))),
-            { page.modelController.variablesItem.title.root },
-            { onVariablesPage() }
+            i18n("Write the protease equation"),
+            listOf(
+                p(i18n("In the rate field of protease, write: %0", GOLDBETER_PROTEASE_RATE)),
+                p(i18n("Active cdk turns on the cyclin protease, which closes the negative feedback " +
+                        "loop and produces the rhythm.")),
+                p(i18n("Press Enter to validate the rate."))
+            ),
+            { rateInput("protease") },
+            { sameExpression(rate("protease"), GOLDBETER_PROTEASE_RATE) }
         ),
         TutorialStep(
-            i18n("Set omega"),
-            listOf(p(i18n("Write %0 as the value of omega and press Enter: it sets the oscillator " +
-                    "frequency for every agent.", OSCILLATOR_OMEGA))),
-            { variableInput("omega") },
-            { variable("omega")?.let { kotlin.math.abs(it - OSCILLATOR_OMEGA.toDouble()) < 1e-9 } == true }
+            i18n("Open the Cell agent"),
+            listOf(p(i18n("Open the Cell agent in the explorer to give it movement. The behaviour " +
+                    "'Initialisation' already gives each cell its own initial values from x and y."))),
+            { grainRow() },
+            { grainEditor()?.data?.name == "Cell" }
         ),
         TutorialStep(
-            i18n("Set forcing"),
-            listOf(p(i18n("Write %0 as the value of forcing and press Enter: the external forcing is " +
-                    "now non-zero and varies with step.", OSCILLATOR_FORCING))),
-            { variableInput("forcing") },
-            { variable("forcing")?.let { kotlin.math.abs(it - OSCILLATOR_FORCING.toDouble()) < 1e-9 } == true }
+            i18n("Give cells a speed"),
+            listOf(p(i18n("Write 1 as the movement speed of the Cell agent and press Enter: each " +
+                    "cell now moves to a free neighbouring cell at every step."))),
+            { speedInput() },
+            { page.model.model.grains.firstOrNull()?.movementProbability?.let { it >= 0.99 } == true }
+        ),
+        TutorialStep(
+            i18n("Look at the collision behaviour"),
+            listOf(p(i18n("Click the behaviour 'Collision' in the explorer. When two cells touch, " +
+                    "it mixes 15 % of their cyclin, cdk and protease values: the shock changes " +
+                    "their rhythm."))),
+            { collisionRow() },
+            { page.modelController.editorController.takeInstance<BehaviourEditController>()?.data?.name == "Collision" }
         ),
         TutorialStep(
             i18n("Open the Simulation page"),
-            listOf(p(i18n("Now let's draw oscillators and run them."))),
+            listOf(p(i18n("Now let's draw a population of cells and watch their rhythms."))),
             { page.modelController.simulationItem.title.root },
             { onSimulationPage() },
             {
@@ -145,31 +172,33 @@ class OdeTutorial(
             }
         ),
         TutorialStep(
-            i18n("Draw oscillators"),
-            listOf(p(i18n("The Oscillator agent is selected: click the spray can once to draw twenty " +
-                    "oscillating agents on the grid."))),
+            i18n("Draw cells"),
+            listOf(p(i18n("The Cell agent is selected: click the spray can once to draw twenty " +
+                    "cells on the grid. Each cell receives its own initial cyclin, cdk and protease " +
+                    "from its position."))),
             { page.simulationController.simulationViewController.randomAddButton.root },
             { (page.simulationController.simulator.grainsCounts()[0] ?: 0) >= 10 }
         ),
         TutorialStep(
             i18n("Run the simulation"),
-            listOf(p(i18n("Click Run: each agent oscillates around position 0, driven by its own " +
-                    "velocity and by the shared external omega and forcing."))),
+            listOf(p(i18n("Click Run: the cells move, their cyclin/cdk/protease rhythm evolves, " +
+                    "and when two cells touch the collision behaviour shifts their values."))),
             { page.simulationController.runButton.root },
-            { page.simulationController.simulator.step > startStep + 20 },
+            { page.simulationController.simulator.step > startStep + 60 },
             { page.simulationController.stop() }
         )
     )
 
     override val conclusion: List<BulmaElement> = listOf(
-        SubTitle(i18n("You can now write an ODE system on every agent, well done 👍.")),
+        SubTitle(i18n("You can now run a biological oscillator in every moving cell, well done 👍.")),
         wrap("content") {
             p { +i18n("You can now for instance:") }
             ul {
-                li { +i18n("Set forcing to 0 to see the free damped oscillation, then to 0.6 to see the forced one.") }
-                li { +i18n("Set omega to 1 and forcing to 0: the oscillator swings slowly and fades.") }
-                li { +i18n("Give each agent its own initial position and velocity, or target a global variable with another ODE system.") }
-                li { +i18n("Try damping 0 (remove - 0.2 * velocity) to see a sustained oscillator.") }
+                li { +i18n("Run again to follow several periods: all cells have the same rhythm but different phases.") }
+                li { +i18n("Change the initial condition behaviour to 0.05 + 0.25 * rand() for random phases.") }
+                li { +i18n("Change the mixing fraction 0.15 in the collision behaviour to see stronger or weaker coupling.") }
+                li { +i18n("Set the cell speed to 0.5 to make collisions rarer.") }
+                li { +i18n("Add a second cell type with different parameters and let it collide with the first.") }
             }
         }
     )

@@ -5,51 +5,96 @@ package com.centyllion.model
  * sont gardés ici en constantes pour que les tutoriels et leurs tests restent d'accord.
  */
 
-/** EDO : oscillateur harmonique forcé, propre à chaque agent, piloté par deux valeurs externes. */
-const val OSCILLATOR_POSITION_RATE = "velocity"
-const val OSCILLATOR_VELOCITY_RATE = "-omega * omega * position - 0.2 * velocity + forcing * sin(2 * step)"
-const val OSCILLATOR_OMEGA = "2"
-const val OSCILLATOR_FORCING = "0.6"
+/** EDO : oscillateur mitotique de Goldbeter (1991) dans chaque cellule. */
+const val GOLDBETER_CYCLIN_RATE =
+    "0.025 - 0.25 * protease * cyclin / (0.02 + cyclin) - 0.01 * cyclin"
+const val GOLDBETER_CDK_RATE =
+    "(3 * cyclin / (0.5 + cyclin)) * (1 - cdk) / (0.005 + 1 - cdk) - 1.5 * cdk / (0.005 + cdk)"
+const val GOLDBETER_PROTEASE_RATE =
+    "cdk * (1 - protease) / (0.005 + 1 - protease) - 0.5 * protease / (0.005 + protease)"
+const val OSCILLATOR_DT = 0.005
+const val OSCILLATOR_SUBSTEPS = 50
+const val OSCILLATOR_SIZE = 25
+
+/** Conditions initiales par cellule, calculées depuis sa position (x, y). */
+const val GOLDBETER_INIT_CYCLIN = "0.05 + 0.25 * x / 24"
+const val GOLDBETER_INIT_CDK = "0.05 + 0.4 * y / 24"
+const val GOLDBETER_INIT_PROTEASE = "0.02 + 0.2 * (x + y) / 48"
+
+/** Contact entre deux cellules : chacune échange 15 % de ses trois variables avec sa voisine. */
+const val GOLDBETER_CONTACT_CYCLIN =
+    "0.85 * get(\"cyclin\", reactive(1)) + 0.15 * get(\"cyclin\", reactive(2))"
+const val GOLDBETER_CONTACT_CDK =
+    "0.85 * get(\"cdk\", reactive(1)) + 0.15 * get(\"cdk\", reactive(2))"
+const val GOLDBETER_CONTACT_PROTEASE =
+    "0.85 * get(\"protease\", reactive(1)) + 0.15 * get(\"protease\", reactive(2))"
 
 fun oscillatorTutorialModel(): ModelAndSimulation {
-    val oscillator = Grain(
+    val cell = Grain(
         id = 0,
-        name = "Oscillator",
+        name = "Cell",
         color = "Orange",
         movementProbability = 0.0,
+        allowedDirection = Direction.entries.toSet(),
         properties = listOf(
-            AgentProperty("position", PropertyType.DOUBLE, "1.0"),
-            AgentProperty("velocity", PropertyType.DOUBLE, "0.0"),
+            AgentProperty("cyclin", PropertyType.DOUBLE, "0.1"),
+            AgentProperty("cdk", PropertyType.DOUBLE, "0.1"),
+            AgentProperty("protease", PropertyType.DOUBLE, "0.05"),
         ),
     )
+    val init = Behaviour(
+        id = 0,
+        name = "Initialisation",
+        mainReactiveId = 0,
+        mainProductId = 0,
+        formula = "step == 1",
+        actions = "set(\"cyclin\", product(1), $GOLDBETER_INIT_CYCLIN)\n" +
+            "set(\"cdk\", product(1), $GOLDBETER_INIT_CDK)\n" +
+            "set(\"protease\", product(1), $GOLDBETER_INIT_PROTEASE)",
+    )
+    val collision = Behaviour(
+        id = 1,
+        name = "Collision",
+        mainReactiveId = 0,
+        mainProductId = 0,
+        // Une seule cellule de la paire (parité de la case) déclenche l'échange, et modifie les
+        // deux produits : cela évite que les deux comportements de la paire se neutralisent.
+        formula = "(x + y) % 2 == 0",
+        reaction = listOf(Reaction(reactiveId = 0, productId = 0, allowedDirection = Direction.default)),
+        actions = "set(\"cyclin\", product(1), $GOLDBETER_CONTACT_CYCLIN)\n" +
+            "set(\"cyclin\", product(2), 0.85 * get(\"cyclin\", reactive(2)) + 0.15 * get(\"cyclin\", reactive(1)))\n" +
+            "set(\"cdk\", product(1), $GOLDBETER_CONTACT_CDK)\n" +
+            "set(\"cdk\", product(2), 0.85 * get(\"cdk\", reactive(2)) + 0.15 * get(\"cdk\", reactive(1)))\n" +
+            "set(\"protease\", product(1), $GOLDBETER_CONTACT_PROTEASE)\n" +
+            "set(\"protease\", product(2), 0.85 * get(\"protease\", reactive(2)) + 0.15 * get(\"protease\", reactive(1)))",
+    )
     val model = GrainModel(
-        name = "Forced oscillators",
-        description = "An oscillator in each agent, forced by the global variables omega and forcing",
-        grains = listOf(oscillator),
-        variables = listOf(
-            GlobalVariable("omega", PropertyType.DOUBLE, "1.0"),
-            GlobalVariable("forcing", PropertyType.DOUBLE, "0.0"),
-        ),
+        name = "Goldbeter cell rhythms",
+        description = "A population of cells with the same mitotic oscillator and different initial phases; contact mixes their state",
+        grains = listOf(cell),
+        behaviours = listOf(init, collision),
         equationSystems = listOf(
             EquationSystem(
                 id = 0,
-                name = "Oscillateur",
+                name = "Rythme de Goldbeter",
                 kind = SYSTEM_KIND_ODE,
                 method = SYSTEM_METHOD_EULER,
-                dt = 0.1,
+                dt = OSCILLATOR_DT,
+                substeps = OSCILLATOR_SUBSTEPS,
                 target = EquationTarget(
                     kind = SYSTEM_TARGET_AGENT,
                     grain = 0,
-                    properties = listOf("position", "velocity"),
+                    properties = listOf("cyclin", "cdk", "protease"),
                 ),
                 equations = listOf(
-                    SystemEquation("position", ""),
-                    SystemEquation("velocity", ""),
+                    SystemEquation("cyclin", ""),
+                    SystemEquation("cdk", ""),
+                    SystemEquation("protease", ""),
                 ),
             )
         ),
     )
-    return ModelAndSimulation(model, createSimulation("Forced oscillators", size = 60) { -1 })
+    return ModelAndSimulation(model, createSimulation("Goldbeter cell rhythms", size = OSCILLATOR_SIZE) { -1 })
 }
 
 /** EDP : Turing (Schnakenberg normalisé) sur deux champs initialisés aléatoirement partout. */

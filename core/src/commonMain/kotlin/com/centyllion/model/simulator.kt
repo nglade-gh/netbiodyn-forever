@@ -2200,42 +2200,44 @@ class Simulator(
     private fun applyOdeSystem(compiled: CompiledEquationSystem, evaluator: NetbioDynEvaluator) {
         val dtValue = com.centyllion.expression.FloatValue(compiled.system.dt.toFloat())
         val system = compiled.system
-        when (system.target.kind) {
-            SYSTEM_TARGET_AGENT -> {
-                val grainId = system.target.grain
-                val grain = model.grainForId(grainId) ?: return
-                val names = system.target.properties
-                val results = names.associateWith { arrayOfNulls<PropertyValue>(simulation.dataSize) }
-                for (index in 0 until simulation.dataSize) {
-                    if (agents[index] != grainId) continue
-                    setEvaluatorCell(evaluator, index)
+        repeat(system.substeps) {
+            when (system.target.kind) {
+                SYSTEM_TARGET_AGENT -> {
+                    val grainId = system.target.grain
+                    val grain = model.grainForId(grainId) ?: return
+                    val names = system.target.properties
+                    val results = names.associateWith { arrayOfNulls<PropertyValue>(simulation.dataSize) }
+                    for (index in 0 until simulation.dataSize) {
+                        if (agents[index] != grainId) continue
+                        setEvaluatorCell(evaluator, index)
+                        for ((state, expression) in compiled.rates) {
+                            val type = grain.property(state)?.type ?: continue
+                            val current = propertyValue(index, state) ?: continue
+                            val rate = evaluator.evaluate(expression)
+                            val updated = current.toExpressionValue() + rate * dtValue
+                            val value = updated.toPropertyValueOrNull(type) ?: continue
+                            results[state]?.set(index, value)
+                        }
+                    }
+                    for (index in 0 until simulation.dataSize) {
+                        if (agents[index] != grainId) continue
+                        for (state in names) {
+                            results[state]?.get(index)?.let { setPropertyValue(index, state, it) }
+                        }
+                    }
+                }
+                SYSTEM_TARGET_VARIABLES -> {
+                    val computed = LinkedHashMap<String, com.centyllion.expression.Value>()
                     for ((state, expression) in compiled.rates) {
-                        val type = grain.property(state)?.type ?: continue
-                        val current = propertyValue(index, state) ?: continue
+                        val declared = model.variableForName(state) ?: continue
+                        val current = runtimeVariables[state] ?: com.centyllion.expression.Value.Zero
                         val rate = evaluator.evaluate(expression)
-                        val updated = current.toExpressionValue() + rate * dtValue
-                        val value = updated.toPropertyValueOrNull(type) ?: continue
-                        results[state]?.set(index, value)
+                        val updated = current + rate * dtValue
+                        val value = updated.toPropertyValueOrNull(declared.type) ?: continue
+                        computed[state] = value.toExpressionValue()
                     }
+                    computed.forEach { (name, value) -> runtimeVariables[name] = value }
                 }
-                for (index in 0 until simulation.dataSize) {
-                    if (agents[index] != grainId) continue
-                    for (state in names) {
-                        results[state]?.get(index)?.let { setPropertyValue(index, state, it) }
-                    }
-                }
-            }
-            SYSTEM_TARGET_VARIABLES -> {
-                val computed = LinkedHashMap<String, com.centyllion.expression.Value>()
-                for ((state, expression) in compiled.rates) {
-                    val declared = model.variableForName(state) ?: continue
-                    val current = runtimeVariables[state] ?: com.centyllion.expression.Value.Zero
-                    val rate = evaluator.evaluate(expression)
-                    val updated = current + rate * dtValue
-                    val value = updated.toPropertyValueOrNull(declared.type) ?: continue
-                    computed[state] = value.toExpressionValue()
-                }
-                computed.forEach { (name, value) -> runtimeVariables[name] = value }
             }
         }
     }

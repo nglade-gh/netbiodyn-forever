@@ -2303,10 +2303,14 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       forme, ouvrir « Géométrie_Mb » et sa cible prédicat <code>get("masse") &gt;= 20</code>,
       ajouter une cible agent, ouvrir l'onglet Simulation et lancer la course pour voir les
       courbes des trois capteurs.</li>
-    <li><b>ODE : un oscillateur dans chaque agent</b> : ouvrir le système « Oscillateur », écrire
-      les taux de <code>position</code> et <code>velocity</code>, fixer les valeurs externes
-      <code>omega</code> et <code>forcing</code> dans l'onglet Variables, dessiner des
-      oscillateurs à la bombe de spray puis lancer la simulation.</li>
+    <li><b>ODE : rythmes de Goldbeter dans des cellules mobiles</b> : ouvrir le système « Rythme
+      de Goldbeter », écrire les trois taux (<code>cyclin</code>, <code>cdk</code>,
+      <code>protease</code>) du modèle mitotique de Goldbeter (1991), ouvrir l'agent
+      <code>Cell</code> et régler sa vitesse de déplacement à 1, regarder le comportement
+      <code>Collision</code>, dessiner vingt cellules puis lancer. Chaque cellule a le même rythme
+      mais une condition initiale différente calculée depuis sa position par
+      <code>Initialisation</code> ; au contact, <code>Collision</code> échange 15 % de leurs trois
+      valeurs.</li>
     <li><b>PDE : motifs de Turing à partir du bruit</b> : ouvrir le système « Turing », écrire les
       deux équations EDP de U et V (<code>laplacian</code> + réaction de Schnakenberg), saisir les
       deux conditions initiales aléatoires <code>0.2 + 0.1 * rand()</code> et
