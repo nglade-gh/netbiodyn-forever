@@ -123,6 +123,19 @@ class EquationSystemsTest {
     }
 
     @Test
+    fun validationRejectsOdeInitialAndOverlappingSystems() {
+        val model = agentModel(agentSystem()).copy(
+            equationSystems = listOf(
+                agentSystem().copy(initial = mapOf("v" to "1")),
+                agentSystem().copy(name = "Second", id = 1),
+            )
+        )
+        val problems = model.diagnose(English)
+        assertTrue(problems.any { it.message.contains("initial") || it.message.contains("Initial") }, "initial refuse sur une EDO")
+        assertTrue(problems.any { it.message.contains("already driven") }, "recouvrement signale")
+    }
+
+    @Test
     fun equationSystemRoundTripsJsonAndValidatesBadRate() {
         val model = agentModel(agentSystem())
         val encoded = json.encodeToString(GrainModel.serializer(), model)
