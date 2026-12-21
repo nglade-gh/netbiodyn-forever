@@ -188,11 +188,13 @@ private fun systemRateNames(
             }
             // Global variables are readable in both ODE target kinds; a property of the same name
             // takes precedence for agent targets, so insert variables only when absent.
-            model.variables.forEach { variables.putIfAbsent(it.name, "get(P, \"${it.name}\")") }
+            model.variables.forEach {
+                if (!variables.containsKey(it.name)) variables[it.name] = "get(P, \"${it.name}\")"
+            }
         }
         SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> {
             model.fields.forEach { field ->
-                if (field.name.isNotBlank()) fields.putIfAbsent(field.name, field.id)
+                if (field.name.isNotBlank() && !fields.containsKey(field.name)) fields[field.name] = field.id
             }
         }
     }
@@ -306,8 +308,10 @@ fun diagnoseEquationSystemOverlaps(
             else -> emptyList()
         }
         for ((key, shown) in entries) {
-            val previous = owners.putIfAbsent(key, shown to system)
-            if (previous != null && previous.second !== system) {
+            val previous = owners[key]
+            if (previous == null) {
+                owners[key] = shown to system
+            } else if (previous.second !== system) {
                 result.add(Problem(system, "Target", locale.i18n(
                     "State '%0' is already driven by system '%1'", shown, previous.second.label()
                 )))

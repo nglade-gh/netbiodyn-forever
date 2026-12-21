@@ -154,6 +154,7 @@ tr:hover td { background: var(--panel-2); }
   <a href="#agents" class="sub">2.1 Les agents</a>
   <a href="#behaviours" class="sub">2.2 Les comportements</a>
   <a href="#fields" class="sub">2.3 Les champs</a>
+  <a href="#equation-systems" class="sub">2.4 Systèmes d'équations</a>
   <a href="#simulation">3. La simulation</a>
   <a href="#update" class="sub">3.1 Modes de mise à jour</a>
   <a href="#formules">4. Les formules</a>
@@ -690,6 +691,111 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     booléen <code>toric</code> reste écrit à côté (vrai quand les quatre parois bouclent) : une
     version antérieure de NetBioDyn relit le fichier comme avant, et un ancien fichier relu dans cette version garde exactement son comportement — <code>toric: false</code> donne quatre parois
     imperméables, sans conversion implicite.
+  </p>
+</section>
+
+<section id="equation-systems">
+  <h2>2.4 Les systèmes d'équations (EDO, champs, noyaux)</h2>
+  <p>
+    La section <strong>Systèmes d'équations</strong> de l'explorateur (modes Avancé et Expert)
+    ajoute des systèmes qui font évoluer des états par des équations différentielles. Chaque
+    système porte un nom, une description, un interrupteur <strong>Active</strong>, une nature
+    (<code>kind</code>) et une méthode d'intégration : seule <strong>Euler explicite</strong> est
+    disponible. Il a aussi un pas <code>dt</code>, nombre fini strictement positif, et un nombre
+    de sous-pas <code>substeps</code> entre 1 et 100.
+  </p>
+  <p>
+    Un système est exécuté en fin de pas de simulation, après les comportements et les champs du
+    pas, avant les mesures et les exports : le pas suivant lit le nouvel état. Un système désactivé (témoin radio de
+    la ligne ou interrupteur Active) n'est pas exécuté. Un système possède ses états : deux
+    systèmes actifs ne peuvent pas piloter le même état, et le diagnostic le signale.
+  </p>
+  <p>
+    Les taux s'écrivent avec la syntaxe des formules (opérateurs, fonctions, <code>rand()</code>,
+    tests d'état, etc.). Chaque taux est validé à la saisie par le même contrôle que le
+    diagnostic du modèle ; les erreurs du système s'affichent sous l'éditeur et dans le tableau
+    des problèmes.
+  </p>
+
+  <h3 id="equation-ode">EDO : propriétés d'agent ou variables globales</h3>
+  <p>
+    Nature <strong>EDO</strong> : la cible est soit les <strong>propriétés</strong> d'un type
+    d'agent, soit les <strong>variables globales</strong> numériques du modèle. Chaque état coché
+    donne exactement une ligne <code>d(état)/dt = taux</code>. Les propriétés et les variables se
+    lisent par leur nom nu dans le taux. Seules les propriétés déclarées numériques (entiers et
+    réels) sont proposées : l'âge intégré <code>age</code> ne peut pas être un état d'équation.
+  </p>
+  <p>
+    Exemple — décroissance exponentielle : un agent <code>A</code> a une propriété
+    <code>double v</code> initiale 1. Un système « Décroissance », nature EDO, cible
+    <code>A</code>, état <code>v</code>, taux <code>-v</code>, <code>dt = 0.5</code> : à chaque pas
+    <code>v</code> est multipliée par 0.5 (1, 0.5, 0.25, …).
+  </p>
+  <p>
+    Exemple — oscillateur global : deux variables <code>x = 1</code> et <code>y = 0</code>,
+    états <code>x</code> et <code>y</code>, taux <code>y</code> et <code>-x</code>,
+    <code>dt = 0.1</code>.
+  </p>
+
+  <h3 id="equation-field">Champs et <code>laplacian</code></h3>
+  <p>
+    Nature <strong>Champ</strong> : on coche un ou plusieurs champs nommés et chaque champ ciblé
+    reçoit une ligne <code>d(champ)/dt = taux</code>. Le taux nomme les champs directement et
+    peut utiliser <code>laplacian(nom)</code>, le laplacien discret à cinq points du champ nommé ;
+    les bords suivent les parois du champ (torique, imperméable ou imposée).
+  </p>
+  <p>
+    Un champ piloté par un système <strong>ignore sa formule, sa diffusion (<code>speed</code>)
+    et sa demi-vie intégrées</strong> : le système remplace toute son évolution. Un avertissement le
+    rappelle dans l'éditeur et dans le diagnostic, sans bloquer la simulation.
+  </p>
+  <p>
+    Exemple — équation de réaction-diffusion : champ <code>State</code>, système « Réaction »,
+    nature Champ, taux <code>0.2 * laplacian(State) + State * (1 - State)</code>,
+    <code>dt = 0.1</code>.
+  </p>
+
+  <h3 id="equation-initial">Conditions initiales des champs</h3>
+  <p>
+    Pour une nature Champ ou Noyau, l'éditeur ajoute une <strong>condition initiale par champ
+    cible</strong> (partie <code>initial</code> du système, par exemple
+    <code>"initial": {"State": "x == 20 &amp;&amp; y == 20 ? 1 : 0"}</code>). L'expression est
+    évaluée case par case au <strong>premier pas</strong>, avec <code>x</code>, <code>y</code> et
+    <code>step</code> disponibles. Le pas 1 initialise seulement les champs, sans appliquer la
+    dynamique ; un champ laissé vide garde sa valeur courante. Une EDO ne prend pas de condition
+    initiale de champ (le diagnostic le signale).
+  </p>
+  <p>
+    Une condition initiale est indispensable pour un noyau Lenia ou SmoothLife : sans elle, le
+    champ part à sa valeur minimale et le noyau n'a rien à amplifier. Pour un système de champ,
+    elle permet d'installer un motif avant que l'équation ne commence à agir.
+  </p>
+
+  <h3 id="equation-kernel">Noyaux Lenia et SmoothLife</h3>
+  <p>
+    Nature <strong>Noyau</strong> : un champ cible unique et un préréglage <strong>Lenia</strong>
+    ou <strong>SmoothLife</strong>. Un noyau ne prend pas d'équation. Ses paramètres sont :
+  </p>
+  <ul>
+    <li><strong>Lenia</strong> : rayon (1 à 64), cœur de voisinage <code>polynomial</code>,
+      <code>exponential</code> ou <code>rectangular</code>, rang (1 à 8), pics <code>beta</code>
+      (liste de nombres), fonction de croissance <code>gaussian</code>, <code>polynomial</code> ou
+      <code>rectangular</code>, <code>mu</code> et largeur <code>sigma</code> (&gt; 0) ;</li>
+    <li><strong>SmoothLife</strong> : rayon intérieur, rayon strictement supérieur au rayon
+      intérieur, <code>birth1</code>, <code>birth2</code>, <code>survival1</code>,
+      <code>survival2</code> et les largeurs sigmoïdes <code>alphaN</code>, <code>alphaM</code>
+      (&gt; 0).</li>
+  </ul>
+  <p>
+    Le noyau est reconstruit à chaque pas, puis appliqué à chaque sous-pas ; les valeurs du
+    champ restent bornées dans l'intervalle des champs.
+  </p>
+
+  <p>
+    Fichier <code>.nbd2</code> : les systèmes sont enregistrés dans <code>equationSystems</code>
+    (chacun avec <code>kind</code>, <code>target</code>, <code>equations</code>,
+    <code>kernel</code>, <code>initial</code> quand il sert). L'éditeur ne crée que des systèmes
+    valides pour le moteur ; les fichiers sans systèmes restent inchangés.
   </p>
 </section>
 
