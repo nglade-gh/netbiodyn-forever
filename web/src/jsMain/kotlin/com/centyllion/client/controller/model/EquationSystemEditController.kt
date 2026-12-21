@@ -24,6 +24,7 @@ import com.centyllion.model.validateSystemRate
 import com.centyllion.model.Field as ModelField
 import kotlin.properties.Delegates.observable
 import bulma.Field as BField
+import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.events.Event
 
 /**
@@ -372,6 +373,16 @@ class EquationSystemEditController(
 
     // ------------------------------------------------------------------ cibles
 
+    /**
+     * Bulma Kotlin 0.5 a un défaut dans `Checkbox.disabled` : son setter force l'état désactivé
+     * sans tenir compte de la valeur reçue, ce qui rend les cases inutilisables dès le premier
+     * rendu. On pilote directement l'entrée et l'attribut de la racine.
+     */
+    private fun Checkbox.setDisabled(disabled: Boolean) {
+        (root.querySelector("input") as? HTMLInputElement)?.disabled = disabled
+        if (disabled) root.setAttribute("disabled", "") else root.removeAttribute("disabled")
+    }
+
     private fun currentFirst(entries: List<String>, current: String): List<String> =
         if (current in entries) listOf(current) + entries.filter { it != current } else entries
 
@@ -425,7 +436,7 @@ class EquationSystemEditController(
         }
         column.body = names.map { name ->
             val box = Checkbox(name, name in selected) { _, checked -> toggleState(name, checked) }
-            box.disabled = readOnly
+            box.setDisabled(readOnly)
             BField(Control(box))
         }
         return column
@@ -442,7 +453,7 @@ class EquationSystemEditController(
             val box = Checkbox("${field.name} (${field.id})", field.id in data.target.fields) { _, checked ->
                 toggleField(field, checked)
             }
-            box.disabled = readOnly
+            box.setDisabled(readOnly)
             BField(Control(box))
         }
         return column
