@@ -1208,7 +1208,9 @@ source `.ni` du modèle (si elle existe) voyage dans le fragment (`#source=`, ja
 serveur). Une session liée travaille sur son propre brouillon `localStorage`.
 
 NISMA renvoie le modèle compilé (`{type:'nisma:model', version, session, nbd2, source, summary, notes}`)
-par `postMessage` vers la fenêtre qui l'a ouvert ; NetBioDyn contrôle l'origine, la fenêtre source,
+par `postMessage` vers la fenêtre qui l'a ouvert, puis ferme l'onglet NISMA pour revenir à
+NetBioDyn ; le bouton est libellé **Envoyer et revenir à NetBioDyn Forever** et le bouton
+**Charger…** (`Ctrl+O`) de NISMA lit un script `.ni` local. NetBioDyn contrôle l'origine, la fenêtre source,
 le type, la version, le nonce et les tailles avant de décoder. Si l'ouvrant a disparu, NISMA passe
 par un jeton à usage unique (`POST /api/handoff`, puis `GET /api/handoff/<id>` avec CORS limité à
 l'origine autorisée, TTL 10 min, sans cookie ; disponible seulement quand NISMA tourne en service)

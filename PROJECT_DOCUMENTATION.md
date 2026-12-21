@@ -988,7 +988,8 @@ Un fichier `webroot/nisma.json` (`{"url": "https://..."}`) active un bouton **NI
 la barre d'outils ; absent ou vide, rien n'est affiché. Le clic ouvre l'application NISMA dans un
 onglet lié sans authentification (`NismaSession.kt`) : nonce par onglet dans `sessionStorage`,
 origine et URL de retour de NetBioDyn en paramètres, source `.ni` en fragment `#source=` (base64url
-UTF-8, jamais envoyée au serveur). Le modèle compilé revient par `postMessage`
+UTF-8, jamais envoyée au serveur). Le bouton **Charger…** (`Ctrl+O`) de NISMA lit un script
+`.ni` local. Le modèle compilé revient par `postMessage`
 (`type: "nisma:model"`, `version: 1`, `session`, `nbd2`, `source`, `summary`, `notes`) vers
 l'ouvrant, ou par jeton à usage unique (`POST /api/handoff` côté NISMA puis
 `GET /api/handoff/<id>` sans en-tête `Content-Type` pour rester une requête CORS simple) si
