@@ -985,7 +985,8 @@ recadré, préréglage carré, projet vide et projet illisible ; ordre rangée p
 ### 8.4quater Éditeur NISMA (session liée)
 
 Un fichier `webroot/nisma.json` (`{"url": "https://..."}`) active un bouton **NISMA editor** dans
-la barre d'outils ; absent ou vide, rien n'est affiché. Le clic ouvre l'application NISMA dans un
+la barre d'outils en modes **Avancé** et **Expert** (masqué en Débutant, comme les champs et les
+systèmes d'équations) ; absent ou vide, rien n'est affiché. Le clic ouvre l'application NISMA dans un
 onglet lié sans authentification (`NismaSession.kt`) : nonce par onglet dans `sessionStorage`,
 origine et URL de retour de NetBioDyn en paramètres, source `.ni` en fragment `#source=` (base64url
 UTF-8, jamais envoyée au serveur). Le bouton **Charger…** (`Ctrl+O`) de NISMA lit un script
