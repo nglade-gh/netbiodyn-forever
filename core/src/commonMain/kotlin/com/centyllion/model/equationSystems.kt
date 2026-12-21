@@ -285,26 +285,31 @@ fun EquationSystem.diagnose(model: GrainModel, locale: Locale, result: MutableLi
 
 fun diagnoseEquationSystemOverlaps(
     systems: List<EquationSystem>,
+    model: GrainModel,
     locale: Locale,
     result: MutableList<Problem>,
 ) {
-    val owners = mutableMapOf<String, EquationSystem>()
+    val owners = mutableMapOf<String, Pair<String, EquationSystem>>()
     for (system in systems.filter { it.enabled }) {
-        val keys = when (system.kind) {
+        val entries = when (system.kind) {
             SYSTEM_KIND_ODE -> when (system.target.kind) {
-                SYSTEM_TARGET_AGENT -> system.target.properties.map { "agent:${system.target.grain}:$it" }
-                SYSTEM_TARGET_VARIABLES -> system.target.variables.map { "variable:$it" }
+                SYSTEM_TARGET_AGENT -> system.target.properties.map { name ->
+                    "agent:${system.target.grain}:$name" to name
+                }
+                SYSTEM_TARGET_VARIABLES -> system.target.variables.map { name -> "variable:$name" to name }
                 else -> emptyList()
             }
-            SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> system.target.fields.map { "field:$it" }
+            SYSTEM_KIND_FIELD, SYSTEM_KIND_KERNEL -> system.target.fields.map { id ->
+                val name = model.fieldForId(id)?.label() ?: id.toString()
+                "field:$id" to name
+            }
             else -> emptyList()
         }
-        for (key in keys) {
-            val previous = owners.putIfAbsent(key, system)
-            if (previous != null && previous !== system) {
-                val shown = key.substringAfter(':')
+        for ((key, shown) in entries) {
+            val previous = owners.putIfAbsent(key, shown to system)
+            if (previous != null && previous.second !== system) {
                 result.add(Problem(system, "Target", locale.i18n(
-                    "State '%0' is already driven by system '%1'", shown, previous.label()
+                    "State '%0' is already driven by system '%1'", shown, previous.second.label()
                 )))
             }
         }
