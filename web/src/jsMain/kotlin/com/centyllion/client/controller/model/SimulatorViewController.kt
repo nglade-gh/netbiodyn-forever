@@ -251,6 +251,28 @@ class SimulatorViewController(
             }
         }
 
+    /**
+     * "Render" mode: each visible field is stretched between its current minimum and maximum
+     * and mapped to the selected palette. Weak variations (Turing spots, for instance) become
+     * readable instead of staying near the low end of the alpha ramp.
+     */
+    var renderMode: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                render()
+            }
+        }
+
+    /** Palette used by [renderMode]. */
+    var renderPalette: FieldPalette = FieldPalette.VIRIDIS
+        set(value) {
+            if (field != value) {
+                field = value
+                render()
+            }
+        }
+
     /** Borne basse et haute de la propriété encodée, recalculées à chaque pas. */
     private var saturationMinValue = 0.0
     private var saturationMaxValue = 1.0
@@ -579,15 +601,22 @@ class SimulatorViewController(
     /** One canvas per field, at half resolution: fields are smooth, so the upscale is free. */
     private val fieldLayers = HashMap<Int, HTMLCanvasElement>()
 
+    /** RGB look-up tables of the palettes, 256 entries each. */
+    private val paletteLuts = HashMap<FieldPalette, IntArray>()
+
+    private fun paletteLut(palette: FieldPalette): IntArray =
+        paletteLuts.getOrPut(palette) { IntArray(256) { palette.colorAt(it / 255.0) } }
+
     /**
-     * Builds the layer of one field: its colour, with the alpha of each value (opacity
-     * included). Written at half resolution, then upscaled by [render] with smoothing, so the
-     * per-pixel CPU work is divided by four and the blend is done by the compositor.
+     * Builds the layer of one field. In normal mode it is the field colour with the alpha of
+     * each value (opacity included). In [renderMode] each field is normalized between its
+     * current minimum and maximum and painted with [renderPalette], at the field opacity.
+     * Written at half resolution, then upscaled by [paint] with smoothing, so the per-pixel CPU
+     * work is divided by four and the blend is done by the compositor.
      */
     private fun fieldLayer(field: com.centyllion.model.Field): HTMLCanvasElement? {
         val values = data.field(field.id)
         if (values.isEmpty()) return null
-        val (fr, fg, fb) = rgbOf(field.color) ?: return null
         val simulation = data.simulation
         val layerWidth = (simulation.width + 1) / 2
         val layerHeight = (simulation.height + 1) / 2
@@ -602,6 +631,40 @@ class SimulatorViewController(
         val layerCtx = canvas.getContext("2d") as CanvasRenderingContext2D
         val img = layerCtx.createImageData(layerWidth.toDouble(), layerHeight.toDouble())
         val pixels = newPixelView(img) as Uint8Array
+        if (renderMode) {
+            var min = Float.POSITIVE_INFINITY
+            var max = Float.NEGATIVE_INFINITY
+            for (value in values) {
+                if (!value.isFinite()) continue
+                if (value < min) min = value
+                if (value > max) max = value
+            }
+            if (!min.isFinite() || !max.isFinite()) {
+                min = 0f
+                max = 1f
+            }
+            val lut = paletteLut(renderPalette)
+            val alpha = (field.opacity.coerceIn(0, 100) * 255) / 100
+            if (alpha <= 0) return null
+            for (y in 0 until layerHeight) {
+                val sourceY = min(y * 2, simulation.height - 1)
+                val row = sourceY * simulation.width
+                for (x in 0 until layerWidth) {
+                    val sourceX = min(x * 2, simulation.width - 1)
+                    val ratio = normalizeFieldValue(values[row + sourceX], min, max)
+                    val bin = (ratio * 255.0).roundToInt().coerceIn(0, 255)
+                    val rgb = lut[bin]
+                    val p = (y * layerWidth + x) * 4
+                    pixels[p] = ((rgb ushr 16) and 0xff).toByte()
+                    pixels[p + 1] = ((rgb ushr 8) and 0xff).toByte()
+                    pixels[p + 2] = (rgb and 0xff).toByte()
+                    pixels[p + 3] = alpha.toByte()
+                }
+            }
+            layerCtx.putImageData(img, 0.0, 0.0)
+            return canvas
+        }
+        val (fr, fg, fb) = rgbOf(field.color) ?: return null
         val lut = opacityLut(field)
         for (y in 0 until layerHeight) {
             val sourceY = min(y * 2, simulation.height - 1)
@@ -654,6 +717,7 @@ class SimulatorViewController(
             cellScale, offsetX, offsetY, aids = true
         )
         display.classList.toggle("is-danger", data.step > 0)
+        refreshTooltip()
     }
 
     /**
@@ -868,6 +932,7 @@ class SimulatorViewController(
                 return@addEventListener
             }
             if (panning) {
+                tooltipCell = null
                 hideTooltip()
                 panBy(evt)
                 return@addEventListener
@@ -927,6 +992,7 @@ class SimulatorViewController(
             hoverX = -1
             hoverY = -1
             drawStep = -1
+            tooltipCell = null
             hideTooltip()
             render()
         })
@@ -1292,6 +1358,7 @@ class SimulatorViewController(
         selectCurrentY = cell.second
         hoverX = cell.first
         hoverY = cell.second
+        tooltipCell = null
         hideTooltip()
         render()
     }
@@ -2159,8 +2226,26 @@ class SimulatorViewController(
         deselectButton.disabled = !selected
     }
 
-    /** Cell of the grid under the mouse, with the field concentrations when value info is on. */
+    /** Last known pointer position and cell: the tooltip can refresh without a mouse move. */
+    private var tooltipCell: Pair<Int, Int>? = null
+    private var tooltipClientX = 0.0
+    private var tooltipClientY = 0.0
+
+    /** Records the cell under the mouse, then shows (or hides) the tooltip. */
     private fun updateTooltip(evt: MouseEvent, cell: Pair<Int, Int>?) {
+        tooltipClientX = evt.clientX.toDouble()
+        tooltipClientY = evt.clientY.toDouble()
+        tooltipCell = cell
+        refreshTooltip()
+    }
+
+    /**
+     * Rewrites the tooltip from the current state. Called on a mouse move and after every
+     * render: while the simulation runs the values under the pointer change even when the
+     * mouse stays still.
+     */
+    fun refreshTooltip() {
+        val cell = tooltipCell
         if (!valueInfo || cell == null) {
             hideTooltip()
             return
@@ -2192,14 +2277,15 @@ class SimulatorViewController(
             val name = field.name.ifBlank { "field ${field.id}" }
             lines.add("$name : ${formatLevel(level)}")
         }
-        tooltip.root.textContent = lines.joinToString("\n")
+        val text = lines.joinToString("\n")
+        if (tooltip.root.textContent != text) tooltip.root.textContent = text
         tooltip.root.style.display = "block"
 
         val viewportRect = gridView.root.getBoundingClientRect()
         val width = tooltip.root.offsetWidth.toDouble()
         val height = tooltip.root.offsetHeight.toDouble()
-        val left = evt.clientX - viewportRect.left + 14.0
-        val top = evt.clientY - viewportRect.top + 14.0
+        val left = tooltipClientX - viewportRect.left + 14.0
+        val top = tooltipClientY - viewportRect.top + 14.0
         val maxLeft = max(0.0, viewportRect.width - width - 4.0)
         val maxTop = max(0.0, viewportRect.height - height - 4.0)
         tooltip.root.style.left = "${left.coerceIn(0.0, maxLeft).roundToInt()}px"

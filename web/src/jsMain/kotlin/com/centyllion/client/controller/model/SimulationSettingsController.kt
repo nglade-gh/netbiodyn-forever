@@ -43,6 +43,8 @@ class SimulationSettingsController (
     var onUpdateSeed: (Long) -> Unit = { },
     initialValueInfo: Boolean = true,
     var onValueInfo: (Boolean) -> Unit = { },
+    initialActualFps: Boolean = true,
+    var onActualFps: (Boolean) -> Unit = { },
     initialWarnings: Boolean = true,
     var onWarnings: (Boolean) -> Unit = { },
     initialSlidingWindow: Boolean = false,
@@ -83,6 +85,7 @@ class SimulationSettingsController (
             updatePlanSelect.disabled = new
             seedInput.disabled = new
             valueInfoSwitch.disabled = new
+            actualFpsCheckbox.disabled = new
             slidingWindowCheckbox.disabled = new
             warningsCheckbox.disabled = new
             windowSizeSelect.disabled = new
@@ -131,6 +134,11 @@ class SimulationSettingsController (
     /** Hovering a cell shows the field concentrations (on by default). */
     val valueInfoSwitch = Checkbox(page.i18n("Value info"), initialValueInfo) { _, checked ->
         onValueInfo(checked)
+    }.alignText()
+
+    /** Shows the measured fps indicator next to the target fps setting. */
+    val actualFpsCheckbox = Checkbox(page.i18n("Actual FPS"), initialActualFps) { _, checked ->
+        onActualFps(checked)
     }.alignText()
 
     /** Shows the non-blocking warnings of the model in the problems table. */
@@ -337,6 +345,7 @@ class SimulationSettingsController (
                 Label(page.i18n("Grid")),
                 showGridSwitch
             ),
+            Field(Control(actualFpsCheckbox)),
             Field(
                 Label(page.i18n("Background Color")),
                 Control(colorController.container)

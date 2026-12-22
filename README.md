@@ -577,6 +577,36 @@ chaque champ possède une **case à cocher** (cochée par défaut) à gauche de 
   (desktop et web) ;
 - la visibilité est session-only (non persistée dans le modèle).
 
+### 4.7bis Infobulle, FPS réels et mode Rendu
+
+**Infobulle.** `SimulatorViewController` garde la dernière case et la dernière position connues
+du pointeur (`tooltipCell`, `tooltipClientX/Y`) ; `pointermove` ne fait que les enregistrer, puis
+`refreshTooltip()` reconstruit le texte. `render()` rappelle `refreshTooltip()` après chaque
+peinture : la valeur des champs et des propriétés sous le pointeur se met à jour à chaque pas
+même quand la souris reste immobile. La cellule est oubliée au `pointerleave`, au début d'une
+sélection et pendant un panoramique.
+
+**FPS réels.** La barre de lecture garde la pastille cible `fpsLabel` et lui ajoute
+`actualFpsLabel` (« Réel : … fps »), pilotée par `SimulationRunController` : les heures des pas
+exécutés sont conservées dans une fenêtre glissante de 1,2 s et la cadence est
+`(n − 1) / (t_last − t_first)`, rafraîchie tous les 250 ms ; la pastille affiche `—` à l'arrêt,
+`0` pendant une pause minutée et `is-hidden` la masque. La case **Actual FPS** (`FPS réels`) vit
+dans `SimulationSettingsController.environmentPage`, à côté de **Grid**, et appelle
+`setActualFpsVisible` ; elle est cochée par défaut. Tooltips : « Number of simulation steps per
+second » pour la cible, « Measured simulation steps per second over the last second » pour la
+mesure.
+
+**Mode Rendu.** L'interrupteur `Render` de `SimulationRunController.displayBar` active
+`SimulatorViewController.renderMode` et rend actif un sélecteur de palette (`renderPaletteSelect`,
+désactivé hors mode Rendu). Le noyau porte `FieldPalette` (`Viridis`, `Magma`, `Inferno`,
+`Greyscale`, ancrages RGB interpolés linéairement) et `normalizeFieldValue(value, min, max)` dans
+`core/.../model/fieldPalettes.kt`. Dans `fieldLayer`, le mode Rendu calcule le minimum et le
+maximum finis des valeurs courantes du champ, normalise chaque case, lit la table de palette
+(256 entrées) et peint la couche à l'opacité du champ ; le mode normal garde la couleur unique et
+la rampe d'alpha historique. Le mode est un réglage de vue, non sérialisé : il ne modifie ni les
+valeurs ni le `.nbd2`, et s'applique aussi aux captures (`paint`). Tests noyau :
+`FieldPaletteTest` (normalisation, plage constante/NaN, extrémités et bornes des palettes).
+
 ### 4.8 Exemples complets
 
 **Prédation** (Agent_A mangé par Agent_B voisin) :

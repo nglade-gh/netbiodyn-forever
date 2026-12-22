@@ -986,6 +986,8 @@ class ModelController(
         },
         initialValueInfo = true,
         onValueInfo = { enabled -> simulationController.simulationViewController.setValueInfo(enabled) },
+        initialActualFps = true,
+        onActualFps = { enabled -> simulationController.setActualFpsVisible(enabled) },
         initialWarnings = showWarnings,
         onWarnings = { enabled ->
             showWarnings = enabled

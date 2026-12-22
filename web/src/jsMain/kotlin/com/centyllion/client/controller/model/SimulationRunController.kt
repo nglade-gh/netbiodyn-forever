@@ -15,6 +15,7 @@ import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.client.toggleElementToFullScreen
 import com.centyllion.expression.NumericEncoding
+import com.centyllion.model.FieldPalette
 import com.centyllion.model.Geometry
 import com.centyllion.model.Measure
 import com.centyllion.model.PropertyType
@@ -28,7 +29,10 @@ import com.centyllion.model.Simulator
 import com.centyllion.model.exportCsv
 import com.centyllion.model.formatPauseSeconds
 import kotlinx.browser.window
+import kotlin.js.Date
 import org.w3c.dom.MutationObserver
+import org.w3c.dom.events.Event
+import kotlin.math.round
 import org.w3c.dom.MutationObserverInit
 import kotlin.properties.Delegates.observable
 import bulma.Field as BField
@@ -91,12 +95,14 @@ class SimulationRunController(
     private var running: Boolean by observable(false) { _, old, new ->
         if (old != new) {
             if (new) {
+                resetActualFps()
                 // the loop is started only when it does not already run: mirroring the state of
                 // the loop (a timed pause keeps `running` true) must not lift its own pause
                 if (!loop.running) loop.start()
             } else {
                 loop.stop()
                 lastStepTimestamp = 0.0
+                resetActualFps()
                 refresh()
             }
             simulationViewController.running = new
@@ -158,6 +164,71 @@ class SimulationRunController(
 
     val fpsLabel = Button("$fps fps", rounded = true, color = ElementColor.Info)
 
+    // ------------------------------------------------ measured (actual) fps
+
+    private var actualFpsVisible = true
+    private val actualFpsSamples = ArrayDeque<Double>()
+    private var actualFpsStarted = false
+    private var lastActualFpsUpdate = 0.0
+    private var actualFpsValue: Double? = null
+
+    /** Measured simulation steps per second, next to the target fps setting. */
+    private val actualFpsLabel = Button("${page.i18n("Actual")} : —", rounded = true, color = ElementColor.Light)
+    private val actualFpsControl = Control(actualFpsLabel)
+
+    private fun actualFpsText(): String {
+        val value = actualFpsValue
+        return if (value == null) "${page.i18n("Actual")} : —"
+        else "${page.i18n("Actual")} : ${(round(value * 10.0) / 10.0)} fps"
+    }
+
+    private fun refreshActualFpsLabel() {
+        actualFpsLabel.text = actualFpsText()
+    }
+
+    private fun resetActualFps() {
+        actualFpsSamples.clear()
+        actualFpsStarted = false
+        lastActualFpsUpdate = 0.0
+        actualFpsValue = null
+        refreshActualFpsLabel()
+    }
+
+    /** Enables or hides the measured fps indicator (checkbox of the Settings tab). */
+    fun setActualFpsVisible(enabled: Boolean) {
+        if (actualFpsVisible == enabled) return
+        actualFpsVisible = enabled
+        actualFpsControl.hidden = !enabled
+        if (enabled) updateActualFps(force = true)
+    }
+
+    private fun recordActualStep() {
+        val now = Date.now().toDouble()
+        actualFpsSamples.addLast(now)
+        actualFpsStarted = true
+        while (actualFpsSamples.size > 2048) actualFpsSamples.removeFirst()
+        updateActualFps()
+    }
+
+    private fun updateActualFps(force: Boolean = false) {
+        if (!actualFpsVisible || !running) return
+        val now = Date.now().toDouble()
+        if (!force && lastActualFpsUpdate != 0.0 && now - lastActualFpsUpdate < 250.0) return
+        lastActualFpsUpdate = now
+        while (actualFpsSamples.isNotEmpty() && now - actualFpsSamples.first() > 1200.0) {
+            actualFpsSamples.removeFirst()
+        }
+        actualFpsValue = when {
+            actualFpsSamples.size >= 2 -> {
+                val span = actualFpsSamples.last() - actualFpsSamples.first()
+                if (span > 0.0) (actualFpsSamples.size - 1) * 1000.0 / span else 0.0
+            }
+            actualFpsSamples.isEmpty() && actualFpsStarted -> 0.0
+            else -> null
+        }
+        refreshActualFpsLabel()
+    }
+
     val resetOrbitButton = iconButton(Icon("compress-arrows-alt"), rounded = true) {
         simulationViewController.resetCamera()
     }
@@ -214,7 +285,7 @@ class SimulationRunController(
                 addons = true
             ),
             Control(stepLabel).apply { root.style.marginLeft = "0.9rem" },
-            BField(Control(fpsSlider), Control(fpsLabel), grouped = true).apply {
+            BField(Control(fpsSlider), Control(fpsLabel), actualFpsControl, grouped = true).apply {
                 root.style.marginLeft = "1.4rem"
                 root.style.marginBottom = "0"
             }
@@ -408,11 +479,51 @@ class SimulationRunController(
         root.style.marginBottom = "0"
     }
 
+    // --------------------------------------------------------------- render mode
+
+    private val renderSwitch = Switch(
+        page.i18n("Render"), rounded = true, outlined = true
+    ) { _, checked ->
+        simulationViewController.renderMode = checked
+        renderPaletteSelect.disabled = !checked
+    }
+
+    private val renderPaletteSelect = Select(
+        options = FieldPalette.entries.map { Option(it.label) },
+        rounded = true,
+        selectedIndex = FieldPalette.entries.indexOf(FieldPalette.VIRIDIS)
+    ) { _: Event, value: List<Option> ->
+        val chosen = value.firstOrNull()?.value
+        FieldPalette.entries.firstOrNull { it.label == chosen }?.let {
+            simulationViewController.renderPalette = it
+        }
+    }.apply {
+        root.style.width = "130px"
+        root.style.fontSize = "0.85rem"
+        disabled = true
+    }
+
+    /** Normalized field rendering and its palette, in the display bar. */
+    val renderField = BField(
+        renderSwitch, Control(renderPaletteSelect), grouped = true
+    ).apply {
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("align-items", "center")
+        root.style.setProperty("gap", "0.4rem")
+        root.style.border = "1px solid #b5b5b5"
+        root.style.borderRadius = "4px"
+        root.style.padding = "0.15rem 0.5rem"
+        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
+        root.style.marginLeft = "1rem"
+        root.style.marginBottom = "0"
+    }
+
     /** Seconde ligne de la barre : l'affichage (encodage, grille, fond) et les boutons de vue. */
     val displayBar: Level = Level(
         left = listOf(
             saturationField,
             displayOthersField,
+            renderField,
             maskField,
             geometryField
         ),
@@ -483,6 +594,8 @@ class SimulationRunController(
             })
         }
         fpsLabel.withTooltip(page.i18n("Number of simulation steps per second"))
+        actualFpsLabel.withTooltip(page.i18n("Measured simulation steps per second over the last second"))
+        renderSwitch.withTooltip(page.i18n("Normalized field rendering using the selected palette"))
         stepLabel.withTooltip(page.i18n("Current iteration"))
         updateParallelLook()
     }
@@ -533,6 +646,9 @@ class SimulationRunController(
                 lastRequestSkipped = refresh
             }
         }
+
+        // measured fps: also runs when the loop is timed-paused, so the indicator drops to 0
+        if (running) updateActualFps()
 
         // the journal also changes outside a step (a capture written, a gallery message): one
         // integer comparison per frame repaints it only when something was added
@@ -591,6 +707,7 @@ class SimulationRunController(
     fun reset() {
         if (!running) {
             loop.stop()
+            resetActualFps()
             currentSimulator.reset()
             // a rewind restores the activation state of the beginning of the run
             syncActivationRadios(currentSimulator)
@@ -662,6 +779,9 @@ class SimulationRunController(
             simulator.modifiersChanged || simulator.model.fields.isNotEmpty()
         if (painted) {
             simulationViewController.oneStep(applied, dead)
+        } else {
+            // the grid did not change, but ages or properties under the pointer may have
+            simulationViewController.refreshTooltip()
         }
         // the image of the step is complete (oneStep ends with a render): a Capture() asked by
         // this step is taken now, before the next step erases it
@@ -670,6 +790,7 @@ class SimulationRunController(
         takeExportWrites()
         stepLabel.text = "${currentSimulator.step}"
         onStep(simulator)
+        if (running) recordActualStep()
     }
 
     /**

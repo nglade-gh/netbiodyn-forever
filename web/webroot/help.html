@@ -692,6 +692,33 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     version antérieure de NetBioDyn relit le fichier comme avant, et un ancien fichier relu dans cette version garde exactement son comportement — <code>toric: false</code> donne quatre parois
     imperméables, sans conversion implicite.
   </p>
+
+  <h3>Affichage normalisé : le mode Rendu</h3>
+  <p>
+    Un champ de faible amplitude (les taches de Turing, par exemple) est souvent peu visible avec
+    l'encodage habituel, qui rend l'opacité proportionnelle à la valeur absolue. L'interrupteur
+    <b>Rendu</b> de la barre d'affichage active un affichage normalisé : pour chaque champ visible,
+    les valeurs courantes de toutes les cases sont ramenées entre le <b>minimum</b> et le
+    <b>maximum</b> observés sur la grille, puis projetées sur la palette choisie dans la liste
+    voisine.
+  </p>
+  <ul>
+    <li><b>Palettes</b> : Viridis (défaut), Magma, Inferno et Greyscale. Les palettes sont des
+      rampes continues interpolées entre des couleurs d'ancrage ; les valeurs très proches
+      occupent tout l'intervalle de couleurs.</li>
+    <li>Un champ constant (minimum égal au maximum) est affiché à la couleur basse de la palette :
+      il n'y a pas de variation à révéler.</li>
+    <li>L'<b>Opacité</b> du champ reste appliquée (éditeur du champ) ; la visibilité et la
+      case « Afficher » de l'explorateur s'appliquent comme d'habitude. Les champs sont superposés
+      dans l'ordre de la liste : masquez les autres champs ou baissez leur opacité pour lire un
+      champ donné.</li>
+    <li>Le mode Rendu ne change <b>ni les valeurs du modèle, ni le fichier</b> : c'est un réglage
+      d'affichage de la session. Il s'applique aussi aux captures.</li>
+  </ul>
+  <p>
+    Le sélecteur de palette n'est actif que lorsque le mode Rendu est coché ; l'infobulle de
+    l'interrupteur rappelle le principe.
+  </p>
 </section>
 
 <section id="equation-systems">
@@ -820,7 +847,10 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     Pendant la course, le survol d'une case affiche une infobulle : la position, le
     <strong>type de l'agent</strong> et son numéro, son <strong>âge</strong>, puis chaque
     <strong>propriété</strong> déclarée par ce type avec sa valeur sur la case, et enfin la
-    concentration de chaque champ. L'infobulle suit la souris et reste dans la fenêtre.
+    concentration de chaque champ. L'infobulle suit la souris et reste dans la fenêtre. Elle se
+    <strong>rafraîchit à chaque pas</strong> tant que le pointeur reste sur la même case, même si
+    la souris ne bouge pas ; elle disparaît lorsque le pointeur quitte la grille ou pendant une
+    sélection.
   </p>
   <p>
     La simulation fait évoluer la grille pas à pas. À chaque pas :
@@ -840,7 +870,15 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <b>position</b> de la case, <code>(x, y)</code> ; l'<b>identifiant de l'agent</b> qui
     l'occupe, <code>Agent : 3</code>, ou <b>Aucun agent</b> si la case est vide ; et la
     <b>valeur de chaque champ</b> en ce point. L'affichage se règle par le commutateur
-    <b>Info valeurs</b> de l'onglet <b>Paramètres</b>.
+    <b>Info valeurs</b> de l'onglet <b>Paramètres</b> (onglet <b>Environnement</b>).
+  </p>
+  <p>
+    À droite du réglage <b>fps</b> (nombre de pas par seconde visé), la pastille
+    <b>Réel : … fps</b> indique la cadence <strong>réellement mesurée</strong> des pas de
+    simulation sur la dernière seconde. Elle affiche <code>—</code> à l'arrêt et
+    <code>0</code> pendant une pause minutée. L'indicateur s'affiche par défaut ; la case
+    <b>FPS réels</b> de l'onglet <b>Paramètres</b> → <b>Environnement</b>, au même endroit que le
+    réglage de la grille, permet de le masquer ou de le réafficher.
   </p>
 </section>
 
