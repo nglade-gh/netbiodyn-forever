@@ -182,13 +182,13 @@ class SimulationRunController(
     private var actualFpsValue: Double? = null
 
     /** Measured simulation steps per second, next to the target fps setting. */
-    private val actualFpsLabel = Button("${page.i18n("Actual")} : —", rounded = true, color = ElementColor.Light)
+    private val actualFpsLabel = Button("fps : —", rounded = true, color = ElementColor.Light)
     private val actualFpsControl = Control(actualFpsLabel)
 
     private fun actualFpsText(): String {
         val value = actualFpsValue
-        return if (value == null) "${page.i18n("Actual")} : —"
-        else "${page.i18n("Actual")} : ${(round(value * 10.0) / 10.0)} fps"
+        return if (value == null) "fps : —"
+        else "fps : ${(round(value * 10.0) / 10.0)} fps"
     }
 
     private fun refreshActualFpsLabel() {
@@ -307,39 +307,16 @@ class SimulationRunController(
         disabled = true
     }
 
-    /** Normalized field rendering and its palette, in the display bar. */
+    /** Normalized field rendering and its palette, inside the Rendering mode row. */
     val renderField = BField(
         renderSwitch, Control(renderPaletteSelect), grouped = true
     ).apply {
         root.style.setProperty("display", "flex")
         root.style.setProperty("align-items", "center")
         root.style.setProperty("gap", "0.4rem")
-        root.style.border = "1px solid #b5b5b5"
-        root.style.borderRadius = "4px"
-        root.style.padding = "0.15rem 0.5rem"
-        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
-        root.style.marginLeft = "1.4rem"
+        root.style.marginLeft = "0"
         root.style.marginBottom = "0"
     }
-
-    /** Ligne du haut : les commandes de temps. */
-    // les deux lignes de la barre sont alignées sur le même bord gauche : le contenu centré de
-    // chacune donnait deux alignements différents, et la seconde ligne semblait flotter
-    val runBar: Level = Level(
-        left = listOf(
-            BField(
-                Control(rewindButton), Control(runButton), Control(stepButton), Control(stopButton),
-                Control(parallelButton),
-                addons = true
-            ),
-            Control(stepLabel).apply { root.style.marginLeft = "0.9rem" },
-            BField(Control(fpsSlider), Control(fpsLabel), actualFpsControl, grouped = true).apply {
-                root.style.marginLeft = "1.4rem"
-                root.style.marginBottom = "0"
-            },
-            renderField
-        )
-    )
 
     /** Vrai dès qu'un type d'agent déclare une propriété de type chaîne. */
     val hasTextProperty: Boolean
@@ -464,7 +441,11 @@ class SimulationRunController(
         page.i18n("Display others"), rounded = true, outlined = true
     ) { _, checked -> simulationViewController.displayOthers = checked }
 
-    val displayOthersField = BField(displayOthersSwitch).apply { hidden = true }
+    val displayOthersField = BField(displayOthersSwitch).apply {
+        hidden = true
+        root.style.marginLeft = "0"
+        root.style.marginBottom = "0"
+    }
 
     /**
      * Encodage d'affichage, dans un cadre gris : le libellé et sa liste forment un réglage, et
@@ -479,13 +460,9 @@ class SimulationRunController(
         // classes utilitaires, et le libellé restait collé en haut de la liste
         root.style.setProperty("display", "flex")
         root.style.setProperty("align-items", "center")
-        root.style.setProperty("gap", "0.5rem")
+        root.style.setProperty("gap", "0.4rem")
         (root.querySelector(".label") as? org.w3c.dom.HTMLElement)?.style?.setProperty("margin-bottom", "0")
-        root.style.border = "1px solid #b5b5b5"
-        root.style.borderRadius = "4px"
-        root.style.padding = "0.15rem 0.6rem"
-        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
-        root.style.marginLeft = "1rem"
+        root.style.marginLeft = "0"
         root.style.marginBottom = "0"
     }
 
@@ -522,13 +499,9 @@ class SimulationRunController(
     ).apply {
         root.style.setProperty("display", "flex")
         root.style.setProperty("align-items", "center")
-        root.style.setProperty("gap", "0.5rem")
+        root.style.setProperty("gap", "0.4rem")
         (root.querySelector(".label") as? org.w3c.dom.HTMLElement)?.style?.setProperty("margin-bottom", "0")
-        root.style.border = "1px solid #b5b5b5"
-        root.style.borderRadius = "4px"
-        root.style.padding = "0.15rem 0.6rem"
-        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
-        root.style.marginLeft = "1rem"
+        root.style.marginLeft = "0"
         root.style.marginBottom = "0"
     }
 
@@ -563,30 +536,121 @@ class SimulationRunController(
     ).apply {
         root.style.setProperty("display", "flex")
         root.style.setProperty("align-items", "center")
-        root.style.setProperty("gap", "0.5rem")
+        root.style.setProperty("gap", "0.4rem")
         (root.querySelector(".label") as? org.w3c.dom.HTMLElement)?.style?.setProperty("margin-bottom", "0")
-        root.style.border = "1px solid #b5b5b5"
-        root.style.borderRadius = "4px"
-        root.style.padding = "0.15rem 0.6rem"
-        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
-        root.style.marginLeft = "1rem"
+        root.style.marginLeft = "0"
         root.style.marginBottom = "0"
     }
 
+    // ---------------------------------------------------------- simulation bar modes
 
-    /** Seconde ligne de la barre : l'affichage (encodage, grille, fond) et les boutons de vue. */
-    val displayBar: Level = Level(
-        left = listOf(
-            saturationField,
-            displayOthersField,
-            maskField,
-            geometryField
+    private enum class SimulationBarMode { EXECUTION, FEATURES, RENDERING }
+
+    private var simulationBarMode = SimulationBarMode.EXECUTION
+
+    /** The three compact windows share the same single-line layout and border. */
+    private fun styleModeRow(row: Div) {
+        row.root.classList.add("centy-mode-row")
+        row.root.style.setProperty("display", "flex")
+        row.root.style.setProperty("align-items", "center")
+        row.root.style.setProperty("gap", "0.3rem")
+        row.root.style.setProperty("flex", "1 1 0")
+        row.root.style.setProperty("min-width", "0")
+        row.root.style.setProperty("flex-wrap", "nowrap")
+        row.root.style.setProperty("overflow-x", "auto")
+        row.root.style.setProperty("padding", "0.1rem 0.35rem")
+        row.root.style.setProperty("border", "1px solid #d0d0d0")
+        row.root.style.setProperty("border-radius", "4px")
+        row.root.style.setProperty("background-color", "#fafafa")
+    }
+
+    private val executionRow: Div = Div(
+        BField(
+            Control(rewindButton), Control(runButton), Control(stepButton), Control(stopButton),
+            Control(parallelButton), addons = true
+        ).apply {
+            root.style.marginBottom = "0"
+        },
+        Control(stepLabel).apply { root.style.marginLeft = "0.35rem" },
+        BField(Control(fpsSlider), Control(fpsLabel), actualFpsControl, grouped = true).apply {
+            root.style.marginLeft = "0.6rem"
+            root.style.marginBottom = "0"
+        }
+    ).apply { styleModeRow(this) }
+
+    private val featuresRow: Div = Div(
+        saturationField, displayOthersField, maskField, geometryField
+    ).apply { styleModeRow(this) }
+
+    private val renderingRow: Div = Div(
+        renderField,
+        BField(Control(reduceGridWindowButton), Control(enlargeGridWindowButton), grouped = true).apply {
+            root.style.marginLeft = "0"
+            root.style.marginBottom = "0"
+        },
+        BField(Control(resetOrbitButton), Control(fullscreenButton), grouped = true).apply {
+            root.style.marginLeft = "0"
+            root.style.marginBottom = "0"
+        }
+    ).apply { styleModeRow(this) }
+
+    /** The mode list under the Simulation title; magenta to stand out from the bar. */
+    private val simulationModeSelect = Select(
+        options = listOf(
+            Option(page.i18n("Execution")),
+            Option(page.i18n("Features")),
+            Option(page.i18n("Rendering"))
         ),
-        right = listOf(
-            BField(Control(reduceGridWindowButton), Control(enlargeGridWindowButton), grouped = true),
-            BField(Control(resetOrbitButton), Control(fullscreenButton), grouped = true)
-        )
-    )
+        rounded = true,
+        selectedIndex = 0
+    ) { _: Event, value: List<Option> ->
+        val chosen = value.firstOrNull()?.value
+        simulationBarMode = when (chosen) {
+            page.i18n("Features") -> SimulationBarMode.FEATURES
+            page.i18n("Rendering") -> SimulationBarMode.RENDERING
+            else -> SimulationBarMode.EXECUTION
+        }
+        applySimulationBarMode()
+    }.apply {
+        root.classList.add("centy-mode-select")
+        root.style.width = "155px"
+        root.style.fontSize = "0.85rem"
+        root.style.flex = "0 0 auto"
+        root.style.border = "2px solid #d24193"
+        root.style.borderRadius = "4px"
+        root.style.backgroundColor = "#fff0f7"
+        val select = root.querySelector("select") as? org.w3c.dom.HTMLSelectElement
+        select?.style?.color = "#d24193"
+        select?.style?.fontWeight = "700"
+        select?.style?.backgroundColor = "#fff0f7"
+        select?.style?.cursor = "pointer"
+    }
+
+    private val modeSelectControl = Control(simulationModeSelect).apply {
+        root.style.flex = "0 0 auto"
+    }
+
+    /** Single-line bar: mode list at left, the active mode's one-row window to its right. */
+    private val simulationControlsBar: Div = Div(
+        modeSelectControl, executionRow, featuresRow, renderingRow
+    ).apply {
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("align-items", "center")
+        root.style.setProperty("gap", "0.5rem")
+        root.style.setProperty("width", "100%")
+        root.style.setProperty("min-width", "0")
+        root.style.setProperty("margin-bottom", "0.35rem")
+        root.style.setProperty("flex-wrap", "nowrap")
+    }
+
+    /** Compatibility for the first-connection tour, which frames the bar itself. */
+    val runBar: Div get() = simulationControlsBar
+
+    private fun applySimulationBarMode() {
+        executionRow.root.style.display = if (simulationBarMode == SimulationBarMode.EXECUTION) "flex" else "none"
+        featuresRow.root.style.display = if (simulationBarMode == SimulationBarMode.FEATURES) "flex" else "none"
+        renderingRow.root.style.display = if (simulationBarMode == SimulationBarMode.RENDERING) "flex" else "none"
+    }
 
     /**
      * Cadre **vert** autour de la simulation seule : la barre de lecture, la barre d'affichage et
@@ -602,7 +666,7 @@ class SimulationRunController(
     }
 
     val simulationFrame = Div(
-        simulationFrameTitle, runBar, displayBar, simulationViewController.gridView
+        simulationFrameTitle, simulationControlsBar, simulationViewController.gridView
     ).apply {
         root.style.setProperty("border", "2px solid #2f9e44")
         root.style.setProperty("border-radius", "6px")
@@ -653,6 +717,7 @@ class SimulationRunController(
         renderSwitch.withTooltip(page.i18n("Normalized field rendering using the selected palette"))
         stepLabel.withTooltip(page.i18n("Current iteration"))
         updateParallelLook()
+        applySimulationBarMode()
         simulationViewController.onDisplayChanged = { syncDisplayControls() }
         applyDisplayDefaults(data.settings)
     }

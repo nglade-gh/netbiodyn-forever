@@ -872,6 +872,14 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     Le nombre de pas et la vitesse sont affichés dans la barre d'outils.
   </p>
   <p>
+    Sous le titre vert <b>Simulation</b>, une liste déroulante magenta choisit la petite fenêtre
+    affichée à droite, sur une seule ligne et sur toute la largeur restante :
+    <b>Execution</b> (par défaut) pour le contrôle du temps (rewind, run, un pas, pause, plan de
+    mise à jour, itération, curseur et cible <code>fps</code>, cadence mesurée <code>fps : …</code>),
+    <b>Features</b> pour Propriété, Masque et Géométrie, et <b>Rendering</b> pour l'interrupteur
+    <code>Render</code>, la palette, les loupes − / +, le recadrage et le plein écran.
+  </p>
+  <p>
     Le <b>pointeur</b> sur la grille donne trois informations, en suivant la souris : la
     <b>position</b> de la case, <code>(x, y)</code> ; l'<b>identifiant de l'agent</b> qui
     l'occupe, <code>Agent : 3</code>, ou <b>Aucun agent</b> si la case est vide ; et la
@@ -880,7 +888,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   </p>
   <p>
     À droite du réglage <b>fps</b> (nombre de pas par seconde visé), la pastille
-    <b>Réel : … fps</b> indique la cadence <strong>réellement mesurée</strong> des pas de
+    <b>fps : … fps</b> indique la cadence <strong>réellement mesurée</strong> des pas de
     simulation sur la dernière seconde. Elle affiche <code>—</code> à l'arrêt et
     <code>0</code> pendant une pause minutée. L'indicateur s'affiche par défaut ; la case
     <b>FPS réels</b> de l'onglet <b>Paramètres</b> → <b>Environnement</b>, au même endroit que le

@@ -11933,3 +11933,24 @@ hr.centy-block-separator {
 .journal-entry.is-warning .journal-level { color: #b45309; }
 .journal-entry.is-error { border-left-color: #b91c1c; background-color: #fdf1f1; }
 .journal-entry.is-error .journal-level { color: #b91c1c; }
+
+/* Single-line simulation mode windows: keep the horizontal scroll invisible so the bar stays compact. */
+.centy-mode-row {
+  scrollbar-width: none;
+}
+.centy-mode-row::-webkit-scrollbar {
+  display: none;
+}
+
+.centy-mode-row .button,
+.centy-mode-row .switch,
+.centy-mode-row .label,
+.centy-mode-row .value {
+  font-size: 0.82rem;
+}
+
+.centy-mode-select select option {
+  color: #d24193;
+  font-weight: 700;
+  background-color: #fff0f7;
+}

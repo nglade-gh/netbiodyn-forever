@@ -594,7 +594,7 @@ même quand la souris reste immobile. La cellule est oubliée au `pointerleave`,
 sélection et pendant un panoramique.
 
 **FPS réels.** La barre de lecture garde la pastille cible `fpsLabel` et lui ajoute
-`actualFpsLabel` (« Réel : … fps »), pilotée par `SimulationRunController` : les heures des pas
+`actualFpsLabel` (« fps : … fps »), pilotée par `SimulationRunController` : les heures des pas
 exécutés sont conservées dans une fenêtre glissante de 1,2 s et la cadence est
 `(n − 1) / (t_last − t_first)`, rafraîchie tous les 250 ms ; la pastille affiche `—` à l'arrêt,
 `0` pendant une pause minutée et `is-hidden` la masque. La case **Actual FPS** (`FPS réels`) vit
@@ -603,9 +603,20 @@ dans `SimulationSettingsController.environmentPage`, à côté de **Grid**, et a
 second » pour la cible, « Measured simulation steps per second over the last second » pour la
 mesure.
 
+**Barre de simulation.** Sous le titre vert **Simulation**, une liste déroulante magenta choisit
+le mode affiché : **Execution** (`Exécution`), **Features** (`Caractéristiques`) ou **Rendering**
+(`Rendu`), **Execution** par défaut. À sa droite, sur une seule ligne et sur toute la largeur
+restante, s'affiche la petite fenêtre du mode choisi : **Execution** regroupe rewind, run, un pas,
+pause, plan de mise à jour, itération, curseur de fps, cible `fps` et cadence mesurée
+(`fps : …`) ; **Features** regroupe Propriété (avec encodage et « Display others »), Masque et
+Géométrie ; **Rendering** regroupe l'interrupteur `Render` et sa palette, les loupes − / +, le
+recadrage et le plein écran. Les trois fenêtres partagent la même ligne compacte
+(`styleModeRow`, classe `.centy-mode-row`) ; si la largeur manque, elles défilent horizontalement
+sans barre visible pour ne pas prendre de hauteur.
+
 **Mode Rendu.** L'interrupteur `Render` et son sélecteur de palette (`renderPaletteSelect`,
-désactivé hors mode Rendu) sont dans la ligne du haut, à droite du groupe fps et de la cadence
-mesurée (`runBar`) ; ils activent `SimulatorViewController.renderMode` et `renderPalette`. Le noyau porte `FieldPalette` (`Viridis`, `Magma`, `Inferno`,
+désactivé hors mode Rendu) sont dans la fenêtre **Rendering** de la barre (`renderingRow`) ; ils
+activent `SimulatorViewController.renderMode` et `renderPalette`. Le noyau porte `FieldPalette` (`Viridis`, `Magma`, `Inferno`,
 `Greyscale`, ancrages RGB interpolés linéairement) et `normalizeFieldValue(value, min, max)` dans
 `core/.../model/fieldPalettes.kt`. Dans `fieldLayer`, le mode Rendu calcule le minimum et le
 maximum finis des valeurs courantes du champ, normalise chaque case, lit la table de palette
