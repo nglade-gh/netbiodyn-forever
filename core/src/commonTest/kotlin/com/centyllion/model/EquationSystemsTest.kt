@@ -279,4 +279,88 @@ class EquationSystemsTest {
         )
         assertTrue(model.diagnose(English).isNotEmpty(), "laplacian refuse hors EDP")
     }
+
+    @Test
+    fun gradientAndChemotaxisOperatorsAreRejectedOutsideEdp() {
+        for (rate in listOf("gradx(u)", "grady(u)", "chemotaxis(u, u, 1.0, 1.0)")) {
+            val model = GrainModel(
+                grains = listOf(Grain(id = 0, name = "A")),
+                fields = listOf(Field(id = 0, name = "u")),
+                equationSystems = listOf(
+                    EquationSystem(
+                        name = "Champ", kind = SYSTEM_KIND_FORMULA, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                        target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                        equations = listOf(SystemEquation("u", rate)),
+                    )
+                )
+            )
+            assertTrue(model.diagnose(English).isNotEmpty(), "$rate refuse hors EDP")
+        }
+    }
+
+    @Test
+    fun gradientOperatorsUseCentralDifferencesAndZeroNormalAtClosedWalls() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(
+                Field(id = 0, name = "u", speed = 0f, halfLife = 0, toric = false),
+                Field(id = 1, name = "v", speed = 0f, halfLife = 0, toric = false),
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Gradients", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 0.5,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0, 1)),
+                    equations = listOf(SystemEquation("u", "gradx(u)"), SystemEquation("v", "grady(v)")),
+                    initial = mapOf("u" to "x / 10", "v" to "y / 10"),
+                )
+            )
+        )
+        val errors = model.diagnose(English)
+        assertTrue(errors.isEmpty(), "modele valide: " + errors.joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 5) { -1 })
+        sim.oneStep() // conditions initiales
+        sim.oneStep() // un pas de gradient
+        // au centre, d(x/10)/dx = 0.1 : u = 0.2 + 0.5 * 0.1 = 0.25
+        assertEquals(0.25f, sim.fields[0]!![2 * 5 + 2], 1e-5f, "gradx central")
+        // v = y/10 : au centre y=2, v = 0.25
+        assertEquals(0.25f, sim.fields[1]!![2 * 5 + 2], 1e-5f, "grady central")
+        // bord fermé : dérivée normale nulle, la valeur de bord ne bouge pas
+        assertEquals(0f, sim.fields[0]!![2 * 5 + 0], 1e-6f, "bord gauche Neumann")
+        assertEquals(0f, sim.fields[1]!![0 * 5 + 2], 1e-6f, "bord haut Neumann")
+    }
+
+    @Test
+    fun chemotaxisMovesDensityUpTheGradientAndConservesMass() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(
+                Field(id = 0, name = "n", speed = 0f, halfLife = 0, toric = false),
+                Field(id = 1, name = "c", speed = 0f, halfLife = 0, toric = false),
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Chemotaxis", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 0.1,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0, 1)),
+                    equations = listOf(
+                        SystemEquation("n", "chemotaxis(n, c, 1.0, 1.0)"),
+                        SystemEquation("c", "0")
+                    ),
+                    initial = mapOf("n" to "x == 2 && y == 4 ? 1 : 0", "c" to "x / 8"),
+                )
+            )
+        )
+        val errors = model.diagnose(English)
+        assertTrue(errors.isEmpty(), "modele valide: " + errors.joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 9) { -1 })
+        sim.oneStep() // conditions initiales
+        val before = sim.fields[0]!!.copyOf()
+        val beforeMass = before.sum()
+        val beforeMoment = before.indices.sumOf { i -> (i % 9) * before[i].toDouble() }
+        sim.oneStep()
+        val after = sim.fields[0]!!
+        assertEquals(beforeMass, after.sum(), 1e-4f, "le flux est conservatif à paroi fermée")
+        val afterMoment = after.indices.sumOf { i -> (i % 9) * after[i].toDouble() }
+        assertTrue(afterMoment > beforeMoment + 1e-4, "la densité remonte le gradient de c")
+    }
+
 }

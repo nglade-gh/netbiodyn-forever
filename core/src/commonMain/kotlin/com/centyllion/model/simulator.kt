@@ -2179,6 +2179,9 @@ class Simulator(
         try {
             evaluator.solverMode = true
             evaluator.solverLaplacian = null
+            evaluator.solverGradientX = null
+            evaluator.solverGradientY = null
+            evaluator.solverChemotaxis = null
             evaluator.absoluteCoordinates = false
             for (compiled in compiledEquationSystems) {
                 when (compiled.system.kind) {
@@ -2193,6 +2196,9 @@ class Simulator(
         } finally {
             evaluator.solverMode = false
             evaluator.solverLaplacian = null
+            evaluator.solverGradientX = null
+            evaluator.solverGradientY = null
+            evaluator.solverChemotaxis = null
             evaluator.absoluteCoordinates = false
         }
     }
@@ -2267,12 +2273,112 @@ class Simulator(
         return sum - 4f * center
     }
 
+    /**
+     * Gradient component of a field at [index] (central difference, spacing 1).
+     * A closed (Neumann) wall mirrors the inner neighbour, so the normal component is zero on
+     * the boundary exactly as in the notebook (np.gradient then zeroing the normal at edges);
+     * a Dirichlet wall uses its imposed value as the ghost cell; a toric wall wraps.
+     */
+    private fun gradientComponentAt(fieldId: Int, index: Int, horizontal: Boolean): Float {
+        val field = model.fieldForId(fieldId) ?: return 0f
+        val array = fields[fieldId] ?: return 0f
+        val walls = wallsOf(field)
+        val position = simulation.toPosition(index)
+        val width = simulation.width
+        val height = simulation.height
+        val dirPlus = if (horizontal) Direction.Right else Direction.Down
+        val dirMinus = if (horizontal) Direction.Left else Direction.Up
+        val sidePlus = wallCrossedBy(position, dirPlus, width, height)
+        val sideMinus = wallCrossedBy(position, dirMinus, width, height)
+        val plus = when {
+            sidePlus < 0 -> array[simulation.moveIndex(index, dirPlus)]
+            walls.state(sidePlus) == FieldWallState.TORIC -> array[simulation.moveIndex(index, dirPlus)]
+            walls.state(sidePlus) == FieldWallState.NEUMANN -> {
+                // mur fermé : cellule virtuelle miroir = voisin intérieur opposé
+                if (sideMinus < 0) array[simulation.moveIndex(index, dirMinus)]
+                else array[index]
+            }
+            else -> walls.value(sidePlus)
+        }
+        val minus = when {
+            sideMinus < 0 -> array[simulation.moveIndex(index, dirMinus)]
+            walls.state(sideMinus) == FieldWallState.TORIC -> array[simulation.moveIndex(index, dirMinus)]
+            walls.state(sideMinus) == FieldWallState.NEUMANN -> {
+                if (sidePlus < 0) array[simulation.moveIndex(index, dirPlus)]
+                else array[index]
+            }
+            else -> walls.value(sideMinus)
+        }
+        return (plus - minus) * 0.5f
+    }
+
+    /** Chimiotactic velocity chi * grad(c) / sqrt(1 + (|grad c|/g0)^2) at [index]. */
+    private fun chemotaxisVelocity(attractantId: Int, index: Int, chi: Float, g0: Float): Pair<Float, Float> {
+        val gx = gradientComponentAt(attractantId, index, true)
+        val gy = gradientComponentAt(attractantId, index, false)
+        val magnitude = kotlin.math.sqrt(gx * gx + gy * gy)
+        val denominator = if (g0 > 0f) kotlin.math.sqrt(1f + (magnitude / g0) * (magnitude / g0)) else 1f
+        val factor = chi / denominator
+        return factor * gx to factor * gy
+    }
+
+    /**
+     * Finite-volume, upwind discretisation of -div(n * chi * grad(c) / sqrt(1 + (|grad c|/g0)^2)).
+     * The face velocity is the average of the two cell-centred velocities; the density is
+     * taken on the upstream side of the face; a closed wall has zero normal flux.
+     */
+    private fun chemotaxisAt(densityId: Int, attractantId: Int, chi: Float, g0: Float, index: Int): Float {
+        val nArray = fields[densityId] ?: return 0f
+        val densityField = model.fieldForId(densityId) ?: return 0f
+        val walls = wallsOf(densityField)
+        val position = simulation.toPosition(index)
+        val width = simulation.width
+        val height = simulation.height
+        val nCell = nArray[index]
+        val (vxCell, vyCell) = chemotaxisVelocity(attractantId, index, chi, g0)
+
+        fun neighborIndex(direction: Direction): Int? {
+            val side = wallCrossedBy(position, direction, width, height)
+            if (side >= 0 && walls.state(side) != FieldWallState.TORIC) return null
+            return simulation.moveIndex(index, direction)
+        }
+
+        fun xFlux(direction: Direction, cellIsLeft: Boolean): Float {
+            val other = neighborIndex(direction) ?: return 0f
+            val (vxOther, _) = chemotaxisVelocity(attractantId, other, chi, g0)
+            val face = 0.5f * (vxCell + vxOther)
+            val nLeft = if (cellIsLeft) nCell else nArray[other]
+            val nRight = if (cellIsLeft) nArray[other] else nCell
+            return face * if (face > 0f) nLeft else nRight
+        }
+
+        fun yFlux(direction: Direction, cellIsTop: Boolean): Float {
+            val other = neighborIndex(direction) ?: return 0f
+            val (_, vyOther) = chemotaxisVelocity(attractantId, other, chi, g0)
+            val face = 0.5f * (vyCell + vyOther)
+            val nTop = if (cellIsTop) nCell else nArray[other]
+            val nBottom = if (cellIsTop) nArray[other] else nCell
+            return face * if (face > 0f) nTop else nBottom
+        }
+
+        val fluxRight = xFlux(Direction.Right, cellIsLeft = true)
+        val fluxLeft = xFlux(Direction.Left, cellIsLeft = false)
+        val fluxDown = yFlux(Direction.Down, cellIsTop = true)
+        val fluxUp = yFlux(Direction.Up, cellIsTop = false)
+        return -((fluxRight - fluxLeft) + (fluxDown - fluxUp))
+    }
+
     private fun applyFieldSystem(compiled: CompiledEquationSystem, evaluator: NetbioDynEvaluator) {
         val system = compiled.system
         val byName = compiled.targetFields.associateBy { it.name }
         val arrays = compiled.targetFields.associate { it.id to fields[it.id]!! }
         var currentCell = 0
         evaluator.solverLaplacian = { fieldId -> laplacianAt(fieldId, currentCell) }
+        evaluator.solverGradientX = { fieldId -> gradientComponentAt(fieldId, currentCell, true) }
+        evaluator.solverGradientY = { fieldId -> gradientComponentAt(fieldId, currentCell, false) }
+        evaluator.solverChemotaxis = { densityId, attractantId, chi, g0 ->
+            chemotaxisAt(densityId, attractantId, chi, g0, currentCell)
+        }
         if (step == 1 && compiled.initialRates.isNotEmpty()) {
             val outputs = arrays.mapValues { it.value.copyOf() }
             for (index in 0 until simulation.dataSize) {

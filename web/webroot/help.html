@@ -777,7 +777,12 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     nommés et chaque champ ciblé reçoit une ligne <code>d(champ)/dt = taux</code>. Le taux nomme
     les champs directement et peut utiliser <code>laplacian(nom)</code>, le laplacien discret à
     cinq points du champ nommé ; les bords suivent les parois du champ (torique, imperméable ou
-    imposée).
+    imposée). Il dispose aussi de <code>gradx(nom)</code> et <code>grady(nom)</code> (différences
+    centrées, composante normale nulle sur paroi fermée), de
+    <code>chemotaxis(n, c, chi, g0)</code> (<code>-div(n * chi * grad(c) / sqrt(1 + (|grad c|/g0)^2))</code>
+    en volumes finis décentrés amont) et de <code>agent(x, y)</code> (identifiant d'agent sur la
+    case, −1 si vide), pour coupler une EDP à des agents. Exemple de chimiotactisme :
+    <code>0.00125 * laplacian(n) + chemotaxis(n, cAMP, 0.625, 2.8)</code>.
   </p>
   <p>
     Un champ piloté par une EDP <strong>ignore sa diffusion (<code>speed</code>) et sa demi-vie

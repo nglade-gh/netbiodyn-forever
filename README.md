@@ -1344,9 +1344,14 @@ fini strictement positif) et les **sous-pas** (1 à 100). Le bloc de droite dép
   `validateSystemRate` (même contrôle que le diagnostic), erreur affichée sur la ligne.
 - **EDP** (`kind: field`, anciennement nature « Champ ») — cases des champs nommés
   (`target.fields`), une équation `d(champ)/dt = taux` par champ ciblé (`state` = nom du champ).
-  Aide : `laplacian(nom)`, exemple `0.2 * laplacian(State) + State * (1 - State)`. Un
-  avertissement rappelle qu'un champ piloté par une EDP ignore sa diffusion (`speed`) et sa
-  demi-vie intégrées (le diagnostic le signale aussi, sans bloquer).
+  Opérateurs spatiaux disponibles : `laplacian(nom)` (laplacien à cinq points), `gradx(nom)` et
+  `grady(nom)` (différences centrées, composante normale nulle sur paroi fermée), `chemotaxis(n,
+  c, chi, g0)` (`-div(n * chi * grad(c) / sqrt(1 + (|grad c|/g0)^2))` en volumes finis décentrés
+  amont, flux nul sur paroi fermée ; `n` et `c` sont deux champs ciblés par des systèmes), et
+  `agent(x, y)` (identifiant de l'agent à la case, −1 si vide). Exemple :
+  `0.2 * laplacian(State) + State * (1 - State)`. Un avertissement rappelle qu'un champ piloté par
+  une EDP ignore sa diffusion (`speed`) et sa demi-vie intégrées (le diagnostic le signale aussi,
+  sans bloquer).
 - **Champ** (`kind: formula`) — les mêmes champs ciblés et une équation de taux par champ, mais le
   taux est **ajouté** à l'évolution intégrée du champ (diffusion, production, demi-vie), qui reste
   active ; `laplacian` est réservé à l'EDP. C'est la nature qui reçoit la formule historique d'un
@@ -1381,3 +1386,8 @@ Modèles de démonstration dans `NetBioDyn_Models/` : `SmoothLife_solver.nbd2` e
 `Lenia_solver.nbd2` portent les prototypes `_demo.nbd2` sur un système `kernel` (même dynamique,
 champ identique à `3·10⁻⁶` près, environ 20× plus rapide) ; les scripts NISMA correspondants sont
 `NISMA/scripts/smoothlife.ni`, `NISMA/scripts/lenia.ni` et `NISMA/scripts/champ_formule.ni`.
+`Dictyostelium_hybrid.nbd2` (NISMA `scripts/dictyostelium_hybrid.ni`) illustre un modèle hybride
+EDP + agents : cAMP et réfractoriness pilotés par une EDP, amibes discrètes sécrétant par leur
+présence et remontant le gradient de cAMP par quatre règles de chimiotaxie ; `Dictyostelium_pde.nbd2`
+(`scripts/dictyostelium_pde.ni`) est la référence EDP continue du notebook 14, avec l'opérateur
+`chemotaxis`.

@@ -1496,6 +1496,7 @@ object French: Locale {
         "No named field in the model: create a field and give it a name before driving it by an equation." -> "Aucun champ nommé dans le modèle : créez un champ et nommez-le avant de le piloter par une équation."
         "Check at least one field: each selected field gets a line d(field)/dt = rate." -> "Cochez au moins un champ : chaque champ coché donne une ligne d(champ)/dt = taux."
         "The rate names the fields directly and may use laplacian(name). A driven field ignores its own formula, diffusion and half-life." -> "Le taux nomme directement les champs et peut utiliser laplacian(nom). Un champ piloté ignore sa propre formule, sa diffusion et sa demi-vie."
+        "The rate names the fields directly and may use laplacian(name), gradx(name), grady(name), chemotaxis(n, c, chi, g0) and agent(x, y). A driven field ignores its own formula, diffusion and half-life." -> "Le taux nomme directement les champs et peut utiliser laplacian(nom), gradx(nom), grady(nom), chemotaxis(n, c, chi, g0) et agent(x, y). Un champ piloté ignore sa propre formule, sa diffusion et sa demi-vie."
         "Initial conditions" -> "Conditions initiales"
         "Initial condition" -> "Condition initiale"
         "Check a field to give it an initial condition." -> "Cochez un champ pour lui donner une condition initiale."

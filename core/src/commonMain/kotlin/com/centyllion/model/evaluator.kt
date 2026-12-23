@@ -59,6 +59,13 @@ class NetbioDynEvaluator(
     /** Laplacian hook used while evaluating a field equation system: field id -> cell Laplacian. */
     var solverLaplacian: ((Int) -> Float)? = null
 
+    /** Gradient hooks of an EDP system: field id -> d(field)/dx or d(field)/dy at the current cell. */
+    var solverGradientX: ((Int) -> Float)? = null
+    var solverGradientY: ((Int) -> Float)? = null
+
+    /** Chemotaxis hook: (density field id, attractant field id, chi, g0) -> -div(n v) at the cell. */
+    var solverChemotaxis: ((Int, Int, Float, Float) -> Float)? = null
+
     /** Names of functions provided by this evaluator (in addition to [functions]) */
     private val dynamicFunctions = setOf(
         "agent", "field", "count", "countEmpty", "age", "ageAt", "onAgent", "get", "measure", "rand"
@@ -121,7 +128,7 @@ class NetbioDynEvaluator(
      * les appeler ailleurs que dans `get` est refusé par [function].
      */
     override fun hasFunction(name: String): Boolean =
-        (solverMode && name == "laplacian") ||
+        (solverMode && name in setOf("laplacian", "gradx", "grady", "chemotaxis")) ||
             stateTestFunctions.contains(name) || dynamicFunctions.contains(name) ||
             (exportContextAllowed && (name == "population" || name == "totalAgents")) ||
             addressFunctions.contains(name) || super.hasFunction(name)
@@ -186,6 +193,21 @@ class NetbioDynEvaluator(
             if (!solverMode) throw EvaluationException("laplacian is only available in a field equation system")
             if (args.size != 1) throw EvaluationException("laplacian expects one field id")
             (solverLaplacian?.invoke(args[0].int) ?: 0f).v
+        }
+        "gradx" -> {
+            if (!solverMode) throw EvaluationException("gradx is only available in a field equation system")
+            if (args.size != 1) throw EvaluationException("gradx expects one field id")
+            (solverGradientX?.invoke(args[0].int) ?: 0f).v
+        }
+        "grady" -> {
+            if (!solverMode) throw EvaluationException("grady is only available in a field equation system")
+            if (args.size != 1) throw EvaluationException("grady expects one field id")
+            (solverGradientY?.invoke(args[0].int) ?: 0f).v
+        }
+        "chemotaxis" -> {
+            if (!solverMode) throw EvaluationException("chemotaxis is only available in a field equation system")
+            if (args.size != 4) throw EvaluationException("chemotaxis expects 4 arguments: density field, attractant field, chi, g0")
+            (solverChemotaxis?.invoke(args[0].int, args[1].int, args[2].float, args[3].float) ?: 0f).v
         }
         "agent" ->  {
             if (simulator != null) {

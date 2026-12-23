@@ -107,8 +107,9 @@ data class EquationSystem(
  * Transforms an equation expression into the model formula language:
  * - bare agent properties become `get("prop")`;
  * - bare global variables become `get(P, "var")`;
- * - bare field names become `field(id)` and `laplacian(name)` becomes `laplacian(id)` for a
- *   field system.
+ * - bare field names become `field(id)`, and the field operators `laplacian(name)`,
+ *   `gradx(name)`, `grady(name)` and the first two arguments of `chemotaxis(n, c, ...)`
+ *   become field ids for a field system.
  *
  * Strings and function names are preserved. This keeps the stored equation readable while the
  * evaluator reuses the existing formula engine (including property and field access).
@@ -121,11 +122,19 @@ fun transformSystemRate(
     laplacianFields: Map<String, Int> = emptyMap(),
 ): String {
     var text = rate
-    if (laplacianFields.isNotEmpty()) {
-        val regex = Regex("laplacian\\s*\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\)")
-        text = regex.replace(text) { m ->
-            val id = laplacianFields[m.groupValues[1]]
-            if (id == null) m.value else "laplacian($id)"
+    if (fields.isNotEmpty()) {
+        // opérateurs qui attendent un identifiant de champ, pas sa valeur : ne pas laisser la
+        // substitution générale les transformer en field(id)
+        val fieldOperator = Regex("\\b(laplacian|gradx|grady)\\s*\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\)")
+        text = fieldOperator.replace(text) { m ->
+            val id = fields[m.groupValues[2]] ?: return@replace m.value
+            "${m.groupValues[1]}($id)"
+        }
+        val chemo = Regex("\\bchemotaxis\\s*\\(\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*,\\s*([A-Za-z_][A-Za-z0-9_]*)")
+        text = chemo.replace(text) { m ->
+            val density = fields[m.groupValues[1]]
+            val attractant = fields[m.groupValues[2]]
+            if (density == null || attractant == null) m.value else "chemotaxis($density, $attractant"
         }
     }
     val out = StringBuilder()

@@ -236,7 +236,7 @@ class EquationSystemEditController(
         if (formulaKind) {
             add(note(page.i18n("This rate is added to the field's built-in diffusion, production and half-life; laplacian is reserved to PDE systems. The historical field formula becomes such an equation, with rate (formula) - current and dt 1.")))
         } else {
-            add(note(page.i18n("The rate names the fields directly and may use laplacian(name). A driven field ignores its own formula, diffusion and half-life.")))
+            add(note(page.i18n("The rate names the fields directly and may use laplacian(name), gradx(name), grady(name), chemotaxis(n, c, chi, g0) and agent(x, y). A driven field ignores its own formula, diffusion and half-life.")))
         }
 
         add(blockTitle(page.i18n("Initial conditions")))
@@ -775,10 +775,13 @@ class EquationSystemEditController(
                 helpLine(page.i18n("Substeps"), "Nombre de sous-pas par pas de simulation, entre 1 et 100."),
                 helpLine(page.i18n("Target"), "États ciblés : chaque état coché donne exactement une ligne d(state)/dt = taux."),
                 helpLine("laplacian(nom)", "EDP seulement : laplacien discret à cinq points du champ nommé, en respectant ses parois (torique, imperméable ou imposée)."),
+                helpLine("gradx(nom), grady(nom)", "EDP seulement : dérivées centrales du champ nommé selon x ou y ; composante normale nulle sur une paroi fermée, valeur imposée sur une paroi de Dirichlet."),
+                helpLine("chemotaxis(n, c, chi, g0)", "EDP seulement : -div(n * chi * grad(c) / sqrt(1 + (|grad c|/g0)^2)), en volumes finis décentrés amont ; n et c sont deux champs (identiques ou non), flux nul sur une paroi fermée."),
+                helpLine("agent(x, y)", "EDP seulement : identifiant de l'agent à la case (x, y) (−1 si vide), pour coupler une équation de champ à la présence d'agents."),
             ),
             fullWidth = true, striped = true
         ),
-        p("Les taux s'écrivent avec la syntaxe des formules. Pour une EDO, les propriétés du type d'agent ciblé et les variables globales se lisent par leur nom nu (par exemple -v, 0.1 * y). Pour un champ, les champs se lisent par leur nom nu ; une EDP ajoute laplacian(nom), par exemple 0.2 * laplacian(State) + State * (1 - State)."),
+        p("Les taux s'écrivent avec la syntaxe des formules. Pour une EDO, les propriétés du type d'agent ciblé et les variables globales se lisent par leur nom nu (par exemple -v, 0.1 * y). Pour un champ, les champs se lisent par leur nom nu ; une EDP ajoute les opérateurs spatiaux laplacian(nom), gradx(nom), grady(nom), chemotaxis(n, c, chi, g0) et agent(x, y), par exemple 0.2 * laplacian(State) + State * (1 - State) ou 0.00125 * laplacian(n) + chemotaxis(n, cAMP, 0.625, 2.8)."),
         p("Une EDP pilote toute l'évolution du champ : sa formule, sa diffusion et sa demi-vie sont ignorées. Un système Champ ajoute son taux à la diffusion, à la production et à la demi-vie du champ, qui restent actives ; la formule historique d'un champ y est déplacée en taux (formule - current, dt 1) pour conserver la valeur calculée. Un système désactivé n'est pas exécuté. Chaque système lit l'état du pas courant et écrit le nouvel état en fin de pas, avant le pas suivant."),
         SubTitle(page.i18n("Initial conditions")),
         p("Un système EDP, Champ ou Noyau peut donner une condition initiale par champ cible : une expression évaluée case par case au premier pas, où x et y désignent la position et step le numéro de pas (par exemple x == 20 && y == 20 ? 1 : 0). Le pas 1 initialise seulement le champ, sans appliquer la dynamique ; un champ laissé vide garde sa valeur courante. Pour un noyau Lenia ou SmoothLife, la condition initiale est indispensable : sans elle le champ part à sa valeur minimale et reste mort. Une EDO ne prend pas de condition initiale de champ."),
