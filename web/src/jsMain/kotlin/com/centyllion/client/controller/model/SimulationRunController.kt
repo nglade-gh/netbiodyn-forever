@@ -544,7 +544,7 @@ class SimulationRunController(
 
     // ---------------------------------------------------------- simulation bar modes
 
-    private enum class SimulationBarMode { EXECUTION, FEATURES, RENDERING }
+    private enum class SimulationBarMode { EXECUTION, FEATURES, RENDERING, DRAWING, EDITING }
 
     private var simulationBarMode = SimulationBarMode.EXECUTION
 
@@ -594,12 +594,17 @@ class SimulationRunController(
         }
     ).apply { styleModeRow(this) }
 
+    private val drawingRow: Div = Div(simulationViewController.toolbar).apply { styleModeRow(this) }
+    private val editingRow: Div = Div(simulationViewController.editToolbar).apply { styleModeRow(this) }
+
     /** The mode list under the Simulation title; magenta to stand out from the bar. */
     private val simulationModeSelect = Select(
         options = listOf(
             Option(page.i18n("Execution")),
             Option(page.i18n("Features")),
-            Option(page.i18n("Rendering"))
+            Option(page.i18n("Rendering")),
+            Option(page.i18n("Drawing")),
+            Option(page.i18n("Editing"))
         ),
         rounded = true,
         selectedIndex = 0
@@ -608,6 +613,8 @@ class SimulationRunController(
         simulationBarMode = when (chosen) {
             page.i18n("Features") -> SimulationBarMode.FEATURES
             page.i18n("Rendering") -> SimulationBarMode.RENDERING
+            page.i18n("Drawing") -> SimulationBarMode.DRAWING
+            page.i18n("Editing") -> SimulationBarMode.EDITING
             else -> SimulationBarMode.EXECUTION
         }
         applySimulationBarMode()
@@ -632,7 +639,7 @@ class SimulationRunController(
 
     /** Single-line bar: mode list at left, the active mode's one-row window to its right. */
     private val simulationControlsBar: Div = Div(
-        modeSelectControl, executionRow, featuresRow, renderingRow
+        modeSelectControl, executionRow, featuresRow, renderingRow, drawingRow, editingRow
     ).apply {
         root.style.setProperty("display", "flex")
         root.style.setProperty("align-items", "center")
@@ -662,7 +669,28 @@ class SimulationRunController(
         executionRow.root.style.display = if (simulationBarMode == SimulationBarMode.EXECUTION) "flex" else "none"
         featuresRow.root.style.display = if (simulationBarMode == SimulationBarMode.FEATURES) "flex" else "none"
         renderingRow.root.style.display = if (simulationBarMode == SimulationBarMode.RENDERING) "flex" else "none"
+        drawingRow.root.style.display = if (simulationBarMode == SimulationBarMode.DRAWING) "flex" else "none"
+        editingRow.root.style.display = if (simulationBarMode == SimulationBarMode.EDITING) "flex" else "none"
     }
+
+    private fun setSimulationBarMode(mode: SimulationBarMode) {
+        simulationBarMode = mode
+        val select = simulationModeSelect.root.querySelector("select") as? org.w3c.dom.HTMLSelectElement
+        select?.selectedIndex = when (mode) {
+            SimulationBarMode.EXECUTION -> 0
+            SimulationBarMode.FEATURES -> 1
+            SimulationBarMode.RENDERING -> 2
+            SimulationBarMode.DRAWING -> 3
+            SimulationBarMode.EDITING -> 4
+        }
+        applySimulationBarMode()
+    }
+
+    /** Switches the simulation bar to the drawing controls (used by the tutorials). */
+    fun showDrawingMode() = setSimulationBarMode(SimulationBarMode.DRAWING)
+
+    /** Switches the simulation bar to the two editing rows (used by the tutorials). */
+    fun showEditingMode() = setSimulationBarMode(SimulationBarMode.EDITING)
 
     /**
      * Cadre **vert** autour de la simulation seule : la barre de lecture, la barre d'affichage et
@@ -689,7 +717,6 @@ class SimulationRunController(
     // la grille, puis le cadre rouge de l'édition, puis le journal
     val simulationView = Column(
         simulationFrame,
-        simulationViewController.editionFrame,
         journalPanel.container,
         size = ColumnSize.Full
     )

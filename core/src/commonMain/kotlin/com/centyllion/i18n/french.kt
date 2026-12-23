@@ -47,6 +47,8 @@ object French: Locale {
         "Execution" -> "Exécution"
         "Features" -> "Caractéristiques"
         "Rendering" -> "Rendu"
+        "Drawing" -> "Dessin"
+        "Editing" -> "Édition"
         "Simulations" -> "Simulations"
         "simulations" -> "simulations"
         "Environment" -> "Environnement"

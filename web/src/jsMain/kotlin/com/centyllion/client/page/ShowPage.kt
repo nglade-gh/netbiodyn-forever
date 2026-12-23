@@ -527,6 +527,9 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     }
 
     private fun startTutorial(tutorial: Tutorial<ShowPage>) {
+        // the drawing controls are the default working bar for the tutorials; the edition
+        // tutorials switch to Editing in their prepare()
+        simulationController.showDrawingMode()
         // stops the tutorial in progress (if any) before starting a new one,
         // otherwise the previous layer stays in the page
         tutorialLayer?.stop()

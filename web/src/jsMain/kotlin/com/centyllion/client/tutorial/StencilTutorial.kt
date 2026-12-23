@@ -88,6 +88,7 @@ class StencilTutorial(
         // the window and the paste belong to the simulation tab; set after the model, which
         // replaces the editors of the page
         page.modelController.editionTabPages.selectedPage = page.modelController.simulationItem
+        page.simulationController.showEditingMode()
         view.flushClipboard()
         view.clearSelection()
         view.toricPaste = false

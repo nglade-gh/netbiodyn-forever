@@ -504,7 +504,7 @@ l'aide par les noms du cercle.
 
 ### 4.5ter Journal de la simulation
 
-Sous l'écran de simulation — sous la barre de dessin et la barre d'édition — un panneau
+Sous l'écran de simulation — sous le cadre vert, la grille et sa barre de modes — un panneau
 **journal** remplace les messages flottants qui recouvraient le haut de la grille. Une ligne
 porte son **niveau en toutes lettres** (la couleur n'est jamais le seul signal), le **numéro de
 pas affiché** et le message :
@@ -605,15 +605,18 @@ mesure.
 
 **Barre de simulation.** Sous le titre vert **Simulation**, un cadre rose entoure une liste
 déroulante magenta et la fenêtre active : la liste choisit le mode affiché, **Execution**
-(`Exécution`), **Features** (`Caractéristiques`) ou **Rendering** (`Rendu`), **Execution** par
-défaut. À sa droite, sur une seule ligne et sur toute la largeur restante, s'affiche la petite
-fenêtre du mode choisi : **Execution** regroupe rewind, run, un pas,
-pause, plan de mise à jour, itération, curseur de fps, cible `fps` et cadence mesurée
-(`fps : …`) ; **Features** regroupe Propriété (avec encodage et « Display others »), Masque et
-Géométrie ; **Rendering** regroupe l'interrupteur `Render` et sa palette, les loupes − / +, le
-recadrage et le plein écran. Les trois fenêtres partagent la même ligne compacte
-(`styleModeRow`, classe `.centy-mode-row`) ; si la largeur manque, elles défilent horizontalement
-sans barre visible pour ne pas prendre de hauteur.
+(`Exécution`), **Features** (`Caractéristiques`), **Rendering** (`Rendu`), **Drawing** (`Dessin`)
+ou **Editing** (`Édition`), **Execution** par défaut. À sa droite, sur toute la largeur restante,
+s'affiche la fenêtre du mode choisi : **Execution** regroupe rewind, run, un pas, pause, plan de
+mise à jour, itération, curseur de fps, cible `fps` et cadence mesurée (`fps : …`) ;
+**Features** regroupe Propriété (avec encodage et « Display others »), Masque et Géométrie ;
+**Rendering** regroupe l'interrupteur `Render` et sa palette, les loupes − / +, le recadrage et
+le plein écran ; **Drawing** regroupe toute la barre de dessin, du déplacement à la poubelle
+(outils, « Fill ? », taille, ajout aléatoire et effacement) ; **Editing** regroupe les deux
+lignes d'édition (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et
+les options de collage). Les fenêtres compactes partagent la classe `.centy-mode-row` ; si la
+largeur manque, elles défilent horizontalement sans barre visible. Le cadre rouge séparé sous
+la grille a disparu : dessin et édition vivent dans la barre de simulation.
 
 **Mode Rendu.** L'interrupteur `Render` et son sélecteur de palette (`renderPaletteSelect`,
 désactivé hors mode Rendu) sont dans la fenêtre **Rendering** de la barre (`renderingRow`) ; ils

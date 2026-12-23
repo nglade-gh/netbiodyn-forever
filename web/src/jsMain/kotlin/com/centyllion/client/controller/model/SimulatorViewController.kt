@@ -2006,10 +2006,13 @@ class SimulatorViewController(
         root.classList.add("is-flex", "is-align-items-flex-end")
     }
 
-    /** Barre de dessin : un conteneur qui se replie, le panneau étant étroit. */
+    /** Barre de dessin, affichée sur une ligne dans le mode Dessin de la barre de simulation. */
     val toolbar = Div(toolsRow, sizeDropdown, randomAddField, clearAllButton).apply {
-        root.classList.add("is-flex", "is-align-items-center", "is-flex-wrap-wrap")
+        root.classList.add("is-flex", "is-align-items-center")
+        root.style.setProperty("flex-wrap", "nowrap")
         root.style.justifyContent = "center"
+        root.style.width = "max-content"
+        root.style.flex = "0 0 auto"
         root.style.setProperty("gap", "0.4rem")
     }
 
@@ -2204,10 +2207,14 @@ class SimulatorViewController(
     val editToolbar = Div(
         Div(editButtonsField).apply { root.classList.add("is-flex", "is-justify-content-center") },
         Div(editButtonsField2, pasteBox).apply {
-            root.classList.add("is-flex", "is-justify-content-center", "is-align-items-flex-end", "is-flex-wrap-wrap")
+            root.classList.add("is-flex", "is-justify-content-center", "is-align-items-flex-end")
+            root.style.setProperty("flex-wrap", "nowrap")
             root.style.setProperty("gap", "0.4rem")
         }
-    )
+    ).apply {
+        root.style.width = "max-content"
+        root.style.flex = "0 0 auto"
+    }
 
     private fun refreshEditButtons() {
         val selected = selection != null
@@ -2334,41 +2341,7 @@ class SimulatorViewController(
      * Cadre unique autour du dessin et de l'édition : un seul encadré rouge, titré, pour que la
      * zone se lise d'un coup d'œil (le switch « Toric ? » appartient au collage, pas au dessin).
      */
-    private val editionTitle = Div().apply {
-        root.textContent = page.i18n("Edition")
-        root.style.color = "#c62828"
-        root.style.fontWeight = "600"
-        root.style.marginBottom = "0.3rem"
-    }
-
-    val editionFrame = Div(editionTitle, toolbar, editToolbar).apply {
-        root.style.border = "2px solid #c62828"
-        root.style.borderRadius = "6px"
-        root.style.padding = "0.4rem 0.5rem"
-        root.style.marginTop = "0.45rem"
-        // le panneau est étroit : les trois lignes se replient au lieu de déborder du cadre
-        root.style.setProperty("overflow", "hidden")
-        listOf(toolbar, editToolbar).forEach { bar ->
-            bar.root.classList.add("is-flex-wrap-wrap")
-            bar.root.style.justifyContent = "center"
-            // sans largeur imposée, la barre se dimensionne sur son contenu et ne se replie jamais
-            bar.root.style.width = "100%"
-        }
-        // les barres de boutons sont des « field has-addons » : elles ne se replient pas seules
-        val addons = root.querySelectorAll(".field.has-addons")
-        for (i in 0 until addons.length) {
-            (addons.item(i) as? org.w3c.dom.HTMLElement)?.style?.setProperty("flex-wrap", "wrap")
-        }
-        val levels = editToolbar.root.querySelectorAll(".level")
-        for (i in 0 until levels.length) {
-            (levels.item(i) as? org.w3c.dom.HTMLElement)?.style?.let { style ->
-                style.flexWrap = "wrap"
-                style.justifyContent = "center"
-            }
-        }
-    }
-
-    override val container = Div(gridView, editionFrame)
+    override val container = Div(gridView)
 
     private val resizeCallback: (Event) -> Unit = { layout() }
 
