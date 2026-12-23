@@ -72,9 +72,9 @@
     {
       "id": "turing-spots",
       "title": "Turing (spots stationnaires)",
-      "description": "Réaction-diffusion de Turing (Schnakenberg normalisé) : deux champs U et V sur grille 100×100, agents répartis aléatoirement ; affichage normalisé Inferno par défaut.",
+      "description": "Réaction-diffusion de Turing (Schnakenberg normalisé) : deux champs U et V sur grille 100×100, initialisés par du bruit aléatoire sur toute la grille ; affichage normalisé Inferno par défaut.",
       "image": "Gallery/turing_spots.png",
-      "file": "Gallery/Turing_spots.nbd2",
+      "file": "Gallery/Turing_spots_random.nbd2",
       "tags": [
         "champ",
         "edp",

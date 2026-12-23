@@ -1126,8 +1126,9 @@ forme ou de propriété, un ciblage ou un lancement a réellement changé le mod
 La galerie distribuée (`Gallery/gallery.json`) contient désormais **MASS_geom2.nbd2** (« Mass —
 mesures et géométries »), **nematics.netbiodyn** (« Nematics »), **EDO_Cycline.nbd2** (« EDO —
 Cycle de la cycline », vignette `cycline.png`, propriété `cyclin` affichée par défaut),
-**Turing_spots.nbd2** (« Turing (spots stationnaires) », vignette `turing_spots.png`, mode Rendu
-Inferno par défaut), **TuringMachine.nbd2** (« Machine de Turing », vignette `turing_machine.png`,
+**Turing_spots_random.nbd2** (« Turing (spots stationnaires) », vignette `turing_spots.png`,
+champs U et V initialisés aléatoirement sur toute la grille, mode Rendu Inferno par défaut ; le
+modèle est aussi dans `NetBioDyn_Models/Turing_spots_random.nbd2`), **TuringMachine.nbd2** (« Machine de Turing », vignette `turing_machine.png`,
 propriété `valeur` affichée par défaut avec « Display others ») et **Lenia_solver.nbd2**
 (« Lenia — vie artificielle continue », vignette `lenia.png`), avec leurs mots-clés.
 
