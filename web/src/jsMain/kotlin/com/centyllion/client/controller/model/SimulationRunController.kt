@@ -616,7 +616,7 @@ class SimulationRunController(
         root.style.width = "155px"
         root.style.fontSize = "0.85rem"
         root.style.flex = "0 0 auto"
-        root.style.border = "2px solid #d24193"
+        root.style.border = "none"
         root.style.borderRadius = "4px"
         root.style.backgroundColor = "#fff0f7"
         val select = root.querySelector("select") as? org.w3c.dom.HTMLSelectElement
@@ -639,8 +639,20 @@ class SimulationRunController(
         root.style.setProperty("gap", "0.5rem")
         root.style.setProperty("width", "100%")
         root.style.setProperty("min-width", "0")
-        root.style.setProperty("margin-bottom", "0.35rem")
+        root.style.setProperty("margin-bottom", "0")
         root.style.setProperty("flex-wrap", "nowrap")
+    }
+
+    /** Pink frame around the mode list and the active controls window. */
+    private val simulationControlsFrame: Div = Div(simulationControlsBar).apply {
+        root.classList.add("centy-mode-frame")
+        root.style.setProperty("border", "2px solid #d24193")
+        root.style.setProperty("border-radius", "6px")
+        root.style.setProperty("padding", "0.25rem 0.35rem")
+        root.style.setProperty("background-color", "#fff7fb")
+        root.style.setProperty("width", "100%")
+        root.style.setProperty("box-sizing", "border-box")
+        root.style.setProperty("margin-bottom", "0.65rem")
     }
 
     /** Compatibility for the first-connection tour, which frames the bar itself. */
@@ -662,11 +674,11 @@ class SimulationRunController(
         root.style.setProperty("color", "#2f9e44")
         root.style.setProperty("text-transform", "uppercase")
         root.style.setProperty("letter-spacing", "0.04em")
-        root.style.setProperty("margin-bottom", "0.2rem")
+        root.style.setProperty("margin-bottom", "0.5rem")
     }
 
     val simulationFrame = Div(
-        simulationFrameTitle, simulationControlsBar, simulationViewController.gridView
+        simulationFrameTitle, simulationControlsFrame, simulationViewController.gridView
     ).apply {
         root.style.setProperty("border", "2px solid #2f9e44")
         root.style.setProperty("border-radius", "6px")
