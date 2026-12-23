@@ -24,6 +24,12 @@ enum class FieldPalette(val label: String, private val anchors: List<Int>) {
     )),
     GREYSCALE("Greyscale", listOf(0x000000, 0xFFFFFF));
 
+    companion object {
+        /** Palette whose label matches [label] (case-insensitive), Viridis when absent or unknown. */
+        fun fromLabel(label: String?): FieldPalette =
+            entries.firstOrNull { it.label.equals(label, ignoreCase = true) } ?: VIRIDIS
+    }
+
     /** RGB colour at [ratio] in 0..1, linearly interpolated between the anchors. */
     fun colorAt(ratio: Double): Int {
         if (anchors.isEmpty()) return 0

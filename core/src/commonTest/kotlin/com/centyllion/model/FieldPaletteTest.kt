@@ -2,7 +2,9 @@ package com.centyllion.model
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
 
 class FieldPaletteTest {
 
@@ -19,6 +21,38 @@ class FieldPaletteTest {
         assertEquals(0.0, normalizeFieldValue(0.3f, 0.3f, 0.3f), 1e-9)
         assertEquals(0.0, normalizeFieldValue(0.3f, 0.5f, 0.5f), 1e-9)
         assertEquals(0.0, normalizeFieldValue(Float.NaN, 0f, 1f), 1e-9)
+    }
+
+    @Test
+    fun paletteLabelLookupIsCaseInsensitiveAndFallsBackToViridis() {
+        assertEquals(FieldPalette.INFERNO, FieldPalette.fromLabel("Inferno"))
+        assertEquals(FieldPalette.MAGMA, FieldPalette.fromLabel("magma"))
+        assertEquals(FieldPalette.VIRIDIS, FieldPalette.fromLabel("unknown"))
+        assertEquals(FieldPalette.VIRIDIS, FieldPalette.fromLabel(null))
+    }
+
+    @Test
+    fun displayDefaultsSurviveGridReconciliationAndAreOmittedWhenDefault() {
+        val settings = SimulationSettings(
+            size = 25,
+            displayProperty = "cyclin",
+            displayOthers = true,
+            renderMode = true,
+            renderPalette = "Inferno"
+        )
+        val simulation = Simulation(name = "s", description = "", settings = settings).withSettingsFromGrid()
+        assertEquals("cyclin", simulation.settings.displayProperty)
+        assertTrue(simulation.settings.displayOthers)
+        assertTrue(simulation.settings.renderMode)
+        assertEquals("Inferno", simulation.settings.renderPalette)
+
+        val omitted = Json { encodeDefaults = false }.encodeToString(
+            Simulation.serializer(), Simulation(name = "s", description = "")
+        )
+        assertFalse(omitted.contains("displayProperty"))
+        assertFalse(omitted.contains("displayOthers"))
+        assertFalse(omitted.contains("renderMode"))
+        assertFalse(omitted.contains("renderPalette"))
     }
 
     @Test

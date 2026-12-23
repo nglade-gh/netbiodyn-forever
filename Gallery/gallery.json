@@ -56,6 +56,55 @@
         "physique",
         "automate cellulaire"
       ]
+    },
+    {
+      "id": "edo-cycline",
+      "title": "EDO — Cycle de la cycline",
+      "description": "Population de cellules portant l'oscillateur mitotique de Goldbeter (cycline, cdk, protéase), avec collision et division ; la propriété cyclin est affichée par défaut.",
+      "image": "Gallery/cycline.png",
+      "file": "Gallery/EDO_Cycline.nbd2",
+      "tags": [
+        "biologie",
+        "edo",
+        "oscillateur"
+      ]
+    },
+    {
+      "id": "turing-spots",
+      "title": "Turing (spots stationnaires)",
+      "description": "Réaction-diffusion de Turing (Schnakenberg normalisé) : deux champs U et V sur grille 100×100, agents répartis aléatoirement ; affichage normalisé Inferno par défaut.",
+      "image": "Gallery/turing_spots.png",
+      "file": "Gallery/Turing_spots.nbd2",
+      "tags": [
+        "champ",
+        "edp",
+        "turing"
+      ]
+    },
+    {
+      "id": "turing-machine",
+      "title": "Machine de Turing",
+      "description": "Une tête lit une bande d'agents et rassemble les TRUE à gauche ; la propriété booléenne valeur est affichée par défaut, les autres agents restent visibles.",
+      "image": "Gallery/turing_machine.png",
+      "file": "Gallery/TuringMachine.nbd2",
+      "tags": [
+        "automate",
+        "logique",
+        "machine de turing"
+      ]
+    },
+    {
+      "id": "lenia-solver",
+      "title": "Lenia — vie artificielle continue",
+      "description": "Lenia (Bert Chan, 2019) : champ scalaire continu, noyau radial normalisé et croissance gaussienne, résolu comme système à noyau (Orbium-like, R=13).",
+      "image": "Gallery/lenia.png",
+      "file": "Gallery/Lenia_solver.nbd2",
+      "tags": [
+        "champ",
+        "noyau",
+        "lenia",
+        "vie artificielle"
+      ]
     }
   ]
 }

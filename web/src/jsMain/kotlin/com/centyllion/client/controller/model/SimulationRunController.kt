@@ -25,6 +25,7 @@ import com.centyllion.model.PARALLEL_UPDATE_PLAN
 import com.centyllion.model.SEQUENTIAL_UPDATE_PLAN
 import com.centyllion.model.Simulation
 import com.centyllion.model.SimulationLoop
+import com.centyllion.model.SimulationSettings
 import com.centyllion.model.Simulator
 import com.centyllion.model.exportCsv
 import com.centyllion.model.formatPauseSeconds
@@ -51,6 +52,12 @@ class SimulationRunController(
                 // un réglage d'affichage (grille, fond, saturation) ne relance pas la simulation :
                 // reconstruire le simulateur remettrait le pas à zéro
                 currentSimulator.displaySettings = new.settings
+                if (old.settings.displayProperty != new.settings.displayProperty ||
+                    old.settings.displayOthers != new.settings.displayOthers ||
+                    old.settings.renderMode != new.settings.renderMode ||
+                    old.settings.renderPalette != new.settings.renderPalette) {
+                    applyDisplayDefaults(new.settings)
+                }
                 simulationViewController.render()
                 refresh()
                 return@observable
@@ -58,6 +65,7 @@ class SimulationRunController(
             currentSimulator = Simulator(context, new, page.appContext.locale)
             loop = SimulationLoop(currentSimulator)
             simulationViewController.data = currentSimulator
+            applyDisplayDefaults(new.settings)
             running = false
             onUpdate(old, new, this@SimulationRunController)
             refresh()
@@ -70,6 +78,7 @@ class SimulationRunController(
             currentSimulator = Simulator(new, data, page.appContext.locale)
             loop = SimulationLoop(currentSimulator)
             simulationViewController.data = currentSimulator
+            applyDisplayDefaults(data.settings)
             running = false
             refresh()
         }
@@ -274,6 +283,45 @@ class SimulationRunController(
      * The run bar above the grid: Rewind, Run, Step, Stop, the speed and the step counter. A
      * property so that the tour of the first connection can frame the bar itself.
      */
+    // --------------------------------------------------------------- render mode
+
+    private val renderSwitch = Switch(
+        page.i18n("Render"), rounded = true, outlined = true
+    ) { _, checked ->
+        simulationViewController.renderMode = checked
+        renderPaletteSelect.disabled = !checked
+    }
+
+    private val renderPaletteSelect = Select(
+        options = FieldPalette.entries.map { Option(it.label) },
+        rounded = true,
+        selectedIndex = FieldPalette.entries.indexOf(FieldPalette.VIRIDIS)
+    ) { _: Event, value: List<Option> ->
+        val chosen = value.firstOrNull()?.value
+        FieldPalette.entries.firstOrNull { it.label == chosen }?.let {
+            simulationViewController.renderPalette = it
+        }
+    }.apply {
+        root.style.width = "130px"
+        root.style.fontSize = "0.85rem"
+        disabled = true
+    }
+
+    /** Normalized field rendering and its palette, in the display bar. */
+    val renderField = BField(
+        renderSwitch, Control(renderPaletteSelect), grouped = true
+    ).apply {
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("align-items", "center")
+        root.style.setProperty("gap", "0.4rem")
+        root.style.border = "1px solid #b5b5b5"
+        root.style.borderRadius = "4px"
+        root.style.padding = "0.15rem 0.5rem"
+        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
+        root.style.marginLeft = "1.4rem"
+        root.style.marginBottom = "0"
+    }
+
     /** Ligne du haut : les commandes de temps. */
     // les deux lignes de la barre sont alignées sur le même bord gauche : le contenu centré de
     // chacune donnait deux alignements différents, et la seconde ligne semblait flotter
@@ -288,7 +336,8 @@ class SimulationRunController(
             BField(Control(fpsSlider), Control(fpsLabel), actualFpsControl, grouped = true).apply {
                 root.style.marginLeft = "1.4rem"
                 root.style.marginBottom = "0"
-            }
+            },
+            renderField
         )
     )
 
@@ -317,6 +366,26 @@ class SimulationRunController(
         val textual = displayPropertyType(property) == PropertyType.STRING
         encodingControl.hidden = !textual
         if (textual) chooseDisplayEncoding(NumericEncoding.Length)
+    }
+
+    /**
+     * Applies the display defaults carried by [settings] (model opening, new simulation, or a
+     * change of those settings). A missing property — typically from the previous model — is
+     * dropped: the dropdown falls back to None instead of keeping a stale property name.
+     */
+    private fun applyDisplayDefaults(settings: SimulationSettings) {
+        val property = settings.displayProperty?.takeIf { it in displayProperties() }
+        chooseDisplayProperty(property)
+        val others = property != null && settings.displayOthers
+        displayOthersSwitch.checked = others
+        simulationViewController.displayOthers = others
+        val palette = FieldPalette.fromLabel(settings.renderPalette)
+        simulationViewController.renderPalette = palette
+        simulationViewController.renderMode = settings.renderMode
+        renderSwitch.checked = settings.renderMode
+        renderPaletteSelect.selectedIndex = FieldPalette.entries.indexOf(palette)
+        renderPaletteSelect.disabled = !settings.renderMode
+        simulationViewController.render()
     }
 
     /** Libellé de l'encodage courant : c'est le texte affiché dans la liste. */
@@ -479,51 +548,12 @@ class SimulationRunController(
         root.style.marginBottom = "0"
     }
 
-    // --------------------------------------------------------------- render mode
-
-    private val renderSwitch = Switch(
-        page.i18n("Render"), rounded = true, outlined = true
-    ) { _, checked ->
-        simulationViewController.renderMode = checked
-        renderPaletteSelect.disabled = !checked
-    }
-
-    private val renderPaletteSelect = Select(
-        options = FieldPalette.entries.map { Option(it.label) },
-        rounded = true,
-        selectedIndex = FieldPalette.entries.indexOf(FieldPalette.VIRIDIS)
-    ) { _: Event, value: List<Option> ->
-        val chosen = value.firstOrNull()?.value
-        FieldPalette.entries.firstOrNull { it.label == chosen }?.let {
-            simulationViewController.renderPalette = it
-        }
-    }.apply {
-        root.style.width = "130px"
-        root.style.fontSize = "0.85rem"
-        disabled = true
-    }
-
-    /** Normalized field rendering and its palette, in the display bar. */
-    val renderField = BField(
-        renderSwitch, Control(renderPaletteSelect), grouped = true
-    ).apply {
-        root.style.setProperty("display", "flex")
-        root.style.setProperty("align-items", "center")
-        root.style.setProperty("gap", "0.4rem")
-        root.style.border = "1px solid #b5b5b5"
-        root.style.borderRadius = "4px"
-        root.style.padding = "0.15rem 0.5rem"
-        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
-        root.style.marginLeft = "1rem"
-        root.style.marginBottom = "0"
-    }
 
     /** Seconde ligne de la barre : l'affichage (encodage, grille, fond) et les boutons de vue. */
     val displayBar: Level = Level(
         left = listOf(
             saturationField,
             displayOthersField,
-            renderField,
             maskField,
             geometryField
         ),
@@ -598,6 +628,7 @@ class SimulationRunController(
         renderSwitch.withTooltip(page.i18n("Normalized field rendering using the selected palette"))
         stepLabel.withTooltip(page.i18n("Current iteration"))
         updateParallelLook()
+        applyDisplayDefaults(data.settings)
     }
 
     fun setFpsColor(slowed: Boolean) {

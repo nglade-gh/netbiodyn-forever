@@ -596,16 +596,22 @@ dans `SimulationSettingsController.environmentPage`, à côté de **Grid**, et a
 second » pour la cible, « Measured simulation steps per second over the last second » pour la
 mesure.
 
-**Mode Rendu.** L'interrupteur `Render` de `SimulationRunController.displayBar` active
-`SimulatorViewController.renderMode` et rend actif un sélecteur de palette (`renderPaletteSelect`,
-désactivé hors mode Rendu). Le noyau porte `FieldPalette` (`Viridis`, `Magma`, `Inferno`,
+**Mode Rendu.** L'interrupteur `Render` et son sélecteur de palette (`renderPaletteSelect`,
+désactivé hors mode Rendu) sont dans la ligne du haut, à droite du groupe fps et de la cadence
+mesurée (`runBar`) ; ils activent `SimulatorViewController.renderMode` et `renderPalette`. Le noyau porte `FieldPalette` (`Viridis`, `Magma`, `Inferno`,
 `Greyscale`, ancrages RGB interpolés linéairement) et `normalizeFieldValue(value, min, max)` dans
 `core/.../model/fieldPalettes.kt`. Dans `fieldLayer`, le mode Rendu calcule le minimum et le
 maximum finis des valeurs courantes du champ, normalise chaque case, lit la table de palette
 (256 entrées) et peint la couche à l'opacité du champ ; le mode normal garde la couleur unique et
-la rampe d'alpha historique. Le mode est un réglage de vue, non sérialisé : il ne modifie ni les
-valeurs ni le `.nbd2`, et s'applique aussi aux captures (`paint`). Tests noyau :
-`FieldPaletteTest` (normalisation, plage constante/NaN, extrémités et bornes des palettes).
+la rampe d'alpha historique. Le mode est un réglage de vue : il ne modifie ni les valeurs ni le `.nbd2`, et s'applique aussi
+aux captures (`paint`). Défauts d'affichage dans `SimulationSettings` (`displayProperty`,
+`displayOthers`, `renderMode`, `renderPalette`, omis par défaut, absence = Viridis) : appliqués
+par `SimulationRunController.applyDisplayDefaults` à l'ouverture d'un modèle, lors d'une nouvelle
+simulation et quand ces quatre réglages changent. Une propriété inconnue du nouveau modèle est
+écartée : après un chargement, la liste revient à `None` au lieu de garder la propriété du modèle
+précédent. Tests noyau : `FieldPaletteTest` (normalisation, plage constante/NaN, extrémités et
+bornes des palettes, correspondance des libellés de palette, conservation des défauts d'affichage
+et omission des valeurs par défaut).
 
 ### 4.8 Exemples complets
 
@@ -676,7 +682,10 @@ défaut est omise (`encodeDefaults = false`), sauf quatre champs qui obéissent
 - `agentCountPredicates` (comportement) : liste omise si vide ; chaque
   prédicat écrit toujours `agentId`, `op` et `count`
   (`[{"agentId":-1,"op":"GreaterThan","count":3}]`) ;
-- `sourceReactive` (réaction) : écrite si ≥ 0.
+- `sourceReactive` (réaction) : écrite si ≥ 0 ;
+- `settings.displayProperty`, `settings.displayOthers`, `settings.renderMode`,
+  `settings.renderPalette` : omis quand ils gardent leur valeur par défaut (`null`, `false`,
+  `false`, `null` = Viridis).
 
 Lecture rétrocompatible : un `boundaryConditions` partiel (fichiers anciens,
 ex. `{"left":false}`) est accepté, les parois absentes valant `true`. Le
@@ -1114,10 +1123,13 @@ forme ou de propriété, un ciblage ou un lancement a réellement changé le mod
 - Les autres tutoriels (bactéries, champ, formules, actions, modificateurs, propriétés)
   conservaient déjà une validation réelle à chaque étape.
 
-La galerie distribuée (`Gallery/gallery.json`) contient désormais **MASS_geom2.nbd2** (nom
-« Mass — mesures et géométries » : deux agents avec masse, trois capteurs, deux géométries et un
-export) et **nematics.netbiodyn** (« Nematics » : huit orientations, soixante comportements de
-collisions), avec leurs vignettes et leurs mots-clés.
+La galerie distribuée (`Gallery/gallery.json`) contient désormais **MASS_geom2.nbd2** (« Mass —
+mesures et géométries »), **nematics.netbiodyn** (« Nematics »), **EDO_Cycline.nbd2** (« EDO —
+Cycle de la cycline », vignette `cycline.png`, propriété `cyclin` affichée par défaut),
+**Turing_spots.nbd2** (« Turing (spots stationnaires) », vignette `turing_spots.png`, mode Rendu
+Inferno par défaut), **TuringMachine.nbd2** (« Machine de Turing », vignette `turing_machine.png`,
+propriété `valeur` affichée par défaut avec « Display others ») et **Lenia_solver.nbd2**
+(« Lenia — vie artificielle continue », vignette `lenia.png`), avec leurs mots-clés.
 
 ### 4.15 Loupe de la fenêtre de grille (taille de la zone de tracé)
 

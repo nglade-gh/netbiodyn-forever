@@ -697,7 +697,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   <p>
     Un champ de faible amplitude (les taches de Turing, par exemple) est souvent peu visible avec
     l'encodage habituel, qui rend l'opacité proportionnelle à la valeur absolue. L'interrupteur
-    <b>Rendu</b> de la barre d'affichage active un affichage normalisé : pour chaque champ visible,
+    <b>Rendu</b>, dans la ligne du haut à droite du réglage fps et de la cadence réelle, active un affichage normalisé : pour chaque champ visible,
     les valeurs courantes de toutes les cases sont ramenées entre le <b>minimum</b> et le
     <b>maximum</b> observés sur la grille, puis projetées sur la palette choisie dans la liste
     voisine.
@@ -714,6 +714,12 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
       champ donné.</li>
     <li>Le mode Rendu ne change <b>ni les valeurs du modèle, ni le fichier</b> : c'est un réglage
       d'affichage de la session. Il s'applique aussi aux captures.</li>
+    <li>Un modèle peut porter des <b>défauts d'affichage</b> dans son fichier
+      (<code>settings.displayProperty</code>, <code>displayOthers</code>, <code>renderMode</code>,
+      <code>renderPalette</code>), appliqués à l'ouverture : par exemple <code>cyclin</code> pour
+      EDO_Cycline, ou Rendu + Inferno pour Turing_spots. Une propriété absente du modèle chargé
+      est ignorée et la liste revient à <b>None</b> (elle ne garde pas la propriété du modèle
+      précédent).</li>
   </ul>
   <p>
     Le sélecteur de palette n'est actif que lorsque le mode Rendu est coché ; l'infobulle de
@@ -2361,10 +2367,14 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   </ul>
   <p>
     La galerie distribuée livrée avec le logiciel contient en plus <b>MASS_geom2.nbd2</b>
-    (« Mass — mesures et géométries » : deux types d'agents portant une masse, trois capteurs,
-    deux géométries et un export de données) et <b>nematics.netbiodyn</b> (« Nematics » : huit
-    orientations d'agents et soixante comportements de collisions nématiques), chacun avec sa
-    vignette et ses mots-clés. La section 6 décrit la galerie et son format.
+    (« Mass — mesures et géométries »), <b>nematics.netbiodyn</b> (« Nematics »),
+    <b>EDO_Cycline.nbd2</b> (« EDO — Cycle de la cycline », vignette <code>cycline.png</code>,
+    propriété <code>cyclin</code> affichée par défaut), <b>Turing_spots.nbd2</b> (« Turing (spots
+    stationnaires) », vignette <code>turing_spots.png</code>, Rendu Inferno par défaut),
+    <b>TuringMachine.nbd2</b> (« Machine de Turing », vignette <code>turing_machine.png</code>,
+    propriété <code>valeur</code> et « Display others » par défaut) et <b>Lenia_solver.nbd2</b>
+    (« Lenia — vie artificielle continue », vignette <code>lenia.png</code>), chacun avec ses
+    mots-clés. La section 6 décrit la galerie et son format.
   </p>
 </section>
 

@@ -1962,6 +1962,17 @@ data class SimulationSettings(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val customWidth: Int = 0,
     /** Custom height, in cells (0 when the square preset is used). */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val customHeight: Int = 0,
+    /**
+     * Default display property of the agents when the model is opened (name of a declared
+     * property), or null for no property encoding. A missing property is ignored when applied.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val displayProperty: String? = null,
+    /** Default "Display others" state associated with [displayProperty] (false by default). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val displayOthers: Boolean = false,
+    /** Default normalized field rendering (the "Render" switch of the simulation view). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val renderMode: Boolean = false,
+    /** Default palette label of the normalized rendering (see [FieldPalette]), null = Viridis. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val renderPalette: String? = null,
 ) {
     /** True when the grid uses the custom width and height instead of the square preset. */
     val isCustomSize: Boolean get() = customWidth > 0 && customHeight > 0
