@@ -501,6 +501,7 @@ une fois par pas, hors de toute case, **au début du pas, avant les comportement
 | Captures | `Capture()` |
 | Population / activation | `AddAgent(world, id, N)`, `AddAgent(rect, 0, id, N, x1, y1, x2, y2[, fill])`, `AddAgent(circle, 0, id, N, x, y, radius[, fill])`, `AddAgent(line, 0, id, 1000, x1, y1, x2, y2)`, `EraseAgent(rect, 0, x1, y1, x2, y2[, fill])`, `EraseAgent(rect, 0, id, x1, y1, x2, y2[, fill])`, `EraseAgent(circle, 0, x, y, radius[, fill])`, `EraseAgent(circle, 0, id, x, y, radius[, fill])`, `EraseAgent(world, id)`, `Activate(id)`, `Inactivate(id)`, `Use(id)`, `Unuse(id)` |
 | Commandes de grille | `Show(id)`, `Hide(id)`, `Select(x1, y1, x2, y2)`, `Cut()`, `Copy()`, `EraseSelection()`, `Paste(x, y, overwrite)`, `FlushSelection()`, `Unselect()`, `PasteAndFlush(x, y, overwrite)`, `Rotate(N)`, `FlipX()`, `FlipY()`, `AllowToricSelection(enabled)`, `AllowOverwriting(enabled)` |
+| Commandes d'affichage (méta-actions) | `DisplayProperty(name|None)`, `DisplayMask(id|None|All)`, `DisplayGeometry(id|None|All)`, `DisplayRender(enabled[, palette])` — pilotent la vue comme les contrôles de la barre de simulation |
 | Tests d'état (condition seulement) | `IsActive(B|M|F, id)` (type d'abord), `IsToricSelectionOn()`, `IsOverwritingOn()`, `IsVisible(id)` ; `IsBehaviourActive(id)` et `IsModifierActive(id)` restent acceptés.
 
 **Fin d'opération et rectangle de sélection** : `GridCommand.dropsSelection` (vrai pour

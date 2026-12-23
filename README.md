@@ -470,10 +470,17 @@ intérieur, disque de rayon `r` moins celui de rayon `r − 1` — par les deux 
 `rectangleRows` / `circleRows` (`core/.../model/shapes.kt`), que le simulateur **et** la barre de
 dessin utilisent : il n'existe qu'une seule définition du disque dans l'application.
 
-**Commandes de grille** : `Show(id)`, `Hide(id)`, `Select(x1, y1, x2, y2)`, `Cut()`, `Copy()`,
+**Commandes de grille** : `Show(id)`, `Hide(id)`, `DisplayProperty(name|None)`, `DisplayMask(id|None|All)`,
+`DisplayGeometry(id|None|All)`, `DisplayRender(enabled[, palette])`, `Select(x1, y1, x2, y2)`, `Cut()`, `Copy()`,
 `EraseSelection()`, `Paste(x, y, overwrite)`, `FlushSelection()`, `Unselect()`,
 `PasteAndFlush(x, y, overwrite)`, `Rotate(N)`, `FlipX()`, `FlipY()`,
 `AllowToricSelection(enabled)`, `AllowOverwriting(enabled)` (voir l'aide §7).
+
+**Commandes d'affichage** (méta-actions, exécutées à la fin du pas comme les autres commandes de grille) :
+`DisplayProperty(name)` choisit la propriété encodée dans la saturation des agents (`DisplayProperty(None)` n'en affiche aucune ; un nom simple s'écrit nu ou entre guillemets, par exemple `DisplayProperty("cyclin")`) ;
+`DisplayMask(id)` superpose le masque de la mesure `id` (`DisplayMask(None)` aucun, `DisplayMask(All)` toutes les mesures) ;
+`DisplayGeometry(id)` superpose les cases-frontières de la géométrie `id` (`DisplayGeometry(None)` aucune, `DisplayGeometry(All)` toutes) ;
+`DisplayRender(true|false)` allume ou éteint le mode Rendu normalisé des champs et `DisplayRender(enabled, palette)` choisit aussi la palette (`Viridis`, `Magma`, `Inferno`, `Greyscale` ; omise, la palette courante est conservée). Les widgets de la barre de simulation reflètent immédiatement l'état commandé.
 
 **Fin d'opération et rectangle de sélection** : quatre commandes *terminent* une opération et
 **lâchent donc le rectangle de sélection**, exactement comme `Unselect()` — `EraseSelection()`,
@@ -1130,7 +1137,8 @@ Cycle de la cycline », vignette `cycline.png`, propriété `cyclin` affichée p
 champs U et V initialisés aléatoirement sur toute la grille, mode Rendu Inferno par défaut ; le
 modèle est aussi dans `NetBioDyn_Models/Turing_spots_random.nbd2`), **TuringMachine.nbd2** (« Machine de Turing », vignette `turing_machine.png`,
 propriété `valeur` affichée par défaut avec « Display others ») et **Lenia_solver.nbd2**
-(« Lenia — vie artificielle continue », vignette `lenia.png`), avec leurs mots-clés.
+(« Lenia — vie artificielle continue », vignette `lenia.png`, mode Rendu Viridis par défaut),
+avec leurs mots-clés.
 
 ### 4.15 Loupe de la fenêtre de grille (taille de la zone de tracé)
 

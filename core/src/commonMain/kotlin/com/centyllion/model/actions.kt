@@ -520,7 +520,9 @@ private const val availableActions =
 
 /** Grid commands of the meta-actions: they are parsed by [parseGridCommandCall]. */
 private const val availableGridCommands =
-    "Show, Hide, Select, Cut, Copy, EraseSelection, Paste, FlushSelection, Unselect, PasteAndFlush, Rotate, FlipX, FlipY, AllowToricSelection, AllowOverwriting"
+    "Show, Hide, DisplayProperty, DisplayMask, DisplayGeometry, DisplayRender, Select, Cut, Copy, " +
+        "EraseSelection, Paste, FlushSelection, Unselect, PasteAndFlush, Rotate, FlipX, FlipY, " +
+        "AllowToricSelection, AllowOverwriting"
 
 // [\s\S] plutôt que « (?s) » : le drapeau inline n'existe pas dans RegExp JavaScript avec
 // le drapeau u, et le bundle lève alors une SyntaxError au chargement

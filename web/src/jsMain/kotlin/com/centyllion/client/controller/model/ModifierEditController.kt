@@ -226,6 +226,10 @@ class ModifierEditController(
                 helpLine("FlipY()", "Mirrors the clipboard top/bottom, for instance %0.", "FlipY()"),
                 helpLine("AllowToricSelection(enabled)", "Turns the Toric ? switch of the edit bar on (true) or off (false), like the switch itself, for instance %0.", "AllowToricSelection(true)"),
                 helpLine("AllowOverwriting(enabled)", "Turns the Overwrite ? switch of the edit bar on (true) or off (false), like the switch itself, for instance %0.", "AllowOverwriting(true)"),
+                helpLine("DisplayProperty(name|None)", "Chooses the property encoded in the agents' saturation, or None for none, for instance %0.", "DisplayProperty(\"cyclin\") / DisplayProperty(None)"),
+                helpLine("DisplayMask(id|None|All)", "Overlays the mask of measure id (None: none, All: every measure), for instance %0.", "DisplayMask(0) / DisplayMask(None) / DisplayMask(All)"),
+                helpLine("DisplayGeometry(id|None|All)", "Overlays the boundary cells of geometry id (None: none, All: every geometry), for instance %0.", "DisplayGeometry(0) / DisplayGeometry(All)"),
+                helpLine("DisplayRender(enabled[, palette])", "Switches the normalized field rendering on (true) or off (false); palette is Viridis, Magma, Inferno or Greyscale (omitted: keep the current palette), for instance %0.", "DisplayRender(true, \"Inferno\") / DisplayRender(false)"),
             ),
             fullWidth = true, striped = true
         ),

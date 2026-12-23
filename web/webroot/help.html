@@ -1531,6 +1531,14 @@ Comportement "Reproduction" : 0 → 0, voisin (1) : 1 → 1, formule : count(0) 
     <li><code>Unselect()</code> — lâche le rectangle de sélection, et rien d'autre : ni la grille ni la mémoire ne changent. L'action « Déselectionner » existe donc déjà, dans la barre d'édition (bouton, Ctrl+Maj+S, clic droit dans la sélection) comme dans les formules.</li>
   </ul>
   <p><code>Copy()</code> et <code>Cut()</code> remplissent la mémoire, <code>Paste(x, y, overwrite)</code> la colle, <code>PasteAndFlush(x, y, overwrite)</code> colle puis vide la mémoire et lâche le rectangle de sélection. <code>Select(x1, y1, x2, y2)</code> définit la zone, <code>Rotate(N)</code>, <code>FlipX()</code> et <code>FlipY()</code> transforment la mémoire, <code>Show(id)</code> et <code>Hide(id)</code> changent la visibilité des agents. Ces commandes s'exécutent pendant la phase des modificateurs, dans l'ordre de la formule.</p>
+  <p>Quatre commandes d'affichage agissent exactement comme les contrôles de la barre de simulation, sans modifier le modèle ni les valeurs de la simulation :</p>
+  <ul>
+    <li><code>DisplayProperty(name|None)</code> — choisit la propriété encodée dans la saturation des agents, ou <code>None</code> pour n'en afficher aucune. Un nom simple s'écrit nu (<code>DisplayProperty(cyclin)</code>) ou entre guillemets pour les noms accentués ou avec espaces (<code>DisplayProperty("masse")</code>).</li>
+    <li><code>DisplayMask(id|None|All)</code> — superpose le masque de la mesure <code>id</code> ; <code>None</code> retire tout masque et <code>All</code> affiche toutes les mesures.</li>
+    <li><code>DisplayGeometry(id|None|All)</code> — superpose les cases-frontières de la géométrie <code>id</code> ; <code>None</code> retire tout contour et <code>All</code> affiche toutes les géométries.</li>
+    <li><code>DisplayRender(enabled[, palette])</code> — allume (<code>true</code>) ou éteint (<code>false</code>) le mode Rendu normalisé des champs ; la palette facultative vaut <code>Viridis</code>, <code>Magma</code>, <code>Inferno</code> ou <code>Greyscale</code> (omise : la palette courante est conservée).</li>
+  </ul>
+  <pre><code>Actions : DisplayProperty("masse"); DisplayMask(1); DisplayGeometry(All); DisplayRender(true, "Viridis")</code></pre>
   <p>Le monde des capteurs a ses propres verbes explicites : <code>AddSensor</code>, <code>EraseSensor</code>, <code>SelectSensor</code>, <code>CopySensor</code>, <code>PasteSensor</code>… : voir §11.9.</p>
 
   <h3>7.1 Les interrupteurs de la barre d'édition</h3>
@@ -2374,8 +2382,8 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     sur toute la grille, Rendu Inferno par défaut),
     <b>TuringMachine.nbd2</b> (« Machine de Turing », vignette <code>turing_machine.png</code>,
     propriété <code>valeur</code> et « Display others » par défaut) et <b>Lenia_solver.nbd2</b>
-    (« Lenia — vie artificielle continue », vignette <code>lenia.png</code>), chacun avec ses
-    mots-clés. La section 6 décrit la galerie et son format.
+    (« Lenia — vie artificielle continue », vignette <code>lenia.png</code>, mode Rendu Viridis par
+    défaut), chacun avec ses mots-clés. La section 6 décrit la galerie et son format.
   </p>
 </section>
 

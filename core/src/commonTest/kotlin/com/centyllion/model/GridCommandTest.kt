@@ -31,6 +31,32 @@ class GridCommandTest {
         assertNull(validateModifierActions("Rotate(1)"))
         assertNull(validateModifierActions("FlipX()"))
         assertNull(validateModifierActions("FlipY()"))
+        assertNull(validateModifierActions("DisplayProperty(\"cyclin\")"))
+        assertNull(validateModifierActions("DisplayProperty(cyclin)"))
+        assertNull(validateModifierActions("DisplayProperty(None)"))
+        assertNull(validateModifierActions("DisplayMask(0)"))
+        assertNull(validateModifierActions("DisplayMask(None)"))
+        assertNull(validateModifierActions("DisplayMask(All)"))
+        assertNull(validateModifierActions("DisplayGeometry(0)"))
+        assertNull(validateModifierActions("DisplayGeometry(None)"))
+        assertNull(validateModifierActions("DisplayGeometry(All)"))
+        assertNull(validateModifierActions("DisplayRender(true, \"Inferno\")"))
+        assertNull(validateModifierActions("DisplayRender(true, Inferno)"))
+        assertNull(validateModifierActions("DisplayRender(false)"))
+    }
+
+    @Test
+    fun testDisplayCommandsCheckTheirArityAndTypes() {
+        assertTrue(validateModifierActions("DisplayProperty()")!!.contains("DisplayProperty expects 1 argument, got 0"))
+        assertTrue(validateModifierActions("DisplayMask()")!!.contains("DisplayMask expects 1 argument, got 0"))
+        assertTrue(validateModifierActions("DisplayRender()")!!.contains("DisplayRender expects 1 or 2 arguments, got 0"))
+        assertTrue(validateModifierActions("DisplayMask(0, 1)")!!.contains("DisplayMask expects 1 argument, got 2"))
+        assertTrue(validateModifierActions("DisplayRender(true, \"nope\")")!!.contains("Unknown palette"))
+        assertTrue(validateModifierActions("DisplayRender(1)")!!.contains("must be a boolean"))
+        assertTrue(validateModifierActions("DisplayMask(\"x\")")!!.contains("must be a number"))
+        assertTrue(validateModifierActions("DisplayProperty(123)")!!.contains("must be a property name"))
+        assertTrue(validateActionFormula("DisplayRender(true)")!!.contains("meta-action"))
+        assertTrue(validateActionFormula("DisplayProperty(\"cyclin\")")!!.contains("meta-action"))
     }
 
     @Test
@@ -153,6 +179,43 @@ class GridCommandTest {
         assertEquals(GridCommand.FlipY, resolve("FlipY()"))
         assertEquals(GridCommand.Show(2), resolve("Show(2)"))
         assertEquals(GridCommand.Hide(2), resolve("Hide(2)"))
+        assertEquals(GridCommand.DisplayProperty("cyclin"), resolve("DisplayProperty(\"cyclin\")"))
+        assertEquals(GridCommand.DisplayProperty("cyclin"), resolve("DisplayProperty(cyclin)"))
+        assertEquals(GridCommand.DisplayProperty(null), resolve("DisplayProperty(None)"))
+        assertEquals(GridCommand.DisplayMask(0, false), resolve("DisplayMask(0)"))
+        assertEquals(GridCommand.DisplayMask(null, false), resolve("DisplayMask(None)"))
+        assertEquals(GridCommand.DisplayMask(null, true), resolve("DisplayMask(All)"))
+        assertEquals(GridCommand.DisplayGeometry(2, false), resolve("DisplayGeometry(2)"))
+        assertEquals(GridCommand.DisplayGeometry(null, true), resolve("DisplayGeometry(All)"))
+        assertEquals(GridCommand.DisplayRender(true, "Inferno"), resolve("DisplayRender(true, \"Inferno\")"))
+        assertEquals(GridCommand.DisplayRender(false, null), resolve("DisplayRender(false)"))
+    }
+
+    @Test
+    fun testDisplayCommandsAreQueuedAndPrintedForTheJournal() {
+        val actions = "DisplayProperty(\"cyclin\"); DisplayMask(All); DisplayGeometry(None); " +
+            "DisplayRender(true, Inferno)"
+        val parsed = actions.parseModifierActions()
+        assertEquals(4, parsed.size)
+        assertEquals(
+            listOf(
+                "DisplayProperty(\"cyclin\")", "DisplayMask(All)",
+                "DisplayGeometry(None)", "DisplayRender(true, \"Inferno\")"
+            ),
+            parsed.map { (it as Action.Grid).call.toString() }
+        )
+        val simulator = Simulator(model(actions), simulation())
+        simulator.oneStep()
+        assertEquals(
+            listOf<GridCommand>(
+                GridCommand.DisplayProperty("cyclin"),
+                GridCommand.DisplayMask(null, true),
+                GridCommand.DisplayGeometry(null, false),
+                GridCommand.DisplayRender(true, "Inferno")
+            ),
+            simulator.pendingGridCommands
+        )
+        assertTrue(simulator.modifiersChanged)
     }
 
     // ---- end of an operation: the selection rectangle goes away ----

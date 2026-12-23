@@ -104,6 +104,30 @@ sealed class GridCommand {
     data class Hide(val grainId: Int) : GridCommand()
 
     /**
+     * Chooses the property encoded in the saturation of the agents, or `null` for no property
+     * (`DisplayProperty(None)`). The property is designated by its declared name.
+     */
+    data class DisplayProperty(val name: String?) : GridCommand()
+
+    /**
+     * Chooses the measure mask overlaid on the grid, or `null` for none (`DisplayMask(None)`);
+     * [all] overlays the masks of every measure (`DisplayMask(All)`).
+     */
+    data class DisplayMask(val measureId: Int?, val all: Boolean = false) : GridCommand()
+
+    /**
+     * Chooses the geometry whose boundary cells are overlaid on the grid, or `null` for none
+     * (`DisplayGeometry(None)`); [all] overlays every geometry (`DisplayGeometry(All)`).
+     */
+    data class DisplayGeometry(val geometryId: Int?, val all: Boolean = false) : GridCommand()
+
+    /**
+     * Controls the normalized field rendering: [enabled] switches the mode, [palette] is a
+     * [FieldPalette] label or `null` to keep the current palette.
+     */
+    data class DisplayRender(val enabled: Boolean, val palette: String?) : GridCommand()
+
+    /**
      * Turns the "Toric ?" switch of the edit bar on or off: the paste then folds the cells that
      * overflow the grid on the opposite side. Mirrors [Simulator.toricSelectionOn].
      */
@@ -118,55 +142,113 @@ sealed class GridCommand {
 
 /** Names accepted in the actions formula, in the order they appear in the help. */
 val gridCommandNames: List<String> = listOf(
-    "Show", "Hide", "Select", "Cut", "Copy", "EraseSelection", "Paste", "FlushSelection", "Unselect",
+    "Show", "Hide", "DisplayProperty", "DisplayMask", "DisplayGeometry", "DisplayRender",
+    "Select", "Cut", "Copy", "EraseSelection", "Paste", "FlushSelection", "Unselect",
     "PasteAndFlush", "Rotate", "FlipX", "FlipY", "AllowToricSelection", "AllowOverwriting"
 )
+
+/**
+ * One argument of a [GridCommandCall], kept with its kind so that the call can be parsed,
+ * validated, resolved and printed in the journal without losing strings or keywords.
+ */
+internal sealed class GridArgument {
+    data class Number(val expression: Expression) : GridArgument() {
+        override fun toString(): String = "$expression"
+    }
+
+    data class Flag(val value: Boolean) : GridArgument() {
+        override fun toString(): String = value.toString()
+    }
+
+    data class Text(val value: String) : GridArgument() {
+        override fun toString(): String = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    }
+
+    data class Word(val value: String) : GridArgument() {
+        override fun toString(): String = value
+    }
+}
 
 /**
  * A grid command as written in the actions formula of a simulation modifier.
  *
  * The numeric arguments are kept as [Expression]s: they are evaluated once per step, when
  * the command runs, with the same evaluator as the other meta-actions (so `step`, the
- * mathematical functions and the model functions are available). The boolean argument of
- * Paste/PasteAndFlush (overwrite) and of AllowToricSelection/AllowOverwriting is a literal,
- * checked by the parser.
+ * mathematical functions and the model functions are available). Boolean switches, names and
+ * keywords are literals, checked by the parser.
  */
-class GridCommandCall(
+class GridCommandCall internal constructor(
     val name: String,
-    private val numbers: List<Expression> = emptyList(),
-    private val flag: Boolean? = null
+    private val arguments: List<GridArgument> = emptyList()
 ) {
-    override fun toString(): String = buildString {
-        append(name)
-        append('(')
-        append(numbers.joinToString(", ") { "$it" })
-        if (flag != null) {
-            if (numbers.isNotEmpty()) append(", ")
-            append(flag)
-        }
-        append(')')
-    }
+    override fun toString(): String =
+        name + "(" + arguments.joinToString(", ") + ")"
 
     /** Evaluates the arguments and returns the command the view has to apply. */
     fun resolve(evaluator: NetbioDynEvaluator): GridCommand {
-        fun number(index: Int): Int = evaluator.evaluate(numbers[index]).float.roundToInt()
+        fun number(index: Int): Int {
+            val argument = arguments[index] as? GridArgument.Number
+                ?: throw IllegalArgumentException("$name: argument ${index + 1} is not a number")
+            return evaluator.evaluate(argument.expression).float.roundToInt()
+        }
+
+        fun flag(index: Int): Boolean =
+            (arguments[index] as? GridArgument.Flag)?.value
+                ?: throw IllegalArgumentException("$name: argument ${index + 1} is not a boolean")
+
+        fun text(index: Int): String = when (val argument = arguments[index]) {
+            is GridArgument.Text -> argument.value
+            is GridArgument.Word -> argument.value
+            else -> throw IllegalArgumentException("$name: argument ${index + 1} is not a name")
+        }
+
+        fun propertyName(): String? = when (val argument = arguments[0]) {
+            is GridArgument.Text -> argument.value.ifBlank { null }
+            is GridArgument.Word -> if (argument.value.equals("None", ignoreCase = true)) null else argument.value
+            else -> throw IllegalArgumentException("DisplayProperty expects a property name or None")
+        }
+
+        fun choiceValue(): Pair<Int?, Boolean> {
+            val argument = arguments[0]
+            return when (argument) {
+                is GridArgument.Word ->
+                    if (argument.value.equals("All", ignoreCase = true)) null to true else null to false
+                is GridArgument.Number ->
+                    evaluator.evaluate(argument.expression).float.roundToInt() to false
+                else -> throw IllegalArgumentException("$name expects an identifier, None or All")
+            }
+        }
+
         return when (name) {
             "Select" -> GridCommand.Select(number(0), number(1), number(2), number(3))
             "Cut" -> GridCommand.Cut
             "Copy" -> GridCommand.Copy
             "EraseSelection" -> GridCommand.EraseSelection
-            "Paste" -> GridCommand.Paste(number(0), number(1), flag == true)
+            "Paste" -> GridCommand.Paste(number(0), number(1), flag(2))
             "FlushSelection" -> GridCommand.FlushSelection
             "Unselect" -> GridCommand.Unselect
-            "PasteAndFlush" -> GridCommand.PasteAndFlush(number(0), number(1), flag == true)
+            "PasteAndFlush" -> GridCommand.PasteAndFlush(number(0), number(1), flag(2))
             // negative turns go counter-clockwise: -1 is the same as three clockwise turns
             "Rotate" -> GridCommand.Rotate(((number(0) % 4) + 4) % 4)
             "FlipX" -> GridCommand.FlipX
             "FlipY" -> GridCommand.FlipY
             "Show" -> GridCommand.Show(number(0))
             "Hide" -> GridCommand.Hide(number(0))
-            "AllowToricSelection" -> GridCommand.AllowToricSelection(flag == true)
-            "AllowOverwriting" -> GridCommand.AllowOverwriting(flag == true)
+            "DisplayProperty" -> GridCommand.DisplayProperty(propertyName())
+            "DisplayMask" -> choiceValue().let { (id, all) -> GridCommand.DisplayMask(id, all) }
+            "DisplayGeometry" -> choiceValue().let { (id, all) -> GridCommand.DisplayGeometry(id, all) }
+            "DisplayRender" -> GridCommand.DisplayRender(
+                enabled = flag(0),
+                palette = if (arguments.size > 1) text(1).let { raw ->
+                    FieldPalette.entries.firstOrNull { it.label.equals(raw, ignoreCase = true) }?.label
+                        ?: throw IllegalArgumentException(
+                            "Unknown palette '$raw' in DisplayRender (available: " +
+                                FieldPalette.entries.joinToString(", ") { it.label } + ")"
+                        )
+                } else null
+            )
+            "AllowToricSelection" -> GridCommand.AllowToricSelection(flag(0))
+            "AllowOverwriting" -> GridCommand.AllowOverwriting(flag(0))
             else -> throw IllegalArgumentException("Unknown grid command '$name'")
         }
     }
@@ -278,7 +360,7 @@ fun parseGridCommandCall(name: String, argsText: String): GridCommandCall? {
         return expression
     }
 
-    fun numbersOf(count: Int): List<Expression> = List(count) { number(it) }
+    fun numbersOf(count: Int): List<GridArgument> = List(count) { GridArgument.Number(number(it)) }
 
     fun boolean(index: Int): Boolean {
         val text = args[index]
@@ -291,8 +373,53 @@ fun parseGridCommandCall(name: String, argsText: String): GridCommandCall? {
         }
     }
 
-    /** Boolean literal of Paste/PasteAndFlush, always the third argument. */
-    fun overwrite(): Boolean = boolean(2)
+    /** Unquoted or quoted literal text; quotes allow spaces and accented names. */
+    fun literalText(index: Int): Pair<String, Boolean> {
+        val raw = args[index].trim()
+        if (raw.length >= 2 && raw.startsWith("\"") && raw.endsWith("\"")) {
+            val inner = raw.substring(1, raw.length - 1)
+                .replace("\\\"", "\"")
+                .replace("\\\\", "\\")
+            return inner to true
+        }
+        if (raw.startsWith("\"") || raw.endsWith("\"")) {
+            throw IllegalArgumentException("Unterminated string '$raw' in $name")
+        }
+        return raw to false
+    }
+
+    fun propertyArgument(): GridArgument {
+        val raw = args[0].trim()
+        if (!raw.startsWith("\"") && raw.equals("None", ignoreCase = true)) {
+            return GridArgument.Word("None")
+        }
+        val (value, quoted) = literalText(0)
+        if (!quoted && !Regex("[A-Za-z_][A-Za-z0-9_]*").matches(value)) {
+            throw IllegalArgumentException(
+                "Argument '$raw' of DisplayProperty must be a property name (\"poids\", poids) or None"
+            )
+        }
+        return GridArgument.Text(value)
+    }
+
+    fun choiceArgument(): GridArgument {
+        val raw = args[0].trim()
+        if (!raw.startsWith("\"") && !raw.endsWith("\"")) {
+            if (raw.equals("None", ignoreCase = true)) return GridArgument.Word("None")
+            if (raw.equals("All", ignoreCase = true)) return GridArgument.Word("All")
+        }
+        return GridArgument.Number(number(0))
+    }
+
+    fun paletteArgument(): GridArgument {
+        val (raw, _) = literalText(1)
+        val palette = FieldPalette.entries.firstOrNull { it.label.equals(raw, ignoreCase = true) }
+            ?: throw IllegalArgumentException(
+                "Unknown palette '$raw' in $name (available: " +
+                    FieldPalette.entries.joinToString(", ") { it.label } + ")"
+            )
+        return GridArgument.Text(palette.label)
+    }
 
     return when (name) {
         "Select" -> {
@@ -305,20 +432,36 @@ fun parseGridCommandCall(name: String, argsText: String): GridCommandCall? {
         }
         "Paste" -> {
             expect(3)
-            GridCommandCall(name, numbersOf(2), overwrite())
+            GridCommandCall(name, numbersOf(2) + GridArgument.Flag(boolean(2)))
         }
         "PasteAndFlush" -> {
             expect(3)
-            GridCommandCall(name, numbersOf(2), overwrite())
+            GridCommandCall(name, numbersOf(2) + GridArgument.Flag(boolean(2)))
         }
         "Rotate", "Show", "Hide" -> {
             expect(1)
             GridCommandCall(name, numbersOf(1))
         }
+        "DisplayProperty" -> {
+            expect(1)
+            GridCommandCall(name, listOf(propertyArgument()))
+        }
+        "DisplayMask", "DisplayGeometry" -> {
+            expect(1)
+            GridCommandCall(name, listOf(choiceArgument()))
+        }
+        "DisplayRender" -> {
+            if (args.size !in 1..2) {
+                throw IllegalArgumentException("$name expects 1 or 2 arguments, got ${args.size}")
+            }
+            val values = mutableListOf<GridArgument>(GridArgument.Flag(boolean(0)))
+            if (args.size == 2) values.add(paletteArgument())
+            GridCommandCall(name, values)
+        }
         // switches of the edit bar: a literal true/false, never an expression
         "AllowToricSelection", "AllowOverwriting" -> {
             expect(1)
-            GridCommandCall(name, flag = boolean(0))
+            GridCommandCall(name, listOf(GridArgument.Flag(boolean(0))))
         }
         else -> throw IllegalArgumentException("Unknown grid command '$name'")
     }

@@ -96,7 +96,7 @@
     {
       "id": "lenia-solver",
       "title": "Lenia — vie artificielle continue",
-      "description": "Lenia (Bert Chan, 2019) : champ scalaire continu, noyau radial normalisé et croissance gaussienne, résolu comme système à noyau (Orbium-like, R=13).",
+      "description": "Lenia (Bert Chan, 2019) : champ scalaire continu, noyau radial normalisé et croissance gaussienne, résolu comme système à noyau (Orbium-like, R=13) ; affichage Rendu Viridis par défaut.",
       "image": "Gallery/lenia.png",
       "file": "Gallery/Lenia_solver.nbd2",
       "tags": [

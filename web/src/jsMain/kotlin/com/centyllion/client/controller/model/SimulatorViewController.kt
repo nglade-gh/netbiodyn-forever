@@ -2430,12 +2430,74 @@ class SimulatorViewController(
                 GridCommand.FlipY -> flipClipboardVertical()
                 is GridCommand.Show -> setGrainVisible(command.grainId, true)
                 is GridCommand.Hide -> setGrainVisible(command.grainId, false)
+                is GridCommand.DisplayProperty -> setDisplayPropertyFromCommand(command.name)
+                is GridCommand.DisplayMask -> setDisplayMaskFromCommand(command.measureId, command.all)
+                is GridCommand.DisplayGeometry -> setDisplayGeometryFromCommand(command.geometryId, command.all)
+                is GridCommand.DisplayRender -> setDisplayRenderFromCommand(command.enabled, command.palette)
                 // the switch commanded by the formula is flipped on the toolbar, not only in the core
                 is GridCommand.AllowToricSelection -> setToricSwitch(command.enabled)
                 is GridCommand.AllowOverwriting -> setOverwriteSwitch(command.enabled)
             }
         }
         adoptScriptState()
+    }
+
+    /**
+     * Called after a meta-action changed the displayed property, mask, geometry or field
+     * rendering: the controls of the simulation bar re-read the view state.
+     */
+    var onDisplayChanged: (() -> Unit)? = null
+
+    /** Property chosen by `DisplayProperty(name)`; None clears it, an unknown name is ignored. */
+    private fun setDisplayPropertyFromCommand(name: String?) {
+        displayProperty = if (name == null) null else {
+            if (data.model.grains.none { grain -> grain.properties.any { it.name == name } }) return
+            name
+        }
+        onDisplayChanged?.invoke()
+        render()
+    }
+
+    /** Measure mask chosen by `DisplayMask(id|None|All)`; an unknown id is ignored. */
+    private fun setDisplayMaskFromCommand(measureId: Int?, all: Boolean) {
+        if (all) {
+            displayedMeasure = null
+            displayAllMeasureMasks = true
+        } else if (measureId == null) {
+            displayedMeasure = null
+            displayAllMeasureMasks = false
+        } else {
+            val measure = data.model.measures.firstOrNull { it.id == measureId } ?: return
+            displayedMeasure = measure
+            displayAllMeasureMasks = false
+        }
+        onDisplayChanged?.invoke()
+        render()
+    }
+
+    /** Geometry overlay chosen by `DisplayGeometry(id|None|All)`; an unknown id is ignored. */
+    private fun setDisplayGeometryFromCommand(geometryId: Int?, all: Boolean) {
+        if (all) {
+            displayedGeometry = null
+            displayAllGeometries = true
+        } else if (geometryId == null) {
+            displayedGeometry = null
+            displayAllGeometries = false
+        } else {
+            val geometry = data.model.geometries.firstOrNull { it.id == geometryId } ?: return
+            displayedGeometry = geometry
+            displayAllGeometries = false
+        }
+        onDisplayChanged?.invoke()
+        render()
+    }
+
+    /** Normalized rendering chosen by `DisplayRender(enabled[, palette])`. */
+    private fun setDisplayRenderFromCommand(enabled: Boolean, palette: String?) {
+        if (palette != null) renderPalette = FieldPalette.fromLabel(palette)
+        renderMode = enabled
+        onDisplayChanged?.invoke()
+        render()
     }
 
     /** Shows or hides the agents of type [grainId], like the "Show ?" switch of the explorer. */

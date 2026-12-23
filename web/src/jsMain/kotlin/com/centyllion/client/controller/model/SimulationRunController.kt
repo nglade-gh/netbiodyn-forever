@@ -388,6 +388,31 @@ class SimulationRunController(
         simulationViewController.render()
     }
 
+    /** Re-reads the view state after a display meta-action and updates the bar controls. */
+    private fun syncDisplayControls() {
+        val property = simulationViewController.displayProperty?.takeIf { it in displayProperties() }
+        displayPropertyDropdown.text = property ?: page.i18n("None")
+        displayOthersField.hidden = property == null
+        encodingControl.hidden = displayPropertyType(property) != PropertyType.STRING
+
+        displayedMaskDropdown.text = when {
+            simulationViewController.displayAllMeasureMasks -> page.i18n("All")
+            simulationViewController.displayedMeasure != null ->
+                simulationViewController.displayedMeasure!!.label
+            else -> page.i18n("None")
+        }
+        displayedGeometryDropdown.text = when {
+            simulationViewController.displayAllGeometries -> page.i18n("All")
+            simulationViewController.displayedGeometry != null ->
+                simulationViewController.displayedGeometry!!.label
+            else -> page.i18n("None")
+        }
+
+        renderSwitch.checked = simulationViewController.renderMode
+        renderPaletteSelect.selectedIndex = FieldPalette.entries.indexOf(simulationViewController.renderPalette)
+        renderPaletteSelect.disabled = !simulationViewController.renderMode
+    }
+
     /** Libellé de l'encodage courant : c'est le texte affiché dans la liste. */
     private fun encodingLabel(encoding: NumericEncoding): String = page.i18n(
         when (encoding) {
@@ -628,6 +653,7 @@ class SimulationRunController(
         renderSwitch.withTooltip(page.i18n("Normalized field rendering using the selected palette"))
         stepLabel.withTooltip(page.i18n("Current iteration"))
         updateParallelLook()
+        simulationViewController.onDisplayChanged = { syncDisplayControls() }
         applyDisplayDefaults(data.settings)
     }
 

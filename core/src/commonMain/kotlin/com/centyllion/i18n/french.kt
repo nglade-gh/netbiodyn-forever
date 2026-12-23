@@ -814,6 +814,14 @@ object French: Locale {
             "Rend à nouveau visibles les agents de type id dans la vue de simulation, comme l'interrupteur Show ? de l'explorateur, par exemple %0."
         "Hides the agents of type id in the simulation view, without touching the simulation, for instance %0." ->
             "Masque les agents de type id dans la vue de simulation, sans toucher à la simulation, par exemple %0."
+        "Chooses the property encoded in the agents' saturation, or None for none, for instance %0." ->
+            "Choisit la propriété encodée dans la saturation des agents, ou None pour n'en afficher aucune, par exemple %0."
+        "Overlays the mask of measure id (None: none, All: every measure), for instance %0." ->
+            "Superpose le masque de la mesure id (None : aucun, All : toutes les mesures), par exemple %0."
+        "Overlays the boundary cells of geometry id (None: none, All: every geometry), for instance %0." ->
+            "Superpose les cases-frontières de la géométrie id (None : aucune, All : toutes les géométries), par exemple %0."
+        "Switches the normalized field rendering on (true) or off (false); palette is Viridis, Magma, Inferno or Greyscale (omitted: keep the current palette), for instance %0." ->
+            "Allume (true) ou éteint (false) le mode Rendu normalisé des champs ; palette vaut Viridis, Magma, Inferno ou Greyscale (omise : conserve la palette courante), par exemple %0."
         "Selects the rectangle between the two corners, in any order, like Shift + drag, for instance %0." ->
             "Sélectionne le rectangle entre les deux coins, dans n'importe quel ordre, comme Maj + glisser, par exemple %0."
         "Copies the visible agents of the selection into the clipboard, for instance %0." ->
