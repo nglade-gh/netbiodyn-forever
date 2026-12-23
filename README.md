@@ -1390,4 +1390,10 @@ champ identique à `3·10⁻⁶` près, environ 20× plus rapide) ; les scripts 
 EDP + agents : cAMP et réfractoriness pilotés par une EDP, amibes discrètes sécrétant par leur
 présence et remontant le gradient de cAMP par quatre règles de chimiotaxie ; `Dictyostelium_pde.nbd2`
 (`scripts/dictyostelium_pde.ni`) est la référence EDP continue du notebook 14, avec l'opérateur
-`chemotaxis`.
+`chemotaxis`. Exemples magnétiques et mécaniques réalisés sans modification du moteur :
+`Ising_domains.nbd2` (Ising zéro température, majorité à huit voisins, deux types de spins),
+`XY_spins.nbd2` (spins XY d'angle `angle` par agent, relaxation par EDO sur les huit voisins ;
+choisir la propriété d'affichage `angle` pour visualiser les domaines),
+`Lattice_gas.nbd2` (gaz dur sur réseau : marche aléatoire avec exclusion, `Move` dans les quatre
+directions) et `Membrane_wave.nbd2` (équation d'onde 2D amortie par deux champs scalaires `u` et
+`w` encodés autour de 0,5), scripts NISMA `NISMA/scripts/{ising_domains,xy_spins,lattice_gas,membrane_wave}.ni`.
