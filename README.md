@@ -546,7 +546,9 @@ opposé si « Toric paste » est actif, **perdue** sinon.
 Dans la fenêtre **Editing**, les boutons des deux lignes (Copier→Stencil, Suppr→Désélectionner)
 sont plus bas (28 px) pour ne pas toucher le bord du cadre rose ; les deux interrupteurs de
 collage, renommés **Toric paste** et **Écraser ?**, ne sont plus dans un encadré « Paste options »
-et sont alignés sur la deuxième ligne.
+et sont alignés sur la deuxième ligne ; le bloc des deux lignes est centré dans la rangée mais
+leurs bords gauches sont alignés (`.centy-edit-toolbar`, `align-items: flex-start`, marges
+automatiques).
 
 ### 4.6bis Charger un stencil (« Stencil » dans la barre d'édition)
 
