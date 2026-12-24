@@ -1537,8 +1537,11 @@ Modèles de démonstration dans `NetBioDyn_Models/` : `SmoothLife_solver.nbd2` e
 champ identique à `3·10⁻⁶` près, environ 20× plus rapide) ; les scripts NISMA correspondants sont
 `NISMA/scripts/smoothlife.ni`, `NISMA/scripts/lenia.ni` et `NISMA/scripts/champ_formule.ni`.
 `Dictyostelium_hybrid.nbd2` (NISMA `scripts/dictyostelium_hybrid.ni`) illustre un modèle hybride
-EDP + agents : cAMP et réfractoriness pilotés par une EDP, amibes discrètes sécrétant par leur
-présence et remontant le gradient de cAMP par quatre règles de chimiotaxie ; `Dictyostelium_pde.nbd2`
+à oscillateurs excito-secrétoires : chaque amibe porte un oscillateur excitable FitzHugh-Nagumo
+(`act`, `rep`) avec entrée logarithmique `0.058 * ln(1 + cAMP / 1e-5)` et bruit, sécrète du cAMP
+par pulses (`act > 0`) dans un champ diffusant qui dégrade, et remonte le gradient par quatre
+règles de chimiotaxie ; aucun champ pacemaker n'est imposé. Détail et références :
+`NISMA/docs/dictyostelium-modele-hybride.md`. `Dictyostelium_pde.nbd2`
 (`scripts/dictyostelium_pde.ni`) est la référence EDP continue du notebook 14, avec l'opérateur
 `chemotaxis`. Exemples magnétiques et mécaniques réalisés sans modification du moteur :
 `Ising_domains.nbd2` (Ising zéro température, majorité à huit voisins, deux types de spins),
