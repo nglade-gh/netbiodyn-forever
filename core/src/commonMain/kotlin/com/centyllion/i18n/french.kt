@@ -724,6 +724,7 @@ object French: Locale {
 
         // edit bar switches and explorer visibility switches
         "Toric ?" -> "Torique ?"
+        "Toric paste" -> "Toric paste"
         "Overwrite ?" -> "Écraser ?"
         "Fill ?" -> "Remplir ?"
         "Fill" -> "Plein"

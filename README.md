@@ -541,7 +541,12 @@ est la distance entre le point d'appui et le pointeur. L'interrupteur **« Fill 
 pour les deux formes entre **plein** (allumé, le défaut) et **contour** (éteint). Le tracé utilise
 les mêmes fonctions pures que les méta-actions `AddRect`/`AddCircle`/`EraseRect`/`EraseCircle`
 (`rectangleRows`, `circleRows`) ; une cellule qui déborde de la grille est **repliée** du côté
-opposé si « Torique ? » est actif, **perdue** sinon.
+opposé si « Toric paste » est actif, **perdue** sinon.
+
+Dans la fenêtre **Editing**, les boutons des deux lignes (Copier→Stencil, Suppr→Désélectionner)
+sont plus bas (28 px) pour ne pas toucher le bord du cadre rose ; les deux interrupteurs de
+collage, renommés **Toric paste** et **Écraser ?**, ne sont plus dans un encadré « Paste options »
+et sont alignés sur la deuxième ligne.
 
 ### 4.6bis Charger un stencil (« Stencil » dans la barre d'édition)
 

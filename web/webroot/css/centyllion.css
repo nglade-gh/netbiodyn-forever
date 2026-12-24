@@ -11962,6 +11962,39 @@ hr.centy-block-separator {
 .centy-mode-row .field .field {
   margin-bottom: 0 !important;
 }
+/* Barre d'édition : deux lignes de boutons plus basses, et options de collage sur la 2e ligne. */
+.centy-edit-toolbar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+}
+.centy-edit-toolbar .field {
+  margin-bottom: 0 !important;
+}
+.centy-edit-toolbar .button {
+  height: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+}
+.centy-edit-toolbar .switch[type=checkbox] + label {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding-top: 0;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.centy-edit-toolbar .switch[type=checkbox] + label::before {
+  top: 50%;
+  margin-top: -0.5625rem;
+}
+.centy-edit-toolbar .switch[type=checkbox] + label::after {
+  top: 50%;
+  margin-top: -0.3125rem;
+}
 .centy-mode-row .switch[type=checkbox] + label {
   display: inline-flex;
   align-items: center;
@@ -11978,6 +12011,21 @@ hr.centy-block-separator {
 .centy-mode-row .switch[type=checkbox] + label::after {
   top: 50%;
   margin-top: -0.5rem;
+}
+/* La barre d'édition garde ses boutons et ses interrupteurs à la même hauteur. */
+.centy-mode-row .centy-edit-toolbar .button {
+  font-size: 0.72rem;
+}
+.centy-mode-row .centy-edit-toolbar .switch[type=checkbox] + label {
+  height: 1.75rem;
+  font-size: 0.72rem;
+  line-height: 1.1;
+}
+.centy-mode-row .centy-edit-toolbar .switch[type=checkbox] + label::before {
+  margin-top: -0.5625rem;
+}
+.centy-mode-row .centy-edit-toolbar .switch[type=checkbox] + label::after {
+  margin-top: -0.3125rem;
 }
 .centy-mode-row::-webkit-scrollbar {
   display: none;

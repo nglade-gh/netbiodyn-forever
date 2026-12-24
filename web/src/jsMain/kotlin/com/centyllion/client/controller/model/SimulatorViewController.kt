@@ -2193,19 +2193,17 @@ class SimulatorViewController(
         }
     }
 
-    /** "Toric ?" switch: when on, a paste that overflows the grid is folded on the opposite side. */
+    /** "Toric paste" switch: when on, a paste that overflows the grid is folded on the opposite side. */
     private val toricSwitch = Switch(
-        text = "", checked = toricPaste, color = ElementColor.Info, size = Size.Small, rounded = true
+        text = page.i18n("Toric paste"), checked = toricPaste,
+        color = ElementColor.Info, size = Size.Small, rounded = true
     ) { _, value -> toricPaste = value }
-
-    private val toricControl = captionedSwitch("Toric ?", toricSwitch)
 
     /** "Overwrite ?" switch: when on, a paste replaces the visible agents in place. */
     private val overwriteSwitch = Switch(
-        text = "", checked = overwriteOnPaste, color = ElementColor.Warning, size = Size.Small, rounded = true
+        text = page.i18n("Overwrite ?"), checked = overwriteOnPaste,
+        color = ElementColor.Warning, size = Size.Small, rounded = true
     ) { _, value -> overwriteOnPaste = value }
-
-    private val overwriteControl = captionedSwitch("Overwrite ?", overwriteSwitch)
 
     /** Première ligne d'édition : copier, couper, coller, stencil et son aide. */
     private val editButtonsField = Field(addons = true).apply {
@@ -2224,31 +2222,12 @@ class SimulatorViewController(
         )
     }
 
-    /**
-     * Options de collage, dans un cadre gris titré : ces deux interrupteurs ne concernent que
-     * le collage (et le pochoir), pas le dessin — l'encadré et le titre le disent.
-     */
-    private val pasteOptionsField = Div(toricControl, overwriteControl).apply {
-        root.classList.add("is-flex", "is-align-items-flex-end", "is-flex-wrap-wrap")
-        root.style.setProperty("gap", "0.2rem")
-        root.style.paddingTop = "2px"
-    }
-
-    private val pasteTitle = Label(page.i18n("Paste options")).apply {
-        root.classList.add("is-size-7")
-        root.style.color = "#7a7a7a"
-        root.style.textTransform = "uppercase"
-        root.style.letterSpacing = "0.04em"
-        root.style.marginBottom = "0"
-    }
-
-    private val pasteBox = Div(pasteTitle, pasteOptionsField).apply {
-        root.classList.add("is-flex", "is-flex-direction-column", "is-align-items-flex-start")
-        root.style.border = "1px solid #b5b5b5"
-        root.style.borderRadius = "4px"
-        root.style.padding = "0.15rem 0.45rem 0.25rem"
+    /** Options de collage : deux interrupteurs seuls, alignés sur la seconde ligne. */
+    private val pasteOptionsField = Div(toricSwitch, overwriteSwitch).apply {
+        root.classList.add("is-flex", "is-align-items-center", "is-flex-wrap-nowrap")
+        root.style.setProperty("gap", "0.65rem")
         root.style.marginLeft = "0.75rem"
-        root.style.backgroundColor = "rgba(0, 0, 0, 0.03)"
+        root.style.flex = "0 0 auto"
     }
 
     /** Bar under the drawing tools: copy, cut, paste, deselect and the paste options. */
@@ -2258,12 +2237,13 @@ class SimulatorViewController(
      */
     val editToolbar = Div(
         Div(editButtonsField).apply { root.classList.add("is-flex", "is-justify-content-center") },
-        Div(editButtonsField2, pasteBox).apply {
-            root.classList.add("is-flex", "is-justify-content-center", "is-align-items-flex-end")
+        Div(editButtonsField2, pasteOptionsField).apply {
+            root.classList.add("is-flex", "is-justify-content-center", "is-align-items-center")
             root.style.setProperty("flex-wrap", "nowrap")
             root.style.setProperty("gap", "0.4rem")
         }
     ).apply {
+        root.classList.add("centy-edit-toolbar")
         root.style.width = "max-content"
         root.style.flex = "0 0 auto"
     }
