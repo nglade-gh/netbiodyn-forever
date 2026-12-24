@@ -605,13 +605,13 @@ mesure.
 
 **Barre de simulation.** Sous le titre vert **Simulation**, une **ligne permanente
 d'exécution** (rewind, run, un pas, pause, plan de mise à jour, itération, curseur de fps, cible
-`fps` et cadence mesurée `fps : …`) reste au-dessus du cadre rose quelle que soit la fenêtre
-choisie. Le cadre rose entoure la liste déroulante magenta et la fenêtre active : la liste
-propose **Features** (`Caractéristiques`, par défaut), **Rendering** (`Rendu`), **Drawing**
-(`Dessin`) et **Editing** (`Édition`). **Features** regroupe Propriété (avec encodage et
-« Display others »), Masque et Géométrie ;
-**Rendering** regroupe les interrupteurs `Render` et `Display agents` (`Afficher les agents`),
-la palette, les loupes − / +, le recadrage et le plein écran ; **Drawing** regroupe toute la
+`fps`, cadence mesurée `fps : …`, puis à droite les loupes − / +, le recadrage et le plein écran)
+reste au-dessus du cadre rose quelle que soit la fenêtre choisie. Le cadre rose entoure la liste
+déroulante magenta et la fenêtre active : la liste propose **Features** (`Caractéristiques`, par
+défaut), **Rendering** (`Rendu`), **Drawing** (`Dessin`) et **Editing** (`Édition`).
+**Features** regroupe Propriété (avec encodage et « Display others »), Masque et Géométrie ;
+**Rendering** regroupe les interrupteurs `Render` et `Display agents` (`Afficher les agents`)
+avec la palette, alignés sur la même ligne ; **Drawing** regroupe toute la
 barre de dessin, du déplacement à la poubelle (outils, « Fill ? », taille, ajout aléatoire et
 effacement) ; **Editing** regroupe les deux lignes d'édition (copier/couper/coller/stencil, puis
 supprimer/pivoter/miroirs/désélectionner et les options de collage). Les fenêtres compactes

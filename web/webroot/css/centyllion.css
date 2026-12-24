@@ -11956,6 +11956,29 @@ hr.centy-block-separator {
 .centy-mode-row-dropdown-open {
   overflow: visible !important;
 }
+/* Interrupteurs et listes de la fenêtre de rendu : même hauteur et même axe vertical. */
+/* Un interrupteur Bulma est un .field imbriqué qui garde sinon sa marge basse de 12 px,
+   décalant sa rangée de 6 px par rapport à la liste de palette. */
+.centy-mode-row .field .field {
+  margin-bottom: 0 !important;
+}
+.centy-mode-row .switch[type=checkbox] + label {
+  display: inline-flex;
+  align-items: center;
+  height: 2.125rem;
+  padding-top: 0;
+  font-size: 0.8rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.centy-mode-row .switch[type=checkbox] + label::before {
+  top: 50%;
+  margin-top: -0.75rem;
+}
+.centy-mode-row .switch[type=checkbox] + label::after {
+  top: 50%;
+  margin-top: -0.5rem;
+}
 .centy-mode-row::-webkit-scrollbar {
   display: none;
 }
