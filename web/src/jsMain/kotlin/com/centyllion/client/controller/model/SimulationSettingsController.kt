@@ -65,6 +65,7 @@ class SimulationSettingsController (
             colorController.data = new.backgroundColor ?: "Grey"
             showGridSwitch.checked = data.showGrid
             saturationController.value = saturationLabel()
+            saturationInput.value = saturationLabel()
             gridTextureUrlController.data = data.gridTextureUrl ?: ""
             onUpdate(old, new, this@SimulationSettingsController)
         }

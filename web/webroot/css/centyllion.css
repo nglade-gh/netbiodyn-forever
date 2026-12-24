@@ -12030,6 +12030,47 @@ hr.centy-block-separator {
 .centy-mode-row .centy-edit-toolbar .switch[type=checkbox] + label::after {
   margin-top: -0.3125rem;
 }
+/* Fenêtre Rendering : libellé du curseur de saturation compact pour tenir sur une ligne. */
+.centy-mode-row.centy-render-row .value {
+  font-size: 0.75rem;
+}
+
+/* Mode Dessin : une seule ligne compacte, alignée à gauche et centrée verticalement. */
+.centy-draw-toolbar {
+  display: flex;
+  align-items: center;
+}
+.centy-draw-toolbar .field {
+  margin-bottom: 0 !important;
+}
+.centy-draw-toolbar .dropdown {
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+}
+.centy-draw-toolbar .input {
+  height: 2rem;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 0.8rem;
+}
+.centy-mode-row .centy-draw-toolbar .switch[type=checkbox] + label {
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding-top: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.centy-mode-row .centy-draw-toolbar .switch[type=checkbox] + label::before {
+  top: 50%;
+  margin-top: -0.5625rem;
+}
+.centy-mode-row .centy-draw-toolbar .switch[type=checkbox] + label::after {
+  top: 50%;
+  margin-top: -0.3125rem;
+}
 .centy-mode-row::-webkit-scrollbar {
   display: none;
 }

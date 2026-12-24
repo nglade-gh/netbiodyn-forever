@@ -2048,21 +2048,22 @@ class SimulatorViewController(
      * of the "Toric ?" and "Overwrite ?" switches of the edit bar.
      */
     private val fillSwitch = Switch(
-        text = "", checked = fillShapes, color = ElementColor.Success, size = Size.Small, rounded = true
+        text = page.i18n("Fill ?"), checked = fillShapes,
+        color = ElementColor.Success, size = Size.Small, rounded = true
     ) { _, value -> fillShapes = value }
 
-    private val fillControl = captionedSwitch("Fill ?", fillSwitch)
-
-    /** Drawing tools and their "Fill ?" switch, aligned on their bottom edge like the edit bar. */
-    private val toolsRow = Div(toolsField, fillControl).apply {
-        root.classList.add("is-flex", "is-align-items-flex-end")
+    /** Drawing tools and their "Fill ?" switch on the same centred line. */
+    private val toolsRow = Div(toolsField, fillSwitch).apply {
+        root.classList.add("is-flex", "is-align-items-center")
+        root.style.setProperty("gap", "0.4rem")
+        root.style.flex = "0 0 auto"
     }
 
-    /** Barre de dessin, affichée sur une ligne dans le mode Dessin de la barre de simulation. */
+    /** Barre de dessin compacte, alignée à gauche et centrée verticalement dans la rangée. */
     val toolbar = Div(toolsRow, sizeDropdown, randomAddField, clearAllButton).apply {
-        root.classList.add("is-flex", "is-align-items-center")
+        root.classList.add("is-flex", "is-align-items-center", "centy-draw-toolbar")
         root.style.setProperty("flex-wrap", "nowrap")
-        root.style.justifyContent = "center"
+        root.style.justifyContent = "flex-start"
         root.style.width = "max-content"
         root.style.flex = "0 0 auto"
         root.style.setProperty("gap", "0.4rem")

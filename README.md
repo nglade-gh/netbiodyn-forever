@@ -617,11 +617,13 @@ reste au-dessus du cadre rose quelle que soit la fenêtre choisie. Le cadre rose
 déroulante magenta et la fenêtre active : la liste propose **Features** (`Caractéristiques`, par
 défaut), **Rendering** (`Rendu`), **Drawing** (`Dessin`) et **Editing** (`Édition`).
 **Features** regroupe Propriété (avec encodage et « Display others »), Masque et Géométrie ;
-**Rendering** regroupe les interrupteurs `Render` et `Display agents` (`Afficher les agents`)
-avec la palette, alignés sur la même ligne ; **Drawing** regroupe toute la
-barre de dessin, du déplacement à la poubelle (outils, « Fill ? », taille, ajout aléatoire et
-effacement) ; **Editing** regroupe les deux lignes d'édition (copier/couper/coller/stencil, puis
-supprimer/pivoter/miroirs/désélectionner et les options de collage). Les fenêtres compactes
+**Rendering** regroupe sur une même ligne les interrupteurs `Render`, `Display agents`
+(`Afficher les agents`) et `Grid` (`Grille`), la palette et le curseur `Saturation min` ; **Drawing**
+regroupe sur une seule ligne compacte, alignée à gauche et centrée verticalement dans la fenêtre,
+toute la barre de dessin, du déplacement à la poubelle (outils, « Fill ? » sur la même ligne,
+taille, ajout aléatoire et effacement) ; **Editing** regroupe les deux lignes d'édition
+(copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et les options de
+collage). Les fenêtres compactes
 partagent la classe `.centy-mode-row` et une **hauteur fixe égale à celle du mode Editing**
 (`5.25rem`, le plus haut), centrées verticalement : la grille sous le cadre rose ne saute plus
 quand on change de mode. Un menu déroulant ouvert (Propriété, Masque, Géométrie…) fait passer sa
@@ -636,7 +638,10 @@ désactivé hors mode Rendu) sont dans la fenêtre **Rendering** de la barre (`r
 activent `SimulatorViewController.renderMode` et `renderPalette`. L'interrupteur **Display
 agents** active `renderAgents` (vrai par défaut) : en mode Rendu, la couche transparente
 `agentBuffer` est redessinée par-dessus les champs normalisés, ce qui garde les agents visibles
-même quand les champs sont opaques. Le noyau porte `FieldPalette` (`Viridis`, `Magma`, `Inferno`,
+même quand les champs sont opaques. L'interrupteur **Grid** et le curseur **Saturation min**
+règlent respectivement l'affichage de la grille et la saturation minimale de l'encodage des
+propriétés ; ils modifient l'affichage sans relancer la simulation et partagent leur état avec
+l'onglet **Settings > Environment**. Le noyau porte `FieldPalette` (`Viridis`, `Magma`, `Inferno`,
 `Greyscale`, ancrages RGB interpolés linéairement) et `normalizeFieldValue(value, min, max)` dans
 `core/.../model/fieldPalettes.kt`. Dans `fieldLayer`, le mode Rendu calcule le minimum et le
 maximum finis des valeurs courantes du champ, normalise chaque case, lit la table de palette

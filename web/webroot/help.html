@@ -716,7 +716,10 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
       d'affichage de la session. Il s'applique aussi aux captures.</li>
     <li>En mode Rendu, l'interrupteur <b>Display agents</b> (<b>Afficher les agents</b>) dessine les
       agents en surimpression des champs normalisés (activé par défaut) : les agents restent
-      visibles même si un champ est opaque.</li>
+      visibles même si un champ est opaque. L'interrupteur <b>Grid</b> (<b>Grille</b>) et le
+      curseur <b>Saturation min</b> règlent l'affichage de la grille et la saturation minimale de
+      l'encodage des propriétés ; ils ne relancent pas la simulation et restent synchronisés avec
+      l'onglet <b>Settings &gt; Environment</b>.</li>
     <li>Un modèle peut porter des <b>défauts d'affichage</b> dans son fichier
       (<code>settings.displayProperty</code>, <code>displayOthers</code>, <code>renderMode</code>,
       <code>renderPalette</code>, <code>renderAgents</code>), appliqués à l'ouverture : par exemple
@@ -886,9 +889,10 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <code>fps : …</code>, puis à droite les loupes − / +, le recadrage et le plein écran) reste
     au-dessus du cadre rose. Le cadre rose entoure une liste déroulante magenta et la petite
     fenêtre affichée à sa droite : <b>Features</b> (par défaut) pour Propriété, Masque et
-    Géométrie, <b>Rendering</b> pour l'interrupteur <code>Render</code>, « Display agents » et la
-    palette (alignés sur la même ligne), <b>Drawing</b> pour toute la barre de dessin (du
-    déplacement à la poubelle) et <b>Editing</b> pour les deux lignes d'édition
+    Géométrie, <b>Rendering</b> pour les interrupteurs <code>Render</code>, « Display agents » et
+    <b>Grid</b>, la palette et le curseur <b>Saturation min</b> (alignés sur la même ligne),
+    <b>Drawing</b> pour la barre de dessin sur une seule ligne compacte, alignée à gauche et
+    centrée verticalement dans la fenêtre (du déplacement à la poubelle) et <b>Editing</b> pour les deux lignes d'édition
     (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et options de
     collage). La hauteur du cadre rose est fixe (celle d'Editing) et un menu déroulant ouvert
     s'affiche en surimpression de la grille. Le cadre d'édition séparé sous la grille disparaît.

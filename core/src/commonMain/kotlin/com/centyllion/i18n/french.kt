@@ -200,6 +200,7 @@ object French: Locale {
         "Normalized field rendering using the selected palette" -> "Affichage normalisé des champs avec la palette choisie"
         "Display agents" -> "Afficher les agents"
         "Show agents over the rendered fields" -> "Afficher les agents en surimpression des champs rendus"
+        "Show or hide the grid lines" -> "Afficher ou masquer les traits de la grille"
         "Current iteration" -> "Itération courante"
         "Age type" -> "entier non signé [intégrée]"
         "Saturation" -> "Saturation"
