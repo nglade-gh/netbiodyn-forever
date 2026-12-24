@@ -12054,6 +12054,19 @@ hr.centy-block-separator {
 .centy-draw-toolbar .select select {
   height: 2rem;
 }
+.centy-drawing-mode select {
+  background-color: #ff9f1c !important;
+  border-color: #e08a00 !important;
+  color: #1a1a1a !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+.centy-drawing-mode select option {
+  background-color: #fff7e6;
+  color: #1a1a1a;
+  font-weight: 700;
+}
+
 .centy-field-draw-line,
 .centy-properties-line {
   height: 2rem;

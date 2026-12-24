@@ -48,6 +48,10 @@ class ModelController(
     val onUpdate: (old: ModelAndSimulation, new: ModelAndSimulation, controller: ModelController) -> Unit = { _, _, _ -> }
 ) : NoContextController<ModelAndSimulation, Columns>() {
 
+    /** Champs sélectionnés dans l'explorateur (sélection multiple, champs seulement). */
+    var selectedFieldIds: Set<Int> = emptySet()
+        private set
+
     override var data: ModelAndSimulation by observable(model) { _, old, new ->
         if (old != new) {
             if (old.model != new.model) {
@@ -84,6 +88,11 @@ class ModelController(
                 selected?.let { selection ->
                     if (!new.model.holds(selection)) selected = null
                 }
+                val validFields = new.model.fields.map { it.id }.toSet()
+                val keptFields = selectedFieldIds.intersect(validFields)
+                if (keptFields != selectedFieldIds) selectedFieldIds = keptFields
+                updateFieldSelectionUI()
+                notifyDrawingFieldSelection()
             }
 
             if (old.simulation != new.simulation) {
@@ -237,6 +246,41 @@ class ModelController(
         }
     }
 
+    /** Surligne dans l'explorateur tous les champs de la sélection de dessin. */
+    private fun updateFieldSelectionUI() {
+        fieldsController.dataControllers.forEach { controller ->
+            controller.root.classList.toggle("is-selected", controller.data.id in selectedFieldIds)
+        }
+    }
+
+    /** Met à jour la barre de dessin quand la sélection de champs change. */
+    private fun notifyDrawingFieldSelection() {
+        runCatching { simulationController.simulationViewController.refreshDrawingFieldSelection() }
+    }
+
+    /**
+     * Clic simple : sélection simple du champ. Ctrl/Cmd/Maj + clic : ajoute ou retire le champ
+     * de la sélection multiple ; tous les champs retenus reçoivent les opérations de dessin.
+     */
+    private fun onFieldExplorerClick(field: Field, event: Any?) {
+        val mouse = event as? org.w3c.dom.events.MouseEvent
+        val multi = mouse != null && (mouse.ctrlKey || mouse.metaKey || mouse.shiftKey)
+        if (!multi) {
+            selectedFieldIds = setOf(field.id)
+            selected = field
+        } else {
+            val added = field.id !in selectedFieldIds
+            selectedFieldIds = if (added) selectedFieldIds + field.id else selectedFieldIds - field.id
+            if (added) {
+                if (selected?.uuid != field.uuid) selected = field
+            } else if (selected?.uuid == field.uuid) {
+                selected = data.model.fields.firstOrNull { it.id in selectedFieldIds }
+            }
+        }
+        updateFieldSelectionUI()
+        notifyDrawingFieldSelection()
+    }
+
     /** Vrai pendant qu'une confirmation de rupture de lien est ouverte (évite les doublons). */
     private var proxyBreakPending = false
 
@@ -288,6 +332,12 @@ class ModelController(
 
     var selected: ModelElement? by observable(null) { _, oldSelection, newSelection ->
         if (oldSelection != newSelection) {
+            if (newSelection is Field) {
+                // une sélection programmatique (ajout, chargement) devient la sélection simple
+                if (newSelection.id !in selectedFieldIds) selectedFieldIds = setOf(newSelection.id)
+            } else if (selectedFieldIds.isNotEmpty()) {
+                selectedFieldIds = emptySet()
+            }
             // quitter l'édition d'un comportement engendré à probabilité nulle le supprime
             if (oldSelection is Behaviour && oldSelection.grainProxy != null) {
                 val finished = data.model.finalizeGeneratedBehaviours()
@@ -388,7 +438,8 @@ class ModelController(
             editorController?.root?.classList?.add("animated", "fadeIn", "faster")
             editorController?.readOnly = this.readOnly
             editorColumn.body = listOf(editorController ?: emptyEditor)
-            fieldsController.updateSelection(newSelection)
+            updateFieldSelectionUI()
+            notifyDrawingFieldSelection()
             grainsController.updateSelection(newSelection)
             behavioursController.updateSelection(newSelection)
             modifiersController.updateSelection(newSelection)
@@ -525,9 +576,18 @@ class ModelController(
     val fieldsController: MultipleController<Field, Unit, Columns, Column, Controller<Field, Unit, Column>> =
         noContextColumnsController(
             initialList = data.model.fields,
-            onClick = { field, _ -> selected = field },
+            onClick = { field, _ -> onFieldExplorerClick(field, null) },
             controllerBuilder = { field, previous ->
                 previous ?: FieldDisplayController(field, page).wrap { controller ->
+                    // sélection multiple des champs : le clic est traité ici pour lire les modificateurs
+                    controller.container.root.addEventListener("click", { event ->
+                        val mouse = event as? org.w3c.dom.events.MouseEvent ?: return@addEventListener
+                        val target = event.target as? HTMLElement
+                        if (target?.tagName == "INPUT") return@addEventListener
+                        if (target?.tagName == "LABEL" && target.hasAttribute("for")) return@addEventListener
+                        event.stopPropagation()
+                        onFieldExplorerClick(field, mouse)
+                    })
                     controller.onDelete = {
                         data = data.dropField(controller.data)
                         selected = null
