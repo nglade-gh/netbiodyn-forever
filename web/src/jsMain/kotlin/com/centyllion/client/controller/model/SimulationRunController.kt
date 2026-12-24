@@ -52,6 +52,10 @@ class SimulationRunController(
                 // un réglage d'affichage (grille, fond, saturation) ne relance pas la simulation :
                 // reconstruire le simulateur remettrait le pas à zéro
                 currentSimulator.displaySettings = new.settings
+                if (old.fieldInitial != new.fieldInitial) {
+                    currentSimulator.updateInitialFieldCells(new.fieldInitial)
+                    onUpdate(old, new, this@SimulationRunController)
+                }
                 if (old.settings.displayProperty != new.settings.displayProperty ||
                     old.settings.displayOthers != new.settings.displayOthers ||
                     old.settings.renderMode != new.settings.renderMode ||
@@ -1149,11 +1153,16 @@ class SimulationRunController(
 
 
     private fun updatedSimulatorFromView(ended: Boolean, new: Simulator) {
-        // only update simulation if initial simulation was modified
-        if (currentSimulator.step == 0 && ended) {
+        if (!ended) return
+        var next = data
+        // only update the initial simulation if it was modified at step 0
+        if (currentSimulator.step == 0) {
             currentSimulator.resetCount()
-            data = data.copy(agents = new.initialAgents.toList())
+            next = next.copy(agents = new.initialAgents.toList())
         }
+        val fieldInitial = new.fieldInitialSnapshot()
+        if (fieldInitial != next.fieldInitial) next = next.copy(fieldInitial = fieldInitial)
+        if (next != data) data = next
     }
 
     fun refreshButtons() {

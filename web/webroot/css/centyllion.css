@@ -12035,13 +12035,36 @@ hr.centy-block-separator {
   font-size: 0.75rem;
 }
 
-/* Mode Dessin : une seule ligne compacte, alignée à gauche et centrée verticalement. */
+/* Mode Dessin : deux lignes compactes, alignées à gauche et centrées verticalement. */
 .centy-draw-toolbar {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
 }
 .centy-draw-toolbar .field {
   margin-bottom: 0 !important;
+}
+.centy-draw-toolbar .field.is-grouped > .control {
+  margin-right: 0 !important;
+}
+.centy-draw-toolbar .select {
+  height: 2rem;
+}
+.centy-draw-toolbar .select select {
+  height: 2rem;
+}
+.centy-field-draw-line {
+  height: 2rem;
+}
+.centy-mode-row .centy-field-draw-line .value {
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+.centy-field-draw-line .control {
+  margin-bottom: 0 !important;
+  display: flex;
+  align-items: center;
 }
 .centy-draw-toolbar .dropdown {
   height: 2rem;

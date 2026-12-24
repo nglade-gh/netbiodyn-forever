@@ -1640,6 +1640,20 @@ object French: Locale {
         "Click the behaviour 'Division' in the explorer: when cdk exceeds 0.5 and a neighbouring cell is empty, it creates a daughter cell, gives it half of the cyclin and resets cdk and protease to 0.01 in both cells." -> "Cliquez sur le comportement « Division » dans l'explorateur : quand cdk dépasse 0.5 et qu'une cellule voisine est libre, il crée une cellule fille, lui donne la moitié de la cycline et remet cdk et protease à 0.01 dans les deux cellules."
         "Click Run: the cells move, their cyclin/cdk/protease rhythm evolves, cells divide when cdk exceeds 0.5, and when two cells touch the collision behaviour shifts their values." -> "Cliquez sur Lancer : les cellules se déplacent, leur rythme cycline/cdk/protease évolue, les cellules se divisent quand cdk dépasse 0.5, et quand deux cellules se touchent le comportement de collision décale leurs valeurs."
         "Watch the population grow: each division is triggered at the cdk peak." -> "Regardez la population croître : chaque division est déclenchée au pic de cdk."
+        "Round" -> "Ronde"
+        "Square" -> "Carrée"
+        "Initial" -> "Initial"
+        "Current" -> "Courant"
+        "Add" -> "Ajouter"
+        "Fill the field from the clicked cell" -> "Remplir le champ depuis la case cliquée"
+        "Clear the selected field" -> "Effacer le champ sélectionné"
+        "State" -> "État"
+        "Brush" -> "Brosse"
+        "Hardness" -> "Dureté"
+        "Force" -> "Force"
+        "Effect" -> "Effet"
+        "Stop on" -> "Arrêt sur"
+        "No stop" -> "Aucun arrêt"
         else -> null
     }
 }
