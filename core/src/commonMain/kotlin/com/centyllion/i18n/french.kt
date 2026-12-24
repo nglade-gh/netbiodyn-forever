@@ -1679,6 +1679,7 @@ object French: Locale {
         "Toric paste: wrap overflowing cells on the opposite side" -> "Coller en torique : replier les cases qui débordent sur le bord opposé"
         "Overwrite: replace visible agents when pasting" -> "Écraser : remplacer les agents visibles lors du collage"
         "Simulation bar mode" -> "Mode de la barre de simulation"
+        "Exclusion" -> "Exclusion"
         else -> null
     }
 }

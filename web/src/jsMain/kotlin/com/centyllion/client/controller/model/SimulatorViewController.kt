@@ -502,6 +502,18 @@ class SimulatorViewController(
         val pixels = newPixelView(img) as Uint8Array
         val agents = data.currentAgents
         val count = min(cellsW * cellsH, agents.size)
+        val excludeTarget = fieldExcludeTarget
+        exclusionMaskCells = if (
+            drawingMode == DrawingMode.Field && excludeTarget.isNotEmpty() &&
+            activeFields().isNotEmpty()
+        ) {
+            val cells = ArrayList<Int>()
+            for (i in 0 until count) {
+                val id = agents[i]
+                if (id >= 0 && (excludeTarget == "*" || id.toString() == excludeTarget)) cells.add(i)
+            }
+            cells.toIntArray()
+        } else IntArray(0)
 
         // encodage d'une propriété dans la saturation : la plage est recalculée à chaque pas
         val encoded = displayProperty
@@ -676,6 +688,16 @@ class SimulatorViewController(
         return color
     }
 
+    /** Cases occupées par un agent exclu, masquées dans le rendu des champs. */
+    private var exclusionMaskCells: IntArray = IntArray(0)
+
+    private fun backgroundCss(): String {
+        val r = background and 0xff
+        val g = (background ushr 8) and 0xff
+        val b = (background ushr 16) and 0xff
+        return "rgb($r, $g, $b)"
+    }
+
     /** One canvas per field, at half resolution: fields are smooth, so the upscale is free. */
     private val fieldLayers = HashMap<Int, HTMLCanvasElement>()
 
@@ -834,6 +856,27 @@ class SimulatorViewController(
                 simulation.width * cellPx, simulation.height * cellPx
             )
         }
+        // exclusion par les agents : les cases occupées par un agent exclu masquent les champs
+        if (exclusionMaskCells.isNotEmpty()) {
+            ctx.save()
+            ctx.beginPath()
+            val width = simulation.width
+            for (index in exclusionMaskCells) {
+                if (index !in 0 until simulation.dataSize) continue
+                val y = index / width
+                val x = index - y * width
+                ctx.rect(offX + x * cellPx, offY + y * cellPx, cellPx, cellPx)
+            }
+            ctx.clip()
+            if (renderMode) {
+                ctx.fillStyle = backgroundCss()
+                ctx.fillRect(offX, offY, simulation.width * cellPx, simulation.height * cellPx)
+            } else {
+                ctx.imageSmoothingEnabled = false
+                ctx.drawImage(buffer, offX, offY, simulation.width * cellPx, simulation.height * cellPx)
+            }
+            ctx.restore()
+        }
         ctx.imageSmoothingEnabled = false
         if (renderMode && renderAgents) {
             ctx.drawImage(
@@ -906,7 +949,7 @@ class SimulatorViewController(
             if (drawStep >= 0 && selectedTool in listOf(EditTool.Square, EditTool.Circle, EditTool.Line)) {
                 ctx.save()
                 ctx.strokeStyle = color
-                ctx.lineWidth = 2.0
+                ctx.lineWidth = if (selectedTool == EditTool.Line) max(1.0, fieldBrushSize * cellPx) else 2.0
                 val sx = offsetX + (simulationSourceX + 0.5) * cellPx
                 val sy = offsetY + (simulationSourceY + 0.5) * cellPx
                 val tx = offsetX + (simulationX + 0.5) * cellPx
@@ -1192,19 +1235,25 @@ class SimulatorViewController(
     }
 
     fun line(sourceX: Int, sourceY: Int, x: Int, y: Int, block: (i: Int, j: Int) -> Unit) {
-        val dx = x - sourceX
-        val dy = y - sourceY
-        if (abs(dx) > abs(dy)) {
-            if (sourceX < x) {
-                for (i in sourceX until x) block(i, sourceY + dy * (i - sourceX) / dx)
-            } else {
-                for (i in x until sourceX) block(i, y + dy * (i - x) / dx)
+        // Bresenham complet, extrémités incluses et pente exacte dans les huit octants.
+        var x0 = sourceX
+        var y0 = sourceY
+        val dx = abs(x - sourceX)
+        val dy = -abs(y - sourceY)
+        val sx = if (sourceX < x) 1 else -1
+        val sy = if (sourceY < y) 1 else -1
+        var err = dx + dy
+        while (true) {
+            block(x0, y0)
+            if (x0 == x && y0 == y) break
+            val e2 = 2 * err
+            if (e2 >= dy) {
+                err += dy
+                x0 += sx
             }
-        } else {
-            if (sourceY < y) {
-                for (j in sourceY until y) block(sourceX + dx * (j - sourceY) / dy, j)
-            } else {
-                for (j in y until sourceY) block(x + dx * (j - y) / dy, j)
+            if (e2 <= dx) {
+                err += dx
+                y0 += sy
             }
         }
     }
@@ -1272,6 +1321,39 @@ class SimulatorViewController(
                 if (x < 0 || y < 0 || x >= sim.width || y >= sim.height) continue
                 val weight = fieldBrushWeight(FieldBrushShape.Round, dx, dy, size, fieldHardness)
                 if (weight > 0.0) putMaxWeight(weights, sim.toIndex(x, y), weight)
+            }
+        }
+    }
+
+    /** Ligne de champ : capsule d'épaisseur `fieldBrushSize`, avec dureté radiale autour du segment. */
+    private fun addFieldLineWeights(
+        weights: MutableMap<Int, Double>, sourceX: Int, sourceY: Int, x: Int, y: Int
+    ) {
+        val sim = data.simulation
+        val radius = max(0.5, (fieldBrushSize / 2).toDouble())
+        val minX = max(0, floor(min(sourceX, x) - radius).toInt())
+        val maxX = min(sim.width - 1, ceil(max(sourceX, x) + radius).toInt())
+        val minY = max(0, floor(min(sourceY, y) - radius).toInt())
+        val maxY = min(sim.height - 1, ceil(max(sourceY, y) + radius).toInt())
+        val ax = sourceX.toDouble()
+        val ay = sourceY.toDouble()
+        val dx = (x - sourceX).toDouble()
+        val dy = (y - sourceY).toDouble()
+        val len2 = dx * dx + dy * dy
+        for (j in minY..maxY) {
+            for (i in minX..maxX) {
+                val px = i.toDouble()
+                val py = j.toDouble()
+                val t = if (len2 <= 0.0) 0.0
+                else (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0.0, 1.0)
+                val cx = ax + t * dx
+                val cy = ay + t * dy
+                val dist = sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy))
+                if (dist > radius + 1e-9) continue
+                val d = (dist / radius).coerceIn(0.0, 1.0)
+                val weight = if (fieldHardness >= 1.0 - 1e-9) 1.0
+                else fieldFalloffWeight(d, fieldHardness)
+                if (weight > 0.0) putMaxWeight(weights, sim.toIndex(i, j), weight)
             }
         }
     }
@@ -1352,9 +1434,9 @@ class SimulatorViewController(
                 addRoundFieldStamp(weights, simulationX, simulationY)
             }
             EditTool.Line -> if (drawStep == -1) {
-                line(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j ->
-                    putMaxWeight(weights, sim.toIndex(i, j), 1.0)
-                }
+                addFieldLineWeights(
+                    weights, simulationSourceX, simulationSourceY, simulationX, simulationY
+                )
             }
             EditTool.Square -> if (drawStep == -1) {
                 addFieldRectangleWeights(
@@ -2310,7 +2392,11 @@ class SimulatorViewController(
     private val fillSwitch = Switch(
         text = page.i18n("Fill ?"), checked = fillShapes,
         color = ElementColor.Success, size = Size.Small, rounded = true
-    ) { _, value -> fillShapes = value }
+    ) { _, value -> fillShapes = value }.apply {
+        // texte avant l'interrupteur, dans les deux modes (Agent et Champ)
+        ((root.querySelector("input") as? HTMLInputElement) ?: (root as? HTMLInputElement))
+            ?.classList?.add("is-rtl")
+    }
 
     // --------------------------------------------------- drawing controls
 
@@ -2378,6 +2464,32 @@ class SimulatorViewController(
             root.appendChild(controlElement)
         }
     }
+
+    /** Préfixe d'une liste : libellé et éventuellement une icône, collé à la liste. */
+    private fun selectPrefixLabel(
+        text: String, iconClass: String? = null, iconColor: String? = null
+    ): HTMLElement = (document.createElement("span") as HTMLElement).apply {
+        classList.add("centy-select-prefix")
+        if (iconClass != null) {
+            val icon = (document.createElement("i") as HTMLElement).apply {
+                classList.add("fas", iconClass)
+                style.fontSize = "0.72rem"
+                if (iconColor != null) style.color = iconColor
+            }
+            appendChild(icon)
+        }
+        val label = (document.createElement("span") as HTMLElement).apply { textContent = text }
+        appendChild(label)
+    }
+
+    /** Regroupe un préfixe et sa liste déroulante dans un seul contrôle visuel. */
+    private fun selectPrefixGroup(label: HTMLElement, select: HTMLSelectElement, width: String): Div =
+        Div().apply {
+            root.classList.add("centy-select-prefix-group")
+            root.style.flex = "0 0 auto"
+            root.appendChild(label)
+            root.appendChild(wrapDrawingSelect(select, width).root)
+        }
 
     private fun maxGridSize(): Int = max(1, max(data.simulation.width, data.simulation.height))
 
@@ -2470,8 +2582,8 @@ class SimulatorViewController(
         })
     }
 
-    private val agentSizeControl = propertyGroup(
-        page.i18n("Spray size"), wrapDrawingSelect(agentSizeSelect, "88px").root
+    private val agentSizeControl = selectPrefixGroup(
+        selectPrefixLabel(page.i18n("Spray size")), agentSizeSelect, "128px"
     ).apply { root.title = page.i18n("Spray size") }
 
     private val agentCustomSlider = Slider(
@@ -2497,7 +2609,7 @@ class SimulatorViewController(
 
     private val fieldSizeSlider = Slider(
         "10", "1", "20", "1", color = ElementColor.Info, circle = true
-    ) { _, _ -> }.apply { root.style.width = "48px" }
+    ) { _, _ -> }.apply { root.style.width = "40px" }
 
     private val fieldSizeInput = newNumberInput("10", "2.8rem").apply {
         title = page.i18n("Field brush size")
@@ -2509,7 +2621,7 @@ class SimulatorViewController(
 
     private val fieldHardnessSlider = Slider(
         "0.5", "0", "1", "0.05", color = ElementColor.Info, circle = true
-    ) { _, _ -> }.apply { root.style.width = "42px" }
+    ) { _, _ -> }.apply { root.style.width = "36px" }
 
     private val fieldHardnessInput = newNumberInput("0.5", "2.6rem").apply {
         title = page.i18n("Field brush hardness")
@@ -2521,7 +2633,7 @@ class SimulatorViewController(
 
     private val fieldForceSlider = Slider(
         "1", "0", "1", "0.05", color = ElementColor.Info, circle = true
-    ) { _, _ -> }.apply { root.style.width = "42px" }
+    ) { _, _ -> }.apply { root.style.width = "36px" }
 
     private val fieldForceInput = newNumberInput("1", "2.6rem").apply {
         title = page.i18n("Field brush force")
@@ -2539,22 +2651,29 @@ class SimulatorViewController(
     }
 
     private val fieldEffectGroup = propertyGroup(
-        null, wrapDrawingSelect(fieldEffectSelect, "80px").root
+        null, wrapDrawingSelect(fieldEffectSelect, "108px").root
     ).apply { root.title = page.i18n("Field paint effect") }
 
     private val fieldExcludeSelect = newDrawingSelect().apply {
-        addEventListener("change", { fieldExcludeTarget = value })
+        addEventListener("change", {
+            fieldExcludeTarget = value
+            render()
+        })
     }
 
-    private val fieldExcludeGroup = propertyGroup(
-        null, wrapDrawingSelect(fieldExcludeSelect, "140px").root
-    ).apply { root.title = page.i18n("Agent exclusion mask") }
+    private val fieldExcludeGroup = selectPrefixGroup(
+        selectPrefixLabel(page.i18n("Exclusion") + " :", "fa-times", "#d63031"),
+        fieldExcludeSelect, "126px"
+    ).apply {
+        root.style.marginLeft = "0.4rem"
+        root.title = page.i18n("Agent exclusion mask")
+    }
 
     private val fieldPropertiesGroup = Div(
         fieldSizeGroup, fieldHardnessGroup, fieldForceGroup, fieldExcludeGroup
     ).apply {
         root.classList.add("is-flex", "is-align-items-center")
-        root.style.setProperty("gap", "0.28rem")
+        root.style.setProperty("gap", "0.22rem")
         root.style.flex = "0 0 auto"
     }
 

@@ -2150,11 +2150,15 @@ class Simulator(
                 return if (wall < 0) FieldWallState.TORIC else walls.state(wall)
             }
 
+            // la perméabilité de la case centrale compte aussi : un agent imperméable
+            // (perméabilité 0) ne doit ni recevoir ni céder de champ, sinon il traverse le
+            // champ et le champ apparaît sur la case de l'agent.
+            val selfPermeability = permeabilityAt(slot, i)
             var permeableSum = 0f
             for (allowed in field.allowedDirection) {
                 val k = directionSlot[allowed.ordinal]
                 if (stateOf(k) != FieldWallState.TORIC) continue
-                permeableSum += permeabilityAt(slot, neighbourIndex[neighbourBase + k])
+                permeableSum += selfPermeability * permeabilityAt(slot, neighbourIndex[neighbourBase + k])
             }
 
             if (next != null && current != null) {
@@ -2163,7 +2167,7 @@ class Simulator(
                     val k = directionSlot[opposite.ordinal]
                     if (stateOf(k) != FieldWallState.TORIC) continue
                     val index = neighbourIndex[neighbourBase + k]
-                    diffusionSum += current[index] * field.speed * permeabilityAt(slot, index)
+                    diffusionSum += current[index] * field.speed * selfPermeability * permeabilityAt(slot, index)
                 }
 
                 val level =

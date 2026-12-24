@@ -1674,34 +1674,54 @@ AddAgent(world, 0, 1, 20, true)</code></pre>
   <h4>Mode de dessin Agent / Champ</h4>
   <p>La fenêtre <b>Drawing</b> commence à gauche par la liste <b>Agent</b> / <b>Champ</b> (en
   anglais <b>Agent</b> / <b>Field</b>), affichée en orange et en gras. En mode champ, la liste
-  <b>Replace</b> / <b>Add</b> (<b>Remplacer</b> / <b>Ajouter</b>) se place juste après, avant les
-  icônes de dessin. La sélection des champs se fait dans l'explorateur : un clic sélectionne un
-  champ, <b>Ctrl/Cmd/Maj + clic</b> ajoute ou retire un champ de la sélection multiple (les agents
-  restent en sélection simple). Toutes les opérations de dessin concernent ensemble les champs
-  sélectionnés. Les listes affichent les noms comme l'explorateur : <code>NOM (A,id)</code> pour
-  un agent, <code>NOM (F,id)</code> pour un champ.</p>
+  <b>Replace</b> / <b>Add</b> (<b>Remplacer</b> / <b>Ajouter</b>, largeur 108 px) se place juste
+  après, avant les icônes de dessin. La sélection des champs se fait dans l'explorateur : un clic
+  sélectionne un champ, <b>Ctrl/Cmd/Maj + clic</b> ajoute ou retire un champ de la sélection
+  multiple (les agents restent en sélection simple). Toutes les opérations de dessin concernent
+  ensemble les champs sélectionnés. Les listes affichent les noms comme l'explorateur :
+  <code>NOM (A,id)</code> pour un agent, <code>NOM (F,id)</code> pour un champ.</p>
   <ul>
     <li><b>Mode Agent</b> : déplacer, tracé à main levée, rectangle, disque, ligne, spray, gomme ;
       nombre d'agents déposés par le bouton spray et bouton spray ; poubelle groupée avec sa liste
-      <b>Tous les agents</b> ou un type <code>NOM (A,id)</code>. La ligne du bas contient
-      <b>Fill ?</b> et la taille précalculée du spray (<b>Fine</b>, <b>Small</b>, <b>Medium</b>,
-      <b>Large</b>) ou <b>Custom</b> (<b>Personnalisée</b>), avec curseur de 0 à la taille maximale
-      de la grille et saisie manuelle lorsque personnalisée.</li>
+      <b>Tous les agents</b> ou un type <code>NOM (A,id)</code>. Le titre <b>Taille du spray</b>
+      est groupé avec sa liste (128 px, « Personnalisée » entier). Le libellé <b>Remplir ?</b>
+      précède l'interrupteur de remplissage. La taille précalculée du spray propose <b>Fine</b>,
+      <b>Small</b>, <b>Medium</b>, <b>Large</b> ou <b>Custom</b> (<b>Personnalisée</b>), avec
+      curseur de 0 à la taille maximale de la grille et saisie manuelle lorsque personnalisée.</li>
     <li><b>Mode Champ</b> : tracé à main levée, rectangle, disque, ligne, <b>remplissage</b> (pot)
       avant la gomme ; poubelle groupée avec sa liste <b>Tous les champs</b> ou un champ
       <code>NOM (F,id)</code>. Rectangle, disque et ligne affichent leur cadre, leur cercle ou leur
       ligne pendant le glissement ; au relâchement, la forme est peinte avec la force, la dureté,
-      l'effet Remplacer/Ajouter et l'exclusion d'agents. <b>Fill ?</b> choisit l'intérieur plein ou
-      le contour pour rectangle et disque. La brosse libre est ronde et applique taille, dureté et
-      force.</li>
+      l'effet Remplacer/Ajouter et l'exclusion d'agents. <b>Remplir ?</b> précède l'interrupteur et
+      choisit l'intérieur plein ou le contour pour rectangle et disque. La brosse libre est ronde
+      et applique taille, dureté et force.</li>
+    <li><b>Ligne</b> : capsule d'épaisseur <code>Size</code> (rayon <code>Size / 2</code>), tracée
+      entre les centres, extrémités incluses, avec une distance exacte au segment : les pentes
+      obliques sont justes, sans la troncature de l'ancienne division entière. La dureté suit la
+      distance radiale au segment (même profil que la brosse). Les lignes d'agents utilisent un
+      Bresenham complet dans les huit octants.</li>
+    <li><b>Dureté</b> : <code>w = (1 - d) / (1 - h)</code> pour <code>h &lt; 1</code> et
+      <code>w = 1</code> pour <code>h = 1</code>. À dureté 1, toute la forme reçoit la valeur de
+      Force (sans gradient) ; à dureté 0, le bord vaut 0 et le centre vaut la Force. S'applique à
+      la brosse, aux rectangles, disques et lignes.</li>
     <li><b>Propriétés du champ</b> : <b>Size</b> (curseur 1 à 20 et saisie manuelle jusqu'à la
       taille maximale de la grille ; une valeur &gt; 20 met le curseur en rouge, et bouger le
       curseur remet la saisie à sa valeur), <b>Dureté</b> et <b>Force</b> (curseurs et saisies
-      normalisées entre 0.0 et 1.0, les valeurs hors bornes sont ramenées dans l'intervalle) et
-      <b>l'exclusion</b> (<b>Aucun</b>, <b>Tous les agents</b> ou un type <code>NOM (A,id)</code>).</li>
+      normalisées entre 0.0 et 1.0, les valeurs hors bornes sont ramenées dans l'intervalle), puis
+      le préfixe <b>croix X rouge + « Exclusion : »</b> groupé avec la liste d'exclusion
+      (<b>Aucun</b>, <b>Tous les agents</b> ou un type <code>NOM (A,id)</code>), séparé de la
+      saisie de Force par 0.4 rem.</li>
     <li><b>Exclusion</b> : une case occupée par un agent exclu (le type choisi, ou tous les agents)
       est un masque : aucune opération d'ajout ou de remplacement du champ ne la modifie, pour la
-      brosse, les formes et le remplissage ; le remplissage la traite aussi comme un mur.</li>
+      brosse, les formes et le remplissage ; le remplissage la traite aussi comme un mur
+      4-connexe. Le masque est appliqué au rendu (la couche de champ est recoupée par le tampon
+      des cases exclues, sans lissage), pour des trous nets autour des agents.</li>
+    <li><b>Dynamique des champs</b> : la perméabilité d'un agent est prise en compte des deux
+      côtés de chaque échange ; un agent imperméable (perméabilité 0) ne reçoit ni ne cède de
+      champ, et la somme est conservée dans une poche entourée d'agents imperméables. La demi-vie
+      par défaut d'un champ reste 10 pas (compatibilité des anciens fichiers ; flux2 en dépend) :
+      un champ sans demi-vie explicite décroît donc de <code>2^(-1/10)</code> par pas, même
+      enfermé ; mettre <b>Demi-vie</b> à 0 pour le conserver.</li>
     <li><b>Poubelle des champs</b> : vide les champs visés par sa liste selon le pas courant ; au
       pas 0 elle efface le raster initial dessiné, au-delà la valeur courante seulement.</li>
     <li><b>Design ou simulation en cours</b> : au pas 0, une peinture de champ est enregistrée

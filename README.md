@@ -667,38 +667,64 @@ et omission des valeurs par défaut).
 
 **Édition des champs par dessin.** La fenêtre **Drawing** commence à gauche par la liste
 **Agent / Champ** (`Mode de dessin`), affichée en orange et en gras. En mode Champ, le choix
-**Remplacer / Ajouter** se place juste après cette liste, avant les icônes, et les propriétés
-du champ occupent la ligne du bas. La liste de champs de la barre a été supprimée : la sélection
-se fait dans l'explorateur. Un clic simple sélectionne un champ ; **Ctrl/Cmd/Maj + clic** ajoute
-ou retire un champ de la sélection multiple (les agents restent en sélection simple). Toutes les
-opérations de dessin s'appliquent ensemble aux champs sélectionnés. Les listes affichent les
-noms comme l'explorateur : `NOM (A,id)` pour un agent, `NOM (F,id)` pour un champ.
+**Remplacer / Ajouter** (`108 px`, « Remplacer » entier) se place juste après cette liste, avant
+les icônes, et les propriétés du champ occupent la ligne du bas. La liste de champs de la barre
+a été supprimée : la sélection se fait dans l'explorateur. Un clic simple sélectionne un champ ;
+**Ctrl/Cmd/Maj + clic** ajoute ou retire un champ de la sélection multiple (les agents restent en
+sélection simple). Toutes les opérations de dessin s'appliquent ensemble aux champs
+sélectionnés. Les listes affichent les noms comme l'explorateur : `NOM (A,id)` pour un agent,
+`NOM (F,id)` pour un champ.
 
 - **Agent** : outils `Move`, `Pen`, rectangle, disque, ligne, spray, gomme ; nombre d'agents du
   spray et bouton spray ; poubelle groupée avec sa liste (`Tous les agents` ou un type
-  `NOM (A,id)`). La ligne de propriétés contient `Fill ?` et la taille du spray (`Fin`, `Petit`,
-  `Moyen`, `Grand` ou `Personnalisée`) ; en taille personnalisée apparaissent un curseur de 0 à
-  la taille maximale de la grille et une saisie manuelle.
+  `NOM (A,id)`). Le titre `Taille du spray` est groupé avec sa liste (`128 px`, « Personnalisée »
+  entier). La ligne de propriétés contient `Remplir ?` **avant** l'interrupteur puis la taille du
+  spray (`Fin`, `Petit`, `Moyen`, `Grand` ou `Personnalisée`) ; en taille personnalisée
+  apparaissent un curseur de 0 à la taille maximale de la grille et une saisie manuelle.
 - **Champ** : outils tracé à main levée, rectangle, disque, ligne, **remplissage** (pot) puis
   gomme ; poubelle groupée avec sa liste (`Tous les champs` ou un champ `NOM (F,id)`). Rectangle,
   disque et ligne affichent leur cadre, leur cercle ou leur ligne pendant le glissement ; au
   relâchement, la forme est peinte avec la force et la dureté, `Remplacer/Ajouter` et l'exclusion
-  d'agents. `Fill ?` choisit intérieur plein ou contour pour rectangle et disque. La ligne de
-  propriétés contient `Size` (curseur 1–20 et saisie manuelle jusqu'à la taille maximale de la
-  grille ; au-delà de 20 le curseur devient rouge et reprend la valeur de saisie quand on le
-  déplace), `Dureté` et `Force` (curseurs et saisies normalisées dans `[0, 1]`) et l'exclusion
-  (`Aucun`, `Tous les agents` ou un type `NOM (A,id)`). La brosse libre est ronde, avec taille,
-  dureté et force. Le pot remplit en 4-connexité depuis la case cliquée.
-- **Exclusion** : une case occupée par un agent exclu (le type choisi, ou tous les agents) est un
-  masque : aucune opération d'ajout ou de remplacement du champ ne la modifie, pour la brosse,
-  les formes et le remplissage ; dans le remplissage, elle agit aussi comme un mur.
+  d'agents. `Remplir ?` précède aussi l'interrupteur en mode Champ et choisit intérieur plein ou
+  contour pour rectangle et disque. La ligne de propriétés contient `Size` (curseur 1–20 et
+  saisie manuelle jusqu'à la taille maximale de la grille ; au-delà de 20 le curseur devient
+  rouge et reprend la valeur de saisie quand on le déplace), `Dureté` et `Force` (curseurs et
+  saisies normalisées dans `[0, 1]`), puis le préfixe **croix X rouge + « Exclusion : »** groupé
+  avec la liste (`126 px`, séparé de la saisie de Force par `0.4rem`), qui propose `Aucun`,
+  `Tous les agents` ou un type `NOM (A,id)`. La brosse libre est ronde, avec taille, dureté et
+  force. Le pot remplit en 4-connexité depuis la case cliquée.
+- **Ligne de champ** : capsule d'épaisseur `Size` (rayon `Size / 2` comme la brosse) tracée
+  entre les deux centres, extrémités incluses ; le segment est calculé en distances exactes au
+  segment, ce qui corrige les pentes obliques (l'ancienne division entière tronquait les petits
+  angles et exigeait un axe horizontal ou vertical) ; la brosse des agents utilise désormais un
+  Bresenham exact dans les huit octants.
+- **Dureté** : profil `w = (1 - d) / (1 - h)` pour `h < 1` et `w = 1` pour `h = 1`, où `d` est la
+  distance normalisée au centre (brosse, disque, ligne) ou à la boîte (rectangle) : `h = 1`
+  donne la valeur de Force partout dans la forme, sans gradient ; `h = 0` donne 0 au bord et la
+  Force au centre. La ligne applique désormais ce profil (elle utilisait un poids constant 1).
+- **Exclusion et masque** : une case occupée par un agent exclu (le type choisi, ou tous les
+  agents) est un masque : aucune opération d'ajout ou de remplacement du champ ne la modifie,
+  pour la brosse, les formes et le remplissage ; dans le remplissage, elle agit aussi comme un
+  mur 4-connexe. Le masque est aussi appliqué au rendu : la couche de champ est recoupée par le
+  tampon des cases exclues (sans lissage), pour que le champ ne bave pas sur les agents et que
+  les trous du remplissage restent nets ; changer la liste d'exclusion rappelle `render()`.
+- **Dynamique des champs** : la perméabilité `fieldPermeable` d'un agent est désormais prise en
+  compte des deux côtés de chaque échange (perméabilité de la case centrale × celle du voisin).
+  Un agent imperméable (perméabilité 0) ne reçoit donc plus de champ et ne peut plus en laisser
+  apparaître sur sa case ; la somme du champ est conservée dans une poche entourée d'agents
+  imperméables (test `FieldPermeabilityTest`). La demi-vie par défaut d'un champ reste `10`
+  pas pour la compatibilité des anciens `.netbiodyn` (flux2 en dépend, trajectoire verrouillée
+  par `ReactionTrajectoryTest`) : un champ sans `halfLife` explicite, comme le `Champ` du modèle
+  fourni, décroît donc de `2^(-1/10)` par pas même enfermé ; pour le conserver, mettre
+  **Demi-vie** à `0` dans l'éditeur de champ (la diffusion seule est alors conservative).
 - **Pas 0 ou simulation en cours** : au pas 0, la peinture (et la poubelle) d'un champ modifie son
   raster initial (`Simulation.fieldInitial`, liste de `FieldInitialCells(fieldId, cells)`, omise
   quand vide), visible au pas 0, appliqué après les formules `initial` au premier pas et conservé
   par le rewind. Au-delà du pas 0, la peinture et la poubelle des champs comme des agents sont
   éphémères : elles ne touchent pas au design, disparaissent au rewind et au rechargement.
 - Tests noyau : `FieldPaintingTest` (profil de brosse, dureté, force, effets, remplissage
-  4-connexe, raster initial, sérialisation).
+  4-connexe, raster initial, sérialisation) et `FieldPermeabilityTest` (poche imperméable et
+  conservation d'un champ uniforme sans demi-vie).
 
 ### 4.8 Exemples complets
 
