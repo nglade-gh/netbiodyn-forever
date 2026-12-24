@@ -629,8 +629,17 @@ quand on change de mode. Un menu déroulant ouvert (Propriété, Masque, Géomé
 rangée en `overflow: visible` (`.centy-mode-row-dropdown-open`, observée sur la classe des
 `.dropdown`) pour s'afficher en surimpression de la grille au lieu d'être coupé par le cadre. Si la largeur manque, elles défilent horizontalement sans barre visible. Le
 cadre rouge séparé sous la grille a disparu : dessin et édition vivent dans la barre de
-simulation. Les infobulles `.centy-tooltip` masquent le pseudo-élément `::before` de Bulma, qui
-s'affichait dès le survol et laissait une bande noire clippée au-dessus des boutons.
+simulation. **Infobulles** : `installDelayedTooltips` (`DelayedTooltips.kt`) transporte le texte
+des attributs `title` dans `data-tooltip`, retire les `title` et affiche l'infobulle dans un
+unique calque `#centy-floating-tooltip` en `position: fixed` ajouté au `body`, après deux
+secondes de survol ou de focus. Tous les pseudo-éléments CSS d'infobulle (`[data-tooltip]::before`,
+`::after`, `.centy-tooltip::before`, `::after`) sont désactivés : les anciens `::before` de Bulma
+et `::after` de `.centy-tooltip` étaient rognés par l'`overflow-x: auto` du cadre rose et
+laissaient des bandes noires coincées dans la barre. Le calque fixe échappe à tout ancêtre à
+défilement, se positionne sous l'élément (au-dessus s'il manque de place) et reste dans la
+fenêtre. Tous les boutons, interrupteurs, curseurs et listes de la ligne d'exécution et des
+quatre modes de la barre de simulation ont un texte d'infobulle (vérifié au navigateur dans NF
+et EB).
 
 **Mode Rendu.** L'interrupteur `Render` et son sélecteur de palette (`renderPaletteSelect`,
 désactivé hors mode Rendu) sont dans la fenêtre **Rendering** de la barre (`renderingRow`) ; ils

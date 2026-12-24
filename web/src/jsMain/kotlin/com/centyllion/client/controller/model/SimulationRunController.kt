@@ -172,6 +172,7 @@ class SimulationRunController(
         fpsLabel.text = if (fps >= 200) "max" else "$value fps"
     }.apply {
         root.style.width = "100px"
+        root.title = page.i18n("Simulation speed")
     }
 
     /** Itération courante, dans une pastille verte comme celle des fps. */
@@ -310,6 +311,7 @@ class SimulationRunController(
     }.apply {
         root.style.width = "130px"
         root.style.fontSize = "0.85rem"
+        root.title = page.i18n("Field colour palette")
         disabled = true
     }
 
@@ -322,6 +324,7 @@ class SimulationRunController(
         root.style.setProperty("gap", "0.4rem")
         root.style.marginLeft = "0"
         root.style.marginBottom = "0"
+        root.title = page.i18n("Field colour palette")
     }
 
     /** Overlay the agents on top of the normalized fields in Render mode. */
@@ -366,6 +369,7 @@ class SimulationRunController(
         (root.querySelector(".label") as? org.w3c.dom.HTMLElement)?.style?.setProperty("margin-bottom", "0")
         root.style.marginLeft = "0"
         root.style.marginBottom = "0"
+        root.title = page.i18n("Minimum saturation for fields")
     }
 
     /** Vrai dès qu'un type d'agent déclare une propriété de type chaîne. */
@@ -703,6 +707,7 @@ class SimulationRunController(
         applySimulationBarMode()
     }.apply {
         root.classList.add("centy-mode-select")
+        root.title = page.i18n("Simulation bar mode")
         root.style.width = "155px"
         root.style.fontSize = "0.85rem"
         root.style.flex = "0 0 auto"
@@ -850,6 +855,10 @@ class SimulationRunController(
         renderSwitch.withTooltip(page.i18n("Normalized field rendering using the selected palette"))
         displayAgentsSwitch.withTooltip(page.i18n("Show agents over the rendered fields"))
         showGridSwitch.withTooltip(page.i18n("Show or hide the grid lines"))
+        displayPropertyDropdown.root.title = page.i18n("Property to display by colour")
+        displayedMaskDropdown.root.title = page.i18n("Measure mask overlaid on the grid")
+        displayedGeometryDropdown.root.title = page.i18n("Geometry boundary overlaid on the grid")
+        displayEncodingController.root.title = page.i18n("Text encoding for display")
         stepLabel.withTooltip(page.i18n("Current iteration"))
         updateParallelLook()
         applySimulationBarMode()
