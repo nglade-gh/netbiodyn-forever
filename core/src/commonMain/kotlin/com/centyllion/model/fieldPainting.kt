@@ -182,22 +182,29 @@ fun fieldShapeWeights(
             }
         }
         FieldPaintShape.Rect, FieldPaintShape.World -> {
-            val left = if (shape == FieldPaintShape.World) 0 else min(x1, x2).coerceIn(0, width - 1)
-            val right = if (shape == FieldPaintShape.World) width - 1 else max(x1, x2).coerceIn(0, width - 1)
-            val top = if (shape == FieldPaintShape.World) 0 else min(y1, y2).coerceIn(0, height - 1)
-            val bottom = if (shape == FieldPaintShape.World) height - 1 else max(y1, y2).coerceIn(0, height - 1)
-            val cx = (left + right) / 2.0
-            val cy = (top + bottom) / 2.0
-            val halfW = max(1.0, (right - left) / 2.0)
-            val halfH = max(1.0, (bottom - top) / 2.0)
-            for (j in top..bottom) for (i in left..right) {
-                val border = i == left || i == right || j == top || j == bottom
-                if (!fill && !border) continue
-                val weight = if (fill) {
-                    val d = max(abs((i - cx) / halfW), abs((j - cy) / halfH))
-                    fieldFalloffWeight(d, hardness)
-                } else 1.0
-                put(i, j, weight)
+            val left = if (shape == FieldPaintShape.World) 0 else min(x1, x2)
+            val right = if (shape == FieldPaintShape.World) width - 1 else max(x1, x2)
+            val top = if (shape == FieldPaintShape.World) 0 else min(y1, y2)
+            val bottom = if (shape == FieldPaintShape.World) height - 1 else max(y1, y2)
+            // Coordinates stay absolute: a rectangle partly or wholly outside the grid keeps its
+            // real edges, so its outside cells are dropped instead of being clamped onto the
+            // border (which would draw a false line along the grid edge).
+            if (right >= 0 && left < width && bottom >= 0 && top < height) {
+                val cx = (left + right) / 2.0
+                val cy = (top + bottom) / 2.0
+                val halfW = max(1.0, (right - left) / 2.0)
+                val halfH = max(1.0, (bottom - top) / 2.0)
+                for (j in max(0, top)..min(height - 1, bottom)) {
+                    for (i in max(0, left)..min(width - 1, right)) {
+                        val border = i == left || i == right || j == top || j == bottom
+                        if (!fill && !border) continue
+                        val weight = if (fill) {
+                            val d = max(abs((i - cx) / halfW), abs((j - cy) / halfH))
+                            fieldFalloffWeight(d, hardness)
+                        } else 1.0
+                        put(i, j, weight)
+                    }
+                }
             }
         }
         FieldPaintShape.Circle -> {

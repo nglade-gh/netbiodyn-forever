@@ -162,6 +162,36 @@ class FieldMetaActionsTest {
         assertFalse(ring.containsKey(5 * 11 + 5))
     }
 
+    @Test
+    fun rectangleOutsideTheGridDropsItsOutsideCellsInsteadOfClamping() {
+        // wholly outside the grid: nothing at all, not a clamped column/row at the edge
+        assertTrue(
+            fieldShapeWeights(
+                10, 10, FieldPaintShape.Rect, -5, -5, -1, -1,
+                size = 1, hardness = 1.0, fill = false
+            ).isEmpty()
+        )
+        assertTrue(
+            fieldShapeWeights(
+                10, 10, FieldPaintShape.Rect, 12, 2, 15, 6,
+                size = 1, hardness = 1.0, fill = true
+            ).isEmpty()
+        )
+        // partly outside: only the visible cells of the true contour are kept (top and left
+        // edges here); the right/bottom edges at 15 are dropped and the interior stays empty
+        val outline = fieldShapeWeights(
+            10, 10, FieldPaintShape.Rect, 8, 8, 15, 15,
+            size = 1, hardness = 1.0, fill = false
+        )
+        assertEquals(setOf(8 * 10 + 8, 8 * 10 + 9, 9 * 10 + 8), outline.keys)
+        assertFalse(outline.containsKey(9 * 10 + 9), "the clamped right edge must not be drawn")
+        val filled = fieldShapeWeights(
+            10, 10, FieldPaintShape.Rect, 8, 8, 15, 15,
+            size = 1, hardness = 1.0, fill = true
+        )
+        assertEquals(setOf(8 * 10 + 8, 8 * 10 + 9, 9 * 10 + 8, 9 * 10 + 9), filled.keys)
+    }
+
     // ---- runtime ----
 
     private fun twoFields(agents: (Int, Int) -> Int = { _, _ -> -1 }, actions: String = ""): Simulator {
