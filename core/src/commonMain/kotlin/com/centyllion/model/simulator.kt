@@ -2973,9 +2973,9 @@ class Simulator(
     }
 
     /** Peinture géométrique d'un champ par une méta-action, avec dureté, force et exclusion. */
-    private fun applyMetaFieldPaint(action: Action.FieldPaint, evaluator: NetbioDynEvaluator) {
+    private fun applyMetaFieldPaint(action: Action.FieldPaint, evaluator: NetbioDynEvaluator): Boolean {
         val fieldIds = targetFieldIds(action.field, evaluator)
-        if (fieldIds.isEmpty()) return
+        if (fieldIds.isEmpty()) return false
         val force = action.force.evalDouble(evaluator).coerceIn(0.0, 1.0)
         val hardness = action.hardness.evalDouble(evaluator).coerceIn(0.0, 1.0)
         val size = action.size.evalInt(evaluator).coerceAtLeast(1)
@@ -2987,43 +2987,49 @@ class Simulator(
             simulation.width, simulation.height, action.shape,
             x1, y1, x2, y2, size, hardness, action.fill
         )
-        if (weights.isEmpty()) return
+        if (weights.isEmpty()) return false
         val excludeGrain = action.excludeGrain?.evalInt(evaluator)
         val erasing = action.mode == FieldPaintMode.Erase
         val effect = if (action.mode == FieldPaintMode.Add) FieldPaintEffect.Add else FieldPaintEffect.Replace
+        var applied = false
         for (fieldId in fieldIds) {
             val array = fields[fieldId] ?: continue
             for ((index, weight) in weights) {
                 if (index !in array.indices) continue
                 if (fieldExcludedAt(index, action.excludeAll, excludeGrain)) continue
                 array[index] = paintedFieldValue(array[index], force, weight, effect, erasing)
+                applied = true
             }
         }
+        return applied
     }
 
     /** Remplissage 4-connexe d'un champ par une méta-action, avec murs d'agents exclus. */
-    private fun applyMetaFieldFill(action: Action.FieldFill, evaluator: NetbioDynEvaluator) {
+    private fun applyMetaFieldFill(action: Action.FieldFill, evaluator: NetbioDynEvaluator): Boolean {
         val fieldIds = targetFieldIds(action.field, evaluator)
-        if (fieldIds.isEmpty()) return
+        if (fieldIds.isEmpty()) return false
         val x = action.x.evalInt(evaluator)
         val y = action.y.evalInt(evaluator)
-        if (x !in 0 until simulation.width || y !in 0 until simulation.height) return
+        if (x !in 0 until simulation.width || y !in 0 until simulation.height) return false
         val excludeGrain = action.excludeGrain?.evalInt(evaluator)
         val start = y * simulation.width + x
         val cells = floodFillCells(simulation.width, simulation.height, start) { index ->
             fieldExcludedAt(index, action.excludeAll, excludeGrain)
         }
-        if (cells.isEmpty()) return
+        if (cells.isEmpty()) return false
         val force = action.force.evalDouble(evaluator).coerceIn(0.0, 1.0)
         val effect = if (action.add) FieldPaintEffect.Add else FieldPaintEffect.Replace
+        var applied = false
         for (fieldId in fieldIds) {
             val array = fields[fieldId] ?: continue
             for (index in cells) {
                 if (index in array.indices) {
                     array[index] = paintedFieldValue(array[index], force, 1.0, effect)
+                    applied = true
                 }
             }
         }
+        return applied
     }
 
     /** Executes the meta-actions of a modifier, directly on the current state (no cell). */
@@ -3043,8 +3049,7 @@ class Simulator(
                     it is Action.SensorDrawLine || it is Action.SensorEraseRect ||
                     it is Action.SensorEraseCircle || it is Action.SensorEraseLine ||
                     it is Action.SensorErasePoint || it is Action.SensorErase ||
-                    it is Action.SensorGrid || it is Action.SensorPaste || it is Action.AsAgent ||
-                    it is Action.FieldPaint || it is Action.FieldFill
+                    it is Action.SensorGrid || it is Action.SensorPaste || it is Action.AsAgent
             }
         ) modifiersChanged = true
         for (action in actions) {
@@ -3275,12 +3280,12 @@ class Simulator(
                     }
 
                     is Action.FieldPaint -> {
-                        applyMetaFieldPaint(action, evaluator)
+                        if (!applyMetaFieldPaint(action, evaluator)) continue
                         modifiersChanged = true
                     }
 
                     is Action.FieldFill -> {
-                        applyMetaFieldFill(action, evaluator)
+                        if (!applyMetaFieldFill(action, evaluator)) continue
                         modifiersChanged = true
                     }
 

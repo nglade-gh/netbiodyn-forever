@@ -287,4 +287,65 @@ class FieldMetaActionsTest {
         clear.oneStep()
         for (fieldId in 0..1) assertEquals(0f, clear.field(fieldId)[5 * 10 + 5], 1e-5f)
     }
+
+    @Test
+    fun circleLineAndPointOutsideTheGridPaintNothing() {
+        assertTrue(
+            fieldShapeWeights(
+                10, 10, FieldPaintShape.Circle, -8, -8, 3, 0,
+                size = 1, hardness = 1.0, fill = true
+            ).isEmpty()
+        )
+        assertTrue(
+            fieldShapeWeights(
+                10, 10, FieldPaintShape.Line, -5, -5, -1, -1,
+                size = 3, hardness = 1.0, fill = true
+            ).isEmpty()
+        )
+        assertTrue(
+            fieldShapeWeights(
+                10, 10, FieldPaintShape.Point, 12, 12, 0, 0,
+                size = 3, hardness = 1.0, fill = true
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun fillFieldTypedExclusionIsAWallAndOtherTypesAreFilled() {
+        val simulator = twoFields(
+            { x, y -> if (x == 5 && y == 5) 0 else if (x == 6 && y == 6) 1 else -1 },
+            "FillField(0, 2, 2, exclude=0)"
+        )
+        simulator.oneStep()
+        val field = simulator.field(0)
+        assertEquals(0f, field[5 * 10 + 5], 1e-5f, "type 0 excluded cell is a wall")
+        assertEquals(1f, field[6 * 10 + 6], 1e-5f, "type 1 is not excluded and is filled")
+        assertEquals(1f, field[9 * 10 + 9], 1e-5f, "the fill goes around the isolated wall")
+    }
+
+    @Test
+    fun noOpFieldPaintingsDoNotWriteAJournalEntry() {
+        val excludedStart = twoFields(
+            { x, y -> if (x == 2 && y == 2) 0 else -1 },
+            "FillField(0, 2, 2, exclude=All)"
+        )
+        excludedStart.oneStep()
+        assertEquals(0f, excludedStart.field(0)[5 * 10 + 5], 1e-5f)
+        assertFalse(excludedStart.journal.entries.any { it.message.contains("FillField") })
+
+        val outsideStart = twoFields(actions = "FillField(0, 100, 100)")
+        outsideStart.oneStep()
+        assertEquals(0f, outsideStart.field(0)[5 * 10 + 5], 1e-5f)
+        assertFalse(outsideStart.journal.entries.any { it.message.contains("FillField") })
+
+        val outsidePoint = twoFields(actions = "SetField(point, 0, -10, -10)")
+        outsidePoint.oneStep()
+        assertEquals(0f, outsidePoint.field(0)[0], 1e-5f)
+        assertFalse(outsidePoint.journal.entries.any { it.message.contains("SetField") })
+
+        val real = twoFields(actions = "SetField(point, 0, 2, 2)")
+        real.oneStep()
+        assertEquals(1f, real.field(0)[2 * 10 + 2], 1e-5f)
+        assertTrue(real.journal.entries.any { it.message.contains("SetField") })
+    }
 }
