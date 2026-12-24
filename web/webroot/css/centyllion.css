@@ -11948,6 +11948,14 @@ hr.centy-block-separator {
   height: 5.25rem;
   box-sizing: border-box;
 }
+/* Ligne d'exécution permanente, au-dessus du cadre rose : compacte et sans hauteur forcée. */
+.centy-mode-row.centy-execution-row {
+  height: auto;
+}
+/* Un menu déroulant ouvert doit déborder du cadre rose et passer au-dessus de la grille. */
+.centy-mode-row-dropdown-open {
+  overflow: visible !important;
+}
 .centy-mode-row::-webkit-scrollbar {
   display: none;
 }

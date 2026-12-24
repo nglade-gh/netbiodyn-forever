@@ -560,11 +560,11 @@ class SimulationRunController(
 
     // ---------------------------------------------------------- simulation bar modes
 
-    private enum class SimulationBarMode { EXECUTION, FEATURES, RENDERING, DRAWING, EDITING }
+    private enum class SimulationBarMode { FEATURES, RENDERING, DRAWING, EDITING }
 
-    private var simulationBarMode = SimulationBarMode.EXECUTION
+    private var simulationBarMode = SimulationBarMode.FEATURES
 
-    /** The three compact windows share the same single-line layout and border. */
+    /** The compact windows share the same single-line layout and border. */
     private fun styleModeRow(row: Div) {
         row.root.classList.add("centy-mode-row")
         row.root.style.setProperty("display", "flex")
@@ -592,7 +592,11 @@ class SimulationRunController(
             root.style.marginLeft = "0.6rem"
             root.style.marginBottom = "0"
         }
-    ).apply { styleModeRow(this) }
+    ).apply {
+        styleModeRow(this)
+        root.classList.add("centy-execution-row")
+        root.style.marginBottom = "0.5rem"
+    }
 
     private val featuresRow: Div = Div(
         saturationField, displayOthersField, maskField, geometryField
@@ -617,7 +621,6 @@ class SimulationRunController(
     /** The mode list under the Simulation title; magenta to stand out from the bar. */
     private val simulationModeSelect = Select(
         options = listOf(
-            Option(page.i18n("Execution")),
             Option(page.i18n("Features")),
             Option(page.i18n("Rendering")),
             Option(page.i18n("Drawing")),
@@ -628,11 +631,10 @@ class SimulationRunController(
     ) { _: Event, value: List<Option> ->
         val chosen = value.firstOrNull()?.value
         simulationBarMode = when (chosen) {
-            page.i18n("Features") -> SimulationBarMode.FEATURES
             page.i18n("Rendering") -> SimulationBarMode.RENDERING
             page.i18n("Drawing") -> SimulationBarMode.DRAWING
             page.i18n("Editing") -> SimulationBarMode.EDITING
-            else -> SimulationBarMode.EXECUTION
+            else -> SimulationBarMode.FEATURES
         }
         applySimulationBarMode()
     }.apply {
@@ -656,7 +658,7 @@ class SimulationRunController(
 
     /** Single-line bar: mode list at left, the active mode's one-row window to its right. */
     private val simulationControlsBar: Div = Div(
-        modeSelectControl, executionRow, featuresRow, renderingRow, drawingRow, editingRow
+        modeSelectControl, featuresRow, renderingRow, drawingRow, editingRow
     ).apply {
         root.style.setProperty("display", "flex")
         root.style.setProperty("align-items", "center")
@@ -679,11 +681,10 @@ class SimulationRunController(
         root.style.setProperty("margin-bottom", "0.65rem")
     }
 
-    /** Compatibility for the first-connection tour, which frames the bar itself. */
-    val runBar: Div get() = simulationControlsBar
+    /** Compatibility for the first-connection tour, which frames the permanent run line. */
+    val runBar: Div get() = executionRow
 
     private fun applySimulationBarMode() {
-        executionRow.root.style.display = if (simulationBarMode == SimulationBarMode.EXECUTION) "flex" else "none"
         featuresRow.root.style.display = if (simulationBarMode == SimulationBarMode.FEATURES) "flex" else "none"
         renderingRow.root.style.display = if (simulationBarMode == SimulationBarMode.RENDERING) "flex" else "none"
         drawingRow.root.style.display = if (simulationBarMode == SimulationBarMode.DRAWING) "flex" else "none"
@@ -694,11 +695,10 @@ class SimulationRunController(
         simulationBarMode = mode
         val select = simulationModeSelect.root.querySelector("select") as? org.w3c.dom.HTMLSelectElement
         select?.selectedIndex = when (mode) {
-            SimulationBarMode.EXECUTION -> 0
-            SimulationBarMode.FEATURES -> 1
-            SimulationBarMode.RENDERING -> 2
-            SimulationBarMode.DRAWING -> 3
-            SimulationBarMode.EDITING -> 4
+            SimulationBarMode.FEATURES -> 0
+            SimulationBarMode.RENDERING -> 1
+            SimulationBarMode.DRAWING -> 2
+            SimulationBarMode.EDITING -> 3
         }
         applySimulationBarMode()
     }
@@ -708,6 +708,19 @@ class SimulationRunController(
 
     /** Switches the simulation bar to the two editing rows (used by the tutorials). */
     fun showEditingMode() = setSimulationBarMode(SimulationBarMode.EDITING)
+
+    /**
+     * A dropdown menu is absolutely positioned below its button. The mode rows scroll
+     * horizontally (overflow-x: auto), which also clips vertically; while a dropdown is open the
+     * row lets its menu overflow so it can overlay the grid instead of disappearing under the
+     * pink frame.
+     */
+    private fun syncOpenDropdownOverflow() {
+        listOf(featuresRow, renderingRow, drawingRow, editingRow).forEach { row ->
+            val open = row.root.querySelector(".dropdown.is-active") != null
+            row.root.classList.toggle("centy-mode-row-dropdown-open", open)
+        }
+    }
 
     /**
      * Cadre **vert** autour de la simulation seule : la barre de lecture, la barre d'affichage et
@@ -723,7 +736,7 @@ class SimulationRunController(
     }
 
     val simulationFrame = Div(
-        simulationFrameTitle, simulationControlsFrame, simulationViewController.gridView
+        simulationFrameTitle, executionRow, simulationControlsFrame, simulationViewController.gridView
     ).apply {
         root.style.setProperty("border", "2px solid #2f9e44")
         root.style.setProperty("border-radius", "6px")
@@ -775,6 +788,12 @@ class SimulationRunController(
         stepLabel.withTooltip(page.i18n("Current iteration"))
         updateParallelLook()
         applySimulationBarMode()
+        val dropdownOverflowObserver = MutationObserver { _, _ -> syncOpenDropdownOverflow() }
+        dropdownOverflowObserver.observe(
+            container.root,
+            MutationObserverInit(attributes = true, attributeFilter = arrayOf("class"), subtree = true)
+        )
+        syncOpenDropdownOverflow()
         simulationViewController.onDisplayChanged = { syncDisplayControls() }
         applyDisplayDefaults(data.settings)
     }

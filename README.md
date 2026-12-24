@@ -603,21 +603,23 @@ dans `SimulationSettingsController.environmentPage`, à côté de **Grid**, et a
 second » pour la cible, « Measured simulation steps per second over the last second » pour la
 mesure.
 
-**Barre de simulation.** Sous le titre vert **Simulation**, un cadre rose entoure une liste
-déroulante magenta et la fenêtre active : la liste choisit le mode affiché, **Execution**
-(`Exécution`), **Features** (`Caractéristiques`), **Rendering** (`Rendu`), **Drawing** (`Dessin`)
-ou **Editing** (`Édition`), **Execution** par défaut. À sa droite, sur toute la largeur restante,
-s'affiche la fenêtre du mode choisi : **Execution** regroupe rewind, run, un pas, pause, plan de
-mise à jour, itération, curseur de fps, cible `fps` et cadence mesurée (`fps : …`) ;
-**Features** regroupe Propriété (avec encodage et « Display others »), Masque et Géométrie ;
+**Barre de simulation.** Sous le titre vert **Simulation**, une **ligne permanente
+d'exécution** (rewind, run, un pas, pause, plan de mise à jour, itération, curseur de fps, cible
+`fps` et cadence mesurée `fps : …`) reste au-dessus du cadre rose quelle que soit la fenêtre
+choisie. Le cadre rose entoure la liste déroulante magenta et la fenêtre active : la liste
+propose **Features** (`Caractéristiques`, par défaut), **Rendering** (`Rendu`), **Drawing**
+(`Dessin`) et **Editing** (`Édition`). **Features** regroupe Propriété (avec encodage et
+« Display others »), Masque et Géométrie ;
 **Rendering** regroupe les interrupteurs `Render` et `Display agents` (`Afficher les agents`),
 la palette, les loupes − / +, le recadrage et le plein écran ; **Drawing** regroupe toute la
 barre de dessin, du déplacement à la poubelle (outils, « Fill ? », taille, ajout aléatoire et
 effacement) ; **Editing** regroupe les deux lignes d'édition (copier/couper/coller/stencil, puis
 supprimer/pivoter/miroirs/désélectionner et les options de collage). Les fenêtres compactes
 partagent la classe `.centy-mode-row` et une **hauteur fixe égale à celle du mode Editing**
-(`5.25rem`, le plus haut), centrées verticalement : la grille sous la barre ne saute plus quand
-on change de mode. Si la largeur manque, elles défilent horizontalement sans barre visible. Le
+(`5.25rem`, le plus haut), centrées verticalement : la grille sous le cadre rose ne saute plus
+quand on change de mode. Un menu déroulant ouvert (Propriété, Masque, Géométrie…) fait passer sa
+rangée en `overflow: visible` (`.centy-mode-row-dropdown-open`, observée sur la classe des
+`.dropdown`) pour s'afficher en surimpression de la grille au lieu d'être coupé par le cadre. Si la largeur manque, elles défilent horizontalement sans barre visible. Le
 cadre rouge séparé sous la grille a disparu : dessin et édition vivent dans la barre de
 simulation. Les infobulles `.centy-tooltip` masquent le pseudo-élément `::before` de Bulma, qui
 s'affichait dès le survol et laissait une bande noire clippée au-dessus des boutons.

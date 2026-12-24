@@ -697,7 +697,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   <p>
     Un champ de faible amplitude (les taches de Turing, par exemple) est souvent peu visible avec
     l'encodage habituel, qui rend l'opacité proportionnelle à la valeur absolue. L'interrupteur
-    <b>Rendu</b>, dans la ligne du haut à droite du réglage fps et de la cadence réelle, active un affichage normalisé : pour chaque champ visible,
+    <b>Rendu</b>, dans la fenêtre Rendu du cadre rose, active un affichage normalisé : pour chaque champ visible,
     les valeurs courantes de toutes les cases sont ramenées entre le <b>minimum</b> et le
     <b>maximum</b> observés sur la grille, puis projetées sur la palette choisie dans la liste
     voisine.
@@ -881,15 +881,17 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     Le nombre de pas et la vitesse sont affichés dans la barre d'outils.
   </p>
   <p>
-    Sous le titre vert <b>Simulation</b>, un cadre rose entoure une liste déroulante magenta et
-    la petite fenêtre affichée à sa droite, sur toute la largeur restante :
-    <b>Execution</b> (par défaut) pour le contrôle du temps (rewind, run, un pas, pause, plan de
-    mise à jour, itération, curseur et cible <code>fps</code>, cadence mesurée <code>fps : …</code>),
-    <b>Features</b> pour Propriété, Masque et Géométrie, <b>Rendering</b> pour l'interrupteur
-    <code>Render</code>, la palette, les loupes − / +, le recadrage et le plein écran,
-    <b>Drawing</b> pour toute la barre de dessin (du déplacement à la poubelle) et <b>Editing</b>
-    pour les deux lignes d'édition (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/
-    désélectionner et options de collage). Le cadre d'édition séparé sous la grille disparaît.
+    Sous le titre vert <b>Simulation</b>, une <b>ligne permanente d'exécution</b> (rewind, run, un
+    pas, pause, plan de mise à jour, itération, curseur et cible <code>fps</code>, cadence mesurée
+    <code>fps : …</code>) reste au-dessus du cadre rose. Le cadre rose entoure une liste déroulante
+    magenta et la petite fenêtre affichée à sa droite : <b>Features</b> (par défaut) pour Propriété,
+    Masque et Géométrie, <b>Rendering</b> pour l'interrupteur <code>Render</code>, « Display
+    agents », la palette, les loupes − / +, le recadrage et le plein écran, <b>Drawing</b> pour
+    toute la barre de dessin (du déplacement à la poubelle) et <b>Editing</b> pour les deux lignes
+    d'édition (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et
+    options de collage). La hauteur du cadre rose est fixe (celle d'Editing) et un menu déroulant
+    ouvert s'affiche en surimpression de la grille. Le cadre d'édition séparé sous la grille
+    disparaît.
   </p>
   <p>
     Le <b>pointeur</b> sur la grille donne trois informations, en suivant la souris : la
