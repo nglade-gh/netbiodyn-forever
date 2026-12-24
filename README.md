@@ -470,6 +470,55 @@ intérieur, disque de rayon `r` moins celui de rayon `r − 1` — par les deux 
 `rectangleRows` / `circleRows` (`core/.../model/shapes.kt`), que le simulateur **et** la barre de
 dessin utilisent : il n'existe qu'une seule définition du disque dans l'application.
 
+**Champs — peinture, remplissage et exclusion** (méta-actions de modificateur) : les gestes de la
+barre de dessin en mode Champ, exécutés au début du pas. `SetField`/`AddField` gardent leur forme
+de cellule (`SetField(id, dx, dy, valeur)`, comportement seulement) ; préfixés par une forme, ils
+deviennent des méta-actions de peinture comme `AddAgent`/`EraseAgent` :
+
+| Action | Effet |
+|---|---|
+| `SetField(point, champ, x, y[, options])` | tampon rond de diamètre `size` (défaut 1), remplace la valeur du champ |
+| `SetField(line, champ, x1, y1, x2, y2[, options])` | cellules Bresenham de la ligne, chacune tamponnée par la brosse ronde de diamètre `size` |
+| `SetField(rect, champ, x1, y1, x2, y2[, options])` | rectangle plein avec dégradé de dureté, ou contour avec `fill=false` |
+| `SetField(circle, champ, x, y, radius[, options])` | disque de centre `(x, y)` et de rayon `radius`, plein avec dégradé radial, ou contour |
+| `SetField(world, champ[, options])` | toute la grille (ou son contour avec `fill=false`) |
+| `AddField(...)` | même grammaire que `SetField`, mais **ajoute** la contribution (bornée à 1) au lieu de remplacer |
+| `EraseField(...)` | même grammaire, mais **gomme** : ramène la valeur vers 0 selon le poids et la dureté |
+| `EraseField(world, champ)` / `EraseField(world, All)` | vide un champ / tous les champs (poubelle des champs) |
+| `FillField(champ, x, y[, options])` | remplissage 4-connexe depuis `(x, y)`, les agents exclus sont des murs |
+
+`champ` est l'identifiant d'un champ, ou `All` pour tous les champs (comme la sélection multiple
+Ctrl/Cmd de l'explorateur). Les coordonnées sont **absolues** et les cases hors grille sont
+perdues : aucune forme ne replie les bords. Les options se placent **après** les arguments
+positionnels, sous la forme `nom=valeur`, dans n'importe quel ordre :
+
+- `force=0..1` (défaut 1) : valeur visée par la passe ; `hardness=0..1` (défaut 1) : dureté du
+  profil (1 = poids 1 partout, 0 = nul au bord et maximum au centre) ;
+- `size=entier >= 1` (défaut 1, formes `point` et `line`) : diamètre de la brosse ronde ;
+- `fill=true|false` (défaut `true`, formes `rect`, `circle`, `world`) : forme pleine ou contour ;
+- `effect=Replace|Add` (`FillField` seulement) : remplace le fond ou ajoute la force au fond ;
+- `exclude=None|All|<id d'agent>` (défaut `None`) : aucune exclusion, tous les agents, ou un type
+  d'agent. Une case d'agent exclu est un **masque strict** : ni remplacée ni traversée par le
+  remplissage ; `FillField` la traite comme un mur 4-connexe.
+
+Exemples (formule d'actions d'un modificateur) :
+
+```
+SetField(rect, 0, 10, 10, 30, 30, force=0.8, hardness=0.5, exclude=All)
+AddField(circle, 1, 25, 25, 8, force=0.3, exclude=All)
+EraseField(line, 0, 5, 50, 95, 50, size=3, hardness=1)
+FillField(All, 25, 25, force=1, effect=Replace, exclude=All)
+EraseField(world, All)
+```
+
+Les formules de poids et de peinture sont les mêmes que celles de la vue
+(`core/.../model/fieldPainting.kt` : brosse radiale, rectangle/disque à dureté, ligne Bresenham
+tamponnée, remplissage 4-connexe) : `FieldMetaActionsTest` couvre la syntaxe et l'exécution,
+`FieldPaintingTest` les profils et le remplissage. Côté agents, les opérations de dessin restent
+couvertes par `AddAgent`/`EraseAgent` (`rect`, `circle`, `line`, `point`, `world`, drapeau
+`fill`, tirage de `N` agents sur la forme) ; il n'y a pas de dégradé ni d'exclusion pour les
+agents, qui sont discrets.
+
 **Commandes de grille** : `Show(id)`, `Hide(id)`, `DisplayProperty(name|None)`, `DisplayMask(id|None|All)`,
 `DisplayGeometry(id|None|All)`, `DisplayRender(enabled[, palette])`, `Select(x1, y1, x2, y2)`, `Cut()`, `Copy()`,
 `EraseSelection()`, `Paste(x, y, overwrite)`, `FlushSelection()`, `Unselect()`,
@@ -1237,6 +1286,12 @@ forme ou de propriété, un ciblage ou un lancement a réellement changé le mod
 - **Champ equations: a moving gradient** : écrire le taux d'un système de nature Champ
   (`0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current`), lancer et observer le gradient animé
   pendant que diffusion et demi-vie du champ restent actives.
+- **Draw agent frames and fields** (à partir d'une fenêtre vide) : créer un type d'agent, le
+  premier champ et sa demi-vie 0, rendre l'agent imperméable, tracer un cadre carré puis un cadre
+  circulaire, sélectionner le premier champ, passer en mode Champ, exclure tous les agents,
+  remplir les deux cadres au pot, créer un second champ, sélectionner les deux champs avec
+  Ctrl/Cmd + clic, tracer une ligne avec les deux champs puis lancer pour voir le champ retenu
+  par les cadres imperméables.
 - Les autres tutoriels (bactéries, champ, formules, actions, modificateurs, propriétés)
   conservaient déjà une validation réelle à chaque étape.
 

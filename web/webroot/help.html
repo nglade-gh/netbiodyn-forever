@@ -1285,7 +1285,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
       <td>—</td><td>oui</td><td>—</td><td>non (pas de case)</td><td>—</td>
     </tr>
     <tr>
-      <td>Méta-actions : boucle (<code>Pause</code>, <code>RunOneStep</code>, <code>RunNStep</code>, <code>Rewind</code>, <code>Restart</code>), <code>Capture</code>, formes, <code>Erase</code>, <code>DrawLine</code>, <code>Set</code>, <code>SetBoundary</code>, <code>set(P, nom, valeur)</code>, commandes de grille</td>
+      <td>Méta-actions : boucle (<code>Pause</code>, <code>RunOneStep</code>, <code>RunNStep</code>, <code>Rewind</code>, <code>Restart</code>), <code>Capture</code>, <code>AddAgent</code>/<code>EraseAgent</code>, <code>SetField</code>/<code>AddField</code>/<code>EraseField</code>/<code>FillField</code> (formes, remplissage, exclusion), <code>Set</code>, <code>SetBoundary</code>, <code>set(P, nom, valeur)</code>, commandes de grille</td>
       <td>non</td><td>non</td><td>—</td><td>oui</td><td>—</td>
     </tr>
   </table>
@@ -1652,6 +1652,52 @@ EraseAgent(circle, 0, 0, 50, 50, 20, false)
 AddAgent(world, 1, 20)
 AddAgent(world, 0, 1, 20, true)</code></pre>
   <p><b>Anciens noms</b> : <code>AddRect</code>, <code>AddCircle</code>, <code>DrawLine</code>, <code>AddDisc</code>, <code>EraseRect</code>, <code>EraseCircle</code>, <code>EraseDisc</code>, <code>Erase</code> et <code>Within</code> ne sont plus acceptés : le message d'erreur donne la forme actuelle à écrire.</p>
+
+  <h3 id="metachamps">7.3.1 Peindre les champs en méta-actions</h3>
+  <p>Les gestes du mode Champ de la barre de dessin existent aussi comme méta-actions de
+  modificateur, exécutées au début du pas : <code>SetField</code> (remplacer), <code>AddField</code>
+  (ajouter), <code>EraseField</code> (gommer) et <code>FillField</code> (remplir au pot). Le
+  premier argument de <code>SetField</code>/<code>AddField</code> distingue la forme de cellule
+  <code>SetField(id, dx, dy, valeur)</code> (comportement) de la forme méta
+  <code>SetField(forme, champ, ...)</code> (modificateur).</p>
+  <table>
+    <tr><th>Action</th><th>Effet</th></tr>
+    <tr><td><code>SetField(rect|circle|line|point|world, champ, ...)</code></td><td>Peinture géométrique d'un champ en remplaçant la valeur selon le poids (force, dureté).</td></tr>
+    <tr><td><code>AddField(rect|circle|line|point|world, champ, ...)</code></td><td>Même grammaire, mais ajoute la contribution (bornée à 1).</td></tr>
+    <tr><td><code>EraseField(rect|circle|line|point|world, champ, ...)</code></td><td>Même grammaire, mais gomme vers 0 avec le même profil de poids.</td></tr>
+    <tr><td><code>EraseField(world, champ)</code>, <code>EraseField(world, All)</code></td><td>Vide un champ ou tous les champs (poubelle des champs).</td></tr>
+    <tr><td><code>FillField(champ, x, y[, options])</code></td><td>Remplissage 4-connexe depuis (x, y) ; les agents exclus sont des murs.</td></tr>
+  </table>
+  <p><code>champ</code> est un identifiant de champ ou <code>All</code> (tous les champs). Les
+  coordonnées sont absolues et les cases hors grille sont perdues. Les options suivent les
+  arguments positionnels sous la forme <code>nom=valeur</code>, dans n'importe quel ordre :</p>
+  <ul>
+    <li><code>force=0..1</code> (défaut 1), <code>hardness=0..1</code> (défaut 1) : valeur et
+      dureté du profil ; à dureté 1 le poids vaut 1 partout, à dureté 0 il est nul au bord et
+      maximum au centre ;</li>
+    <li><code>size=entier ≥ 1</code> (défaut 1, formes <code>point</code> et <code>line</code>) :
+      diamètre de la brosse ronde ; une ligne est la suite des cellules Bresenham tamponnées,
+      donc une ligne <code>size=1</code> reste continue même en biais ;</li>
+    <li><code>fill=true|false</code> (défaut <code>true</code>, formes <code>rect</code>,
+      <code>circle</code>, <code>world</code>) : forme pleine ou contour ;</li>
+    <li><code>effect=Replace|Add</code> (<code>FillField</code> seulement) : remplace le fond ou
+      ajoute la force au fond ;</li>
+    <li><code>exclude=None|All|id_agent</code> (défaut <code>None</code>) : aucun agent, tous les
+      agents ou un type d'agent. Une case d'agent exclu est un masque strict : ni peinte ni
+      traversée par <code>FillField</code>.</li>
+  </ul>
+  <p>Arguments positionnels par forme : <code>point field x y</code> ;
+  <code>line field x1 y1 x2 y2</code> ; <code>rect field x1 y1 x2 y2</code> ;
+  <code>circle field x y radius</code> ; <code>world field</code>.
+  <code>FillField(champ, x, y, force=…, effect=…, exclude=…)</code>.</p>
+  <pre><code>SetField(rect, 0, 10, 10, 30, 30, force=0.8, hardness=0.5, exclude=All)
+AddField(circle, 1, 25, 25, 8, force=0.3, exclude=All)
+EraseField(line, 0, 5, 50, 95, 50, size=3, hardness=1)
+FillField(All, 25, 25, force=1, effect=Replace, exclude=All)
+EraseField(world, All)</code></pre>
+  <p>Les opérations de dessin des agents restent <code>AddAgent</code>/<code>EraseAgent</code>
+  (formes <code>rect</code>, <code>circle</code>, <code>line</code>, <code>point</code>,
+  <code>world</code>, tirage de <code>N</code> agents, drapeau <code>fill</code>).</p>
 
   <h3 id="dessin">7.4 La barre de dessin</h3>
   <p>La barre sous la vue de simulation aligne, de gauche à droite, les <b>outils</b> (stylo, ligne, rectangle, cercle, spray, gomme, déplacement), leur interrupteur <b>« Fill ? »</b> (« Remplir ? »), la <b>taille</b> du pinceau, l'ajout aléatoire d'agents et l'effacement total.</p>
@@ -2465,6 +2511,12 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       deux équations EDP de U et V (<code>laplacian</code> + réaction de Schnakenberg), saisir les
       deux conditions initiales aléatoires <code>0.2 + 0.1 * rand()</code> et
       <code>0.18 + 0.1 * rand()</code> (bruit partout, pas de germe régulier), puis lancer.</li>
+    <li><b>Draw agent frames and fields</b> (à partir d'une fenêtre vide) : créer un type
+      d'agent, le premier champ et sa demi-vie 0, rendre l'agent imperméable, tracer un cadre
+      carré et un cadre circulaire, remplir les deux cadres avec le premier champ en excluant
+      tous les agents, créer un second champ, sélectionner les deux champs avec Ctrl/Cmd + clic,
+      tracer une ligne avec les deux champs puis lancer pour vérifier que les cadres
+      imperméables retiennent le champ.</li>
     <li><b>Champ equations: a moving gradient</b> : écrire le taux
       <code>0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current</code> dans le système de nature Champ,
       puis lancer : le taux s'ajoute à la diffusion et à la demi-vie du champ.</li>

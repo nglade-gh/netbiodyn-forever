@@ -1,10 +1,18 @@
 package com.centyllion.model
 
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /** Forme de la brosse utilisée pour peindre un champ. */
 enum class FieldBrushShape { Round, Square, Stencil, Point }
+
+/** Forme géométrique d'une méta-action de peinture de champ. */
+enum class FieldPaintShape { Point, Line, Rect, Circle, World }
+
+/** Effet d'une méta-action de peinture : remplacer, ajouter, ou gommer (ramener au minimum). */
+enum class FieldPaintMode { Replace, Add, Erase }
 
 /** Effet d'une passe de brosse sur la valeur courante d'une case. */
 enum class FieldPaintEffect { Replace, Add }
@@ -111,4 +119,104 @@ fun floodFillCells(
         }
     }
     return queue.copyOf(tail).toList()
+}
+
+/**
+ * Poids par case d'une forme de peinture de champ, dans `[0, 1]`, pour les méta-actions et les
+ * outils de dessin (mêmes formules que la vue).
+ *
+ * - `Point` : tampon rond de diamètre `size` centré sur `(x1, y1)`.
+ * - `Line` : cellules Bresenham de `(x1, y1)` à `(x2, y2)`, chacune tamponnée par la brosse ronde
+ *   de diamètre `size` (l'union des tampons donne l'épaisseur).
+ * - `Rect` : rectangle `(x1, y1)-(x2, y2)`, plein avec dégradé de dureté ou contour (`fill = false`).
+ * - `Circle` : disque de centre `(x1, y1)` et de rayon `x2`, plein avec dégradé radial ou contour.
+ * - `World` : grille entière, plein ou contour (`fill = false`).
+ *
+ * Une case hors grille est ignorée (coordonnées absolues, jamais repliées). Les poids qui se
+ * recouvrent sont combinés par le maximum, comme un seul geste de brosse.
+ */
+fun fieldShapeWeights(
+    width: Int,
+    height: Int,
+    shape: FieldPaintShape,
+    x1: Int,
+    y1: Int,
+    x2: Int,
+    y2: Int,
+    size: Int,
+    hardness: Double,
+    fill: Boolean
+): Map<Int, Double> {
+    if (width <= 0 || height <= 0) return emptyMap()
+    val weights = LinkedHashMap<Int, Double>()
+    fun put(i: Int, j: Int, weight: Double) {
+        if (weight <= 0.0 || i !in 0 until width || j !in 0 until height) return
+        val index = j * width + i
+        if (weight > (weights[index] ?: 0.0)) weights[index] = weight
+    }
+    fun stampRound(cx: Int, cy: Int) {
+        val brushSize = size.coerceAtLeast(1)
+        val radius = brushSize / 2
+        for (dy in -radius..radius) for (dx in -radius..radius) {
+            val weight = fieldBrushWeight(FieldBrushShape.Round, dx, dy, brushSize, hardness)
+            if (weight > 0.0) put(cx + dx, cy + dy, weight)
+        }
+    }
+    when (shape) {
+        FieldPaintShape.Point -> stampRound(x1, y1)
+        FieldPaintShape.Line -> {
+            // Bresenham complet, extrémités incluses et pente exacte dans les huit octants.
+            var cx = x1
+            var cy = y1
+            val dx = abs(x2 - x1)
+            val dy = -abs(y2 - y1)
+            val sx = if (x1 < x2) 1 else -1
+            val sy = if (y1 < y2) 1 else -1
+            var err = dx + dy
+            while (true) {
+                stampRound(cx, cy)
+                if (cx == x2 && cy == y2) break
+                val e2 = 2 * err
+                if (e2 >= dy) { err += dy; cx += sx }
+                if (e2 <= dx) { err += dx; cy += sy }
+            }
+        }
+        FieldPaintShape.Rect, FieldPaintShape.World -> {
+            val left = if (shape == FieldPaintShape.World) 0 else min(x1, x2)
+            val right = if (shape == FieldPaintShape.World) width - 1 else max(x1, x2)
+            val top = if (shape == FieldPaintShape.World) 0 else min(y1, y2)
+            val bottom = if (shape == FieldPaintShape.World) height - 1 else max(y1, y2)
+            // Coordinates stay absolute: a rectangle partly or wholly outside the grid keeps its
+            // real edges, so its outside cells are dropped instead of being clamped onto the
+            // border (which would draw a false line along the grid edge).
+            if (right >= 0 && left < width && bottom >= 0 && top < height) {
+                val cx = (left + right) / 2.0
+                val cy = (top + bottom) / 2.0
+                val halfW = max(1.0, (right - left) / 2.0)
+                val halfH = max(1.0, (bottom - top) / 2.0)
+                for (j in max(0, top)..min(height - 1, bottom)) {
+                    for (i in max(0, left)..min(width - 1, right)) {
+                        val border = i == left || i == right || j == top || j == bottom
+                        if (!fill && !border) continue
+                        val weight = if (fill) {
+                            val d = max(abs((i - cx) / halfW), abs((j - cy) / halfH))
+                            fieldFalloffWeight(d, hardness)
+                        } else 1.0
+                        put(i, j, weight)
+                    }
+                }
+            }
+        }
+        FieldPaintShape.Circle -> {
+            val radius = x2
+            circleRows(x1, y1, radius, fill).forEachCell(width, height) { i, j ->
+                val weight = if (fill && radius > 0) {
+                    val d = sqrt(((i - x1) * (i - x1) + (j - y1) * (j - y1)).toDouble()) / radius
+                    fieldFalloffWeight(d, hardness)
+                } else 1.0
+                put(i, j, weight)
+            }
+        }
+    }
+    return weights
 }

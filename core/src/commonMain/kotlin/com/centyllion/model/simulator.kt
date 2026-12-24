@@ -2907,8 +2907,129 @@ class Simulator(
 
             // the call keeps its arguments as written (they are literals and numbers)
             is Action.Grid -> action.call.toString()
+            is Action.FieldPaint -> {
+                val name = when (action.mode) {
+                    FieldPaintMode.Add -> "AddField"
+                    FieldPaintMode.Erase -> "EraseField"
+                    FieldPaintMode.Replace -> "SetField"
+                }
+                val shapeName = when (action.shape) {
+                    FieldPaintShape.Point -> "point"
+                    FieldPaintShape.Line -> "line"
+                    FieldPaintShape.Rect -> "rect"
+                    FieldPaintShape.Circle -> "circle"
+                    FieldPaintShape.World -> "world"
+                }
+                val arguments = ArrayList<String>()
+                arguments.add(shapeName)
+                arguments.add(action.field?.let { int(it) } ?: "All")
+                when (action.shape) {
+                    FieldPaintShape.Point -> { arguments.add(int(action.x1)); arguments.add(int(action.y1)) }
+                    FieldPaintShape.Line, FieldPaintShape.Rect -> {
+                        arguments.add(int(action.x1)); arguments.add(int(action.y1))
+                        arguments.add(int(action.x2)); arguments.add(int(action.y2))
+                    }
+                    FieldPaintShape.Circle -> {
+                        arguments.add(int(action.x1)); arguments.add(int(action.y1)); arguments.add(int(action.x2))
+                    }
+                    FieldPaintShape.World -> Unit
+                }
+                if (action.mode != FieldPaintMode.Erase) {
+                    arguments.add("force=" + action.force.evalDouble(evaluator))
+                }
+                arguments.add("hardness=" + action.hardness.evalDouble(evaluator))
+                if (action.shape == FieldPaintShape.Point || action.shape == FieldPaintShape.Line) {
+                    arguments.add("size=" + int(action.size))
+                }
+                if (action.shape != FieldPaintShape.Point && action.shape != FieldPaintShape.Line) {
+                    arguments.add("fill=" + action.fill)
+                }
+                if (action.excludeAll) arguments.add("exclude=All")
+                else action.excludeGrain?.let { arguments.add("exclude=" + int(it)) }
+                metaActionCall(name, arguments)
+            }
+            is Action.FieldFill -> {
+                val arguments = ArrayList<String>()
+                arguments.add(action.field?.let { int(it) } ?: "All")
+                arguments.add(int(action.x)); arguments.add(int(action.y))
+                arguments.add("force=" + action.force.evalDouble(evaluator))
+                arguments.add("effect=" + if (action.add) "Add" else "Replace")
+                if (action.excludeAll) arguments.add("exclude=All")
+                else action.excludeGrain?.let { arguments.add("exclude=" + int(it)) }
+                metaActionCall("FillField", arguments)
+            }
             else -> ""
         }
+    }
+
+    /** Identifiants des champs visés par une méta-action (`All` = tous les champs du modèle). */
+    private fun targetFieldIds(field: Expression?, evaluator: NetbioDynEvaluator): List<Int> =
+        if (field == null) model.fields.map { it.id } else listOf(field.evalInt(evaluator))
+
+    private fun fieldExcludedAt(index: Int, excludeAll: Boolean, excludeGrain: Int?): Boolean {
+        val agentId = agents[index]
+        if (agentId < 0) return false
+        return excludeAll || (excludeGrain != null && agentId == excludeGrain)
+    }
+
+    /** Peinture géométrique d'un champ par une méta-action, avec dureté, force et exclusion. */
+    private fun applyMetaFieldPaint(action: Action.FieldPaint, evaluator: NetbioDynEvaluator): Boolean {
+        val fieldIds = targetFieldIds(action.field, evaluator)
+        if (fieldIds.isEmpty()) return false
+        val force = action.force.evalDouble(evaluator).coerceIn(0.0, 1.0)
+        val hardness = action.hardness.evalDouble(evaluator).coerceIn(0.0, 1.0)
+        val size = action.size.evalInt(evaluator).coerceAtLeast(1)
+        val x1 = action.x1.evalInt(evaluator)
+        val y1 = action.y1.evalInt(evaluator)
+        val x2 = action.x2.evalInt(evaluator)
+        val y2 = action.y2.evalInt(evaluator)
+        val weights = fieldShapeWeights(
+            simulation.width, simulation.height, action.shape,
+            x1, y1, x2, y2, size, hardness, action.fill
+        )
+        if (weights.isEmpty()) return false
+        val excludeGrain = action.excludeGrain?.evalInt(evaluator)
+        val erasing = action.mode == FieldPaintMode.Erase
+        val effect = if (action.mode == FieldPaintMode.Add) FieldPaintEffect.Add else FieldPaintEffect.Replace
+        var applied = false
+        for (fieldId in fieldIds) {
+            val array = fields[fieldId] ?: continue
+            for ((index, weight) in weights) {
+                if (index !in array.indices) continue
+                if (fieldExcludedAt(index, action.excludeAll, excludeGrain)) continue
+                array[index] = paintedFieldValue(array[index], force, weight, effect, erasing)
+                applied = true
+            }
+        }
+        return applied
+    }
+
+    /** Remplissage 4-connexe d'un champ par une méta-action, avec murs d'agents exclus. */
+    private fun applyMetaFieldFill(action: Action.FieldFill, evaluator: NetbioDynEvaluator): Boolean {
+        val fieldIds = targetFieldIds(action.field, evaluator)
+        if (fieldIds.isEmpty()) return false
+        val x = action.x.evalInt(evaluator)
+        val y = action.y.evalInt(evaluator)
+        if (x !in 0 until simulation.width || y !in 0 until simulation.height) return false
+        val excludeGrain = action.excludeGrain?.evalInt(evaluator)
+        val start = y * simulation.width + x
+        val cells = floodFillCells(simulation.width, simulation.height, start) { index ->
+            fieldExcludedAt(index, action.excludeAll, excludeGrain)
+        }
+        if (cells.isEmpty()) return false
+        val force = action.force.evalDouble(evaluator).coerceIn(0.0, 1.0)
+        val effect = if (action.add) FieldPaintEffect.Add else FieldPaintEffect.Replace
+        var applied = false
+        for (fieldId in fieldIds) {
+            val array = fields[fieldId] ?: continue
+            for (index in cells) {
+                if (index in array.indices) {
+                    array[index] = paintedFieldValue(array[index], force, 1.0, effect)
+                    applied = true
+                }
+            }
+        }
+        return applied
     }
 
     /** Executes the meta-actions of a modifier, directly on the current state (no cell). */
@@ -3156,6 +3277,16 @@ class Simulator(
                     is Action.SetVariable -> {
                         val value = action.value.evalPropertyValue(evaluator) ?: continue
                         if (setGlobalVariableValue(action.name, value.toExpressionValue())) modifiersChanged = true
+                    }
+
+                    is Action.FieldPaint -> {
+                        if (!applyMetaFieldPaint(action, evaluator)) continue
+                        modifiersChanged = true
+                    }
+
+                    is Action.FieldFill -> {
+                        if (!applyMetaFieldFill(action, evaluator)) continue
+                        modifiersChanged = true
                     }
 
                     is Action.Grid -> {
@@ -3760,6 +3891,7 @@ class Simulator(
                     is Action.SensorEraseLine, is Action.SensorErasePoint,
                     is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste,
                     is Action.SetGeometryBoundary, is Action.AddPoint,
+                    is Action.FieldPaint, is Action.FieldFill,
                     is Action.EraseLineAll, is Action.EraseLine, is Action.ErasePointAll, is Action.ErasePoint -> {
                         /* meta-actions: they belong to the simulation modifiers */
                     }

@@ -2270,6 +2270,14 @@ class SimulatorViewController(
     val tool get() = selectedTool
     val size get() = selectedSize
 
+    /** État et contrôles exposés aux tutoriels (le mode Champ et ses options de dessin). */
+    val drawingModeIsField: Boolean get() = drawingMode == DrawingMode.Field
+    val fieldExclusionIsAll: Boolean get() = fieldExcludeTarget == "*"
+    val drawingModeControl get() = modeSelectField.root
+    val fillSwitchControl get() = fillSwitch.root
+    val fieldExcludeControl get() = fieldExcludeSelect
+    val drawingToolbarControl get() = toolbar.root
+
     val toolButtons = EditTool.entries.map { tool ->
         iconButton(
             Icon(tool.icon), ElementColor.Primary,
