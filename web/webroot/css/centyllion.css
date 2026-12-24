@@ -11966,10 +11966,10 @@ hr.centy-block-separator {
 .centy-edit-toolbar {
   display: flex;
   flex-direction: column;
-  /* les deux lignes partagent le même bord gauche ; le bloc entier reste centré dans la rangée */
+  /* les deux lignes partagent le même bord gauche et le bloc entier est aligné à gauche */
   align-items: flex-start;
-  margin-left: auto;
-  margin-right: auto;
+  margin-left: 0;
+  margin-right: 0;
   gap: 0.15rem;
 }
 .centy-edit-toolbar .field {
