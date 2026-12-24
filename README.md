@@ -620,8 +620,7 @@ défaut), **Rendering** (`Rendu`), **Drawing** (`Dessin`) et **Editing** (`Édit
 **Rendering** regroupe sur une même ligne les interrupteurs `Render`, `Display agents`
 (`Afficher les agents`) et `Grid` (`Grille`), la palette et le curseur `Saturation min` ; **Drawing**
 regroupe sur deux lignes compactes, alignées à gauche et centrées verticalement dans la fenêtre,
-la barre de dessin d'agents (outils, « Fill ? », taille, ajout aléatoire, corbeille) et la ligne
-d'édition des champs ; **Editing** regroupe les deux lignes d'édition
+la barre de dessin d'agents ou de champs (sélecteur Agent/Champ, outils et propriétés adaptés) ; **Editing** regroupe les deux lignes d'édition
 (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et les options de
 collage). Les fenêtres compactes
 partagent la classe `.centy-mode-row` et une **hauteur fixe égale à celle du mode Editing**
@@ -657,25 +656,33 @@ précédent. Tests noyau : `FieldPaletteTest` (normalisation, plage constante/Na
 bornes des palettes, correspondance des libellés de palette, conservation des défauts d'affichage
 et omission des valeurs par défaut).
 
-**Édition des champs par dessin.** La seconde ligne de **Drawing** cible un champ (`Champ` :
-`Aucun champ` par défaut, ou U, V…), son état (`Initial` ou `Courant`), une brosse (`Ronde`,
-`Carrée`, `Stencil`, `Point`) de taille `s` réglable, la dureté et la force, l'effet
-(`Remplacer` ou `Ajouter`), le bouton **Remplir**, l'agent d'arrêt du remplissage et
-**Effacer le champ**. Les outils de la première ligne (stylo, ligne, rectangle, cercle, spray,
-gomme) estampillent cette brosse quand un champ est ciblé ; `Aucun champ` rend le dessin
-d'agents. La dureté règle le dégradé (0 : centre à 1, bord à 0 ; 1 : bord dur) ; la force fixe
-la valeur maximale déposée au centre. En mode `Remplacer`, une case de poids `w` devient
-`(1-w)·v + w·force` ; en mode `Ajouter`, `v + w·force` (borné à `minField..1`) ; la gomme
-revient vers `minField`. Le remplissage part de la case cliquée en 4-connexité : sans agent
-d'arrêt il atteint toute la grille ; avec un agent choisi, ses cases sont des murs exclus. Le
-dessin `Initial` alimente le raster initial du modèle (`Simulation.fieldInitial`, liste de
-`FieldInitialCells(fieldId, cells)` case → valeur, omise quand vide), visible au pas 0, appliqué
-après les formules `initial` au premier pas et conservé par le rewind ; au-delà du pas 0 il ne
-change que la condition initiale (visible après rewind). Le dessin `Courant` ne modifie que les
-tableaux du `Simulator` courant : il disparaît au rewind et au rechargement, et au pas 0 il peut
-être écrasé par les conditions initiales au premier pas. Le stencil réutilise le presse-papiers
-(mode Stencil avec un motif chargé). Tests noyau : `FieldPaintingTest` (profil de brosse,
-dureté, force, effets, remplissage 4-connexe, raster initial, sérialisation).
+**Édition des champs par dessin.** La fenêtre **Drawing** se termine à droite par la liste
+**Agent / Champ** (`Mode de dessin`) ; en mode champ, la liste `Champ` (`Aucun champ`, `Tous les
+champs` ou un champ) se place entre les outils et ce choix de mode. Les outils et les propriétés dépendent du mode :
+
+- **Agent** : outils `Move`, `Pen`, rectangle, disque, ligne, spray, gomme ; nombre d'agents du
+  spray et bouton spray ; poubelle avec liste `Tous les agents` ou un type d'agent à retirer. La
+  ligne de propriétés contient `Fill ?` et la taille du spray (`Fine`, `Small`, `Medium`, `Large`
+  ou `Custom` / `Personnalisée`) ; en taille personnalisée apparaissent un curseur de 0 à la
+  taille maximale de la grille et une saisie manuelle.
+- **Champ** : outils tracé à main levée, rectangle, disque, ligne, **remplissage** (pot) puis
+  gomme. Rectangle, disque et ligne affichent leur cadre, leur cercle ou leur ligne pendant le
+  tracé ; au relâchement, la forme est peinte avec la force et la dureté, l'effet
+  `Remplacer`/`Ajouter` et l'exclusion d'agents. `Fill ?` choisit intérieur plein ou contour pour
+  rectangle et disque. La ligne de propriétés contient `Size` (curseur 1–20 et saisie manuelle
+  jusqu'à la taille maximale de la grille ; au-delà de 20 le curseur devient rouge et reprend la
+  valeur de saisie quand on le déplace), `Dureté` et `Force` (curseurs et saisies normalisées
+  dans `[0, 1]`), `Effet` et l'exclusion (`Aucun`, `Tous les agents` ou un type d'agent). La
+  brosse libre est ronde, avec la taille, la dureté et la force. Le pot remplit en 4-connexité
+  depuis la case cliquée ; les agents exclus sont des murs et ne sont jamais repeints. La
+  peinture s'applique à tous les champs sélectionnés (`Tous les champs`).
+- **Pas 0 ou simulation en cours** : au pas 0, la peinture d'un champ modifie son raster initial
+  (`Simulation.fieldInitial`, liste de `FieldInitialCells(fieldId, cells)`, omise quand vide),
+  visible au pas 0, appliqué après les formules `initial` au premier pas et conservé par le
+  rewind. Au-delà du pas 0, la peinture d'un champ comme d'un agent est éphémère : elle ne
+  touche pas au design, disparaît au rewind et au rechargement.
+- Tests noyau : `FieldPaintingTest` (profil de brosse, dureté, force, effets, remplissage
+  4-connexe, raster initial, sérialisation).
 
 ### 4.8 Exemples complets
 

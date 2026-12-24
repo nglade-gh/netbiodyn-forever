@@ -38,10 +38,18 @@ fun fieldBrushWeight(
         FieldBrushShape.Square -> maxOf(abs(dx), abs(dy)) / radius.toDouble()
         else -> 0.0
     }
-    if (d > 1.0 + 1e-9) return 0.0
+    return fieldFalloffWeight(d, hardness)
+}
+
+/**
+ * Profil de dureté pour une distance normalisée `d` (0 au centre, 1 au bord) : `hardness = 0`
+ * donne un dégradé linéaire jusqu'à zéro au bord, `hardness = 1` un bord dur.
+ */
+fun fieldFalloffWeight(distance: Double, hardness: Double): Double {
+    if (distance > 1.0 + 1e-9) return 0.0
     val h = hardness.coerceIn(0.0, 1.0)
     if (h >= 1.0 - 1e-9) return 1.0
-    return ((1.0 - d) / (1.0 - h)).coerceIn(0.0, 1.0)
+    return ((1.0 - distance) / (1.0 - h)).coerceIn(0.0, 1.0)
 }
 
 /** Valeur d'une case après une passe de brosse (ou de remplissage) de poids [weight]. */

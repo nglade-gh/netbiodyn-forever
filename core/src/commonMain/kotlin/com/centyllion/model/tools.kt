@@ -12,7 +12,7 @@ enum class EditTool(val icon: String) {
     Move("arrows-alt"), Pen("pen"),
     Square("square"), Circle("circle"),
     Line("pencil-ruler"), Spray("spray-can"),
-    Eraser("eraser");
+    Fill("fill"), Eraser("eraser");
 
     fun actualSize(size: ToolSize): Int = when (this) {
         Spray -> when (size) {

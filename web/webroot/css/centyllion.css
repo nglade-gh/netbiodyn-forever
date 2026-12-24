@@ -12054,8 +12054,18 @@ hr.centy-block-separator {
 .centy-draw-toolbar .select select {
   height: 2rem;
 }
-.centy-field-draw-line {
+.centy-field-draw-line,
+.centy-properties-line {
   height: 2rem;
+}
+.centy-properties-line .control {
+  margin-bottom: 0 !important;
+  display: flex;
+  align-items: center;
+}
+.centy-draw-toolbar input[type=range] {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
 }
 .centy-mode-row .centy-field-draw-line .value {
   font-size: 0.7rem;
