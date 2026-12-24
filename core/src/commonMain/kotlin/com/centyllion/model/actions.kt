@@ -156,6 +156,47 @@ sealed class Action {
     /** Sets the value of field `field` at offset (dx, dy) to 0. */
     data class ClearField(val field: Expression, val dx: Expression, val dy: Expression) : Action()
 
+    /**
+     * Méta-action de peinture d'un champ : `SetField(forme, champ, ...)`, `AddField(forme, ...)`
+     * ou `EraseField(forme, ...)`.
+     *
+     * `field` est nul quand la cible est `All` (tous les champs). Les coordonnées portent la
+     * géométrie selon `shape` : point `(x1, y1)` et `size`, ligne `(x1, y1)-(x2, y2)` et
+     * `size`, rectangle `(x1, y1)-(x2, y2)` et `fill`, cercle de centre `(x1, y1)` et de rayon
+     * `x2` avec `fill`, monde (grille entière) avec `fill`. `hardness` et `force` sont dans
+     * `[0, 1]`. L'exclusion désigne aucun agent (`excludeAll = false`, `excludeGrain = null`),
+     * tous les agents (`excludeAll = true`) ou un type d'agent.
+     */
+    data class FieldPaint(
+        val mode: FieldPaintMode,
+        val shape: FieldPaintShape,
+        val field: Expression?,
+        val x1: Expression,
+        val y1: Expression,
+        val x2: Expression,
+        val y2: Expression,
+        val force: Expression,
+        val hardness: Expression,
+        val size: Expression,
+        val fill: Boolean,
+        val excludeAll: Boolean,
+        val excludeGrain: Expression?
+    ) : Action()
+
+    /**
+     * Remplissage 4-connexe d'un champ depuis `(x, y)` : `FillField(champ, x, y, ...)`.
+     * Les agents exclus sont des murs, comme dans l'outil de remplissage de la vue.
+     */
+    data class FieldFill(
+        val field: Expression?,
+        val x: Expression,
+        val y: Expression,
+        val force: Expression,
+        val add: Boolean,
+        val excludeAll: Boolean,
+        val excludeGrain: Expression?
+    ) : Action()
+
     // --- meta-actions: they act on the simulation itself, not on the current cell ---
 
     /**
@@ -441,7 +482,7 @@ fun isMetaAction(action: Action): Boolean = when (action) {
     is Action.SensorDrawLine, is Action.SensorEraseRect, is Action.SensorEraseCircle,
     is Action.SensorEraseLine, is Action.SensorErasePoint,
     is Action.SensorErase, is Action.SensorGrid, is Action.SensorPaste,
-    is Action.SetGeometryBoundary -> true
+    is Action.SetGeometryBoundary, is Action.FieldPaint, is Action.FieldFill -> true
     else -> false
 }
 
@@ -515,6 +556,7 @@ private val actionArities = mapOf(
 private const val availableActions =
     "AddProduct, Remove, Move, SetField, AddField, ClearField, Pause, RunOneStep, RunNStep, Rewind, Restart, Capture, WriteExport, " +
         "AddAgent(r|c|l|p|w, ...), EraseAgent(r|c|l|p|w, ...), AddSensor(...), EraseSensor(...), " +
+        "SetField(shape, field, ...), AddField(shape, field, ...), EraseField(shape, field, ...), FillField(field, x, y, ...), " +
         "set(P, nom, valeur), Set(B|M|F|S|G|X, id, ON|OFF), SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur]) " +
         "(obsolete spelling still accepted: pause)"
 
@@ -778,6 +820,18 @@ fun String.parseActionFormula(allowMeta: Boolean = true): List<Action> {
         if (name == "AddAgent" || name == "EraseAgent") return@map parseAgentShapeAction(name, argsText, allowMeta)
         if (name == "AddSensor" || name == "EraseSensor") return@map parseSensorShapeAction(name, argsText, allowMeta)
         if (name in sensorCommandNames) return@map parseSensorCommand(name, argsText, allowMeta)
+        // SetField/AddField exist in two forms: cell action `SetField(id, dx, dy, valeur)` in a
+        // behaviour, and field meta-action `SetField(shape, field, ...)` in a modifier. The
+        // shape word as first argument tells the two apart; EraseField and FillField are only
+        // meta-actions.
+        if (name == "FillField") return@map parseFieldFillAction(argsText, allowMeta)
+        if (name == "SetField" || name == "AddField" || name == "EraseField") {
+            val first = if (argsText.isEmpty()) "" else splitTopLevelArguments(argsText).firstOrNull()?.trim().orEmpty()
+            val shapeFirst = runCatching { shapeWord(name, first) }.isSuccess
+            if (name == "EraseField" || shapeFirst) {
+                return@map parseFieldPaintAction(name, argsText, allowMeta)
+            }
+        }
         val gridCall = parseGridCommandCall(name, argsText)
         if (gridCall != null) {
             if (!allowMeta) {
@@ -1174,6 +1228,208 @@ private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Bo
             else Action.EraseGrain(a[1], fill, worldId = a[0])
         }
     }
+}
+
+/** Options nommées des méta-actions de peinture de champ (`force=…`, `hardness=…`, …). */
+private class FieldPaintOptions(
+    val fill: Boolean = true,
+    val force: Expression,
+    val hardness: Expression,
+    val size: Expression,
+    val excludeAll: Boolean = false,
+    val excludeGrain: Expression? = null,
+    val add: Boolean = false
+)
+
+private fun fieldShapeName(shape: FieldPaintShape): String = when (shape) {
+    FieldPaintShape.Point -> "point"
+    FieldPaintShape.Line -> "line"
+    FieldPaintShape.Rect -> "rect"
+    FieldPaintShape.Circle -> "circle"
+    FieldPaintShape.World -> "world"
+}
+
+private fun parseFieldTarget(owner: String, text: String): Expression? {
+    val trimmed = text.trim()
+    if (trimmed.equals("All", ignoreCase = true)) return null
+    return numberExpression(owner, trimmed)
+}
+
+/**
+ * Lit les options nommées qui suivent les arguments positionnels d'une peinture de champ.
+ * Chaque option s'écrit `nom=valeur` et ne peut apparaître qu'une fois. Les valeurs de `force`
+ * et `hardness` sont dans `[0, 1]`, `size` est un entier positif, `fill` et `effect` sont des
+ * mots littéraux et `exclude` vaut `None`, `All` ou l'identifiant d'un type d'agent.
+ */
+private fun parseFieldOptions(
+    owner: String, shape: FieldPaintShape?, mode: FieldPaintMode?, raw: List<String>
+): FieldPaintOptions {
+    val one = numberExpression(owner, "1")
+    var fill = true
+    var force = one
+    var hardness = one
+    var size = one
+    var excludeAll = false
+    var excludeGrain: Expression? = null
+    var add = false
+    val seen = mutableSetOf<String>()
+    val shapeAllowed = when (shape) {
+        null -> setOf("force", "effect", "exclude")
+        FieldPaintShape.Point, FieldPaintShape.Line -> setOf("force", "hardness", "size", "exclude")
+        FieldPaintShape.Rect, FieldPaintShape.Circle, FieldPaintShape.World ->
+            setOf("fill", "force", "hardness", "exclude")
+    }
+    val allowed = if (mode == FieldPaintMode.Erase) shapeAllowed - "force" else shapeAllowed
+    for (option in raw) {
+        val equals = option.indexOf('=')
+        if (equals <= 0) throw IllegalArgumentException(
+            "$owner: expected a named option after the positional arguments (for example force=0.5), got '${option.trim()}'"
+        )
+        val key = option.substring(0, equals).trim()
+        val value = option.substring(equals + 1).trim()
+        if (key !in setOf("fill", "force", "hardness", "size", "exclude", "effect")) {
+            throw IllegalArgumentException(
+                "$owner: unknown option '$key' (available: fill, force, hardness, size, exclude, effect)"
+            )
+        }
+        if (key !in allowed) {
+            val where = if (shape == null) "FillField" else "$owner(${fieldShapeName(shape)})"
+            throw IllegalArgumentException("$owner: option '$key' is not available in $where")
+        }
+        if (!seen.add(key)) throw IllegalArgumentException("$owner: option '$key' is given twice")
+        when (key) {
+            "fill" -> fill = when (value.lowercase()) {
+                "true" -> true
+                "false" -> false
+                else -> throw IllegalArgumentException(
+                    "$owner: fill must be true or false, got '$value'"
+                )
+            }
+            "effect" -> when (value.lowercase()) {
+                "replace" -> add = false
+                "add" -> add = true
+                else -> throw IllegalArgumentException(
+                    "$owner: effect must be Replace or Add, got '$value'"
+                )
+            }
+            "force", "hardness" -> {
+                val expression = numberExpression(owner, value)
+                val constant = expression.constantNumberOrNull()
+                if (constant != null && (constant < 0.0 || constant > 1.0)) {
+                    throw IllegalArgumentException(
+                        "$owner: $key must be between 0 and 1, got $value"
+                    )
+                }
+                if (key == "force") force = expression else hardness = expression
+            }
+            "size" -> {
+                val expression = numberExpression(owner, value)
+                val constant = expression.constantNumberOrNull()
+                if (constant != null && (constant < 1.0 || constant.toInt().toDouble() != constant)) {
+                    throw IllegalArgumentException(
+                        "$owner: size must be an integer greater than or equal to 1, got $value"
+                    )
+                }
+                size = expression
+            }
+            "exclude" -> when (value.lowercase()) {
+                "none" -> { excludeAll = false; excludeGrain = null }
+                "all" -> { excludeAll = true; excludeGrain = null }
+                else -> {
+                    val expression = numberExpression(owner, value)
+                    val constant = expression.constantNumberOrNull()
+                    if (constant != null && constant.toInt().toDouble() != constant) {
+                        throw IllegalArgumentException(
+                            "$owner: exclude must be None, All or an agent type id, got $value"
+                        )
+                    }
+                    excludeAll = false
+                    excludeGrain = expression
+                }
+            }
+        }
+    }
+    return FieldPaintOptions(fill, force, hardness, size, excludeAll, excludeGrain, add)
+}
+
+/**
+ * `SetField(shape, field, ...)`, `AddField(shape, field, ...)` et `EraseField(shape, field, ...)` :
+ * peinture géométrique d'un champ. Les formes et les options sont décrites sur [Action.FieldPaint].
+ */
+private fun parseFieldPaintAction(owner: String, argsText: String, allowMeta: Boolean): Action.FieldPaint {
+    if (!allowMeta) throw IllegalArgumentException(
+        "$owner is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+    )
+    val (shapeWord, rest) = splitShapeCall(owner, argsText)
+    val shape = when (shapeWord) {
+        "rect" -> FieldPaintShape.Rect
+        "circle" -> FieldPaintShape.Circle
+        "line" -> FieldPaintShape.Line
+        "point" -> FieldPaintShape.Point
+        else -> FieldPaintShape.World
+    }
+    val mode = when (owner) {
+        "AddField" -> FieldPaintMode.Add
+        "EraseField" -> FieldPaintMode.Erase
+        else -> FieldPaintMode.Replace
+    }
+    val baseCount = when (shape) {
+        FieldPaintShape.Point -> 3
+        FieldPaintShape.Line, FieldPaintShape.Rect -> 5
+        FieldPaintShape.Circle -> 4
+        FieldPaintShape.World -> 1
+    }
+    val expected = when (shape) {
+        FieldPaintShape.Point -> "field, x, y[, options]"
+        FieldPaintShape.Line -> "field, x1, y1, x2, y2[, options]"
+        FieldPaintShape.Rect -> "field, x1, y1, x2, y2[, options]"
+        FieldPaintShape.Circle -> "field, x, y, radius[, options]"
+        FieldPaintShape.World -> "field[, options]"
+    }
+    if (rest.size < baseCount) throw IllegalArgumentException(
+        "$owner(${fieldShapeName(shape)}, ...) expects $expected, got ${rest.size} arguments after the shape"
+    )
+    val field = parseFieldTarget(owner, rest[0])
+    val coords = rest.drop(1).take(baseCount - 1).map { numberExpression(owner, it) }
+    val zero = numberExpression(owner, "0")
+    var x1 = zero
+    var y1 = zero
+    var x2 = zero
+    var y2 = zero
+    when (shape) {
+        FieldPaintShape.Point -> { x1 = coords[0]; y1 = coords[1] }
+        FieldPaintShape.Line, FieldPaintShape.Rect -> {
+            x1 = coords[0]; y1 = coords[1]; x2 = coords[2]; y2 = coords[3]
+        }
+        FieldPaintShape.Circle -> { x1 = coords[0]; y1 = coords[1]; x2 = coords[2] }
+        FieldPaintShape.World -> Unit
+    }
+    val options = parseFieldOptions(owner, shape, mode, rest.drop(baseCount))
+    return Action.FieldPaint(
+        mode = mode, shape = shape, field = field,
+        x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+        force = options.force, hardness = options.hardness, size = options.size,
+        fill = options.fill, excludeAll = options.excludeAll, excludeGrain = options.excludeGrain
+    )
+}
+
+/** `FillField(field, x, y[, options])` : remplissage 4-connexe d'un champ. */
+private fun parseFieldFillAction(argsText: String, allowMeta: Boolean): Action.FieldFill {
+    if (!allowMeta) throw IllegalArgumentException(
+        "FillField is a meta-action: it belongs to a simulation modifier, not to a behaviour"
+    )
+    val args = if (argsText.isEmpty()) emptyList() else splitTopLevelArguments(argsText)
+    if (args.size < 3) throw IllegalArgumentException(
+        "FillField expects field, x, y[, options] — for example FillField(0, 5, 5, force=1, effect=Replace, exclude=All) — got ${args.size} arguments"
+    )
+    val field = parseFieldTarget("FillField", args[0])
+    val x = numberExpression("FillField", args[1])
+    val y = numberExpression("FillField", args[2])
+    val options = parseFieldOptions("FillField", null, null, args.drop(3))
+    return Action.FieldFill(
+        field = field, x = x, y = y, force = options.force, add = options.add,
+        excludeAll = options.excludeAll, excludeGrain = options.excludeGrain
+    )
 }
 
 /** `AddSensor(rect|circle|line|point|world, ...)` et `EraseSensor(...)`. */

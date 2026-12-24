@@ -10,6 +10,7 @@ import com.centyllion.client.controller.utils.UndoRedoSupport
 import com.centyllion.client.tutorial.ActionsTutorial
 import com.centyllion.client.tutorial.BacteriasTutorial
 import com.centyllion.client.tutorial.DisplayTutorial
+import com.centyllion.client.tutorial.DrawingFieldsTutorial
 import com.centyllion.client.tutorial.EditSelectionTutorial
 import com.centyllion.client.tutorial.GettingStartedTour
 import com.centyllion.client.tutorial.MeasuresGeometriesTutorial
@@ -560,6 +561,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             expert to MetaActionsTutorial(this),
             expert to PropertiesTutorial(this),
             expert to MeasuresGeometriesTutorial(this),
+            expert to DrawingFieldsTutorial(this),
             beginner to DisplayTutorial(this)
         )
 
