@@ -53,6 +53,20 @@ class FieldPaletteTest {
         assertFalse(omitted.contains("displayOthers"))
         assertFalse(omitted.contains("renderMode"))
         assertFalse(omitted.contains("renderPalette"))
+        assertFalse(omitted.contains("renderAgents"))
+        assertTrue(SimulationSettings().renderAgents, "les agents sont affichés par défaut en mode Rendu")
+    }
+
+    @Test
+    fun renderAgentsFalseIsEncodedAndDecoded() {
+        val settings = SimulationSettings(size = 25, renderAgents = false)
+        assertFalse(settings.renderAgents)
+        val encoded = Json { encodeDefaults = false }.encodeToString(
+            Simulation.serializer(), Simulation(name = "s", description = "", settings = settings)
+        )
+        assertTrue(encoded.contains("\"renderAgents\": false") || encoded.contains("\"renderAgents\":false"))
+        val decoded = Json { ignoreUnknownKeys = true }.decodeFromString(Simulation.serializer(), encoded)
+        assertFalse(decoded.settings.renderAgents)
     }
 
     @Test

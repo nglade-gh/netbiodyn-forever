@@ -714,16 +714,20 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
       champ donné.</li>
     <li>Le mode Rendu ne change <b>ni les valeurs du modèle, ni le fichier</b> : c'est un réglage
       d'affichage de la session. Il s'applique aussi aux captures.</li>
+    <li>En mode Rendu, l'interrupteur <b>Display agents</b> (<b>Afficher les agents</b>) dessine les
+      agents en surimpression des champs normalisés (activé par défaut) : les agents restent
+      visibles même si un champ est opaque.</li>
     <li>Un modèle peut porter des <b>défauts d'affichage</b> dans son fichier
       (<code>settings.displayProperty</code>, <code>displayOthers</code>, <code>renderMode</code>,
-      <code>renderPalette</code>), appliqués à l'ouverture : par exemple <code>cyclin</code> pour
-      EDO_Cycline, ou Rendu + Inferno pour Turing_spots_random. Une propriété absente du modèle chargé
-      est ignorée et la liste revient à <b>None</b> (elle ne garde pas la propriété du modèle
-      précédent).</li>
+      <code>renderPalette</code>, <code>renderAgents</code>), appliqués à l'ouverture : par exemple
+      <code>cyclin</code> pour EDO_Cycline, ou Rendu + Inferno pour Turing_spots_random. Une
+      propriété absente du modèle chargé est ignorée et la liste revient à <b>None</b> (elle ne
+      garde pas la propriété du modèle précédent).</li>
   </ul>
   <p>
     Le sélecteur de palette n'est actif que lorsque le mode Rendu est coché ; l'infobulle de
-    l'interrupteur rappelle le principe.
+    l'interrupteur rappelle le principe. La fenêtre rose des modes a une hauteur fixe (celle du
+    mode Édition) pour que la grille ne saute pas quand on change de mode.
   </p>
 </section>
 

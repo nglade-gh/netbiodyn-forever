@@ -11763,6 +11763,13 @@ hr.centy-block-separator {
     position: relative;
 }
 
+/* Bulma affiche son propre pseudo-élément ::before dès le survol ; il doublait notre
+   infobulle et, clippé par la rangée, laissait une bande noire au-dessus des boutons. */
+[data-tooltip].centy-tooltip::before {
+    display: none !important;
+    content: none !important;
+}
+
 .centy-tooltip::after {
     content: attr(data-tooltip);
     position: absolute;
@@ -11937,6 +11944,9 @@ hr.centy-block-separator {
 /* Single-line simulation mode windows: keep the horizontal scroll invisible so the bar stays compact. */
 .centy-mode-row {
   scrollbar-width: none;
+  /* hauteur fixe = hauteur du mode Edition (le plus haut) : la grille ne saute plus */
+  height: 5.25rem;
+  box-sizing: border-box;
 }
 .centy-mode-row::-webkit-scrollbar {
   display: none;

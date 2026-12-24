@@ -163,6 +163,12 @@ class SimulatorViewController(
 
     private var image: ImageData? = null
 
+    /** Transparent except for the agent cells, overlaid on the rendered fields when requested. */
+    private val agentBuffer: HTMLCanvasElement = (document.createElement("canvas") as HTMLCanvasElement)
+    private val agentBufferCtx: CanvasRenderingContext2D?
+        get() = agentBuffer.getContext("2d") as? CanvasRenderingContext2D
+    private var agentImage: ImageData? = null
+
     private val newPixelView = js("function(img) { return new Uint8Array(img.data.buffer); }")
 
     /** Text selected in the page (empty when none): the shortcuts then belong to the browser. */
@@ -266,6 +272,15 @@ class SimulatorViewController(
 
     /** Palette used by [renderMode]. */
     var renderPalette: FieldPalette = FieldPalette.VIRIDIS
+        set(value) {
+            if (field != value) {
+                field = value
+                render()
+            }
+        }
+
+    /** In Render mode, draw the agents on top of the normalized fields. */
+    var renderAgents: Boolean = true
         set(value) {
             if (field != value) {
                 field = value
@@ -460,16 +475,47 @@ class SimulatorViewController(
         val encoded = displayProperty
         if (encoded != null) updateSaturationRange(encoded, agents, count)
 
+        // couche transparente des agents, dessinée par-dessus les champs en mode Rendu
+        val overlayAgents = renderMode && renderAgents
+        val overlayCtx = if (overlayAgents) agentBufferCtx else null
+        var overlayPixels: Uint8Array? = null
+        if (overlayCtx != null) {
+            if (agentBuffer.width != cellsW || agentBuffer.height != cellsH) {
+                agentBuffer.width = cellsW
+                agentBuffer.height = cellsH
+                agentImage = null
+            }
+            var layerImage = agentImage
+            if (layerImage == null || layerImage.width != cellsW || layerImage.height != cellsH) {
+                layerImage = overlayCtx.createImageData(cellsW.toDouble(), cellsH.toDouble())
+                agentImage = layerImage
+            }
+            val view = newPixelView(layerImage) as Uint8Array
+            for (k in 0 until view.length) view[k] = 0
+            overlayPixels = view
+        }
+
         // agents (empty cells take the background colour)
+        val overlay = overlayPixels
         for (i in 0 until count) {
             val id = agents[i]
             val visible = id >= 0 && id < grainColors.size && grainVisible[id]
-            val color = if (visible) (encodedColor(i, id, encoded) ?: background) else background
+            val chosen = if (visible) encodedColor(i, id, encoded) else null
+            val color = chosen ?: background
             val p = i * 4
             pixels[p] = (color and 0xff).toByte()
             pixels[p + 1] = ((color ushr 8) and 0xff).toByte()
             pixels[p + 2] = ((color ushr 16) and 0xff).toByte()
             pixels[p + 3] = 0xff.toByte()
+            if (overlay != null && chosen != null) {
+                overlay[p] = (chosen and 0xff).toByte()
+                overlay[p + 1] = ((chosen ushr 8) and 0xff).toByte()
+                overlay[p + 2] = ((chosen ushr 16) and 0xff).toByte()
+                overlay[p + 3] = 0xff.toByte()
+            }
+        }
+        if (overlayCtx != null && overlay != null) {
+            overlayCtx.putImageData(agentImage!!, 0.0, 0.0)
         }
 
         // superposition du masque d'une mesure (ou de toutes) : une teinte bleue translucide sur
@@ -757,6 +803,12 @@ class SimulatorViewController(
             )
         }
         ctx.imageSmoothingEnabled = false
+        if (renderMode && renderAgents) {
+            ctx.drawImage(
+                agentBuffer, offX, offY,
+                simulation.width * cellPx, simulation.height * cellPx
+            )
+        }
         if (!aids) return
 
         drawGrid(ctx, cellPx, offX, offY, viewWidth, viewHeight)

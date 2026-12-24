@@ -1973,6 +1973,8 @@ data class SimulationSettings(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val renderMode: Boolean = false,
     /** Default palette label of the normalized rendering (see [FieldPalette]), null = Viridis. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val renderPalette: String? = null,
+    /** Default "Display agents" state of the Rendering window: agents over the normalized fields. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val renderAgents: Boolean = true,
 ) {
     /** True when the grid uses the custom width and height instead of the square preset. */
     val isCustomSize: Boolean get() = customWidth > 0 && customHeight > 0
