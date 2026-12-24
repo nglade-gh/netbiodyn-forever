@@ -891,7 +891,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     fenêtre affichée à sa droite : <b>Features</b> (par défaut) pour Propriété, Masque et
     Géométrie, <b>Rendering</b> pour les interrupteurs <code>Render</code>, « Display agents » et
     <b>Grid</b>, la palette et le curseur <b>Saturation min</b> (alignés sur la même ligne),
-    <b>Drawing</b> pour la barre de dessin sur une seule ligne compacte, alignée à gauche et
+    <b>Drawing</b> pour la barre de dessin d'agents et la ligne d'édition des champs, sur deux lignes compactes, alignées à gauche et
     centrée verticalement dans la fenêtre (du déplacement à la poubelle) et <b>Editing</b> pour les deux lignes d'édition
     (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et options de
     collage). La hauteur du cadre rose est fixe (celle d'Editing) et un menu déroulant ouvert
@@ -1661,6 +1661,38 @@ AddAgent(world, 0, 1, 20, true)</code></pre>
     <li>Les cellules tracées sont celles des fonctions pures du noyau, les mêmes que celles des méta-actions <code>AddAgent(rect, …)</code>/<code>AddAgent(circle, …)</code> : un rectangle tracé à la main et un <code>AddAgent(rect, …)</code> de mêmes coordonnées couvrent exactement les mêmes cellules.</li>
     <li><b>Débordement</b> : une cellule de la forme qui sort de la grille est <b>repliée</b> sur le côté opposé (coordonnées modulo la largeur et la hauteur) quand l'interrupteur <b>« Torique ? »</b> est actif, et <b>perdue</b> sinon — la règle du collage.</li>
     <li>Les autres outils sont des pinceaux : le stylo pose l'agent sélectionné, le spray en pose au hasard, la gomme efface ; leur disque suit la <b>taille</b> choisie.</li>
+  </ul>
+
+  <h4>Éditer les champs par dessin (seconde ligne)</h4>
+  <p>La seconde ligne de la fenêtre <b>Drawing</b> cible un <b>champ</b> et son <b>état</b> : <b>Champ</b>
+  (<b>No field</b> / <b>Aucun champ</b> par défaut, ou un nom de champ), <b>État</b> (<b>Initial</b>
+  ou <b>Courant</b>), <b>Brosse</b> (<b>Ronde</b>, <b>Carrée</b>, <b>Stencil</b>, <b>Point</b>), taille
+  <code>s</code>, <b>Dureté</b>, <b>Force</b>, <b>Effet</b> (<b>Remplacer</b> ou <b>Ajouter</b>), bouton
+  <b>Remplir</b>, <b>Arrêt sur</b> un agent et <b>Effacer le champ</b>. Quand un champ est choisi,
+  les outils de la première ligne (stylo, ligne, rectangle, cercle, spray, gomme) estampillent
+  cette brosse sur le champ ; <b>No field</b> revient au dessin d'agents et désactive le
+  remplissage et l'effacement du champ.</p>
+  <ul>
+    <li><b>Dureté</b> : à 0, le centre de la brosse vaut 1 et son bord 0 (dégradé linéaire) ; à 1,
+      le bord est dur. Pour la brosse ronde, le profil est radial (distance euclidienne) ; pour
+      la carrée, même profil en distance de Chebyshev. <b>Point</b> couvre une case et
+      <b>Stencil</b> applique le motif chargé dans le presse-papiers (comme un stencil d'agents).</li>
+    <li><b>Force</b> règle la valeur maximale déposée au centre. En <b>Remplacer</b>, une case de
+      poids <code>w</code> devient <code>(1−w)·v + w·force</code> ; en <b>Ajouter</b>,
+      <code>v + w·force</code> ; la gomme revient vers <code>minField</code>. La valeur reste
+      bornée entre <code>minField</code> et 1.</li>
+    <li><b>Remplissage</b> : depuis la case cliquée, en 4-connexité. Sans agent d'arrêt, il atteint
+      toute la grille ; avec un agent choisi dans <b>Arrêt sur</b>, ses cases sont des murs et ne
+      sont pas modifiées. La dureté et la forme de la brosse ne s'appliquent pas au remplissage.</li>
+    <li><b>État Initial</b> : le dessin est enregistré dans le raster initial du modèle
+      (<code>simulation.fieldInitial</code>), visible au pas 0, appliqué après les formules
+      <code>initial</code> au premier pas et conservé par le rewind. Au-delà du pas 0, peindre
+      l'état initial ne change pas le champ courant : la valeur apparaît après un rewind.</li>
+    <li><b>État Courant</b> : le dessin modifie seulement les valeurs du simulateur courant ; il
+      disparaît au rewind et au rechargement. Au pas 0, il n'est pas enregistré dans le modèle et
+      peut être écrasé par les conditions initiales au premier pas.</li>
+    <li><b>Effacer le champ</b> vide le raster initial du champ ciblé en état Initial, ou son champ
+      courant en état Courant.</li>
   </ul>
 
   <h3 id="stencil">7.5 Charger un stencil (coller un motif)</h3>

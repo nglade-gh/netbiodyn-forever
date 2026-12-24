@@ -619,9 +619,9 @@ défaut), **Rendering** (`Rendu`), **Drawing** (`Dessin`) et **Editing** (`Édit
 **Features** regroupe Propriété (avec encodage et « Display others »), Masque et Géométrie ;
 **Rendering** regroupe sur une même ligne les interrupteurs `Render`, `Display agents`
 (`Afficher les agents`) et `Grid` (`Grille`), la palette et le curseur `Saturation min` ; **Drawing**
-regroupe sur une seule ligne compacte, alignée à gauche et centrée verticalement dans la fenêtre,
-toute la barre de dessin, du déplacement à la poubelle (outils, « Fill ? » sur la même ligne,
-taille, ajout aléatoire et effacement) ; **Editing** regroupe les deux lignes d'édition
+regroupe sur deux lignes compactes, alignées à gauche et centrées verticalement dans la fenêtre,
+la barre de dessin d'agents (outils, « Fill ? », taille, ajout aléatoire, corbeille) et la ligne
+d'édition des champs ; **Editing** regroupe les deux lignes d'édition
 (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et les options de
 collage). Les fenêtres compactes
 partagent la classe `.centy-mode-row` et une **hauteur fixe égale à celle du mode Editing**
@@ -656,6 +656,26 @@ simulation et quand ces quatre réglages changent. Une propriété inconnue du n
 précédent. Tests noyau : `FieldPaletteTest` (normalisation, plage constante/NaN, extrémités et
 bornes des palettes, correspondance des libellés de palette, conservation des défauts d'affichage
 et omission des valeurs par défaut).
+
+**Édition des champs par dessin.** La seconde ligne de **Drawing** cible un champ (`Champ` :
+`Aucun champ` par défaut, ou U, V…), son état (`Initial` ou `Courant`), une brosse (`Ronde`,
+`Carrée`, `Stencil`, `Point`) de taille `s` réglable, la dureté et la force, l'effet
+(`Remplacer` ou `Ajouter`), le bouton **Remplir**, l'agent d'arrêt du remplissage et
+**Effacer le champ**. Les outils de la première ligne (stylo, ligne, rectangle, cercle, spray,
+gomme) estampillent cette brosse quand un champ est ciblé ; `Aucun champ` rend le dessin
+d'agents. La dureté règle le dégradé (0 : centre à 1, bord à 0 ; 1 : bord dur) ; la force fixe
+la valeur maximale déposée au centre. En mode `Remplacer`, une case de poids `w` devient
+`(1-w)·v + w·force` ; en mode `Ajouter`, `v + w·force` (borné à `minField..1`) ; la gomme
+revient vers `minField`. Le remplissage part de la case cliquée en 4-connexité : sans agent
+d'arrêt il atteint toute la grille ; avec un agent choisi, ses cases sont des murs exclus. Le
+dessin `Initial` alimente le raster initial du modèle (`Simulation.fieldInitial`, liste de
+`FieldInitialCells(fieldId, cells)` case → valeur, omise quand vide), visible au pas 0, appliqué
+après les formules `initial` au premier pas et conservé par le rewind ; au-delà du pas 0 il ne
+change que la condition initiale (visible après rewind). Le dessin `Courant` ne modifie que les
+tableaux du `Simulator` courant : il disparaît au rewind et au rechargement, et au pas 0 il peut
+être écrasé par les conditions initiales au premier pas. Le stencil réutilise le presse-papiers
+(mode Stencil avec un motif chargé). Tests noyau : `FieldPaintingTest` (profil de brosse,
+dureté, force, effets, remplissage 4-connexe, raster initial, sérialisation).
 
 ### 4.8 Exemples complets
 

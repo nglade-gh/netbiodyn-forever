@@ -2,6 +2,7 @@ package com.centyllion.client.controller.model
 
 import bulma.*
 import bulma.Field
+import bulma.extension.Slider
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.SATURATION_BINS
 import com.centyllion.expression.NumericEncoding
@@ -24,6 +25,8 @@ import org.w3c.dom.CanvasRenderingContext2D
 import org.w3c.dom.Path2D
 import org.w3c.dom.HTMLCanvasElement
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLOptionElement
+import org.w3c.dom.HTMLSelectElement
 import org.w3c.dom.ImageData
 import org.w3c.dom.Node
 import org.w3c.dom.events.Event
@@ -62,6 +65,9 @@ private const val WINDOW_SCALE_STEP = 1.2
 /** Facteur minimal de la fenêtre de grille par rapport à la taille maximale. */
 private const val WINDOW_SCALE_MIN = 0.2
 
+/** Cible d'une passe de brosse sur un champ : condition initiale ou état courant. */
+private enum class FieldPaintTarget { Initial, Current }
+
 class SimulatorViewController(
     simulator: Simulator, val page: BulmaPage, readOnly: Boolean = true,
     initialSelectedGrain: Grain? = null,
@@ -72,6 +78,24 @@ class SimulatorViewController(
     // simulation content edition
     private var selectedTool: EditTool = EditTool.Pen
     private var selectedSize: ToolSize = ToolSize.Fine
+
+    // ------------------------------------------------------- field drawing line
+    /** Mise à jour des contrôles de champ : faux avant que la barre soit construite. */
+    private var fieldControlsReady = false
+
+    /** Champ ciblé par la seconde ligne de dessin (null : dessin d'agents). */
+    private var selectedFieldId: Int? = null
+
+    /** État écrit par la brosse : condition initiale du modèle, ou champ courant du simulateur. */
+    private var fieldPaintTarget = FieldPaintTarget.Initial
+
+    private var fieldBrushShape = FieldBrushShape.Round
+    private var fieldBrushSize = 10
+    private var fieldHardness = 0.5
+    private var fieldForce = 1.0
+    private var fieldPaintEffect = FieldPaintEffect.Replace
+    private var fieldFillTool = false
+    private var fieldStopGrainId: Int? = null
 
     /**
      * True when the rectangle and circle tools draw a solid shape: the "Fill ?" switch of the
@@ -111,6 +135,7 @@ class SimulatorViewController(
                 window.setTimeout({ layout() }, 0)
                 window.setTimeout({ layout() }, 120)
             }
+            if (fieldControlsReady) refreshFieldSelectors()
             render()
         }
     }
@@ -964,6 +989,8 @@ class SimulatorViewController(
                 panX = evt.clientX.toDouble()
                 panY = evt.clientY.toDouble()
                 display.style.cursor = "grabbing"
+            } else if (activeField() != null && fieldFillTool) {
+                cellAt(evt)?.let { (x, y) -> fillFieldAt(x, y) }
             } else {
                 cellAt(evt)?.let { (x, y) ->
                     drawStep = 0
@@ -1151,8 +1178,134 @@ class SimulatorViewController(
         forEachShapeCell(circleRows(sourceX, sourceY, radius, fillShapes), block)
     }
 
+    /** Poids maximal par case d'une passe : évite de peindre deux fois la même case d'un geste. */
+    private fun putMaxWeight(weights: MutableMap<Int, Double>, index: Int, weight: Double) {
+        if (weight <= 0.0) return
+        if (weight > (weights[index] ?: 0.0)) weights[index] = weight
+    }
+
+    /** Estampille la brosse courante (ronde, carrée, stencil ou point) autour de `(cx, cy)`. */
+    private fun addBrushStamp(weights: MutableMap<Int, Double>, cx: Int, cy: Int) {
+        val sim = data.simulation
+        when (fieldBrushShape) {
+            FieldBrushShape.Round, FieldBrushShape.Square -> {
+                val size = fieldBrushSize.coerceAtLeast(1)
+                val r = size / 2
+                for (dy in -r..r) {
+                    for (dx in -r..r) {
+                        val x = cx + dx
+                        val y = cy + dy
+                        if (x < 0 || y < 0 || x >= sim.width || y >= sim.height) continue
+                        val weight = fieldBrushWeight(fieldBrushShape, dx, dy, size, fieldHardness)
+                        if (weight > 0.0) putMaxWeight(weights, sim.toIndex(x, y), weight)
+                    }
+                }
+            }
+            FieldBrushShape.Point -> {
+                if (cx in 0 until sim.width && cy in 0 until sim.height) {
+                    putMaxWeight(weights, sim.toIndex(cx, cy), 1.0)
+                }
+            }
+            FieldBrushShape.Stencil -> {
+                val pattern = clipboard ?: return
+                val cw = clipboardWidth
+                val ch = clipboardHeight
+                if (cw <= 0 || ch <= 0) return
+                val ox = cx - cw / 2
+                val oy = cy - ch / 2
+                for (row in 0 until ch) {
+                    val y = oy + row
+                    if (y < 0 || y >= sim.height) continue
+                    for (column in 0 until cw) {
+                        val x = ox + column
+                        if (x < 0 || x >= sim.width) continue
+                        if (pattern[row * cw + column] >= 0) {
+                            putMaxWeight(weights, sim.toIndex(x, y), 1.0)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Applique les poids d'une passe au champ ciblé, dans l'état initial ou courant. */
+    private fun applyFieldWeights(field: com.centyllion.model.Field, weights: Map<Int, Double>, erasing: Boolean) {
+        val array = data.field(field.id)
+        if (array.isEmpty()) return
+        for ((index, weight) in weights) {
+            if (index !in array.indices) continue
+            val initial = fieldPaintTarget == FieldPaintTarget.Initial
+            val current = if (initial) data.initialFieldBaseValue(field.id, index) else array[index]
+            val value = paintedFieldValue(current, fieldForce, weight, fieldPaintEffect, erasing)
+            if (initial) data.setInitialFieldValue(field.id, index, value)
+            else data.setCurrentFieldValue(field.id, index, value)
+        }
+    }
+
+    /** Outils de la première ligne appliqués au champ sélectionné via la brosse de la seconde. */
+    private fun drawFieldOnSimulation(field: com.centyllion.model.Field) {
+        if (fieldFillTool) return
+        val weights = mutableMapOf<Int, Double>()
+        when (selectedTool) {
+            EditTool.Pen, EditTool.Spray, EditTool.Eraser -> if (drawStep >= 0) {
+                addBrushStamp(weights, simulationX, simulationY)
+            }
+            EditTool.Line -> if (drawStep == -1) {
+                line(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j ->
+                    addBrushStamp(weights, i, j)
+                }
+            }
+            EditTool.Square -> if (drawStep == -1) {
+                square(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j ->
+                    addBrushStamp(weights, i, j)
+                }
+            }
+            EditTool.Circle -> if (drawStep == -1) {
+                circleShape(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j ->
+                    addBrushStamp(weights, i, j)
+                }
+            }
+            EditTool.Move -> {}
+        }
+        if (weights.isNotEmpty()) {
+            applyFieldWeights(field, weights, selectedTool == EditTool.Eraser)
+            if (fieldPaintTarget == FieldPaintTarget.Initial) onUpdate(drawStep == -1, data, this)
+            render()
+        } else if (fieldPaintTarget == FieldPaintTarget.Initial && drawStep == -1) {
+            // fin d'un trait libre (pinceau, spray, gomme) : publie le raster initial dans le modèle
+            onUpdate(true, data, this)
+        }
+    }
+
+    /** Remplit le champ ciblé depuis `(x, y)`, en s'arrêtant sur l'agent choisi le cas échéant. */
+    private fun fillFieldAt(x: Int, y: Int) {
+        val field = activeField() ?: return
+        val sim = data.simulation
+        if (x < 0 || y < 0 || x >= sim.width || y >= sim.height) return
+        val stopId = fieldStopGrainId
+        val cells = floodFillCells(sim.width, sim.height, sim.toIndex(x, y)) { index ->
+            stopId != null && data.idAtIndex(index) == stopId
+        }
+        if (cells.isEmpty()) return
+        val initial = fieldPaintTarget == FieldPaintTarget.Initial
+        val array = data.field(field.id)
+        for (index in cells) {
+            if (index !in array.indices) continue
+            val current = if (initial) data.initialFieldBaseValue(field.id, index) else array[index]
+            val value = paintedFieldValue(current, fieldForce, 1.0, fieldPaintEffect)
+            if (initial) data.setInitialFieldValue(field.id, index, value)
+            else data.setCurrentFieldValue(field.id, index, value)
+        }
+        if (initial) onUpdate(true, data, this)
+        render()
+    }
+
     fun drawOnSimulation() {
         if (readOnly) return
+        activeField()?.let { field ->
+            drawFieldOnSimulation(field)
+            return
+        }
         when (selectedTool) {
             EditTool.Pen -> if (drawStep >= 0) {
                 selectedGrain?.id?.let { id -> circle(simulationX, simulationY) { i, j -> writeGrain(i, j, id) } }
@@ -2059,14 +2212,320 @@ class SimulatorViewController(
         root.style.flex = "0 0 auto"
     }
 
-    /** Barre de dessin compacte, alignée à gauche et centrée verticalement dans la rangée. */
-    val toolbar = Div(toolsRow, sizeDropdown, randomAddField, clearAllButton).apply {
-        root.classList.add("is-flex", "is-align-items-center", "centy-draw-toolbar")
+    // ------------------------------------------------ field drawing (second line)
+
+    private fun newDrawingSelect(): HTMLSelectElement =
+        (document.createElement("select") as HTMLSelectElement).apply {
+            style.height = "2rem"
+            style.width = "100%"
+            style.fontSize = "0.72rem"
+            style.paddingTop = "0"
+            style.paddingBottom = "0"
+            style.paddingLeft = "0.45rem"
+            style.paddingRight = "1.5rem"
+        }
+
+    private fun wrapDrawingSelect(select: HTMLSelectElement, width: String): Div = Div().apply {
+        root.classList.add("select", "is-rounded")
+        root.style.height = "2rem"
+        root.style.width = width
+        root.style.flex = "0 0 auto"
+        root.appendChild(select)
+    }
+
+    private fun labeledDrawingControl(label: String, control: BulmaElement): Div = Div().apply {
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("align-items", "center")
+        root.style.setProperty("gap", "0.2rem")
+        root.style.marginLeft = "0"
+        root.style.marginBottom = "0"
+        root.style.flex = "0 0 auto"
+        val labelElement = (document.createElement("span") as HTMLElement).apply {
+            textContent = label
+            style.fontSize = "0.7rem"
+            style.whiteSpace = "nowrap"
+            style.color = "#4a4a4a"
+        }
+        val controlElement = (document.createElement("div") as HTMLElement).apply {
+            classList.add("control")
+            appendChild(control.root)
+        }
+        root.appendChild(labelElement)
+        root.appendChild(controlElement)
+    }
+
+    /** Contrôle sans libellé visible : une infobulle native donne son nom, la ligne reste compacte. */
+    private fun titledDrawingControl(title: String, control: BulmaElement): Div = Div().apply {
+        root.style.setProperty("display", "flex")
+        root.style.setProperty("align-items", "center")
+        root.style.flex = "0 0 auto"
+        root.title = page.i18n(title)
+        val controlElement = (document.createElement("div") as HTMLElement).apply {
+            classList.add("control")
+            appendChild(control.root)
+        }
+        root.appendChild(controlElement)
+    }
+
+    private val fieldSelect = newDrawingSelect().apply {
+        addEventListener("change", {
+            selectedFieldId = value.toIntOrNull()
+            if (fieldFillTool) fieldFillTool = false
+            updateFieldControlsState()
+            render()
+        })
+    }
+
+    private val fieldStateSelect = newDrawingSelect().apply {
+        addEventListener("change", {
+            fieldPaintTarget =
+                if (value == "current") FieldPaintTarget.Current else FieldPaintTarget.Initial
+        })
+    }
+
+    private val fieldBrushSelect = newDrawingSelect().apply {
+        addEventListener("change", {
+            fieldBrushShape = runCatching { FieldBrushShape.valueOf(value) }
+                .getOrDefault(FieldBrushShape.Round)
+            if (fieldFillTool) {
+                fieldFillTool = false
+                updateFieldControlsState()
+            }
+            render()
+        })
+    }
+
+    private val fieldEffectSelect = newDrawingSelect().apply {
+        addEventListener("change", {
+            fieldPaintEffect =
+                if (value == "add") FieldPaintEffect.Add else FieldPaintEffect.Replace
+        })
+    }
+
+    private val fieldStopAgentSelect = newDrawingSelect().apply {
+        addEventListener("change", { fieldStopGrainId = value.toIntOrNull() })
+    }
+
+    private val fieldBrushSizeInput: Input = Input("10", rounded = true, columns = 3) { _, value ->
+        val parsed = value.toIntOrNull()
+        if (parsed != null) {
+            val maxSize = max(1, max(data.simulation.width, data.simulation.height))
+            fieldBrushSize = parsed.coerceIn(1, maxSize)
+        }
+    }.apply {
+        root.style.height = "2rem"
+        root.style.width = "2.8rem"
+        root.style.fontSize = "0.72rem"
+        root.style.paddingTop = "0"
+        root.style.paddingBottom = "0"
+    }
+
+    private val fieldHardnessSlider = Slider(
+        "0.5", "0", "1", "0.05", color = ElementColor.Info, circle = true
+    ) { _, value ->
+        fieldHardness = value.toDoubleOrNull()?.coerceIn(0.0, 1.0) ?: fieldHardness
+    }.apply { root.style.width = "42px" }
+
+    private val fieldForceSlider = Slider(
+        "1", "0", "1", "0.05", color = ElementColor.Info, circle = true
+    ) { _, value ->
+        fieldForce = value.toDoubleOrNull()?.coerceIn(0.0, 1.0) ?: fieldForce
+    }.apply { root.style.width = "42px" }
+
+    private val fillFieldButton = withTooltip(
+        iconButton(Icon("fill"), ElementColor.Info, rounded = true) { toggleFieldFill() },
+        "Fill the field from the clicked cell"
+    )
+
+    private val clearFieldButton = withTooltip(
+        iconButton(Icon("trash"), ElementColor.Danger, true) { clearSelectedField() },
+        "Clear the selected field"
+    )
+
+    private val fieldLabelField = titledDrawingControl(
+        "Field", wrapDrawingSelect(fieldSelect, "72px")
+    )
+    private val fieldStateField = titledDrawingControl(
+        "State", wrapDrawingSelect(fieldStateSelect, "62px")
+    )
+    private val fieldBrushField = titledDrawingControl(
+        "Brush", wrapDrawingSelect(fieldBrushSelect, "64px")
+    )
+    private val fieldSizeField = labeledDrawingControl("s", fieldBrushSizeInput)
+    private val fieldHardnessField = labeledDrawingControl(page.i18n("Hardness"), fieldHardnessSlider)
+    private val fieldForceField = labeledDrawingControl(page.i18n("Force"), fieldForceSlider)
+    private val fieldEffectField = titledDrawingControl(
+        "Effect", wrapDrawingSelect(fieldEffectSelect, "68px")
+    )
+    private val fieldStopField = titledDrawingControl(
+        "Stop on", wrapDrawingSelect(fieldStopAgentSelect, "72px")
+    )
+    private val fillFieldControl = Control(fillFieldButton).apply { root.style.flex = "0 0 auto" }
+    private val clearFieldControl = Control(clearFieldButton).apply { root.style.flex = "0 0 auto" }
+
+    /** Deuxième ligne du dessin : édition par brosse et remplissage des champs. */
+    private val fieldDrawLine = Div(
+        fieldLabelField, fieldStateField, fieldBrushField, fieldSizeField,
+        fieldHardnessField, fieldForceField, fieldEffectField,
+        fillFieldControl, fieldStopField, clearFieldControl
+    ).apply {
+        root.classList.add("is-flex", "is-align-items-center", "centy-field-draw-line")
+        root.style.setProperty("flex-wrap", "nowrap")
+        root.style.justifyContent = "flex-start"
+        root.style.width = "max-content"
+        root.style.flex = "0 0 auto"
+        root.style.setProperty("gap", "0.2rem")
+    }
+
+    /** Première ligne du dessin : outils d'agents, taille, ajout aléatoire et corbeille. */
+    private val agentDrawLine = Div(toolsRow, sizeDropdown, randomAddField, clearAllButton).apply {
+        root.classList.add("is-flex", "is-align-items-center", "centy-draw-line")
         root.style.setProperty("flex-wrap", "nowrap")
         root.style.justifyContent = "flex-start"
         root.style.width = "max-content"
         root.style.flex = "0 0 auto"
         root.style.setProperty("gap", "0.4rem")
+    }
+
+    /** Barre de dessin compacte sur deux lignes, alignée à gauche et centrée verticalement. */
+    val toolbar = Div(agentDrawLine, fieldDrawLine).apply {
+        root.classList.add("is-flex", "is-align-items-center", "centy-draw-toolbar")
+        root.style.setProperty("flex-direction", "column")
+        root.style.setProperty("flex-wrap", "nowrap")
+        root.style.justifyContent = "center"
+        root.style.width = "max-content"
+        root.style.flex = "0 0 auto"
+        root.style.setProperty("gap", "0.25rem")
+    }
+
+    /** Remplit les listes dépendant du modèle (champs, agents d'arrêt) et l'état des contrôles. */
+    private fun refreshFieldSelectors() {
+        if (!fieldControlsReady) return
+        val activeField = selectedFieldId?.takeIf { id -> data.model.fields.any { it.id == id } }
+        selectedFieldId = activeField
+        fillDrawingSelect(
+            fieldSelect,
+            listOf("" to page.i18n("No field")) + data.model.fields.map {
+                it.id.toString() to it.name.ifBlank { it.label() }
+            },
+            activeField?.toString() ?: ""
+        )
+        val activeStop = fieldStopGrainId?.takeIf { id -> data.model.grains.any { it.id == id } }
+        fieldStopGrainId = activeStop
+        fillDrawingSelect(
+            fieldStopAgentSelect,
+            listOf("" to page.i18n("No stop")) + data.model.grains.map {
+                it.id.toString() to it.name.ifBlank { it.label() }
+            },
+            activeStop?.toString() ?: ""
+        )
+        fillDrawingSelect(
+            fieldStateSelect,
+            listOf(
+                "initial" to page.i18n("Initial"),
+                "current" to page.i18n("Current")
+            ),
+            if (fieldPaintTarget == FieldPaintTarget.Current) "current" else "initial"
+        )
+        fillDrawingSelect(
+            fieldBrushSelect,
+            FieldBrushShape.entries.map {
+                it.name to page.i18n(when (it) {
+                    FieldBrushShape.Round -> "Round"
+                    FieldBrushShape.Square -> "Square"
+                    FieldBrushShape.Stencil -> "Stencil"
+                    FieldBrushShape.Point -> "Point"
+                })
+            },
+            fieldBrushShape.name
+        )
+        fillDrawingSelect(
+            fieldEffectSelect,
+            listOf(
+                "replace" to page.i18n("Replace"),
+                "add" to page.i18n("Add")
+            ),
+            if (fieldPaintEffect == FieldPaintEffect.Add) "add" else "replace"
+        )
+        updateFieldControlsState()
+    }
+
+    private fun fillDrawingSelect(
+        select: HTMLSelectElement,
+        options: List<Pair<String, String>>,
+        selected: String
+    ) {
+        select.innerHTML = ""
+        for ((value, label) in options) {
+            val option = document.createElement("option") as HTMLOptionElement
+            option.value = value
+            option.textContent = label
+            select.appendChild(option)
+        }
+        select.value = if (options.any { it.first == selected }) selected else (options.firstOrNull()?.first ?: "")
+    }
+
+    private fun activeField(): com.centyllion.model.Field? =
+        selectedFieldId?.let { id -> data.model.fields.firstOrNull { it.id == id } }
+
+    /** Écoute les frappes dans le champ de taille : le callback Bulma n'est pas fiable en saisie. */
+    private fun installFieldSizeInputListener() {
+        val element = ((fieldBrushSizeInput.root as? org.w3c.dom.HTMLInputElement)
+            ?: (fieldBrushSizeInput.root.querySelector("input") as? org.w3c.dom.HTMLInputElement))
+            ?: return
+        val applySize = {
+            val parsed = element.value.toIntOrNull()
+            if (parsed != null) {
+                val maxSize = max(1, max(data.simulation.width, data.simulation.height))
+                fieldBrushSize = parsed.coerceIn(1, maxSize)
+            }
+        }
+        element.addEventListener("input", { applySize() })
+        element.addEventListener("change", {
+            applySize()
+            element.value = fieldBrushSize.toString()
+        })
+    }
+
+    private fun updateFieldControlsState() {
+        if (!fieldControlsReady) return
+        val active = activeField() != null
+        fieldStateSelect.disabled = !active
+        fieldBrushSelect.disabled = !active
+        ((fieldBrushSizeInput.root as? org.w3c.dom.HTMLInputElement)
+            ?: (fieldBrushSizeInput.root.querySelector("input") as? org.w3c.dom.HTMLInputElement))
+            ?.disabled = !active
+        fieldHardnessSlider.disabled = !active
+        fieldForceSlider.disabled = !active
+        fieldEffectSelect.disabled = !active
+        fieldStopAgentSelect.disabled = !active
+        fillFieldButton.disabled = !active
+        clearFieldButton.disabled = !active
+        // les actions « agents » de la première ligne ne doivent pas surprendre quand un champ est ciblé
+        clearAllButton.disabled = active
+        val invalidRandomCount = randomAddCountInput.value.toIntOrNull()?.let { it <= 0 } ?: true
+        randomAddButton.disabled = active || invalidRandomCount
+        fillFieldButton.color = if (active && fieldFillTool) ElementColor.Warning else ElementColor.Info
+        fillFieldButton.outlined = !(active && fieldFillTool)
+    }
+
+    private fun toggleFieldFill() {
+        if (activeField() == null) return
+        fieldFillTool = !fieldFillTool
+        updateFieldControlsState()
+        render()
+    }
+
+    private fun clearSelectedField() {
+        val field = activeField() ?: return
+        when (fieldPaintTarget) {
+            FieldPaintTarget.Initial -> {
+                data.clearInitialField(field.id)
+                onUpdate(true, data, this)
+            }
+            FieldPaintTarget.Current -> data.clearCurrentField(field.id)
+        }
+        render()
     }
 
     // ------------------------------------------------------------- edit toolbar
@@ -2395,12 +2854,19 @@ class SimulatorViewController(
         document.addEventListener("keydown", shortcutCallback)
         editToolbar.hidden = readOnly
         refreshEditButtons()
+        fieldControlsReady = true
+        installFieldSizeInputListener()
+        refreshFieldSelectors()
     }
 
     fun selectTool(tool: EditTool) {
         toolButtons.forEach { it.outlined = false }
         toolButtons[tool.ordinal].outlined = true
         selectedTool = tool
+        if (fieldFillTool) {
+            fieldFillTool = false
+            updateFieldControlsState()
+        }
         display.style.cursor = if (tool == EditTool.Move) "grab" else "crosshair"
         render()
     }

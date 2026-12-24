@@ -832,11 +832,100 @@ class Simulator(
 
     private var currentFields: Boolean = true
 
+    /** Raster initial dessiné, chargé depuis [Simulation.fieldInitial] et tenu à jour par la vue. */
+    private val fieldInitialCells: MutableMap<Int, MutableMap<Int, Float>> = mutableMapOf()
+
     private val fields1: Map<Int, FloatArray> =
         model.fields.associate { it.id to FloatArray(simulation.agents.size) { minField } }
 
     private val fields2: Map<Int, FloatArray> =
         model.fields.associate { it.id to FloatArray(simulation.agents.size) { minField } }
+
+    init {
+        loadInitialFieldCells(simulation.fieldInitial)
+        applyInitialFieldPreview()
+    }
+
+    /** Charge un raster depuis le modèle, en ignorant les champs inconnus et les index hors grille. */
+    private fun loadInitialFieldCells(entries: List<FieldInitialCells>) {
+        fieldInitialCells.clear()
+        val known = model.fields.map { it.id }.toSet()
+        for (entry in entries) {
+            if (entry.fieldId !in known) continue
+            val cells = mutableMapOf<Int, Float>()
+            for ((index, value) in entry.cells) {
+                if (index in 0 until simulation.dataSize) cells[index] = value.coerceIn(minField, 1f)
+            }
+            if (cells.isNotEmpty()) fieldInitialCells[entry.fieldId] = cells
+        }
+    }
+
+    /** Applique le raster dessiné au tableau courant : aperçu au pas 0, valeurs initiales. */
+    private fun applyInitialFieldPreview() {
+        for ((fieldId, cells) in fieldInitialCells) {
+            val array = fields[fieldId] ?: continue
+            for ((index, value) in cells) {
+                if (index in array.indices) array[index] = value.coerceIn(minField, 1f)
+            }
+        }
+    }
+
+    private fun applyInitialFieldOverrides() = applyInitialFieldPreview()
+
+    /**
+     * Peint une case de l'état initial. Au pas 0, la valeur est aussi visible tout de suite dans
+     * le champ courant ; plus tard, seule la condition initiale est modifiée (visible au rewind).
+     */
+    fun setInitialFieldValue(fieldId: Int, index: Int, value: Float) {
+        val array = fields[fieldId] ?: return
+        if (index !in array.indices) return
+        val clamped = value.coerceIn(minField, 1f)
+        fieldInitialCells.getOrPut(fieldId) { mutableMapOf() }[index] = clamped
+        if (step == 0) array[index] = clamped
+    }
+
+    /** Valeur initiale de base d'une case : surcharge dessinée, ou [minField]. */
+    fun initialFieldBaseValue(fieldId: Int, index: Int): Float =
+        fieldInitialCells[fieldId]?.get(index) ?: minField
+
+    /** Peint une case du champ courant, sans toucher au modèle ni au raster initial. */
+    fun setCurrentFieldValue(fieldId: Int, index: Int, value: Float) {
+        val array = fields[fieldId] ?: return
+        if (index in array.indices) array[index] = value.coerceIn(minField, 1f)
+    }
+
+    /** Remet un champ courant à [minField], sans toucher au raster initial. */
+    fun clearCurrentField(fieldId: Int) {
+        fields[fieldId]?.fill(minField)
+    }
+
+    /** Efface le raster initial dessiné d'un champ ; le champ courant est remis à [minField] au pas 0. */
+    fun clearInitialField(fieldId: Int) {
+        fieldInitialCells.remove(fieldId)
+        if (step == 0) fields[fieldId]?.fill(minField)
+    }
+
+    /** Instantané sérialisable du raster initial dessiné, dans l'ordre des champs du modèle. */
+    fun fieldInitialSnapshot(): List<FieldInitialCells> {
+        val result = mutableListOf<FieldInitialCells>()
+        for (field in model.fields) {
+            val cells = fieldInitialCells[field.id] ?: continue
+            if (cells.isEmpty()) continue
+            val ordered = LinkedHashMap<Int, Float>()
+            for (index in cells.keys.sorted()) ordered[index] = cells.getValue(index)
+            result.add(FieldInitialCells(field.id, ordered))
+        }
+        return result
+    }
+
+    /** Remplace le raster initial en mémoire (chargement, undo, autre vue) ; au pas 0, l'aperçu suit. */
+    fun updateInitialFieldCells(entries: List<FieldInitialCells>) {
+        loadInitialFieldCells(entries)
+        if (step == 0) {
+            fields.values.forEach { it.fill(minField) }
+            applyInitialFieldPreview()
+        }
+    }
 
     private val expressionEvaluator = createEvaluator(this)
 
@@ -1504,6 +1593,7 @@ class Simulator(
             // visible to the next step and to the measures/exports sampled below.
             if (parallelUpdate) inStep = false
             applyEquationSystems()
+            if (step == 1) applyInitialFieldOverrides()
             return result
         } finally {
             if (parallelUpdate) {
@@ -2596,6 +2686,7 @@ class Simulator(
             ages[i] = if (agents[i] != -1) model.initialAgeOf(agents[i]) else -1
             fields.forEach { it.value[i] = minField }
         }
+        applyInitialFieldPreview()
         // les propriétés reprennent les valeurs par défaut des agents de la grille de départ
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
         // Also reset the parallel buffers so they don't hold stale state
