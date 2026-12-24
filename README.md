@@ -693,11 +693,11 @@ sélectionnés. Les listes affichent les noms comme l'explorateur : `NOM (A,id)`
   avec la liste (`126 px`, séparé de la saisie de Force par `0.4rem`), qui propose `Aucun`,
   `Tous les agents` ou un type `NOM (A,id)`. La brosse libre est ronde, avec taille, dureté et
   force. Le pot remplit en 4-connexité depuis la case cliquée.
-- **Ligne de champ** : capsule d'épaisseur `Size` (rayon `Size / 2` comme la brosse) tracée
-  entre les deux centres, extrémités incluses ; le segment est calculé en distances exactes au
-  segment, ce qui corrige les pentes obliques (l'ancienne division entière tronquait les petits
-  angles et exigeait un axe horizontal ou vertical) ; la brosse des agents utilise désormais un
-  Bresenham exact dans les huit octants.
+- **Ligne de champ** : les cellules de la ligne viennent d'un **Bresenham exact** (huit
+  octants, extrémités incluses), et chacune est tamponnée par la brosse ronde (`Size`, dureté,
+  force). Une ligne de `Size = 1` est donc une suite continue de cellules même en biais (plus de
+  pointillés) ; une ligne plus épaisse est l'union des tampons le long de la ligne. La brosse
+  des agents utilise le même Bresenham.
 - **Dureté** : profil `w = (1 - d) / (1 - h)` pour `h < 1` et `w = 1` pour `h = 1`, où `d` est la
   distance normalisée au centre (brosse, disque, ligne) ou à la boîte (rectangle) : `h = 1`
   donne la valeur de Force partout dans la forme, sans gradient ; `h = 0` donne 0 au bord et la
@@ -707,7 +707,11 @@ sélectionnés. Les listes affichent les noms comme l'explorateur : `NOM (A,id)`
   pour la brosse, les formes et le remplissage ; dans le remplissage, elle agit aussi comme un
   mur 4-connexe. Le masque est aussi appliqué au rendu : la couche de champ est recoupée par le
   tampon des cases exclues (sans lissage), pour que le champ ne bave pas sur les agents et que
-  les trous du remplissage restent nets ; changer la liste d'exclusion rappelle `render()`.
+  les trous du remplissage restent nets ; changer la liste d'exclusion rappelle `render()`. La
+  couche de champ est désormais peinte **à la résolution de la grille** (et non plus à
+  demi-résolution en échantillonnant les cases paires) : le rendu des formes coïncide avec les
+  cases, sans décalage d'une case vers le bas/la droite (retrait en haut/à gauche, débordement
+  sur les agents en bas/à droite).
 - **Dynamique des champs** : la perméabilité `fieldPermeable` d'un agent est désormais prise en
   compte des deux côtés de chaque échange (perméabilité de la case centrale × celle du voisin).
   Un agent imperméable (perméabilité 0) ne reçoit donc plus de champ et ne peut plus en laisser

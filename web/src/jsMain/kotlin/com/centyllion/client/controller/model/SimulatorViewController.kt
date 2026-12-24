@@ -698,7 +698,7 @@ class SimulatorViewController(
         return "rgb($r, $g, $b)"
     }
 
-    /** One canvas per field, at half resolution: fields are smooth, so the upscale is free. */
+    /** One canvas per field, at grid resolution: exact cell alignment (no half-cell shift). */
     private val fieldLayers = HashMap<Int, HTMLCanvasElement>()
 
     /** RGB look-up tables of the palettes, 256 entries each. */
@@ -718,8 +718,8 @@ class SimulatorViewController(
         val values = data.field(field.id)
         if (values.isEmpty()) return null
         val simulation = data.simulation
-        val layerWidth = (simulation.width + 1) / 2
-        val layerHeight = (simulation.height + 1) / 2
+        val layerWidth = simulation.width
+        val layerHeight = simulation.height
         var canvas = fieldLayers[field.id]
         if (canvas == null || canvas.width != layerWidth || canvas.height != layerHeight) {
             canvas = (document.createElement("canvas") as HTMLCanvasElement).apply {
@@ -747,11 +747,9 @@ class SimulatorViewController(
             val alpha = (field.opacity.coerceIn(0, 100) * 255) / 100
             if (alpha <= 0) return null
             for (y in 0 until layerHeight) {
-                val sourceY = min(y * 2, simulation.height - 1)
-                val row = sourceY * simulation.width
+                val row = y * simulation.width
                 for (x in 0 until layerWidth) {
-                    val sourceX = min(x * 2, simulation.width - 1)
-                    val ratio = normalizeFieldValue(values[row + sourceX], min, max)
+                    val ratio = normalizeFieldValue(values[row + x], min, max)
                     val bin = (ratio * 255.0).roundToInt().coerceIn(0, 255)
                     val rgb = lut[bin]
                     val p = (y * layerWidth + x) * 4
@@ -767,11 +765,9 @@ class SimulatorViewController(
         val (fr, fg, fb) = rgbOf(field.color) ?: return null
         val lut = opacityLut(field)
         for (y in 0 until layerHeight) {
-            val sourceY = min(y * 2, simulation.height - 1)
-            val row = sourceY * simulation.width
+            val row = y * simulation.width
             for (x in 0 until layerWidth) {
-                val sourceX = min(x * 2, simulation.width - 1)
-                val alpha = lut[fieldAlpha(values[row + sourceX])]
+                val alpha = lut[fieldAlpha(values[row + x])]
                 if (alpha <= 0) continue
                 val p = (y * layerWidth + x) * 4
                 pixels[p] = fr.toByte()
@@ -1325,37 +1321,11 @@ class SimulatorViewController(
         }
     }
 
-    /** Ligne de champ : capsule d'épaisseur `fieldBrushSize`, avec dureté radiale autour du segment. */
+    /** Ligne de champ : cellules Bresenham de la ligne, chacune tamponnée par la brosse ronde. */
     private fun addFieldLineWeights(
         weights: MutableMap<Int, Double>, sourceX: Int, sourceY: Int, x: Int, y: Int
     ) {
-        val sim = data.simulation
-        val radius = max(0.5, (fieldBrushSize / 2).toDouble())
-        val minX = max(0, floor(min(sourceX, x) - radius).toInt())
-        val maxX = min(sim.width - 1, ceil(max(sourceX, x) + radius).toInt())
-        val minY = max(0, floor(min(sourceY, y) - radius).toInt())
-        val maxY = min(sim.height - 1, ceil(max(sourceY, y) + radius).toInt())
-        val ax = sourceX.toDouble()
-        val ay = sourceY.toDouble()
-        val dx = (x - sourceX).toDouble()
-        val dy = (y - sourceY).toDouble()
-        val len2 = dx * dx + dy * dy
-        for (j in minY..maxY) {
-            for (i in minX..maxX) {
-                val px = i.toDouble()
-                val py = j.toDouble()
-                val t = if (len2 <= 0.0) 0.0
-                else (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0.0, 1.0)
-                val cx = ax + t * dx
-                val cy = ay + t * dy
-                val dist = sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy))
-                if (dist > radius + 1e-9) continue
-                val d = (dist / radius).coerceIn(0.0, 1.0)
-                val weight = if (fieldHardness >= 1.0 - 1e-9) 1.0
-                else fieldFalloffWeight(d, fieldHardness)
-                if (weight > 0.0) putMaxWeight(weights, sim.toIndex(i, j), weight)
-            }
-        }
+        line(sourceX, sourceY, x, y) { i, j -> addRoundFieldStamp(weights, i, j) }
     }
 
     /** Rectangle de champ : intérieur avec dégradé de dureté, ou contour quand « Fill ? » est éteint. */

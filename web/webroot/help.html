@@ -1695,11 +1695,11 @@ AddAgent(world, 0, 1, 20, true)</code></pre>
       l'effet Remplacer/Ajouter et l'exclusion d'agents. <b>Remplir ?</b> précède l'interrupteur et
       choisit l'intérieur plein ou le contour pour rectangle et disque. La brosse libre est ronde
       et applique taille, dureté et force.</li>
-    <li><b>Ligne</b> : capsule d'épaisseur <code>Size</code> (rayon <code>Size / 2</code>), tracée
-      entre les centres, extrémités incluses, avec une distance exacte au segment : les pentes
-      obliques sont justes, sans la troncature de l'ancienne division entière. La dureté suit la
-      distance radiale au segment (même profil que la brosse). Les lignes d'agents utilisent un
-      Bresenham complet dans les huit octants.</li>
+    <li><b>Ligne</b> : les cellules de la ligne viennent d'un <b>Bresenham exact</b> (huit
+      octants, extrémités incluses), chacune tamponnée par la brosse ronde (<code>Size</code>,
+      dureté, force). Une ligne de <code>Size = 1</code> est une suite continue de cellules même
+      en biais (plus de pointillés) ; une ligne plus épaisse est l'union des tampons le long de la
+      ligne. Les lignes d'agents utilisent le même Bresenham.</li>
     <li><b>Dureté</b> : <code>w = (1 - d) / (1 - h)</code> pour <code>h &lt; 1</code> et
       <code>w = 1</code> pour <code>h = 1</code>. À dureté 1, toute la forme reçoit la valeur de
       Force (sans gradient) ; à dureté 0, le bord vaut 0 et le centre vaut la Force. S'applique à
@@ -1715,7 +1715,9 @@ AddAgent(world, 0, 1, 20, true)</code></pre>
       est un masque : aucune opération d'ajout ou de remplacement du champ ne la modifie, pour la
       brosse, les formes et le remplissage ; le remplissage la traite aussi comme un mur
       4-connexe. Le masque est appliqué au rendu (la couche de champ est recoupée par le tampon
-      des cases exclues, sans lissage), pour des trous nets autour des agents.</li>
+      des cases exclues, sans lissage), pour des trous nets autour des agents. La couche de champ
+      est peinte à la résolution de la grille (plus de demi-résolution décalée) : le champ coïncide
+      avec les cases, sans retrait en haut/à gauche ni débordement en bas/à droite.</li>
     <li><b>Dynamique des champs</b> : la perméabilité d'un agent est prise en compte des deux
       côtés de chaque échange ; un agent imperméable (perméabilité 0) ne reçoit ni ne cède de
       champ, et la somme est conservée dans une poche entourée d'agents imperméables. La demi-vie
