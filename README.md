@@ -620,7 +620,7 @@ défaut), **Rendering** (`Rendu`), **Drawing** (`Dessin`) et **Editing** (`Édit
 **Rendering** regroupe sur une même ligne les interrupteurs `Render`, `Display agents`
 (`Afficher les agents`) et `Grid` (`Grille`), la palette et le curseur `Saturation min` ; **Drawing**
 regroupe sur deux lignes compactes, alignées à gauche et centrées verticalement dans la fenêtre,
-la barre de dessin d'agents ou de champs (sélecteur Agent/Champ, outils et propriétés adaptés) ; **Editing** regroupe les deux lignes d'édition
+la barre de dessin d'agents ou de champs (sélecteur Agent/Champ à gauche, outils et propriétés adaptés) ; **Editing** regroupe les deux lignes d'édition
 (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et les options de
 collage). Les fenêtres compactes
 partagent la classe `.centy-mode-row` et une **hauteur fixe égale à celle du mode Editing**
@@ -656,31 +656,38 @@ précédent. Tests noyau : `FieldPaletteTest` (normalisation, plage constante/Na
 bornes des palettes, correspondance des libellés de palette, conservation des défauts d'affichage
 et omission des valeurs par défaut).
 
-**Édition des champs par dessin.** La fenêtre **Drawing** se termine à droite par la liste
-**Agent / Champ** (`Mode de dessin`) ; en mode champ, la liste `Champ` (`Aucun champ`, `Tous les
-champs` ou un champ) se place entre les outils et ce choix de mode. Les outils et les propriétés dépendent du mode :
+**Édition des champs par dessin.** La fenêtre **Drawing** commence à gauche par la liste
+**Agent / Champ** (`Mode de dessin`), affichée en orange et en gras. En mode Champ, le choix
+**Remplacer / Ajouter** se place juste après cette liste, avant les icônes, et les propriétés
+du champ occupent la ligne du bas. La liste de champs de la barre a été supprimée : la sélection
+se fait dans l'explorateur. Un clic simple sélectionne un champ ; **Ctrl/Cmd/Maj + clic** ajoute
+ou retire un champ de la sélection multiple (les agents restent en sélection simple). Toutes les
+opérations de dessin s'appliquent ensemble aux champs sélectionnés. Les listes affichent les
+noms comme l'explorateur : `NOM (A,id)` pour un agent, `NOM (F,id)` pour un champ.
 
 - **Agent** : outils `Move`, `Pen`, rectangle, disque, ligne, spray, gomme ; nombre d'agents du
-  spray et bouton spray ; poubelle avec liste `Tous les agents` ou un type d'agent à retirer. La
-  ligne de propriétés contient `Fill ?` et la taille du spray (`Fine`, `Small`, `Medium`, `Large`
-  ou `Custom` / `Personnalisée`) ; en taille personnalisée apparaissent un curseur de 0 à la
-  taille maximale de la grille et une saisie manuelle.
+  spray et bouton spray ; poubelle groupée avec sa liste (`Tous les agents` ou un type
+  `NOM (A,id)`). La ligne de propriétés contient `Fill ?` et la taille du spray (`Fin`, `Petit`,
+  `Moyen`, `Grand` ou `Personnalisée`) ; en taille personnalisée apparaissent un curseur de 0 à
+  la taille maximale de la grille et une saisie manuelle.
 - **Champ** : outils tracé à main levée, rectangle, disque, ligne, **remplissage** (pot) puis
-  gomme. Rectangle, disque et ligne affichent leur cadre, leur cercle ou leur ligne pendant le
-  tracé ; au relâchement, la forme est peinte avec la force et la dureté, l'effet
-  `Remplacer`/`Ajouter` et l'exclusion d'agents. `Fill ?` choisit intérieur plein ou contour pour
-  rectangle et disque. La ligne de propriétés contient `Size` (curseur 1–20 et saisie manuelle
-  jusqu'à la taille maximale de la grille ; au-delà de 20 le curseur devient rouge et reprend la
-  valeur de saisie quand on le déplace), `Dureté` et `Force` (curseurs et saisies normalisées
-  dans `[0, 1]`), `Effet` et l'exclusion (`Aucun`, `Tous les agents` ou un type d'agent). La
-  brosse libre est ronde, avec la taille, la dureté et la force. Le pot remplit en 4-connexité
-  depuis la case cliquée ; les agents exclus sont des murs et ne sont jamais repeints. La
-  peinture s'applique à tous les champs sélectionnés (`Tous les champs`).
-- **Pas 0 ou simulation en cours** : au pas 0, la peinture d'un champ modifie son raster initial
-  (`Simulation.fieldInitial`, liste de `FieldInitialCells(fieldId, cells)`, omise quand vide),
-  visible au pas 0, appliqué après les formules `initial` au premier pas et conservé par le
-  rewind. Au-delà du pas 0, la peinture d'un champ comme d'un agent est éphémère : elle ne
-  touche pas au design, disparaît au rewind et au rechargement.
+  gomme ; poubelle groupée avec sa liste (`Tous les champs` ou un champ `NOM (F,id)`). Rectangle,
+  disque et ligne affichent leur cadre, leur cercle ou leur ligne pendant le glissement ; au
+  relâchement, la forme est peinte avec la force et la dureté, `Remplacer/Ajouter` et l'exclusion
+  d'agents. `Fill ?` choisit intérieur plein ou contour pour rectangle et disque. La ligne de
+  propriétés contient `Size` (curseur 1–20 et saisie manuelle jusqu'à la taille maximale de la
+  grille ; au-delà de 20 le curseur devient rouge et reprend la valeur de saisie quand on le
+  déplace), `Dureté` et `Force` (curseurs et saisies normalisées dans `[0, 1]`) et l'exclusion
+  (`Aucun`, `Tous les agents` ou un type `NOM (A,id)`). La brosse libre est ronde, avec taille,
+  dureté et force. Le pot remplit en 4-connexité depuis la case cliquée.
+- **Exclusion** : une case occupée par un agent exclu (le type choisi, ou tous les agents) est un
+  masque : aucune opération d'ajout ou de remplacement du champ ne la modifie, pour la brosse,
+  les formes et le remplissage ; dans le remplissage, elle agit aussi comme un mur.
+- **Pas 0 ou simulation en cours** : au pas 0, la peinture (et la poubelle) d'un champ modifie son
+  raster initial (`Simulation.fieldInitial`, liste de `FieldInitialCells(fieldId, cells)`, omise
+  quand vide), visible au pas 0, appliqué après les formules `initial` au premier pas et conservé
+  par le rewind. Au-delà du pas 0, la peinture et la poubelle des champs comme des agents sont
+  éphémères : elles ne touchent pas au design, disparaissent au rewind et au rechargement.
 - Tests noyau : `FieldPaintingTest` (profil de brosse, dureté, force, effets, remplissage
   4-connexe, raster initial, sérialisation).
 

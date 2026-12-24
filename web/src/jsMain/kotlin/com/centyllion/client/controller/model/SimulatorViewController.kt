@@ -15,6 +15,7 @@ import com.centyllion.model.Measure
 import com.centyllion.model.colorToRgb
 import com.centyllion.client.controller.utils.withTooltip
 import com.centyllion.client.page.BulmaPage
+import com.centyllion.client.page.ShowPage
 import com.centyllion.model.*
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -87,14 +88,14 @@ class SimulatorViewController(
     /** Mode de la barre de dessin : Agent (défaut) ou Champ. */
     private var drawingMode = DrawingMode.Agent
 
-    /** Cible des champs : "" aucun, "*" tous les champs, ou identifiant d'un champ. */
-    private var fieldTarget: String = ""
-
     /** Exclusion des agents : "" aucun, "*" tous les agents, ou identifiant d'un type. */
     private var fieldExcludeTarget: String = ""
 
     /** Mode poubelle des agents : "*" tous les agents, ou identifiant d'un type. */
     private var agentClearTarget: String = "*"
+
+    /** Mode poubelle des champs : "*" tous les champs, ou identifiant d'un champ. */
+    private var fieldClearTarget: String = "*"
 
     private var fieldBrushSize = 10
     private var fieldHardness = 0.5
@@ -1393,6 +1394,21 @@ class SimulatorViewController(
         applyFieldWeights(fields, weights, false)
     }
 
+    /** Poubelle des champs : vide la cible (tous les champs ou un champ) selon le pas courant. */
+    private fun clearSelectedFields() {
+        val target = fieldClearTarget
+        val fields = if (target == "*" || target.isEmpty()) data.model.fields
+        else data.model.fields.filter { it.id.toString() == target }
+        if (fields.isEmpty()) return
+        if (data.step == 0) {
+            fields.forEach { data.clearInitialField(it.id) }
+            onUpdate(true, data, this)
+        } else {
+            fields.forEach { data.clearCurrentField(it.id) }
+        }
+        render()
+    }
+
     fun drawOnSimulation() {
         if (readOnly) return
         if (drawingMode == DrawingMode.Field) {
@@ -2379,31 +2395,59 @@ class SimulatorViewController(
 
     private val modeSelectField = wrapDrawingSelect(drawingModeSelect, "76px").apply {
         root.title = page.i18n("Drawing mode")
-    }
-
-    private val fieldSelect = newDrawingSelect().apply {
-        addEventListener("change", {
-            fieldTarget = value
-            updateFieldControlsState()
-            render()
-        })
-    }
-
-    private val fieldSelectField = wrapDrawingSelect(fieldSelect, "104px").apply {
-        root.title = page.i18n("Field")
+        root.classList.add("centy-drawing-mode")
     }
 
     private val clearTargetSelect = newDrawingSelect().apply {
         addEventListener("change", { agentClearTarget = value })
     }
 
-    private val clearTargetField = wrapDrawingSelect(clearTargetSelect, "100px").apply {
+    private val clearTargetField = wrapDrawingSelect(clearTargetSelect, "140px").apply {
         root.title = page.i18n("Clear agents")
     }
 
-    private val agentExtras = Div(randomAddField, clearAllButton, clearTargetField).apply {
+    private fun trashGroup(button: Button, selectField: Div): Div = Div().apply {
+        root.classList.add("field", "has-addons")
+        root.style.marginBottom = "0"
+        root.style.flex = "0 0 auto"
+        val buttonControl = (document.createElement("div") as HTMLElement).apply {
+            classList.add("control")
+            appendChild(button.root)
+        }
+        val selectControl = (document.createElement("div") as HTMLElement).apply {
+            classList.add("control")
+            appendChild(selectField.root)
+        }
+        root.appendChild(buttonControl)
+        root.appendChild(selectControl)
+    }
+
+    private val agentTrashGroup = trashGroup(clearAllButton, clearTargetField)
+
+    private val agentExtras = Div(randomAddField, agentTrashGroup).apply {
         root.classList.add("is-flex", "is-align-items-center")
         root.style.setProperty("gap", "0.3rem")
+        root.style.flex = "0 0 auto"
+    }
+
+    // ---------------------------------------- poubelle des champs
+
+    private val fieldClearTargetSelect = newDrawingSelect().apply {
+        addEventListener("change", { fieldClearTarget = value })
+    }
+
+    private val fieldClearTargetField = wrapDrawingSelect(fieldClearTargetSelect, "140px").apply {
+        root.title = page.i18n("Clear fields")
+    }
+
+    private val clearFieldsButton = iconButton(Icon("trash"), ElementColor.Danger, true) {
+        clearSelectedFields()
+    }
+
+    private val fieldTrashGroup = trashGroup(clearFieldsButton, fieldClearTargetField)
+
+    private val fieldExtras = Div(fieldTrashGroup).apply {
+        root.classList.add("is-flex", "is-align-items-center")
         root.style.flex = "0 0 auto"
     }
 
@@ -2499,11 +2543,11 @@ class SimulatorViewController(
     }
 
     private val fieldExcludeGroup = propertyGroup(
-        null, wrapDrawingSelect(fieldExcludeSelect, "106px").root
+        null, wrapDrawingSelect(fieldExcludeSelect, "140px").root
     ).apply { root.title = page.i18n("Exclude agents") }
 
     private val fieldPropertiesGroup = Div(
-        fieldSizeGroup, fieldHardnessGroup, fieldForceGroup, fieldEffectGroup, fieldExcludeGroup
+        fieldSizeGroup, fieldHardnessGroup, fieldForceGroup, fieldExcludeGroup
     ).apply {
         root.classList.add("is-flex", "is-align-items-center")
         root.style.setProperty("gap", "0.28rem")
@@ -2524,7 +2568,7 @@ class SimulatorViewController(
     }
 
     private val drawTopLine = Div(
-        toolsField, fieldSelectField, agentExtras, modeSelectField
+        modeSelectField, fieldEffectGroup, toolsField, fieldExtras, agentExtras
     ).apply {
         root.classList.add("is-flex", "is-align-items-center", "centy-draw-line")
         root.style.setProperty("flex-wrap", "nowrap")
@@ -2547,17 +2591,23 @@ class SimulatorViewController(
 
     private fun activeFields(): List<com.centyllion.model.Field> {
         if (drawingMode != DrawingMode.Field) return emptyList()
-        return when (fieldTarget) {
-            "", null -> emptyList()
-            "*" -> data.model.fields
-            else -> data.model.fields.firstOrNull { it.id.toString() == fieldTarget }?.let { listOf(it) } ?: emptyList()
-        }
+        val ids = (page as? ShowPage)?.modelController?.selectedFieldIds ?: emptySet()
+        if (ids.isEmpty()) return emptyList()
+        return data.model.fields.filter { it.id in ids }
+    }
+
+    /** Appelé par l'explorateur quand la sélection multiple des champs change. */
+    fun refreshDrawingFieldSelection() {
+        if (!fieldControlsReady) return
+        updateFieldControlsState()
+        render()
     }
 
     private fun refreshDrawingModeUI() {
         if (!fieldControlsReady) return
         val fieldMode = drawingMode == DrawingMode.Field
-        fieldSelectField.root.style.display = if (fieldMode) "flex" else "none"
+        fieldEffectGroup.root.classList.toggle("is-hidden", !fieldMode)
+        fieldExtras.root.classList.toggle("is-hidden", !fieldMode)
         agentExtras.root.classList.toggle("is-hidden", fieldMode)
         agentPropertiesGroup.root.classList.toggle("is-hidden", fieldMode)
         fieldPropertiesGroup.root.classList.toggle("is-hidden", !fieldMode)
@@ -2612,24 +2662,22 @@ class SimulatorViewController(
             listOf("replace" to page.i18n("Replace"), "add" to page.i18n("Add")),
             if (fieldPaintEffect == FieldPaintEffect.Add) "add" else "replace"
         )
-        val fieldOptions = listOf(
-            "" to page.i18n("No field"),
-            "*" to page.i18n("All fields")
-        ) + data.model.fields.map { it.id.toString() to it.name.ifBlank { it.label() } }
-        if (fieldOptions.none { it.first == fieldTarget }) fieldTarget = ""
-        fillDrawingSelect(fieldSelect, fieldOptions, fieldTarget)
-
         val excludeOptions = listOf(
             "" to page.i18n("No exclusion"),
             "*" to page.i18n("All agents")
-        ) + data.model.grains.map { it.id.toString() to it.name.ifBlank { it.label() } }
+        ) + data.model.grains.map { it.id.toString() to "${it.name} (A,${it.id})" }
         if (excludeOptions.none { it.first == fieldExcludeTarget }) fieldExcludeTarget = ""
         fillDrawingSelect(fieldExcludeSelect, excludeOptions, fieldExcludeTarget)
 
         val clearOptions = listOf("*" to page.i18n("All agents")) +
-            data.model.grains.map { it.id.toString() to it.name.ifBlank { it.label() } }
+            data.model.grains.map { it.id.toString() to "${it.name} (A,${it.id})" }
         if (clearOptions.none { it.first == agentClearTarget }) agentClearTarget = "*"
         fillDrawingSelect(clearTargetSelect, clearOptions, agentClearTarget)
+
+        val clearFieldOptions = listOf("*" to page.i18n("All fields")) +
+            data.model.fields.map { it.id.toString() to "${it.name} (F,${it.id})" }
+        if (clearFieldOptions.none { it.first == fieldClearTarget }) fieldClearTarget = "*"
+        fillDrawingSelect(fieldClearTargetSelect, clearFieldOptions, fieldClearTarget)
 
         val maxSize = maxGridSize()
         rangeInputOf(agentCustomSlider)?.max = maxSize.toString()
