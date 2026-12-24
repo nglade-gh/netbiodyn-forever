@@ -891,7 +891,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     fenêtre affichée à sa droite : <b>Features</b> (par défaut) pour Propriété, Masque et
     Géométrie, <b>Rendering</b> pour les interrupteurs <code>Render</code>, « Display agents » et
     <b>Grid</b>, la palette et le curseur <b>Saturation min</b> (alignés sur la même ligne),
-    <b>Drawing</b> pour la barre de dessin d'agents et la ligne d'édition des champs, sur deux lignes compactes, alignées à gauche et
+    <b>Drawing</b> pour la barre de dessin Agent/Champ (outils et propriétés adaptés), sur deux lignes compactes, alignées à gauche et
     centrée verticalement dans la fenêtre (du déplacement à la poubelle) et <b>Editing</b> pour les deux lignes d'édition
     (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et options de
     collage). La hauteur du cadre rose est fixe (celle d'Editing) et un menu déroulant ouvert
@@ -1663,36 +1663,38 @@ AddAgent(world, 0, 1, 20, true)</code></pre>
     <li>Les autres outils sont des pinceaux : le stylo pose l'agent sélectionné, le spray en pose au hasard, la gomme efface ; leur disque suit la <b>taille</b> choisie.</li>
   </ul>
 
-  <h4>Éditer les champs par dessin (seconde ligne)</h4>
-  <p>La seconde ligne de la fenêtre <b>Drawing</b> cible un <b>champ</b> et son <b>état</b> : <b>Champ</b>
-  (<b>No field</b> / <b>Aucun champ</b> par défaut, ou un nom de champ), <b>État</b> (<b>Initial</b>
-  ou <b>Courant</b>), <b>Brosse</b> (<b>Ronde</b>, <b>Carrée</b>, <b>Stencil</b>, <b>Point</b>), taille
-  <code>s</code>, <b>Dureté</b>, <b>Force</b>, <b>Effet</b> (<b>Remplacer</b> ou <b>Ajouter</b>), bouton
-  <b>Remplir</b>, <b>Arrêt sur</b> un agent et <b>Effacer le champ</b>. Quand un champ est choisi,
-  les outils de la première ligne (stylo, ligne, rectangle, cercle, spray, gomme) estampillent
-  cette brosse sur le champ ; <b>No field</b> revient au dessin d'agents et désactive le
-  remplissage et l'effacement du champ.</p>
+  <h4>Mode de dessin Agent / Champ</h4>
+  <p>La fenêtre <b>Drawing</b> se termine à droite par une liste <b>Agent</b> / <b>Champ</b> (en anglais
+  <b>Agent</b> / <b>Field</b>). En mode champ, la liste de champs (<b>No field</b> / <b>Aucun
+  champ</b>, <b>All fields</b> / <b>Tous les champs</b>, ou un champ donné) se place entre les
+  outils et cette liste de mode. Les outils et la ligne de propriétés changent selon le mode.</p>
   <ul>
-    <li><b>Dureté</b> : à 0, le centre de la brosse vaut 1 et son bord 0 (dégradé linéaire) ; à 1,
-      le bord est dur. Pour la brosse ronde, le profil est radial (distance euclidienne) ; pour
-      la carrée, même profil en distance de Chebyshev. <b>Point</b> couvre une case et
-      <b>Stencil</b> applique le motif chargé dans le presse-papiers (comme un stencil d'agents).</li>
-    <li><b>Force</b> règle la valeur maximale déposée au centre. En <b>Remplacer</b>, une case de
-      poids <code>w</code> devient <code>(1−w)·v + w·force</code> ; en <b>Ajouter</b>,
-      <code>v + w·force</code> ; la gomme revient vers <code>minField</code>. La valeur reste
-      bornée entre <code>minField</code> et 1.</li>
-    <li><b>Remplissage</b> : depuis la case cliquée, en 4-connexité. Sans agent d'arrêt, il atteint
-      toute la grille ; avec un agent choisi dans <b>Arrêt sur</b>, ses cases sont des murs et ne
-      sont pas modifiées. La dureté et la forme de la brosse ne s'appliquent pas au remplissage.</li>
-    <li><b>État Initial</b> : le dessin est enregistré dans le raster initial du modèle
-      (<code>simulation.fieldInitial</code>), visible au pas 0, appliqué après les formules
-      <code>initial</code> au premier pas et conservé par le rewind. Au-delà du pas 0, peindre
-      l'état initial ne change pas le champ courant : la valeur apparaît après un rewind.</li>
-    <li><b>État Courant</b> : le dessin modifie seulement les valeurs du simulateur courant ; il
-      disparaît au rewind et au rechargement. Au pas 0, il n'est pas enregistré dans le modèle et
-      peut être écrasé par les conditions initiales au premier pas.</li>
-    <li><b>Effacer le champ</b> vide le raster initial du champ ciblé en état Initial, ou son champ
-      courant en état Courant.</li>
+    <li><b>Mode Agent</b> : déplacer, tracé à main levée, rectangle, disque, ligne, spray, gomme ;
+      nombre d'agents déposés par le bouton spray et bouton spray ; poubelle avec liste
+      <b>Tous les agents</b> ou un type d'agent à retirer. La ligne du bas contient l'interrupteur
+      <b>Fill ?</b> et la taille précalculée du spray (<b>Fine</b>, <b>Small</b>, <b>Medium</b>,
+      <b>Large</b>) ou <b>Custom</b> (<b>Personnalisée</b>) : dans ce dernier cas apparaissent un
+      curseur de 0 à la taille maximale de la grille et une fenêtre de saisie.</li>
+    <li><b>Mode Champ</b> : tracé à main levée, rectangle, disque, ligne, <b>remplissage</b> (pot)
+      avant la gomme. Rectangle, disque et ligne affichent leur cadre, leur cercle ou leur ligne
+      pendant le glissement ; au relâchement, la forme est peinte avec la force, la dureté,
+      l'effet Remplacer/Ajouter et l'exclusion d'agents. <b>Fill ?</b> choisit l'intérieur plein
+      ou le contour pour le rectangle et le disque. La brosse libre est ronde et applique la
+      taille, la dureté et la force.</li>
+    <li><b>Propriétés du champ</b> : <b>Size</b> (curseur 1 à 20 et saisie manuelle jusqu'à la
+      taille maximale de la grille ; une valeur &gt; 20 met le curseur en rouge, et bouger le
+      curseur remet la saisie à sa valeur), <b>Dureté</b> et <b>Force</b> (curseurs et saisies
+      normalisées entre 0.0 et 1.0, les valeurs hors bornes sont ramenées dans l'intervalle),
+      <b>Effet</b> (<b>Replace</b>/<b>Remplacer</b> ou <b>Add</b>/<b>Ajouter</b>) et
+      <b>l'exclusion</b> (<b>Aucun</b>, <b>Tous les agents</b> ou un type d'agent).</li>
+    <li><b>Remplissage</b> : depuis la case cliquée, en 4-connexité ; les agents exclus sont des
+      murs et ne sont pas repeints. Sans exclusion il atteint toute la grille. L'outil cible tous
+      les champs sélectionnés (<b>Tous les champs</b> compris).</li>
+    <li><b>Design ou simulation en cours</b> : au pas 0, une peinture de champ est enregistrée
+      comme raster initial du modèle (<code>simulation.fieldInitial</code>), appliquée après les
+      formules <code>initial</code> au premier pas et conservée par le rewind. Au-delà du pas 0,
+      la peinture de champ (comme celle des agents) est éphémère : elle ne modifie pas le design
+      et disparaît au rewind ou au rechargement.</li>
   </ul>
 
   <h3 id="stencil">7.5 Charger un stencil (coller un motif)</h3>
