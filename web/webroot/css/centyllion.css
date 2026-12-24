@@ -11758,48 +11758,40 @@ hr.centy-block-separator {
 }
 
 /* Behaviour editor: block titles — centered, dark red, bold, underlined */
-/* Infobulle des boutons : apparaît après deux secondes de survol, disparaît aussitôt. */
-.centy-tooltip {
-    position: relative;
-}
-
-/* Bulma affiche son propre pseudo-élément ::before dès le survol ; il doublait notre
-   infobulle et, clippé par la rangée, laissait une bande noire au-dessus des boutons. */
-[data-tooltip].centy-tooltip::before {
+/* Infobulles : un seul calque flottant `position: fixed` créé par DelayedTooltips, hors de tout
+   conteneur à défilement (le cadre rose de la barre de simulation rognait les pseudo-éléments).
+   Les pseudo-éléments CSS sont désactivés pour éviter toute bande noire résiduelle. */
+[data-tooltip]::before,
+[data-tooltip]::after,
+.centy-tooltip::before,
+.centy-tooltip::after {
     display: none !important;
     content: none !important;
 }
 
-.centy-tooltip::after {
-    content: attr(data-tooltip);
-    position: absolute;
-    left: 50%;
-    top: 100%;
-    transform: translateX(-50%);
-    margin-top: 0.4rem;
-    padding: 0.2rem 0.45rem;
+.centy-floating-tooltip {
+    position: fixed;
+    z-index: 10000;
+    max-width: min(360px, calc(100vw - 16px));
+    padding: 0.32rem 0.55rem;
     border-radius: 4px;
-    background: rgba(20, 20, 24, 0.92);
+    background: rgba(20, 20, 24, 0.95);
     color: #fff;
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 400;
-    line-height: 1.2;
-    white-space: nowrap;
+    line-height: 1.25;
+    white-space: normal;
+    word-break: break-word;
+    text-align: left;
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
-    z-index: 60;
-    /* pas de transition à la disparition : l'infobulle s'efface dès que la souris quitte */
-    transition: opacity 0s linear 0s, visibility 0s linear 0s;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
-/* spécificité renforcée : aucune règle de bouton ne peut annuler le délai */
-.centy-tooltip.centy-tooltip:hover::after,
-.centy-tooltip.centy-tooltip:focus-visible::after {
+.centy-floating-tooltip.is-visible {
     opacity: 1;
     visibility: visible;
-    /* l'infobulle n'apparaît qu'après deux secondes de survol */
-    transition: opacity 0.15s ease 2s, visibility 0s linear 2s;
 }
 
 /* Icône barrée d'une barre rouge (mise à jour séquentielle). */
