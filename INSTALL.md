@@ -562,12 +562,21 @@ dans un sous-chemin `https://virtulab.univ-brest.fr/nisma/`.
 
 1. Conserver un clone du dépôt NISMA sur le serveur (les exemples, l'aide et les tutoriels
    sont lus dans l'arbre : `scripts/`, `tutorials/`, `GUIDE.md`, `LANGAGE.md`, `GLOSSAIRE.md`).
-   Construire en Release et lancer le binaire avec `ContentRoot = NISMA_Ide` :
+   Construire en Release **sans l'endpoint IA** pour la version publique VirtuLab
+   (`NismaAssistant=false`, valeur par défaut) et lancer le binaire avec
+   `ContentRoot = NISMA_Ide` :
 
    ```bash
    cd /opt/nisma/NISMA
-   DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 dotnet build NISMA.sln -c Release
+   DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 dotnet build NISMA.sln -c Release -p:NismaAssistant=false
    ```
+
+   La construction publique ne compile aucune route `/api/assistant*` ; l'onglet Assistant
+   reste masqué. Pour un déploiement **standalone personnel** avec assistant IA optionnel,
+   utiliser `-p:NismaAssistant=true` et configurer `NISMA_ASSISTANT_URL`,
+   `NISMA_ASSISTANT_MODEL` (et éventuellement `NISMA_ASSISTANT_API_KEY` côté serveur,
+   jamais dans un fichier public) ; sans ces variables l'endpoint répond `available:false`.
+   Voir `NISMA/NISMA_Ide/README.md` § « Assistant IA ».
 
    ```ini
    # /etc/systemd/system/nisma.service
@@ -645,7 +654,12 @@ restent disponibles.
 
 ### 6.2 Variante — NF statique + NISMA service et bugreport sur un même hôte auto-hébergé
 
-1. **Construire** NF (`./build.sh NF`) et NISMA (`dotnet build NISMA.sln -c Release`).
+1. **Construire** NF (`./build.sh NF`) et NISMA. Pour un déploiement **standalone personnel**,
+   construire NISMA avec l'endpoint IA optionnel :
+   `dotnet build NISMA.sln -c Release -p:NismaAssistant=true` (sans les variables
+   `NISMA_ASSISTANT_URL`/`NISMA_ASSISTANT_MODEL`, l'endpoint reste inactif et l'onglet
+   Assistant masqué) ; pour une version publique sans aucun endpoint :
+   `dotnet build NISMA.sln -c Release -p:NismaAssistant=false` (valeur par défaut).
 2. **NF** : publier `web/webroot/` (avec `Gallery/` et `nisma.json` pointant vers l'URL publique
    NISMA) à la racine d'un domaine/sous-domaine HTTPS (nginx/Apache). Exemple nginx :
 
@@ -660,7 +674,12 @@ restent disponibles.
    ```
 
 3. **NISMA** : même service que §6.1.3 (systemd + reverse proxy + `NISMA_ALLOWED_RETURN_ORIGINS`
-   contenant l'origine NF).
+   contenant l'origine exacte du NF personnel, que NISMA et NF soient sur la même machine ou
+   non — par exemple `http://localhost:8081` ou `https://mon-nf.example`). Le `nisma.json` du
+   NF personnel pointe vers l'URL publique de NISMA avec sa barre finale. L'assistant IA
+   éventuel se configure côté serveur NISMA (`NISMA_ASSISTANT_URL`,
+   `NISMA_ASSISTANT_MODEL`, éventuellement `NISMA_ASSISTANT_API_KEY`) ; voir
+   `NISMA/NISMA_Ide/README.md` § « Assistant IA ».
 4. **Signalement PHP** : déployer `tools/bugreport/` selon `ReadmeAdmin.md` (ou §6.1.2) sur le
    même hôte ; soit `report.php`/`admin.php` à côté de NF avec repli relatif (sans
    `bugreport.json`), soit service séparé et `bugreport.json` pointant dessus. Dans ce dernier
