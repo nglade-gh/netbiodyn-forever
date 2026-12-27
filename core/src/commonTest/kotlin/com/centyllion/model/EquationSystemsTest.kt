@@ -89,6 +89,102 @@ class EquationSystemsTest {
     }
 
     @Test
+    fun fieldEquationReadsBareGlobalVariablesAndInitialValue() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
+            variables = listOf(
+                GlobalVariable("Du", PropertyType.DOUBLE, "0.5"),
+                GlobalVariable("Seed", PropertyType.DOUBLE, "0.5"),
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Diffusion", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 0.1,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    equations = listOf(SystemEquation("u", "Du * laplacian(u)")),
+                    initial = mapOf("u" to "Seed * (x == 2 && y == 2 ? 1 : 0)"),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 5) { -1 })
+        sim.oneStep()
+        assertEquals(0.5f, sim.fields[0]!![2 * 5 + 2], 1e-5f, "condition initiale avec variable globale")
+        sim.oneStep()
+        assertEquals(0.4f, sim.fields[0]!![2 * 5 + 2], 1e-5f, "Du multiplie bien le laplacien")
+        assertEquals(0.025f, sim.fields[0]!![2 * 5 + 1], 1e-5f, "diffusion vers le voisin")
+        assertTrue(sim.setGlobalVariableValue("Du", com.centyllion.expression.FloatValue(1.0f)))
+        sim.oneStep()
+        assertEquals(0.25f, sim.fields[0]!![2 * 5 + 2], 1e-5f, "set(P, Du) change le coefficient lu par l'EDP")
+    }
+
+    @Test
+    fun formulaEquationReadsBareGlobalVariables() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
+            variables = listOf(
+                GlobalVariable("Relax", PropertyType.DOUBLE, "2"),
+                GlobalVariable("Target", PropertyType.DOUBLE, "0.25"),
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Champ", kind = SYSTEM_KIND_FORMULA, method = SYSTEM_METHOD_EULER, dt = 0.5,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    equations = listOf(SystemEquation("u", "Relax * (Target - current)")),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 4) { -1 })
+        for (i in sim.fields[0]!!.indices) sim.fields[0]!![i] = 0f
+        sim.oneStep()
+        assertTrue(sim.fields[0]!!.all { kotlin.math.abs(it - 0.25f) < 1e-5f }, "le taux Champ lit les variables globales")
+    }
+
+    @Test
+    fun fieldEquationKeepsCoordinateNamesWhenGlobalVariableHasSameName() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
+            variables = listOf(GlobalVariable("x", PropertyType.DOUBLE, "99")),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Init", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 0.1,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    equations = listOf(SystemEquation("u", "0")),
+                    initial = mapOf("u" to "x / 10"),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 5) { -1 })
+        sim.oneStep()
+        assertEquals(0.2f, sim.fields[0]!![2], 1e-5f, "x reste la coordonnee de la case")
+    }
+
+    @Test
+    fun kernelInitialConditionReadsBareGlobalVariable() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "State", speed = 0f, halfLife = 0)),
+            variables = listOf(GlobalVariable("Seed", PropertyType.DOUBLE, "0.25")),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Lenia", kind = SYSTEM_KIND_KERNEL, method = SYSTEM_METHOD_EULER, dt = 0.1,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    kernel = SystemKernel(preset = "lenia", radius = 3, core = "polynomial", rank = 1, beta = listOf(1.0), growth = "gaussian", mu = 0.15, sigma = 0.015),
+                    initial = mapOf("State" to "Seed"),
+                ),
+            ),
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 7) { -1 })
+        sim.oneStep()
+        assertTrue(sim.fields[0]!!.all { kotlin.math.abs(it - 0.25f) < 1e-5f }, "condition initiale du noyau avec variable globale")
+    }
+
+    @Test
     fun kernelSystemsStayBounded() {
         val model = GrainModel(
             grains = listOf(Grain(id = 0, name = "A")),

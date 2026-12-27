@@ -35,7 +35,8 @@ import org.w3c.dom.events.Event
  * - **EDO** : cible (propriétés numériques d'un type d'agent ou variables globales), états cochés
  *   et une ligne `d(état)/dt = taux` par état ;
  * - **EDP** : champs ciblés cochés et une ligne `d(champ)/dt = taux` par champ, `laplacian(nom)`
- *   disponible ; le champ ignore sa diffusion et sa demi-vie intégrées ;
+ *   disponible ; les champs et les variables globales se lisent par leur nom nu ; le champ ignore
+ *   sa diffusion et sa demi-vie intégrées ;
  * - **Champ** : équation de taux ajoutée à l'évolution intégrée du champ (diffusion, production,
  *   demi-vie) ; c'est là qu'est déplacée la formule historique d'un champ ;
  * - **Noyau** : un champ cible et les paramètres Lenia ou SmoothLife.
@@ -781,10 +782,10 @@ class EquationSystemEditController(
             ),
             fullWidth = true, striped = true
         ),
-        p("Les taux s'écrivent avec la syntaxe des formules. Pour une EDO, les propriétés du type d'agent ciblé et les variables globales se lisent par leur nom nu (par exemple -v, 0.1 * y). Pour un champ, les champs se lisent par leur nom nu ; une EDP ajoute les opérateurs spatiaux laplacian(nom), gradx(nom), grady(nom), chemotaxis(n, c, chi, g0) et agent(x, y), par exemple 0.2 * laplacian(State) + State * (1 - State) ou 0.00125 * laplacian(n) + chemotaxis(n, cAMP, 0.625, 2.8)."),
+        p("Les taux s'écrivent avec la syntaxe des formules. Pour une EDO, les propriétés du type d'agent ciblé et les variables globales se lisent par leur nom nu (par exemple -v, 0.1 * y). Pour un champ, les champs et les variables globales numériques se lisent par leur nom nu (par exemple Du * laplacian(State) avec Du déclaré dans l'onglet Variables) ; get(P, nom) reste accepté et x, y, z, step et current gardent leur sens. Une EDP ajoute les opérateurs spatiaux laplacian(nom), gradx(nom), grady(nom), chemotaxis(n, c, chi, g0) et agent(x, y), par exemple 0.2 * laplacian(State) + State * (1 - State) ou 0.00125 * laplacian(n) + chemotaxis(n, cAMP, 0.625, 2.8)."),
         p("Une EDP pilote toute l'évolution du champ : sa formule, sa diffusion et sa demi-vie sont ignorées. Un système Champ ajoute son taux à la diffusion, à la production et à la demi-vie du champ, qui restent actives ; la formule historique d'un champ y est déplacée en taux (formule - current, dt 1) pour conserver la valeur calculée. Un système désactivé n'est pas exécuté. Chaque système lit l'état du pas courant et écrit le nouvel état en fin de pas, avant le pas suivant."),
         SubTitle(page.i18n("Initial conditions")),
-        p("Un système EDP, Champ ou Noyau peut donner une condition initiale par champ cible : une expression évaluée case par case au premier pas, où x et y désignent la position et step le numéro de pas (par exemple x == 20 && y == 20 ? 1 : 0). Le pas 1 initialise seulement le champ, sans appliquer la dynamique ; un champ laissé vide garde sa valeur courante. Pour un noyau Lenia ou SmoothLife, la condition initiale est indispensable : sans elle le champ part à sa valeur minimale et reste mort. Une EDO ne prend pas de condition initiale de champ."),
+        p("Un système EDP, Champ ou Noyau peut donner une condition initiale par champ cible : une expression évaluée case par case au premier pas, où x et y désignent la position et step le numéro de pas (par exemple x == 20 && y == 20 ? 1 : 0) ; les variables globales y sont lisibles par leur nom nu ou get(P, nom). Le pas 1 initialise seulement le champ, sans appliquer la dynamique ; un champ laissé vide garde sa valeur courante. Pour un noyau Lenia ou SmoothLife, la condition initiale est indispensable : sans elle le champ part à sa valeur minimale et reste mort. Une EDO ne prend pas de condition initiale de champ."),
     )
 
     private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {
