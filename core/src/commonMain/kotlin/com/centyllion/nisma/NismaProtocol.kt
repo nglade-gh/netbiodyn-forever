@@ -3,7 +3,7 @@ package com.centyllion.nisma
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
-/** `nisma.json`, posé à côté de `version.json` : URL de l'application NISMA, vide = bouton masqué. */
+/** `nisma.json`, posé à côté de `version.json` : URL absolue http(s) de NISMA ; vide/invalide = fonctionnalité inactive. */
 @Serializable
 data class NismaConfig(val url: String = "")
 

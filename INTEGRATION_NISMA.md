@@ -299,7 +299,7 @@ le jeton ; il détruit l'état d'édition fin et perd l'`opener`.
 
 ### 5.2 Côté NetBioDyn — bouton, réception, remplacement
 
-- Configuration statique `web/webroot/nisma.json` : `{ "url": "https://…/" }` ; absent ou vide →
+- Configuration statique `web/webroot/nisma.json` : `{ "url": "https://…/" }` ; absent ou invalide → fenêtre « fonctionnalité inactive » ;
   bouton NISMA masqué. Changer l'URL ne demande pas de reconstruire le bundle.
 - Bouton « NISMA » dans la barre d'outils de `ShowPage` (à côté de Tutoriel/Aide), infobulle et
   i18n fr/en.
@@ -370,7 +370,7 @@ Voir `diagrams/03-etats-netbiodyn.png`.
   serveur.
 - **HTTPS** en production des deux côtés (contenu mixte bloqué sinon) ; en dev, deux ports
   locaux suffisent à tester le caractère cross-origin.
-- **Indisponibilité** : bouton masqué si non configuré ; erreur du navigateur si NISMA est
+- **Indisponibilité** : en Avancé/Expert le bouton reste visible et affiche « Cette fonctionnalité n'est pas encore active » si `nisma.json` est absent/invalide ; erreur du navigateur si NISMA est
   arrêté ; NF ne dépend d'aucune route NISMA.
 
 ## 7. Documentation, i18n et tests

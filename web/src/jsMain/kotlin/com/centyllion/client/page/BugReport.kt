@@ -27,6 +27,13 @@ data class BugReportConfig(
     val adminUrl: String = "",
 )
 
+/** Réponse de la sonde `report.php?health=1` : le service de signalement est configuré et opérationnel. */
+@Serializable
+data class BugReportHealth(
+    val ok: Boolean = false,
+    val service: String = "",
+)
+
 /** Payload sent to the bug-report service; every field is optional except [description]. */
 @Serializable
 data class BugReport(
@@ -50,9 +57,9 @@ data class BugReport(
  *
  * The user only sees the description fields, the optional model and the Send/Cancel buttons:
  * the report is posted to the URL configured in `bugreport.json` (a service independent of
- * the static app, e.g. on VirtuLab). Without that file, the historical relative endpoints
- * `report.php` / `admin.php` next to the page are used (local `serve.py`). The administration
- * page is opened by the separate Admin button.
+ * the static app, e.g. on VirtuLab). Without a complete file, or when the health probe fails,
+ * the feature is shown as inactive; there is no relative fallback. The administration page is
+ * opened by the separate Admin button after the same probe.
  */
 class BugReportDialog(
     private val page: ShowPage,
@@ -206,30 +213,74 @@ class BugReportDialog(
         private var configuredReportUrl: String = ""
         private var configuredAdminUrl: String = ""
 
-        /** Reads `bugreport.json`; an absent or empty URL keeps the relative fallback. */
+        /** Vrai seulement si `bugreport.json` fournit deux URLs absolues http(s). */
+        val isConfigured: Boolean
+            get() = configuredReportUrl.isNotEmpty() && configuredAdminUrl.isNotEmpty()
+
+        /** Lit `bugreport.json` ; absent ou incomplet = fonctionnalité inactive (pas de repli relatif). */
         fun configure(config: BugReportConfig?) {
-            configuredReportUrl = config?.reportUrl?.trim().orEmpty()
-            configuredAdminUrl = config?.adminUrl?.trim().orEmpty()
+            configuredReportUrl = validEndpoint(config?.reportUrl)
+            configuredAdminUrl = validEndpoint(config?.adminUrl)
+        }
+
+        private fun validEndpoint(raw: String?): String {
+            val value = raw?.trim().orEmpty()
+            if (value.isEmpty()) return ""
+            val lower = value.lowercase()
+            if (!lower.startsWith("http://") && !lower.startsWith("https://")) return ""
+            return value
         }
 
         /**
-         * Historical public service next to the release directories, used when no external
-         * endpoint is configured (local `serve.py`, old deployments): the app is served from
-         * `/forever/release-<sha>/` and reached `/forever/report.php` or `/forever/admin.php`.
+         * Vérifie le backend de signalement avant d'ouvrir la fenêtre ou la console :
+         * GET reportUrl?health=1 doit répondre 200 avec {ok:true, service:"netbiodyn-bugreport"}.
+         * Le contrôle CORS est celui de la requête réelle : une origine absente de
+         * `allowed_origins` fait échouer la sonde et affiche la fenêtre « fonctionnalité inactive ».
          */
-        private fun serviceBase(): String {
-            val path = window.location.pathname
-            return if (path.contains("/release-")) {
-                path.substringBefore("/release-") + "/"
-            } else {
-                path.substring(0, path.lastIndexOf('/') + 1)
+        fun verifyBackend(onResult: (Boolean) -> Unit) {
+            if (!isConfigured) {
+                onResult(false)
+                return
+            }
+            val base = configuredReportUrl
+            val url = base + (if (base.contains("?")) "&" else "?") + "health=1"
+            val request = XMLHttpRequest()
+            var done = false
+            var timer = -1
+            fun finish(ok: Boolean) {
+                if (done) return
+                done = true
+                if (timer >= 0) window.clearTimeout(timer)
+                onResult(ok)
+            }
+            request.open("GET", url, true)
+            request.setRequestHeader("Accept", "application/json")
+            request.onreadystatechange = {
+                if (request.readyState.toInt() == 4) {
+                    val ok = if (request.status.toInt() in 200..299) {
+                        try {
+                            val health = netbiodynJson.decodeFromString<BugReportHealth>(request.responseText)
+                            health.ok && health.service == "netbiodyn-bugreport"
+                        } catch (_: Throwable) {
+                            false
+                        }
+                    } else false
+                    finish(ok)
+                }
+            }
+            timer = window.setTimeout({
+                finish(false)
+                try { request.abort() } catch (_: Throwable) { /* déjà terminée */ }
+            }, 5000)
+            try {
+                request.send()
+            } catch (_: Throwable) {
+                finish(false)
             }
         }
 
-        fun endpoint(): String =
-            if (configuredReportUrl.isNotEmpty()) configuredReportUrl else serviceBase() + "report.php"
+        fun endpoint(): String = configuredReportUrl
 
-        fun adminEndpoint(): String =
-            if (configuredAdminUrl.isNotEmpty()) configuredAdminUrl else serviceBase() + "admin.php"
+        fun adminEndpoint(): String = configuredAdminUrl
     }
 }

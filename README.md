@@ -176,8 +176,10 @@ seules les sources sont versionnées, une archive ne contient donc jamais un
 bundle périmé.
 
 L'archive (`<version>/dist/<nom>-<version>-web.zip`) contient le contenu de
-`web/webroot` **à la racine**, sans `certs/` ni `test_*.json` : elle se dézippe
-directement dans le répertoire servi par le serveur web. Le script affiche la
+`web/webroot` **à la racine**, sans `certs/` ni `test_*.json` ni les configurations
+d'instance `nisma.json` / `bugreport.json` (une mise à jour n'écrase donc pas la
+configuration déjà en place) : elle se dézippe directement dans le répertoire servi par le
+serveur web. Le script affiche la
 branche et le SHA archivés, la taille, le nombre de fichiers et le `sha256`.
 
 Le script ne contient aucun chemin absolu : tout est déduit de son emplacement.
@@ -1388,12 +1390,18 @@ et de sa console :
 Le bouton **Signaler un bug** envoie un `POST` JSON à `reportUrl` (CORS allowlisté côté serveur
 sur l'origine exacte de NetBioDyn) ; le bouton **Admin** ouvre `adminUrl` dans un nouvel onglet
 (console réservée aux concepteurs : identifiant, mot de passe puis code à 6 chiffres envoyé par
-e-mail). Sans `bugreport.json` (ou champ vide), les endpoints relatifs `report.php` /
-`admin.php` à côté de la page restent utilisés — c'est le cas du développement local :
-`python3 serve.py` (port 8081) sert aussi `admin.php` et `report.php` via PHP et écrit les
-e-mails (dont le code 2FA) dans `web/.bugreport-local/mail.log`. Le déploiement recommandé est
-NetBioDyn statique sur La Forge Éducation et le service PHP + la console sur VirtuLab
-(`INSTALL.md` §6.1 ; exploitation : `Centyllion/ReadmeAdmin.md`).
+e-mail). `bugreport.json` doit fournir deux URLs absolues `http(s)://…` ; avant d'ouvrir la
+fenêtre ou la console, le client interroge `GET reportUrl?health=1` (sonde PHP : config avec
+administrateur et stockage inscriptible, CORS autorisé). Si le fichier manque, est incomplet ou
+si la sonde échoue, une fenêtre « Cette fonctionnalité n'est pas encore active » s'affiche ;
+il n'y a plus de repli relatif, même avec `serve.py`. Pour tester le backend PHP local, créer un
+`bugreport.json` temporaire avec `http://localhost:8081/report.php` et
+`http://localhost:8081/admin.php` (`serve.py` écrit les e-mails dans
+`web/.bugreport-local/mail.log`). Le déploiement recommandé est NetBioDyn statique sur La Forge
+Éducation et le service PHP + la console sur VirtuLab (`INSTALL.md` §6.1 ; exploitation :
+`Centyllion/ReadmeAdmin.md`). Une mise à jour n'écrase pas `bugreport.json` ni `nisma.json` :
+`sync_from_chouette.sh` les préserve, les archives de release et les exemples `rsync --delete`
+de `INSTALL.md` les excluent.
 
 ### 4.18 Variables globales, matrices et calcul matriciel
 
@@ -1429,10 +1437,10 @@ ces formes et donnent les exemples.
 
 ### 4.19 Éditeur NISMA (session liée)
 
-Quand `webroot/nisma.json` contient l'URL de l'éditeur NISMA (`{"url": "https://..."}`), un bouton
-**NISMA editor** apparaît dans la barre d'outils en modes **Avancé** et **Expert** (pas en
-Débutant, comme les champs et les systèmes d'équations) ; fichier absent ou `url` vide : aucun
-bouton et aucun autre changement. Le fichier livré contient `{"url": "http://localhost:5080/"}` ; le remplacer
+Quand `webroot/nisma.json` contient l'URL de l'éditeur NISMA (`{"url": "https://..."}`), le bouton
+**NISMA editor** ouvre l'éditeur en modes **Avancé** et **Expert** (pas en Débutant, comme les
+champs et les systèmes d'équations). En Avancé/Expert, le bouton reste visible même si le fichier
+est absent ou invalide : son clic affiche alors « Cette fonctionnalité n'est pas encore active ». Le fichier livré contient `{"url": "http://localhost:5080/"}` ; le remplacer
 par l'URL de l'instance (service ou export statique). Procédure complète d'installation, de build,
 de configuration et de déploiement : `INSTALL.md` à la racine du dépôt. Le clic ouvre NISMA dans un onglet lié, sans authentification : un nonce par
 onglet (`sessionStorage`), l'origine de NetBioDyn et son URL de retour passent en paramètres, et la

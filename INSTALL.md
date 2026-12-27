@@ -258,9 +258,14 @@ cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/NISMA
   construit ses appels `api/...` et le jeton en relatif à cette base.
 - Fichier lu au chargement de la page (`GET /nisma.json`, `cache: no-store`) : aucun rebuild
   n'est nécessaire après édition sur le serveur, un rechargement de page suffit.
-- Fichier absent, vide ou `url` vide → bouton **NISMA editor** masqué et aucun autre changement.
+- Fichier absent, invalide (URL non absolue `http(s)://…`) ou `url` vide : le bouton **NISMA
+  editor** reste visible en modes Avancé/Expert et son clic affiche la fenêtre
+  « Cette fonctionnalité n'est pas encore active » ; aucun autre changement.
 - Fichier suivi par Git : une modification locale apparaît dans `git status`. Pour un déploiement,
   c'est une configuration d'instance à conserver hors du dépôt ou à commiter explicitement.
+  `sync_from_chouette.sh` local et l'archive de release (`tools/make_release_zip.py`,
+  `Endless_Bloom/tools/version_deployment.py`) excluent `nisma.json` et `bugreport.json` :
+  une mise à jour n'écrase pas la configuration existante.
 
 ### 4.2 NISMA service — origines autorisées
 
@@ -321,20 +326,28 @@ pointer vers le service hébergé sur VirtuLab. Créer `bugreport.json` à côt�
 }
 ```
 
-- `reportUrl` et `adminUrl` sont des URLs absolues (ou relatives au site) ; ils sont lus au
-  chargement (`GET /bugreport.json`). Fichier absent ou champ vide → repli historique sur
-  `report.php` / `admin.php` relatifs à la page (développement avec `serve.py`, anciens
-  déploiements). En production Forge, le fichier doit exister avec les URLs VirtuLab.
+- `reportUrl` et `adminUrl` sont **obligatoirement deux URLs absolues `http(s)://…`** ; ils
+  sont lus au chargement (`GET /bugreport.json`). Fichier absent, JSON invalide ou l'une des
+  deux URLs vide/non absolue : la fonctionnalité est inactive — **Signaler un bug** et
+  **Admin** affichent « Cette fonctionnalité n'est pas encore active ». Aucun repli relatif
+  n'est utilisé, même avec `serve.py`.
+- Avant d'ouvrir la fenêtre de signalement ou la console, le client appelle
+  `GET reportUrl?health=1` (sonde PHP : `200 {"ok":true,"service":"netbiodyn-bugreport"}`,
+  avec `admins` configurés et dossier de stockage inscriptible ; `503` sinon, `403` si
+  l'origine n'est pas autorisée). Si la sonde échoue ou dépasse 5 s, la même fenêtre
+  « Cette fonctionnalité n'est pas encore active » s'affiche.
 - Le `POST` JSON étant cross-origin, l'origine exacte de La Forge doit figurer dans
   `allowed_origins` (ou `BUGREPORT_ALLOWED_ORIGINS`) de la configuration PHP sur VirtuLab
   (`schéma://hôte[:port]`, sans chemin ni barre finale ; `localhost` ≠ `127.0.0.1`). Voir
   `Centyllion/ReadmeAdmin.md`. Côté client, un statut HTTP 0 (CORS bloqué ou réseau) affiche
   le message d'échec générique.
-- Le bouton **Admin** ouvre `adminUrl` dans un nouvel onglet : la console est une page à part
-  sur VirtuLab, sans dépendance à NF ni au backend Forge.
-- Pour tester localement avec une URL absolue, créer un `bugreport.json` temporaire dans le
-  webroot ; `serve.py` proxifie toujours `/report.php` et `/admin.php` en relatif quand le
-  fichier est absent. Ne pas committer de configuration d'instance dans le dépôt.
+- Le bouton **Admin** ouvre `adminUrl` dans un nouvel onglet après la même sonde : la console
+  est une page à part sur VirtuLab, sans dépendance à NF ni au backend Forge.
+- Pour tester localement, créer un `bugreport.json` temporaire dans le webroot avec les URLs
+  absolues du service local (`http://localhost:8081/report.php` et
+  `http://localhost:8081/admin.php` quand `serve.py` sert le PHP local) ; sans ce fichier,
+  la fonctionnalité reste volontairement inactive. Ne pas committer de configuration
+  d'instance dans le dépôt (`.gitignore` couvre `bugreport.json`).
 
 > 🤖 **ENCART IA — configuration et secrets**
 >
@@ -386,11 +399,11 @@ ouvert, vérifier le verrou (bandeau, **Back to the NISMA editor**, **Edit in Ne
 Galerie/Import masqués, éditeurs en lecture seule, grille non dessinable, simulation et Save As
 possibles).
 
-Sans `bugreport.json` (cas local), le bouton **Signaler un bug** poste vers `/report.php` et
-**Admin** ouvre `/admin.php` : les deux routes sont servies par le PHP local de `serve.py` et les
-e-mails (code 2FA, notifications) sont écrits dans `web/.bugreport-local/mail.log`. Pour tester
-un service distant, créer un `bugreport.json` temporaire dans le webroot avec les URLs absolues
-(voir §4.5).
+Sans `bugreport.json`, **Signaler un bug** et **Admin** affichent « Cette fonctionnalité n'est
+pas encore active ». Pour tester le backend PHP local de `serve.py`, créer un `bugreport.json`
+temporaire dans le webroot avec les URLs absolues (`http://localhost:8081/report.php` et
+`http://localhost:8081/admin.php`) : les e-mails (code 2FA, notifications) sont écrits dans
+`web/.bugreport-local/mail.log` (voir §4.5).
 
 ### 5.3 Export statique NISMA (port 8080)
 
@@ -460,8 +473,13 @@ possible (§6.2 et §6.3). Les détails de comptes, 2FA et sécurité du service
    ```bash
    # exemple depuis le dépôt Forge cloné (adapter le chemin)
    rsync -a --delete --exclude='.git' \
+     --exclude='bugreport.json' --exclude='nisma.json' \
      Centyllion/NetBioDyn_Forever/web/webroot/ /chemin/forge-projet/public/
    ```
+
+   Les `--exclude` sont volontaires : `public/bugreport.json` et `public/nisma.json`
+   appartiennent à l'instance et ne doivent jamais être supprimés ni écrasés par une mise à
+   jour. Les archives de release excluent aussi ces deux fichiers.
 
 3. Écrire les deux configurations d'instance dans `public/` (elles ne contiennent aucun
    secret) :
@@ -701,8 +719,10 @@ restent disponibles.
 ### 6.4 Mises à jour et retour arrière
 
 - **Forge** : reconstruire NF, repousser `public/` ; GitLab Pages redéploie. Les fichiers
-  `bugreport.json` et `nisma.json` de l'instance doivent être conservés/remis à jour dans le
-  dépôt Forge (ou générés avant chaque push).
+  `bugreport.json` et `nisma.json` de l'instance sont **conservés** : ne jamais les supprimer
+  du dépôt Forge ni les écraser ; un `rsync --delete` doit les exclure
+  (`--exclude='bugreport.json' --exclude='nisma.json'`), et les archives de release les
+  omettent. `sync_from_chouette.sh` les préserve aussi côté poste local.
 - **VirtuLab** : mise à jour des scripts PHP par rsync (ne pas écraser le dossier privé),
   redémarrage/rechargement de NISMA ; sauvegarder le dossier privé avant toute mise à jour
   (`tar czf ...`). Retour arrière : redéployer l'ancien `public/`/`admin.php`/binaire et
@@ -818,10 +838,13 @@ Recette navigateur (service, après lancement §5) :
 - **rsync `Permission denied` / code 23** : ancienne copie du script sans l'exclusion
   `.bugreport-local` ; relancer avec `RSYNC_EXTRA="--exclude=.bugreport-local"` puis laisser le
   rsync mettre le script à jour.
-- **Bouton NISMA absent** : `web/webroot/nisma.json` absent/vide ou `url` vide, ou cache du
-  navigateur ; recharger, vérifier le JSON servi (`curl http://localhost:8081/nisma.json`).
-- **Signalement en échec sur La Forge (HTTP 0 ou 404)** : `bugreport.json` absent ou encore à
-  URLs relatives ; vérifier `GET https://<forge>/bugreport.json` ; vérifier que l'origine
+- **Bouton NISMA qui affiche « Cette fonctionnalité n'est pas encore active »** :
+  `web/webroot/nisma.json` absent, JSON invalide ou `url` non absolue `http(s)://…` ; recharger,
+  vérifier le JSON servi (`curl http://localhost:8081/nisma.json`).
+- **Fenêtre « Cette fonctionnalité n'est pas encore active » pour le signalement** :
+  `bugreport.json` absent/incomplet, URLs non absolues, sonde `GET reportUrl?health=1` en échec
+  (CORS non autorisé, `admins` vide, stockage non inscriptible, backend arrêté) ; vérifier
+  `GET https://<forge>/bugreport.json` ; vérifier que l'origine
   exacte de La Forge est dans `allowed_origins`/`BUGREPORT_ALLOWED_ORIGINS` sur VirtuLab et
   que le précontrôle `OPTIONS` répond 204 avec `Access-Control-Allow-Origin`. Un 403
   `{"ok":false,"error":"origin"}` confirme l'origine refusée ; `localhost` ≠ `127.0.0.1`,

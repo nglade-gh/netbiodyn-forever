@@ -1400,6 +1400,8 @@ object French: Locale {
         "Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both switches, exactly like a manual paste." -> "Torique ? décide aux bords : désactivé, les cases qui débordent de la grille sont perdues ; activé, elles se replient du côté opposé. Un stencil suit les deux interrupteurs, exactement comme un collage manuel."
         "Press Run or Step in the run bar." -> "Appuyez sur Lecture ou Pas à pas dans la barre de simulation."
         "Report a bug" -> "Signaler un bug"
+        "This feature is not active yet" -> "Cette fonctionnalité n'est pas encore active"
+        "The service is not configured or does not respond. Configure it and reload the page." -> "Le service n'est pas configuré ou ne répond pas. Configurez-le puis rechargez la page."
         "Admin" -> "Admin"
         "Describe the problem you met..." -> "Décrivez le problème rencontré…"
         "What were you doing? (steps to reproduce, expected/actual result)" -> "Que faisiez-vous ? (étapes de reproduction, résultat attendu/obtenu)"

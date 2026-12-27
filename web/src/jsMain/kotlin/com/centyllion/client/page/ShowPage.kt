@@ -108,6 +108,9 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     /** Session liée à l'éditeur NISMA (config `nisma.json`, nonce, messages, jeton). */
     private val nismaSession = NismaSession()
 
+    /** Empêche deux sondes simultanées du backend de signalement. */
+    private var bugReportChecking: Boolean = false
+
     /** Aperçu verrouillé : modèle reçu de NISMA, éditable seulement après confirmation. */
     private var nismaLocked: Boolean = false
 
@@ -283,7 +286,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     /** Opens the administration of bug reports (password + e-mailed code on the server). */
     val adminControl = Control(Button(
         i18n("Admin"), Icon("lock"), color = ElementColor.Primary
-    ) { window.open(BugReportDialog.adminEndpoint(), "_blank") })
+    ) { showBugReportAdmin() })
 
     /** Expertise level list (Beginner, Advanced, Expert), default Beginner. */
     val modeSelect = Select(
@@ -365,14 +368,19 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     // ------------------------------------------------------------------ NISMA
 
     private fun updateNismaVisibility() {
-        // L'accès à l'éditeur NISMA est réservé aux modes Avancé et Expert.
-        val allowed = nismaSession.isConfigured && mode != ExpertiseMode.Beginner
-        nismaControl.hidden = !allowed
-        backToNismaButton.hidden = !allowed
+        // Le bouton reste visible en Avancé/Expert ; sans configuration valide, un clic affiche la
+        // fenêtre « fonctionnalité inactive ». Le retour depuis un aperçu lié exige la config.
+        val allowedMode = mode != ExpertiseMode.Beginner
+        nismaControl.hidden = !allowedMode
+        backToNismaButton.hidden = !(allowedMode && nismaSession.isConfigured)
     }
 
     private fun openNisma() {
-        if (!nismaSession.isConfigured || mode == ExpertiseMode.Beginner) return
+        if (!nismaSession.isConfigured) {
+            showFeatureInactive()
+            return
+        }
+        if (mode == ExpertiseMode.Beginner) return
         if (model.model.nismaOutdated) {
             modalDialog(
                 i18n("NISMA source outdated"),
@@ -522,9 +530,48 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         )
     }
 
-    /** Opens the "Report a bug" window, with the version of the running bundle. */
+    /** Fenêtre unique lorsqu'un service absent ou non vérifié rend la fonctionnalité inactive. */
+    private fun showFeatureInactive() {
+        modalDialog(
+            i18n("This feature is not active yet"),
+            listOf(p(i18n("The service is not configured or does not respond. Configure it and reload the page."))),
+            Button(i18n("Close"), color = ElementColor.Primary) {}
+        )
+    }
+
+    /** Opens the "Report a bug" window only after the configured backend has answered. */
     fun showBugReport() {
-        BugReportDialog(this, model, versionSha, versionDate, distributionName).show()
+        if (!BugReportDialog.isConfigured) {
+            showFeatureInactive()
+            return
+        }
+        if (bugReportChecking) return
+        bugReportChecking = true
+        BugReportDialog.verifyBackend { ok ->
+            bugReportChecking = false
+            if (ok) {
+                BugReportDialog(this, model, versionSha, versionDate, distributionName).show()
+            } else {
+                showFeatureInactive()
+            }
+        }
+    }
+
+    private fun showBugReportAdmin() {
+        if (!BugReportDialog.isConfigured) {
+            showFeatureInactive()
+            return
+        }
+        if (bugReportChecking) return
+        bugReportChecking = true
+        BugReportDialog.verifyBackend { ok ->
+            bugReportChecking = false
+            if (ok) {
+                window.open(BugReportDialog.adminEndpoint(), "_blank")
+            } else {
+                showFeatureInactive()
+            }
+        }
     }
 
     private fun startTutorial(tutorial: Tutorial<ShowPage>) {
@@ -784,7 +831,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             versionDate = it.date
         }
 
-        // session liée à NISMA : URL de l'éditeur dans nisma.json (absent = bouton masqué)
+        // session liée à NISMA : URL de l'éditeur dans nisma.json ; absent/invalide = fonctionnalité inactive
         appContext.api.fetch("GET", "/nisma.json").then(
             onFulfilled = { text ->
                 val config = try {
@@ -797,10 +844,13 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                 }
                 updateNismaVisibility()
             },
-            onRejected = { nismaControl.hidden = true },
+            onRejected = {
+                nismaSession.configure("")
+                updateNismaVisibility()
+            },
         )
 
-        // service de signalement : endpoints dans bugreport.json (absent = report.php/admin.php relatifs)
+        // service de signalement : URLs absolues dans bugreport.json ; absent/invalide = fonctionnalité inactive
         appContext.api.fetch("GET", "/bugreport.json").then(
             onFulfilled = { text ->
                 val config = try {

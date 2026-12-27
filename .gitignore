@@ -32,3 +32,6 @@ Gallery/local-gallery.json
 
 # service de signalement local (serve.py) : jamais distribué
 web/.bugreport-local/
+
+# configuration d'instance du signalement (ne pas committer dans le dépôt NF)
+/web/webroot/bugreport.json

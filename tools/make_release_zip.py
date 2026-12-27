@@ -8,8 +8,10 @@ répertoire servi par le serveur web :
     python3 tools/make_release_zip.py                    # -> dist/netbiodyn-forever-1.0-web.zip
     python3 tools/make_release_zip.py /tmp/essai.zip     # chemin explicite
 
-Sont exclus : ``webroot/certs`` (clés privées) et ``webroot/test_*.json``
-(modèles de test locaux). Le bundle doit avoir été construit avant :
+Sont exclus : ``webroot/certs`` (clés privées), ``webroot/test_*.json``
+(modèles de test locaux) et les fichiers de configuration d'instance
+``nisma.json`` / ``bugreport.json`` (une mise à jour ne doit jamais écraser
+la configuration déjà en place sur le serveur). Le bundle doit avoir été construit avant :
 
     ./gradlew :web:jsBrowserProductionWebpack :web:syncJs
 
@@ -25,6 +27,7 @@ DEFAULT_OUT = os.path.join(ROOT, "dist", "netbiodyn-forever-1.0-web.zip")
 
 EXCLUDED_DIRS = {"certs"}
 EXCLUDED_PREFIXES = ("test_",)
+EXCLUDED_NAMES = {"nisma.json", "bugreport.json"}
 REQUIRED = ("index.html", "js/centyllion/centyllion.js", "version.json")
 
 
@@ -42,7 +45,7 @@ def main(out=DEFAULT_OUT):
         for root, dirs, files in os.walk(WEBROOT):
             dirs[:] = sorted(d for d in dirs if d not in EXCLUDED_DIRS)
             for name in sorted(files):
-                if name.startswith(EXCLUDED_PREFIXES):
+                if name.startswith(EXCLUDED_PREFIXES) or name in EXCLUDED_NAMES:
                     continue
                 path = os.path.join(root, name)
                 archive.write(path, os.path.relpath(path, WEBROOT))

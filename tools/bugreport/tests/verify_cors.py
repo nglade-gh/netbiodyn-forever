@@ -59,7 +59,8 @@ def main():
     (data / "reports" / "new").mkdir(parents=True)
     (data / "reports" / "done").mkdir(parents=True)
     (data / "config.json").write_text(json.dumps({
-        "admins": [], "notify": [], "mail_from": "bugs@example.org",
+        "admins": [{"username": "test", "email": "test@example.org"}],
+        "notify": [], "mail_from": "bugs@example.org",
         "allowed_origins": [FORGE],
     }), encoding="utf-8")
     os.chmod(data / "config.json", 0o600)
@@ -98,6 +99,25 @@ def main():
         check(status == 403, f"OPTIONS refusé : 403 attendu, {status}")
         check("access-control-allow-origin" not in headers,
               "aucun Access-Control-Allow-Origin pour une origine refusée")
+        controls += 2
+
+        status, headers, payload = request(port, "GET", "/report.php?health=1", {
+            "Origin": FORGE,
+        })
+        check(status == 200, f"sonde santé autorisée : 200 attendu, {status}")
+        check(headers.get("access-control-allow-origin") == FORGE,
+              "CORS sur la sonde santé")
+        health = json.loads(payload)
+        check(health.get("ok") is True and health.get("service") == "netbiodyn-bugreport",
+              "sonde santé : service vérifié")
+        controls += 3
+
+        status, headers, _ = request(port, "GET", "/report.php?health=1", {
+            "Origin": EVIL,
+        })
+        check(status == 403, f"sonde santé origine refusée : 403 attendu, {status}")
+        check("access-control-allow-origin" not in headers,
+              "pas de CORS sur sonde refusée")
         controls += 2
 
         status, headers, payload = request(port, "POST", "/report.php", {

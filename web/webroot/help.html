@@ -2613,6 +2613,11 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       pas envoyé.</li>
     <li>La fenêtre ne propose que <b>Envoyer</b> et <b>Annuler</b>.</li>
     <li>Le bouton <b>Admin</b> ouvre la console réservée aux concepteurs.</li>
+    <li>Le service de signalement doit être configuré dans <code>bugreport.json</code> (deux URLs
+      absolues <code>reportUrl</code> et <code>adminUrl</code>) et vérifié par une sonde
+      <code>report.php?health=1</code> avant chaque ouverture. S'il manque, est incomplet ou ne
+      répond pas correctement, une fenêtre <b>Cette fonctionnalité n'est pas encore active</b>
+      s'affiche à la place du formulaire et de la console.</li>
   </ul>
 </section>
 
@@ -2652,10 +2657,11 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
 <section id="nisma">
   <h2>19. Éditeur NISMA (session liée)</h2>
   <p>
-    Le bouton <b>NISMA editor</b> n'apparaît que si l'instance fournit un fichier
-    <code>nisma.json</code> contenant l'URL de l'éditeur NISMA (à côté de
-    <code>version.json</code>) et uniquement en modes <b>Avancé</b> et <b>Expert</b> (comme les
-    champs et les systèmes d'équations), jamais en Débutant. Il ouvre NISMA dans un onglet
+    Le bouton <b>NISMA editor</b> apparaît en modes <b>Avancé</b> et <b>Expert</b> (comme les
+    champs et les systèmes d'équations), jamais en Débutant. Il ouvre l'éditeur NISMA si
+    l'instance fournit un fichier <code>nisma.json</code> contenant une URL absolue
+    <code>http(s)://…</code> de l'éditeur (à côté de <code>version.json</code>) ; si le fichier
+    est absent ou invalide, un clic affiche <b>Cette fonctionnalité n'est pas encore active</b>. Il ouvre NISMA dans un onglet
     <b>lié</b> à la page courante,
     sans compte ni mot de passe : un identifiant de session par onglet est transmis à
     l'éditeur, et la source <code>.ni</code> du modèle (s'il en a une) suit dans le fragment

@@ -24,6 +24,15 @@ if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] === 'OPTION
     exit;
 }
 
+// Sonde publique utilisée par l'interface NetBioDyn pour vérifier que le service est
+// réellement configuré, joignable et autorise l'origine courante (CORS ci-dessus).
+if (($_GET['health'] ?? '') === '1' && in_array($_SERVER['REQUEST_METHOD'] ?? '', array('GET', 'HEAD'), true)) {
+    $ready = is_array($config) && !empty($config['admins']) && is_writable(bugreport_reports_dir('new'));
+    http_response_code($ready ? 200 : 503);
+    echo json_encode(array('ok' => $ready, 'service' => 'netbiodyn-bugreport'));
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(array('ok' => false, 'error' => 'method'));

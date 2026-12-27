@@ -29,11 +29,19 @@ class NismaSession {
     private var nismaWindow: dynamic = null
     private var listener: ((dynamic) -> Unit)? = null
 
-    val isConfigured: Boolean get() = url.isNotEmpty()
+    val isConfigured: Boolean get() = url.isNotEmpty() && origin.isNotEmpty()
 
+    /** Accepte seulement une URL absolue http(s) exploitable ; sinon la fonctionnalité reste inactive. */
     fun configure(rawUrl: String) {
-        url = rawUrl.trim()
-        origin = if (url.isEmpty()) "" else NismaProtocol.originOf(url)
+        val trimmed = rawUrl.trim()
+        val computedOrigin = if (trimmed.isEmpty()) "" else NismaProtocol.originOf(trimmed)
+        if (computedOrigin.isEmpty()) {
+            url = ""
+            origin = ""
+        } else {
+            url = trimmed
+            origin = computedOrigin
+        }
     }
 
     /**
