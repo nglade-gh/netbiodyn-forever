@@ -1506,13 +1506,18 @@ fini strictement positif) et les **sous-pas** (1 à 100). Le bloc de droite dép
   `grady(nom)` (différences centrées, composante normale nulle sur paroi fermée), `chemotaxis(n,
   c, chi, g0)` (`-div(n * chi * grad(c) / sqrt(1 + (|grad c|/g0)^2))` en volumes finis décentrés
   amont, flux nul sur paroi fermée ; `n` et `c` sont deux champs ciblés par des systèmes), et
-  `agent(x, y)` (identifiant de l'agent à la case, −1 si vide). Exemple :
-  `0.2 * laplacian(State) + State * (1 - State)`. Un avertissement rappelle qu'un champ piloté par
+  `agent(x, y)` (identifiant de l'agent à la case, −1 si vide). Les variables globales numériques
+  déclarées dans l'onglet **Variables** se lisent dans les équations et les conditions initiales
+  EDP/Champ par leur **nom nu** (`Du * laplacian(U)` avec `Du = 0.5`) ou avec `get(P, Du)` ;
+  `x`, `y`, `z`, `step` et `current` gardent leur sens (coordonnées, pas et valeur courante).
+  Exemple : `0.2 * laplacian(State) + State * (1 - State)`, ou avec `Du` et `Dv` globaux
+  `Du * laplacian(U) + 0.02 - U + 25 * U * U * V`. Un avertissement rappelle qu'un champ piloté par
   une EDP ignore sa diffusion (`speed`) et sa demi-vie intégrées (le diagnostic le signale aussi,
   sans bloquer).
 - **Champ** (`kind: formula`) — les mêmes champs ciblés et une équation de taux par champ, mais le
   taux est **ajouté** à l'évolution intégrée du champ (diffusion, production, demi-vie), qui reste
-  active ; `laplacian` est réservé à l'EDP. C'est la nature qui reçoit la formule historique d'un
+  active ; `laplacian` est réservé à l'EDP. Les variables globales se lisent de même par leur nom
+  nu ou `get(P, nom)` dans le taux et les conditions initiales. C'est la nature qui reçoit la formule historique d'un
   champ : la migration automatique la déplace en taux `(formule) - current` avec `dt = 1` pour
   conserver exactement la valeur calculée. Exemple : `Wave` avec diffusion 0.2 et demi-vie 10,
   taux `0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current`.

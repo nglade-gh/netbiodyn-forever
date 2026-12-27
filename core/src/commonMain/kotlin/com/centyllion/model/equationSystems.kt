@@ -182,6 +182,9 @@ fun transformSystemRate(
     return out.toString()
 }
 
+/** Noms du contexte spatial et de simulation que les variables globales ne remplacent pas dans une EDP. */
+private val FIELD_BUILTIN_NAMES = setOf("x", "y", "z", "step", "current", "P")
+
 private fun systemRateNames(
     system: EquationSystem,
     model: GrainModel,
@@ -205,6 +208,15 @@ private fun systemRateNames(
         SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA, SYSTEM_KIND_KERNEL -> {
             model.fields.forEach { field ->
                 if (field.name.isNotBlank() && !fields.containsKey(field.name)) fields[field.name] = field.id
+            }
+            // Les variables globales se lisent aussi par leur nom nu dans une équation de champ,
+            // sauf les noms réservés au contexte spatial (x, y, z, step, current, P) et les noms
+            // déjà portés par un champ (le champ ciblé garde la priorité).
+            model.variables.forEach { variable ->
+                if (variable.name !in FIELD_BUILTIN_NAMES && !fields.containsKey(variable.name) &&
+                    !variables.containsKey(variable.name)) {
+                    variables[variable.name] = "get(P, \"${variable.name}\")"
+                }
             }
         }
     }
@@ -230,12 +242,18 @@ fun EquationSystem.transformedRate(equation: SystemEquation, model: GrainModel):
         )
         SYSTEM_KIND_FIELD -> transformSystemRate(
             equation.rate,
+            variables = variables,
             fields = fields,
             laplacianFields = fields,
         )
         SYSTEM_KIND_FORMULA -> transformSystemRate(
             equation.rate,
+            variables = variables,
             fields = fields,
+        )
+        SYSTEM_KIND_KERNEL -> transformSystemRate(
+            equation.rate,
+            variables = variables,
         )
         else -> equation.rate
     }

@@ -792,6 +792,13 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <code>0.00125 * laplacian(n) + chemotaxis(n, cAMP, 0.625, 2.8)</code>.
   </p>
   <p>
+    Les variables globales numériques déclarées dans l'onglet <strong>Variables</strong> se lisent
+    dans les équations et les conditions initiales EDP et Champ par leur nom nu
+    (<code>Du * laplacian(U)</code> avec <code>Du = 0.5</code>) ou avec <code>get(P, Du)</code> ;
+    <code>x</code>, <code>y</code>, <code>z</code>, <code>step</code> et <code>current</code>
+    gardent leur sens (coordonnées de la case, numéro de pas et valeur courante du champ).
+  </p>
+  <p>
     Un champ piloté par une EDP <strong>ignore sa diffusion (<code>speed</code>) et sa demi-vie
     intégrées</strong> : l'équation remplace toute son évolution. Un avertissement le rappelle dans
     l'éditeur et dans le diagnostic, sans bloquer la simulation.
