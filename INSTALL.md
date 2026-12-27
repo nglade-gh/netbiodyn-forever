@@ -415,6 +415,32 @@ possible (§6.2 et §6.3). Les détails de comptes, 2FA et sécurité du service
 
 ### 6.1 Cible — NF sur La Forge, signalement + admin + NISMA sur VirtuLab
 
+#### Pourquoi ce découpage — où sont stockés les bugs
+
+- **La Forge Éducation ne peut pas héberger le service de bugs.** GitLab Pages ne sert que
+  des fichiers statiques : aucun PHP, aucune exécution serveur, aucune écriture déclenchée
+  par un formulaire. Le CI peut exécuter PHP au moment du build, pas à la requête ; le dépôt
+  Git n'est mis à jour que par push/CI, jamais par un signalement utilisateur.
+- **Les rapports ne sont pas stockés dans la Forge Éducation.** Un fichier statique ne reçoit
+  pas de `POST`, et déposer dans le dépôt ou Pages des rapports contenant contact, modèle et
+  user-agent exposerait des données personnelles. GitLab Issues pourrait servir de tracker,
+  mais une SPA statique ne peut pas créer d'issue sans jeton API (secret exposé dans le JS,
+  spam/abus) ni assurer 2FA, limite de débit et console d'administration : il faudrait un
+  backend intermédiaire. Un export JSON de VirtuLab reste possible pour archiver ou recopier
+  manuellement des résumés dans GitLab Issues, mais ce n'est pas le stockage opérationnel.
+- **Tout le cycle des bugs se déroule sur VirtuLab.** Le front Forge lit `bugreport.json` et
+  envoie un `POST` JSON à `report.php` sur VirtuLab ; le rapport est écrit en fichier JSON dans
+  le dossier privé hors racine web (`reports/new/`, puis `reports/done/` après traitement),
+  un e-mail part vers `notify`, et `admin.php` (page séparée, connexion 2FA par e-mail)
+  permet lecture, recherche, export, marquage et suppression. Aucune donnée de bug n'est
+  envoyée ni stockée sur la Forge.
+- **Seule présence sur la Forge** : `public/bugreport.json` et `public/nisma.json`, qui ne
+  contiennent que les URL publiques des services (aucun secret), versionnées avec le site.
+- **Tests de déploiement sur chouette** : pour valider l'ensemble avant publication, NF et le
+  service PHP avec sa configuration de test peuvent être déployés sur chouette (dossier privé,
+  origine locale, `serve.py`/PHP) ; ces essais ne changent pas l'architecture de production
+  décrite ci-dessous.
+
 #### 6.1.1 Construire et publier NF sur La Forge Éducation
 
 1. Construire le bundle web et vérifier `version.json` :
