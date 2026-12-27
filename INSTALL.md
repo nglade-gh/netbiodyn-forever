@@ -4,6 +4,62 @@ Document opérationnel pour la pile **NetBioDyn Forever** (SPA statique Kotlin/J
 (service ASP.NET de compilation NISMA, ou export statique WASM), avec la session liée entre les
 deux. Il s'adresse à un humain comme à une IA qui doit exécuter l'installation complète.
 
+## Prompt de déploiement (à lire et appliquer avant toute action)
+
+Tu es l'agent chargé de déployer **NetBioDyn Forever** et **NISMA**. Tu travailles sur le dépôt
+réel et tu suis `INSTALL.md` ; une valeur d'exemple entre `<...>` doit être remplacée par une
+information réelle, jamais inventée. Si une URL, un chemin serveur, un identifiant ou un secret
+manque, arrête-toi et demande-le à l'utilisateur.
+
+1. **Vérifie l'état réel avant d'agir** : lis `CONTINUATION.md`, puis dans chaque dépôt
+   (`NetBioDyn_Forever`, `NISMA`, `Endless_Bloom`) exécute `git branch --show-current`,
+   `git log --oneline -1` et `git status --short`. Ne te fie pas à une SHA citée dans un document.
+   Vérifie les prérequis (`java -version`, `node --version`, `python3 --version`, `dotnet --version`,
+   `php -v`) avant toute installation.
+2. **Respecte l'architecture** : La Forge Éducation ne sert que des fichiers statiques (GitLab
+   Pages, aucun PHP ni backend) ; le signalement de bugs et sa console admin sont un service PHP
+   séparé sur VirtuLab, avec données privées hors racine web ; NISMA est déployé sur VirtuLab
+   (service ASP.NET ou export statique). Ne tente jamais de déployer `report.php`/`admin.php` sur
+   La Forge, et ne mets aucun secret dans `bugreport.json`, `nisma.json`, `appsettings.json` ou
+   un fichier versionné.
+3. **Deux constructions NISMA** : la construction publique pour VirtuLab est
+   `dotnet build NISMA.sln -c Release -p:NismaAssistant=false` (valeur par défaut) : **aucune
+   route `/api/assistant*`** ni onglet Assistant. La construction standalone personnelle
+   (`-p:NismaAssistant=true`) n'est pas destinée au VirtuLab public ; son endpoint IA reste
+   inactif sans `NISMA_ASSISTANT_URL`/`NISMA_ASSISTANT_MODEL` et sa clé reste côté serveur.
+4. **Configuration du signalement** : `public/bugreport.json` (côté NF) et
+   `web/webroot/bugreport.json` (local) doivent contenir **deux URLs absolues http(s)**,
+   `reportUrl` et `adminUrl`. Vérifie le backend avant de conclure :
+   `GET <reportUrl>?health=1` avec l'en-tête `Origin` exact de NF doit répondre `200` et
+   `{"ok":true,"service":"netbiodyn-bugreport"}` (CORS autorisé, `config.json` avec au moins un
+   administrateur, dossier de stockage inscriptible). Sinon l'interface affiche « Cette
+   fonctionnalité n'est pas encore active » : ne livre pas une configuration non vérifiée.
+   Déclare l'origine exacte de NF dans `allowed_origins`/`BUGREPORT_ALLOWED_ORIGINS` côté PHP.
+5. **Configuration NISMA** : `public/nisma.json` (ou `web/webroot/nisma.json`) contient
+   `{"url":"https://…/"}` avec une URL absolue http(s) et une barre finale si l'application est
+   dans un sous-chemin. Si le fichier manque ou est invalide, le bouton NISMA reste visible en
+   modes Avancé/Expert mais affiche la fenêtre « Cette fonctionnalité n'est pas encore active ».
+   Déclare l'origine exacte de NF dans `NISMA_ALLOWED_RETURN_ORIGINS` (ou
+   `Nisma:AllowedReturnOrigins`) côté NISMA.
+6. **Ne jamais écraser une configuration existante lors d'une mise à jour** :
+   `nisma.json` et `bugreport.json` sont des fichiers d'instance. Avant toute écriture, fais une
+   sauvegarde datée (`cp fichier fichier.bak-AAAAMMJJ-contexte`) et compare avec l'existant. Les
+   archives de release (`tools/make_release_zip.py`, `Endless_Bloom/tools/version_deployment.py`),
+   `sync_from_chouette.sh` et les exemples `rsync` de ce document excluent déjà ces deux fichiers ;
+   si tu utilises un autre `rsync --delete`, ajoute `--exclude='bugreport.json'
+   --exclude='nisma.json'`. Ne supprime jamais le dossier privé du service PHP
+   (`config.json`, `reports/`, `rate/`, `salt.txt`) : sauvegarde-le avant mise à jour
+   (`tar czf ...`) et restaure-le si besoin.
+7. **Vérifie avant de déclarer terminé** : build et tests réels (`./test.sh NF` et, si NISMA est
+   touché, `dotnet build NISMA.sln` + tests adaptés), `GET /<forge>/bugreport.json` et
+   `/<forge>/nisma.json`, précontrôle et `POST` réels vers VirtuLab, sonde `health=1`, `curl
+   /api/health` et `/api/session-config` pour NISMA, et parcours navigateur sur la page publiée
+   (boutons Signaler un bug, Admin, NISMA editor). Un code HTTP ou un `systemctl start` seul n'est
+   pas une preuve. Ne rapporte que des sorties réellement observées ; en cas de blocage, nomme
+   l'obstacle précis et l'information minimale manquante.
+
+---
+
 > 🤖 **ENCART IA — contrat de travail avant toute action**
 >
 > 1. Lire d'abord `CONTINUATION.md` à la racine du workspace (état réel, décisions, dernières SHA)
@@ -23,13 +79,15 @@ deux. Il s'adresse à un humain comme à une IA qui doit exécuter l'installatio
 > 7. Le rapport final est court, en français : ce qui a été fait, fichiers modifiés, commandes
 >    exécutées et résultats réels, limites restantes.
 
-État de référence (21 décembre 2026 ; à revérifier par `git log`) :
+État de référence (27 décembre 2026 ; **à revérifier par `git log` et `git status`**) :
 
-- `Centyllion/NetBioDyn_Forever` — branche `main`, déploiement La Forge + VirtuLab fusionné
-  (`d33016b8`) : `bugreport.json` client, CORS PHP, INSTALL §0/§4.5/§6.1 ; 664 tests noyau.
-- `NISMA` — branche `master` (`92846f9`) : API relatives et reverse proxy sous-chemin ; service,
-  tests `verify_session.py` (228 contrôles), export statique.
-- `Centyllion/Endless_Bloom` — branche `main` (`ea373a752`), hors périmètre NISMA.
+- `Centyllion/NetBioDyn_Forever` — branche `main` : SPA statique, signalement/console sur
+  VirtuLab, fonctionnalités inactives sans backend vérifié, 719 tests noyau (`./test.sh NF`).
+- `NISMA` — branche de travail `solveurs` : service ASP.NET/export statique, constructions
+  publique (`NismaAssistant=false`) et standalone avec endpoint IA optionnel ; vérifier la
+  branche réellement déployée sur le serveur.
+- `Centyllion/Endless_Bloom` — branche `main`, hors périmètre NISMA ; porte l'outil
+  `tools/version_deployment.py` qui archive aussi NetBioDyn Forever.
 - Dépôts : NF `https://github.com/nglade-gh/netbiodyn-forever.git`, NISMA
   `https://github.com/nglade-gh/NISMA.git`, EB `https://github.com/nglade-gh/centyllion-app-EH.git`.
 
@@ -699,9 +757,11 @@ restent disponibles.
    `NISMA_ASSISTANT_MODEL`, éventuellement `NISMA_ASSISTANT_API_KEY`) ; voir
    `NISMA/NISMA_Ide/README.md` § « Assistant IA ».
 4. **Signalement PHP** : déployer `tools/bugreport/` selon `ReadmeAdmin.md` (ou §6.1.2) sur le
-   même hôte ; soit `report.php`/`admin.php` à côté de NF avec repli relatif (sans
-   `bugreport.json`), soit service séparé et `bugreport.json` pointant dessus. Dans ce dernier
-   cas, déclarer l'origine NF dans `allowed_origins`.
+   même hôte, avec un dossier privé hors racine web. Créer `bugreport.json` avec les URLs
+   absolues (`https://…/report.php` et `https://…/admin.php`), même sur le même hôte : il n'y
+   a plus de repli relatif. Déclarer l'origine exacte de NF dans `allowed_origins` et vérifier
+   `GET reportUrl?health=1` avant d'annoncer la fonctionnalité active. Ce fichier et
+   `nisma.json` sont des configurations d'instance à préserver lors des mises à jour (§6.4).
 
 ### 6.3 Variante — NF statique + NISMA statique (sans serveur applicatif NISMA)
 
@@ -716,7 +776,32 @@ restent disponibles.
    (Chrome/Firefox/Edge récents) ; serveur web requis pour `fetch` des JSON (ouverture `file://`
    non supportée).
 
-### 6.4 Mises à jour et retour arrière
+### 6.4 Fichiers préservés lors des mises à jour — récapitulatif
+
+Ne jamais écraser ni supprimer les éléments suivants lors d'un build, d'une archive ou d'un
+déploiement :
+
+- `web/webroot/nisma.json` et `web/webroot/bugreport.json` (ainsi que `public/nisma.json` et
+  `public/bugreport.json` sur La Forge) : configurations d'instance, développement local ou
+  production. `build.sh`/`:web:syncJs` ne touchent pas à ces fichiers ; `sync_from_chouette.sh`
+  les protège (`PRESERVE_LOCAL` par défaut = ces deux chemins) ; `tools/make_release_zip.py` et
+  `Endless_Bloom/tools/version_deployment.py` les excluent des archives ; tout `rsync --delete`
+  vers `public/` ou un webroot doit utiliser `--exclude='bugreport.json' --exclude='nisma.json'`.
+- Sur La Forge, `public/bugreport.json` et `public/nisma.json` vivent dans le dépôt GitLab du
+  site : une mise à jour de NF ne doit pas les effacer ni les remplacer par les valeurs de
+  développement (`http://localhost:5080/`).
+- Sur VirtuLab, le dossier privé du service PHP (`config.json`, `reports/`, `rate/`,
+  `rate-login/`, `salt.txt`) et les `allowed_origins` configurés : sauvegarde datée avant toute
+  mise à jour (`tar czf ...`), jamais dans la racine web ni dans une archive.
+- Les secrets et données locales : `.bugreport-local/`, clés, jetons, `.env`, `certs/` ne sont
+  jamais copiés, affichés ni commités.
+
+Un fichier de configuration manquant côté NF ne doit pas être créé avec une URL inventée : la
+fonctionnalité correspondante reste inactive (fenêtre « Cette fonctionnalité n'est pas encore
+active ») tant que l'URL réelle n'est pas fournie et, pour le signalement, vérifiée par
+`GET reportUrl?health=1`.
+
+### 6.5 Mises à jour et retour arrière
 
 - **Forge** : reconstruire NF, repousser `public/` ; GitLab Pages redéploie. Les fichiers
   `bugreport.json` et `nisma.json` de l'instance sont **conservés** : ne jamais les supprimer
