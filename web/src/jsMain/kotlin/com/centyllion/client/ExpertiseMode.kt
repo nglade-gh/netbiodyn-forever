@@ -17,6 +17,7 @@ enum class ExpertiseMode(val labelKey: String) {
     Advanced("Advanced"),
     Expert("Expert");
 
+    val showsVariables: Boolean get() = this != Beginner
     val showsFields: Boolean get() = this != Beginner
     val showsGeometries: Boolean get() = this != Beginner
     val showsExports: Boolean get() = this != Beginner

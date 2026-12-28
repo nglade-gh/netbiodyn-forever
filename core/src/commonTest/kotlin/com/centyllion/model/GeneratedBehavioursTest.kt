@@ -31,7 +31,7 @@ class GeneratedBehavioursTest {
 
         assertNotNull(movement)
         assertNotNull(halfLife)
-        assertEquals("[From proxy A (A,0)] Déplacement", movement.name)
+        assertEquals("[From A (A,0)] Movement", movement.name)
         assertEquals(0.5, movement.probability)
         assertEquals(0, movement.mainReactiveId)
         assertEquals(-1, movement.mainProductId)
@@ -40,7 +40,7 @@ class GeneratedBehavioursTest {
         assertEquals(0, movement.reaction.single().productId)
         assertEquals(Direction.default, movement.reaction.single().allowedDirection)
 
-        assertEquals("[From proxy A (A,0)] Demi-vie", halfLife.name)
+        assertEquals("[From A (A,0)] Half-life", halfLife.name)
         assertEquals(g.deathProbability, halfLife.probability)
         assertEquals(0, halfLife.mainReactiveId)
         assertEquals(-1, halfLife.mainProductId)
@@ -74,14 +74,14 @@ class GeneratedBehavioursTest {
         current = current.updateGrain(current.grains[0], current.grains[0].copy(movementProbability = 0.7))
         val move = current.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)
         assertNotNull(move)
-        assertEquals("[From proxy A (A,0)] Déplacement", move.name)
+        assertEquals("[From A (A,0)] Movement", move.name)
         assertEquals(0.7, move.probability)
         assertEquals(Direction.default, move.reaction.single().allowedDirection)
 
         current = current.updateGrain(current.grains[0], current.grains[0].copy(halfLife = 5))
         val half = current.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)
         assertNotNull(half)
-        assertEquals("[From proxy A (A,0)] Demi-vie", half.name)
+        assertEquals("[From A (A,0)] Half-life", half.name)
         assertEquals(current.grains[0].deathProbability, half.probability)
 
         val directions = setOf(Direction.Left, Direction.Up)
@@ -90,11 +90,11 @@ class GeneratedBehavioursTest {
             current.grains[0].copy(name = "B", movementProbability = 0.2, allowedDirection = directions, halfLife = 8)
         )
         val moved = current.generatedBehaviourFor(0, GrainProxyKind.MOVEMENT)!!
-        assertEquals("[From proxy B (A,0)] Déplacement", moved.name)
+        assertEquals("[From B (A,0)] Movement", moved.name)
         assertEquals(0.2, moved.probability)
         assertEquals(directions, moved.reaction.single().allowedDirection)
         val renamedHalf = current.generatedBehaviourFor(0, GrainProxyKind.HALF_LIFE)!!
-        assertEquals("[From proxy B (A,0)] Demi-vie", renamedHalf.name)
+        assertEquals("[From B (A,0)] Half-life", renamedHalf.name)
         assertEquals(current.grains[0].deathProbability, renamedHalf.probability)
 
         val noMove = current.updateGrain(current.grains[0], current.grains[0].copy(movementProbability = 0.0))
@@ -306,7 +306,7 @@ class GeneratedBehavioursTest {
         assertEquals(4, detachedModel.grains[0].halfLife)
         val kept = detachedModel.behaviours.first { it.uuid == move.uuid }
         assertNull(kept.grainProxy)
-        assertEquals("Déplacement", kept.name)
+        assertEquals("Movement", kept.name)
         assertEquals("age > 1", kept.formula)
         assertEquals("AddProduct(0, 1, 0)", kept.actions)
         assertEquals(0, kept.mainProductId)

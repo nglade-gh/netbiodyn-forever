@@ -652,6 +652,18 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     Les agents peuvent les percevoir via les formules.
   </p>
 
+  <p>
+    Dans l'éditeur de champ, la ligne <b>Diffusion</b> remplace l'ancien déplacement ; un nouveau
+    champ part à diffusion <code>0</code> et demi-vie <code>0</code> affichée <code>∞</code>.
+    Le <b>Domaine</b> vaut <code>[0, 1]</code> (valeurs historiques), <code>[-1, 1]</code> (nouveau
+    champ) ou <b>Libre</b>, avec une <b>contrainte de signe</b> facultative (<code>≥ 0</code>,
+    <code>&gt; 0</code>, <code>≤ 0</code>, <code>&lt; 0</code>). L'épsilon des inégalités strictes est
+    réglable dans <b>Paramètres &gt; Modèle</b> (défaut <code>1e-15</code>). Pour un champ standard,
+    définir une diffusion ou une demi-vie crée un système d'équations <code>field</code> engendré
+    lié au champ, nommé <code>[From Nom (F,id)] Diffusion and half-life</code> en anglais ou
+    <code>[De Nom (F,id)] Diffusion et demi-vie</code> en français.
+  </p>
+
   <h3>Conditions aux limites d'un champ</h3>
 
   <p>
@@ -675,8 +687,9 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
 
   <p>
     Les quatre parois sont indépendantes : un champ peut être imperméable à gauche, torique en
-    haut et imposé à 0,6 en bas. La valeur d'une paroi de Dirichlet est bornée entre 0 et 1,
-    comme toutes les valeurs de champ ; une virgule décimale est acceptée.
+    haut et imposé à 0,6 en bas. La valeur d'une paroi de Dirichlet peut être négative ; elle est
+    vérifiée contre le domaine et la contrainte de signe du champ (un diagnostic signale une
+    valeur incompatible). Une virgule décimale est acceptée.
   </p>
 
   <p>
@@ -722,8 +735,9 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
       l'onglet <b>Settings &gt; Environment</b>.</li>
     <li>Un modèle peut porter des <b>défauts d'affichage</b> dans son fichier
       (<code>settings.displayProperty</code>, <code>displayOthers</code>, <code>renderMode</code>,
-      <code>renderPalette</code>, <code>renderAgents</code>), appliqués à l'ouverture : par exemple
-      <code>cyclin</code> pour EDO_Cycline, ou Rendu + Inferno pour Turing_spots_random. Une
+      <code>renderPalette</code>, <code>renderAgents</code>), appliqués à l'ouverture : le mode
+      Rendu est coché par défaut avec la palette <code>Viridis</code> (sauf réglage explicite du
+      modèle, par exemple <code>cyclin</code> pour EDO_Cycline ou Inferno pour Turing_spots_random). Une
       propriété absente du modèle chargé est ignorée et la liste revient à <b>None</b> (elle ne
       garde pas la propriété du modèle précédent).</li>
   </ul>
@@ -2649,12 +2663,13 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
 
 <section id="proxies-comportements">
   <h2>16. Déplacement et demi-vie : comportements explicites engendrés par les proxies</h2>
+  <p>Les préfixes sont localisés : <code>[From …]</code> en anglais, <code>[De …]</code> en français ; les anciens fichiers <code>[From proxy …]</code> sont migrés au chargement. Le sélecteur de drapeau de la barre supérieure change la langue de l'interface et recharge le modèle conservé.</p>
   <p>
     Dans l'éditeur d'un agent, une <b>demi-vie</b> non nulle ou une <b>vitesse</b> de déplacement non
     nulle engendre immédiatement un comportement ordinaire dans la liste des comportements :
-    <b>« [From proxy NomAgent (A,id)] Déplacement »</b> (permutation de l'agent avec une case vide voisine, probabilité
+    <b>« [De NomAgent (A,id)] Déplacement »</b> (permutation de l'agent avec une case vide voisine, probabilité
     égale à la vitesse, directions autorisées et influences de champs recopiées) ou
-    <b>« [From proxy NomAgent (A,id)] Demi-vie »</b> (mort de l'agent à la probabilité par pas
+    <b>« [De NomAgent (A,id)] Demi-vie »</b> (mort de l'agent à la probabilité par pas
     <code>1 - 2^(-1/demi-vie)</code>). Ces comportements partagent la sélection probabiliste avec
     les autres comportements de l'agent.
   </p>
@@ -2669,8 +2684,10 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
       l'onglet Modèle). Une copie par duplication est un comportement ordinaire, non lié.</li>
     <li>Lorsqu'un modèle porte des blocs d'exécution, le comportement engendré est instancié dans le
       <b>premier bloc</b> et y est mis à jour ou retiré avec le proxy.</li>
-    <li>Le comportement engendré s'affiche <code>[From proxy NomAgent (A,id)] Déplacement</code> ou
-      <code>[From proxy NomAgent (A,id)] Demi-vie</code>, suivi de <code>(B,id)</code> dans
+    <li>Les préfixes sont localisés (<code>[From …]</code> en anglais, <code>[De …]</code> en français ;
+      les anciens <code>[From proxy …]</code> sont migrés). Le comportement engendré s'affiche
+      <code>[De NomAgent (A,id)] Déplacement</code> ou
+      <code>[De NomAgent (A,id)] Demi-vie</code>, suivi de <code>(B,id)</code> dans
       l'explorateur ; couper le lien (édition hors proxy ou duplication) retire le préfixe.</li>
     <li>Protection : modifier dans l'éditeur de comportement autre chose que les paramètres du
       proxy (prédicat, formule, action, réaction ou produit, propriété, parois) ouvre un
@@ -2711,7 +2728,7 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
 <section id="variables">
   <h2>18. Variables globales, matrices et calcul matriciel</h2>
   <p>
-    L'onglet <b>Variables</b>, entre <b>Modèle</b> et <b>Paramètres</b>, déclare des variables
+    L'onglet <b>Variables</b>, entre <b>Modèle</b> et <b>Paramètres</b> (masqué en mode Débutant), déclare des variables
     globales typées : nom, type et valeur initiale. Types acceptés : <code>uint</code>,
     <code>int</code>, <code>bool</code>, <code>double</code>, <code>positiveDouble</code>,
     <code>string</code>, <code>vector2</code>, <code>vector3</code>, <code>matrix2</code> et

@@ -554,7 +554,23 @@ fun Field.diagnose(model: GrainModel, locale: Locale, result: MutableList<Proble
     }
 
     if (speed < 0.0 || speed > 1.0) {
-        result.add(Problem(this, "Speed", locale.i18n("Speed must be between 0 and 1")))
+        result.add(Problem(this, "Diffusion", locale.i18n("Diffusion must be between 0 and 1")))
+    }
+
+    if (range == FieldRange.UNIT && (sign == FieldSignConstraint.NON_POSITIVE || sign == FieldSignConstraint.NEGATIVE)) {
+        result.add(Problem(this, "Domain", locale.i18n("The unit domain [0, 1] conflicts with a non-positive sign constraint")))
+    }
+
+    val walls = effectiveWalls
+    for (side in 0..3) {
+        if (walls.state(side) == FieldWallState.DIRICHLET) {
+            val value = walls.value(side)
+            if (!allows(value)) {
+                result.add(Problem(this, "Boundary conditions", locale.i18n(
+                    "The Dirichlet value %0 of field '%1' is outside its domain or violates its sign constraint", value, name
+                )))
+            }
+        }
     }
 
     if (formula.isNotBlank()) {

@@ -130,6 +130,19 @@
         "automate cellulaire",
         "ising"
       ]
+    },
+    {
+      "id": "dictyostelium-hybrid-v2",
+      "title": "Dictyostelium hybride — zoom dx = 0,5",
+      "description": "Modèle hybride Dictyostelium discoideum sur grille 150×150 : amibes excitables FitzHugh-Nagumo, champ cAMP diffusant, hétérogénéité développementale, centres pulsatiles, relais et chimiotaxie. Version zoomée modifiée (3672 amibes) pour observer la migration individuelle.",
+      "image": "Gallery/Dictyostelium_hybrid_v2.jpg",
+      "file": "Gallery/Dictyostelium_hybrid_v2.nbd2",
+      "tags": [
+        "biologie",
+        "champ",
+        "edp",
+        "agent"
+      ]
     }
   ]
 }

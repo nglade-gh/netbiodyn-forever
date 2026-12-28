@@ -5,8 +5,12 @@ object Locales {
     val default: Locale = English
     val locales: List<Locale> = listOf(English, French)
 
-    fun resolve(locale: String) =
-        locales.find { it.name == locale } ?: default
+    fun resolve(locale: String): Locale {
+        val normalized = locale.lowercase()
+        return locales.find { it.name.equals(locale, ignoreCase = true) }
+            ?: locales.find { it.name.substringBefore("-").lowercase() == normalized.substringBefore("-") }
+            ?: default
+    }
 }
 
 

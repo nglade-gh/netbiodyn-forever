@@ -453,7 +453,7 @@ class GalleryController(private val page: ShowPage) {
 
     private fun loadModel(text: String) {
         val project = try {
-            decodeModelAndSimulation(text).migrated()
+            decodeModelAndSimulation(text).migrated(page.appContext.locale)
         } catch (t: Throwable) {
             console.error("Gallery: cannot decode the model", t)
             page.journal(JournalLevel.ERROR, "The model could not be decoded.")
@@ -658,7 +658,7 @@ class GalleryController(private val page: ShowPage) {
                     }
                     else -> {
                         val project = try {
-                            decodeModelAndSimulation(text).migrated()
+                            decodeModelAndSimulation(text).migrated(page.appContext.locale)
                         } catch (t: Throwable) {
                             console.warn("Gallery: cannot decode the selected file", t)
                             null

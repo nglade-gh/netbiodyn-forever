@@ -52,6 +52,9 @@ class SimulationRunController(
                 // un réglage d'affichage (grille, fond, saturation) ne relance pas la simulation :
                 // reconstruire le simulateur remettrait le pas à zéro
                 currentSimulator.displaySettings = new.settings
+                currentSimulator.fieldEpsilon = new.settings.fieldEpsilon.toFloat().let {
+                    if (it.isFinite() && it > 0f) it else com.centyllion.model.minField
+                }
                 if (old.fieldInitial != new.fieldInitial) {
                     currentSimulator.updateInitialFieldCells(new.fieldInitial)
                     onUpdate(old, new, this@SimulationRunController)

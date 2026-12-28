@@ -4,6 +4,8 @@ import com.benasher44.uuid.Uuid
 import com.benasher44.uuid.uuid4
 import com.centyllion.expression.parseExpression
 import com.centyllion.expression.v
+import com.centyllion.i18n.Locale
+import com.centyllion.i18n.Locales
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -181,6 +183,12 @@ data class Field(
     /** Opacity of the field rendering, in percent: 0 = invisible, 100 = fully opaque. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val opacity: Int = 100,
 
+    /** Domaine de valeurs du champ ; absent des fichiers historiques = `UNIT` `[minField, 1]`. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val range: FieldRange = FieldRange.UNIT,
+
+    /** Contrainte de signe appliquée après chaque écriture ; absent = aucune. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val sign: FieldSignConstraint = FieldSignConstraint.NONE,
+
     /** Toric boundary (wrap-around, default). When false the field has an
      *  impermeable boundary: it does not diffuse across the grid edges
      *  (best-effort: no exchange through the walls). */
@@ -310,21 +318,24 @@ data class Grain(
     }
 
     /** Nom affiché du comportement de déplacement engendré par le proxy de mouvement. */
-    fun movementBehaviourName(): String = "$GRAIN_PROXY_PREFIX ${label()} (A,$id)] Déplacement"
+    fun movementBehaviourName(locale: Locale = Locales.default): String =
+        "${proxyPrefix(locale)} ${label()} (A,$id)] ${locale.i18n("Movement")}"
 
     /** Nom affiché du comportement de demi-vie engendré par le proxy de demi-vie. */
-    fun halfLifeBehaviourName(): String = "$GRAIN_PROXY_PREFIX ${label()} (A,$id)] Demi-vie"
+    fun halfLifeBehaviourName(locale: Locale = Locales.default): String =
+        "${proxyPrefix(locale)} ${label()} (A,$id)] ${locale.i18n("Half-life")}"
 
     /**
      * Comportement de déplacement : permutation de l'agent central avec une case vide voisine
      * dans une direction autorisée (réaction vide -> agent, ligne principale vide -> vide).
      */
     fun moveBehaviour(
-        behaviourId: Int? = null, uuid: Uuid? = null, enabled: Boolean = true
+        behaviourId: Int? = null, uuid: Uuid? = null, enabled: Boolean = true,
+        locale: Locale = Locales.default,
     ): Behaviour? =
         if (movementProbability > 0.0) {
             val behaviour = Behaviour(
-                name = movementBehaviourName(),
+                name = movementBehaviourName(locale),
                 probability = movementProbability,
                 mainReactiveId = id,
                 mainProductId = -1,
@@ -340,11 +351,12 @@ data class Grain(
 
     /** Comportement de demi-vie : mort du comportement principal (produit vide) à probabilité par pas. */
     fun halfLifeBehaviour(
-        behaviourId: Int? = null, uuid: Uuid? = null, enabled: Boolean = true
+        behaviourId: Int? = null, uuid: Uuid? = null, enabled: Boolean = true,
+        locale: Locale = Locales.default,
     ): Behaviour? =
         if (halfLife > 0) {
             val behaviour = Behaviour(
-                name = halfLifeBehaviourName(),
+                name = halfLifeBehaviourName(locale),
                 probability = deathProbability,
                 mainReactiveId = id,
                 mainProductId = -1,
@@ -365,18 +377,39 @@ fun halfLifeFromDeathProbability(probability: Double): Int {
     return raw.roundToInt().coerceAtLeast(1)
 }
 
-/** Préfixe des comportements engendrés, retiré quand le lien avec le proxy est coupé. */
-const val GRAIN_PROXY_PREFIX = "[From proxy"
+/** Préfixe anglais des comportements et systèmes engendrés, retiré si le lien est coupé. */
+const val GRAIN_PROXY_PREFIX = "[From"
+
+/** Ancien préfixe conservé pour relire et migrer les fichiers existants. */
+const val GRAIN_PROXY_LEGACY_PREFIX = "[From proxy"
+
+/** Préfixe français des comportements et systèmes engendrés. */
+const val GRAIN_PROXY_FRENCH_PREFIX = "[De"
+
+/** Préfixe localisé des comportements et systèmes engendrés. */
+fun proxyPrefix(locale: Locale): String =
+    if (locale.name.lowercase().startsWith("fr")) GRAIN_PROXY_FRENCH_PREFIX else GRAIN_PROXY_PREFIX
 
 /** Ancien suffixe (avant le passage au préfixe), retiré aussi pour un modèle déjà enregistré. */
 const val GRAIN_PROXY_SUFFIX = " - from proxy"
 
+private val GRAIN_PROXY_MARKERS = listOf(
+    GRAIN_PROXY_LEGACY_PREFIX, GRAIN_PROXY_PREFIX, GRAIN_PROXY_FRENCH_PREFIX
+)
+
 /** Retire le préfixe (ou l'ancien suffixe) des comportements engendrés. */
 fun String.withoutGrainProxyMarker(): String {
     val withoutSuffix = removeSuffix(GRAIN_PROXY_SUFFIX)
-    if (!withoutSuffix.startsWith(GRAIN_PROXY_PREFIX)) return withoutSuffix
+    val marker = GRAIN_PROXY_MARKERS.firstOrNull { withoutSuffix.startsWith(it) } ?: return withoutSuffix
     val close = withoutSuffix.indexOf("] ")
-    return if (close >= 0) withoutSuffix.substring(close + 2) else withoutSuffix.removePrefix(GRAIN_PROXY_PREFIX).trimStart()
+    return if (close >= 0) withoutSuffix.substring(close + 2) else withoutSuffix.removePrefix(marker).trimStart()
+}
+
+/** Retire le préfixe d'un système d'équation engendré par un champ. */
+fun String.withoutFieldProxyMarker(): String {
+    val marker = GRAIN_PROXY_MARKERS.firstOrNull { startsWith(it) } ?: return this
+    val close = indexOf("] ")
+    return if (close >= 0) substring(close + 2) else removePrefix(marker).trimStart()
 }
 
 /** Type de comportement engendré par un proxy d'agent (déplacement ou demi-vie). */
@@ -1086,8 +1119,22 @@ data class GrainModel(
      * [behaviours]. A model without any behaviour still gets one empty block, which is the
      * state of a freshly created model. Idempotent: calling it twice changes nothing.
      */
-    fun migrated(): GrainModel {
-        val generated = withGeneratedBehaviours().finalizeGeneratedBehaviours()
+    fun migrated(locale: Locale = Locales.default): GrainModel {
+        val renamed = behaviours.map { behaviour ->
+            val proxy = behaviour.grainProxy ?: return@map behaviour
+            val grain = grains.firstOrNull { it.id == proxy.grainId } ?: return@map behaviour
+            val oldMarker = behaviour.name.startsWith(GRAIN_PROXY_LEGACY_PREFIX) ||
+                behaviour.name.startsWith(GRAIN_PROXY_PREFIX) ||
+                behaviour.name.startsWith(GRAIN_PROXY_FRENCH_PREFIX)
+            if (!oldMarker) return@map behaviour
+            val desired = when (proxy.kind) {
+                GrainProxyKind.MOVEMENT -> grain.movementBehaviourName(locale)
+                GrainProxyKind.HALF_LIFE -> grain.halfLifeBehaviourName(locale)
+            }
+            if (desired == behaviour.name) behaviour else behaviour.copy(name = desired)
+        }
+        val withNames = if (renamed == behaviours) this else copy(behaviours = renamed)
+        val generated = withNames.withGeneratedBehaviours(locale).finalizeGeneratedBehaviours()
         val withBlocks = if (generated.executionBlocks.any { it.behaviours.isNotEmpty() }) generated
         else when {
             generated.behaviours.isNotEmpty() -> generated.copy(executionBlocks = listOf(ExecutionBlock(behaviours = generated.behaviours)))
@@ -1096,9 +1143,17 @@ data class GrainModel(
         }
         // géométries : l'ancienne liste de boundaries se replie en un masque et une table de cibles
         val withFieldFormulas = withBlocks.migratedFieldFormulas()
-        val migratedGeometries = withFieldFormulas.geometries.map { it.migrated() }
-        val withGeometries = if (migratedGeometries == withFieldFormulas.geometries) withFieldFormulas
-        else withFieldFormulas.copy(geometries = migratedGeometries)
+        val renamedSystems = withFieldFormulas.equationSystems.map { system ->
+            val proxy = system.fieldProxy ?: return@map system
+            val field = withFieldFormulas.fields.firstOrNull { it.id == proxy.fieldId } ?: return@map system
+            val desired = withFieldFormulas.fieldProxySystemName(field, locale)
+            if (system.name == desired) system else system.copy(name = desired)
+        }
+        val withSystems = if (renamedSystems == withFieldFormulas.equationSystems) withFieldFormulas
+        else withFieldFormulas.copy(equationSystems = renamedSystems)
+        val migratedGeometries = withSystems.geometries.map { it.migrated() }
+        val withGeometries = if (migratedGeometries == withSystems.geometries) withSystems
+        else withSystems.copy(geometries = migratedGeometries)
         val migratedExports = withGeometries.exports.map { export ->
             val columns = export.columns.map { column ->
                 if (column.source == ExportSource.FORMULA) column.copy(formula = migrateLegacyExportFormula(column.formula))
@@ -1200,7 +1255,7 @@ data class GrainModel(
      * garde sa ligne jusqu'à la fermeture de l'éditeur. Les nouveaux comportements sont
      * instanciés dans le premier bloc d'exécution.
      */
-    fun withGeneratedBehaviours(): GrainModel {
+    fun withGeneratedBehaviours(locale: Locale = Locales.default): GrainModel {
         val newBehaviours = behaviours.toMutableList()
         val added = mutableListOf<Behaviour>()
         for (grain in grains) {
@@ -1210,8 +1265,8 @@ data class GrainModel(
                 }
                 if (exists) continue
                 val created = when (kind) {
-                    GrainProxyKind.MOVEMENT -> grain.moveBehaviour(nextBehaviourId(newBehaviours))
-                    GrainProxyKind.HALF_LIFE -> grain.halfLifeBehaviour(nextBehaviourId(newBehaviours))
+                    GrainProxyKind.MOVEMENT -> grain.moveBehaviour(nextBehaviourId(newBehaviours), locale = locale)
+                    GrainProxyKind.HALF_LIFE -> grain.halfLifeBehaviour(nextBehaviourId(newBehaviours), locale = locale)
                 } ?: continue
                 newBehaviours.add(created)
                 added.add(created)
@@ -1233,12 +1288,12 @@ data class GrainModel(
 
     /** Recopie les paramètres du proxy de l'agent dans un comportement engendré existant. */
     private fun Behaviour.updatedFromGrain(
-        grain: Grain, kind: GrainProxyKind, previousGrain: Grain?
+        grain: Grain, kind: GrainProxyKind, previousGrain: Grain?, locale: Locale
     ): Behaviour {
         val rename = previousGrain == null || previousGrain.label() != grain.label()
         return when (kind) {
             GrainProxyKind.MOVEMENT -> copy(
-                name = if (rename) grain.movementBehaviourName() else name,
+                name = if (rename) grain.movementBehaviourName(locale) else name,
                 probability = grain.movementProbability,
                 mainReactiveId = grain.id,
                 mainProductId = -1,
@@ -1248,7 +1303,7 @@ data class GrainModel(
                 grainProxy = GrainProxyBehaviour(grain.id, kind)
             )
             GrainProxyKind.HALF_LIFE -> copy(
-                name = if (rename) grain.halfLifeBehaviourName() else name,
+                name = if (rename) grain.halfLifeBehaviourName(locale) else name,
                 probability = grain.deathProbability,
                 mainReactiveId = grain.id,
                 mainProductId = -1,
@@ -1376,7 +1431,7 @@ data class GrainModel(
     fun newGrain(prefix: String = "Agent") =
         Grain(id = availableGrainId(), name = availableGrainName(prefix), color = availableColor())
 
-    fun updateGrain(old: Grain, new: Grain): GrainModel {
+    fun updateGrain(old: Grain, new: Grain, locale: Locale = Locales.default): GrainModel {
         val grainIndex = grainIndex(old)
         if (grainIndex < 0) return this
 
@@ -1402,8 +1457,8 @@ data class GrainModel(
                 }
             } else if (indices.isEmpty()) {
                 val created = when (kind) {
-                    GrainProxyKind.MOVEMENT -> new.moveBehaviour(nextBehaviourId(newBehaviours))
-                    GrainProxyKind.HALF_LIFE -> new.halfLifeBehaviour(nextBehaviourId(newBehaviours))
+                    GrainProxyKind.MOVEMENT -> new.moveBehaviour(nextBehaviourId(newBehaviours), locale = locale)
+                    GrainProxyKind.HALF_LIFE -> new.halfLifeBehaviour(nextBehaviourId(newBehaviours), locale = locale)
                 }
                 if (created != null) {
                     newBehaviours.add(created)
@@ -1411,7 +1466,7 @@ data class GrainModel(
                 }
             } else {
                 val first = indices.first()
-                val replacement = newBehaviours[first].updatedFromGrain(new, kind, old)
+                val replacement = newBehaviours[first].updatedFromGrain(new, kind, old, locale)
                 updated[replacement.uuid] = replacement
                 newBehaviours[first] = replacement
                 indices.drop(1).sortedDescending().forEach {
@@ -1461,15 +1516,102 @@ data class GrainModel(
         availableName(fields.map(Field::name), prefix)
 
     fun newField(prefix: String = "Field") =
-        Field(id = availableFieldId(), name = availableFieldName(prefix), color = availableColor())
+        Field(
+            id = availableFieldId(), name = availableFieldName(prefix), color = availableColor(),
+            speed = 0f, halfLife = 0, range = FieldRange.SYMMETRIC,
+        )
 
     fun fieldIndex(field: Field) = fields.identityFirstIndexOf(field)
 
-    fun updateField(old: Field, new: Field): GrainModel {
+    fun updateField(old: Field, new: Field, locale: Locale = Locales.default): GrainModel {
+        val index = fieldIndex(old)
+        if (index < 0) return this
         val newFields = fields.toMutableList()
-        newFields[fieldIndex(old)] = new
-        return copy(fields = newFields)
+        newFields[index] = new
+        var result = copy(fields = newFields)
+        val existing = equationSystems.firstOrNull { it.fieldProxy?.fieldId == old.id || it.fieldProxy?.fieldId == new.id }
+        val changedPhysics = old.speed != new.speed || old.halfLife != new.halfLife
+        val active = new.speed > 0f || new.halfLife > 0
+        val standard = active && isStandardForFieldProxy(new)
+        if (existing != null || (changedPhysics && active && isStandardForFieldProxy(new))) {
+            val without = result.equationSystems.filter { it.fieldProxy?.fieldId != new.id }
+            if (standard) {
+                val rate = generatedFieldProxyRate(new)
+                val target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(new.id))
+                val equations = listOf(SystemEquation(state = new.name, rate = rate))
+                val built = if (existing != null) {
+                    existing.copy(
+                        name = fieldProxySystemName(new, locale),
+                        kind = SYSTEM_KIND_FIELD,
+                        target = target,
+                        equations = equations,
+                        initial = emptyMap(),
+                        method = SYSTEM_METHOD_EULER,
+                        dt = 1.0,
+                        substeps = 1,
+                        kernel = null,
+                        fieldProxy = FieldProxySystem(new.id),
+                    )
+                } else EquationSystem(
+                    id = (equationSystems.maxOfOrNull { it.id } ?: -1) + 1,
+                    name = fieldProxySystemName(new, locale),
+                    kind = SYSTEM_KIND_FIELD,
+                    target = target,
+                    equations = equations,
+                    dt = 1.0,
+                    substeps = 1,
+                    fieldProxy = FieldProxySystem(new.id),
+                )
+                result = result.copy(equationSystems = without + built)
+            } else {
+                result = result.copy(equationSystems = without)
+            }
+        }
+        return result
     }
+
+    /**
+     * Vrai si la diffusion et la demi-vie d'un champ peuvent être déléguées à un système
+     * d'équation engendré : quatre directions cardinales, parois toriques, pas de production,
+     * de perméabilité particulière, de formule historique, de géométrie ni d'autre système.
+     */
+    fun isStandardForFieldProxy(field: Field): Boolean {
+        if (field.name.isBlank()) return false
+        if (field.allowedDirection != Direction.default) return false
+        if (field.hasCustomWalls || field.formula.isNotBlank()) return false
+        if (grains.any { grain ->
+                (grain.fieldProductions[field.id] ?: 0f) != 0f ||
+                    (grain.fieldPermeable[field.id] ?: 1f) != 1f
+            }) return false
+        if (geometries.any { geometry ->
+                geometry.enabled && geometry.targets.any { target ->
+                    target is BoundaryTarget.Field && (target.field == null || target.field == field.id)
+                }
+            }) return false
+        return equationSystems.none { system ->
+            system.fieldProxy == null && system.enabled && system.targetFieldIds(this).contains(field.id)
+        }
+    }
+
+    fun generatedFieldSystemFor(fieldId: Int): EquationSystem? =
+        equationSystems.firstOrNull { it.fieldProxy?.fieldId == fieldId }
+
+    private fun generatedFieldProxyRate(field: Field): String {
+        val speed = field.speed
+        val half = field.halfLife
+        val decay = "2^(-1.0 / ${half}.0)"
+        val current = field.name
+        return when {
+            speed > 0f && half > 0 ->
+                "($decay) * (($speed / 4.0) * laplacian($current)) - (1.0 - ($decay)) * $current"
+            speed > 0f -> "($speed / 4.0) * laplacian($current)"
+            half > 0 -> "($decay - 1.0) * $current"
+            else -> "0"
+        }
+    }
+
+    fun fieldProxySystemName(field: Field, locale: Locale = Locales.default): String =
+        "${proxyPrefix(locale)} ${field.label()} (F,${field.id})] ${locale.i18n("Diffusion and half-life")}"
 
     fun dropField(field: Field): GrainModel {
         val index = fieldIndex(field)
@@ -1494,7 +1636,10 @@ data class GrainModel(
             if (new == behaviour) behaviour else new
         }
 
-        return copy(fields = fields, grains = newGrains, behaviours = newBehaviours)
+        return copy(
+            fields = fields, grains = newGrains, behaviours = newBehaviours,
+            equationSystems = equationSystems.filterNot { it.fieldProxy?.fieldId == field.id },
+        )
     }
 
     fun availableBehaviourName(prefix: String = "Behaviour"): String =
@@ -1522,11 +1667,49 @@ data class GrainModel(
     fun dropModifier(modifier: SimulationModifier): GrainModel =
         copy(modifiers = modifiers.filter { it.uuid != modifier.uuid })
 
-    fun updateEquationSystem(old: EquationSystem, new: EquationSystem): GrainModel =
-        copy(equationSystems = equationSystems.map { if (it.uuid == old.uuid) new else it })
+    fun updateEquationSystem(old: EquationSystem, new: EquationSystem): GrainModel {
+        val current = equationSystems.firstOrNull { it.uuid == old.uuid } ?: return this
+        val proxy = current.fieldProxy
+        if (proxy != null) {
+            // toute édition manuelle d'un système engendré le détache : il devient ordinaire
+            val detached = new.copy(
+                name = new.name.withoutFieldProxyMarker(),
+                fieldProxy = null,
+            )
+            val cleared = fields.map { field ->
+                if (field.id == proxy.fieldId) field.copy(speed = 0f, halfLife = 0) else field
+            }
+            return copy(fields = cleared, equationSystems = equationSystems.map { if (it.uuid == old.uuid) detached else it })
+        }
+        return copy(equationSystems = equationSystems.map { if (it.uuid == old.uuid) new else it })
+    }
 
-    fun dropEquationSystem(system: EquationSystem): GrainModel =
-        copy(equationSystems = equationSystems.filter { it.uuid != system.uuid })
+    fun dropEquationSystem(system: EquationSystem): GrainModel {
+        val current = equationSystems.firstOrNull { it.uuid == system.uuid } ?: return this
+        val proxy = current.fieldProxy
+        val newFields = if (proxy != null) fields.map { field ->
+            if (field.id == proxy.fieldId) field.copy(speed = 0f, halfLife = 0) else field
+        } else fields
+        return copy(
+            fields = newFields,
+            equationSystems = equationSystems.filter { it.uuid != system.uuid },
+        )
+    }
+
+    /** Détache les systèmes engendrés des champs visés par un nouveau système utilisateur. */
+    fun detachFieldProxiesFor(system: EquationSystem): GrainModel {
+        val targetIds = system.targetFieldIds(this).toSet()
+        if (targetIds.isEmpty()) return this
+        val proxies = equationSystems.filter { it.fieldProxy?.fieldId in targetIds }
+        if (proxies.isEmpty()) return this
+        val proxyFieldIds = proxies.mapNotNull { it.fieldProxy?.fieldId }.toSet()
+        return copy(
+            fields = fields.map { field ->
+                if (field.id in proxyFieldIds) field.copy(speed = 0f, halfLife = 0) else field
+            },
+            equationSystems = equationSystems.filterNot { it.fieldProxy?.fieldId in proxyFieldIds },
+        )
+    }
 
     fun newEquationSystem(prefix: String = "Système"): EquationSystem =
         EquationSystem(
@@ -2004,11 +2187,13 @@ data class SimulationSettings(
     /** Default "Display others" state associated with [displayProperty] (false by default). */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val displayOthers: Boolean = false,
     /** Default normalized field rendering (the "Render" switch of the simulation view). */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val renderMode: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val renderMode: Boolean = true,
     /** Default palette label of the normalized rendering (see [FieldPalette]), null = Viridis. */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val renderPalette: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val renderPalette: String? = "Viridis",
     /** Default "Display agents" state of the Rendering window: agents over the normalized fields. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val renderAgents: Boolean = true,
+    /** Epsilon des inégalités strictes des contraintes de signe de champ (`> 0`, `< 0`). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val fieldEpsilon: Double = 1e-15,
 ) {
     /** True when the grid uses the custom width and height instead of the square preset. */
     val isCustomSize: Boolean get() = customWidth > 0 && customHeight > 0
@@ -2250,10 +2435,10 @@ data class ModelAndSimulation(
     }
 
     /** Returns a copy whose model carries its execution blocks. Call after loading a file. */
-    fun migrated(): ModelAndSimulation = copy(
+    fun migrated(locale: Locale = Locales.default): ModelAndSimulation = copy(
         // à l'ouverture : « Avec l'âge de » devient une ligne « Propriétés » (copie de age),
         // que le moteur applique au moment du produit (ageForTransfers)
-        model = model.migrated().migrateAgeInheritance(),
+        model = model.migrated(locale).migrateAgeInheritance(),
         // the grid of the file wins over the settings it carries
         simulation = simulation.withSettingsFromGrid()
     )
@@ -2284,8 +2469,8 @@ data class ModelAndSimulation(
 
     fun updateSimulation(simulation: Simulation): ModelAndSimulation = copy(simulation = simulation)
 
-    fun updateGrain(old: Grain, new: Grain): ModelAndSimulation =
-        updateModel(model.updateGrain(old, new))
+    fun updateGrain(old: Grain, new: Grain, locale: Locale = Locales.default): ModelAndSimulation =
+        updateModel(model.updateGrain(old, new, locale))
 
     fun addGrain(grain: Grain): ModelAndSimulation =
         updateModel(model.copy(grains = model.grains + grain))
@@ -2299,8 +2484,8 @@ data class ModelAndSimulation(
     fun addField(field: Field): ModelAndSimulation =
         updateModel(model.copy(fields = model.fields + field))
 
-    fun updateField(old: Field, new: Field): ModelAndSimulation =
-        updateModel(model.updateField(old, new))
+    fun updateField(old: Field, new: Field, locale: Locale = Locales.default): ModelAndSimulation =
+        updateModel(model.updateField(old, new, locale))
 
     fun dropField(field: Field): ModelAndSimulation =
         updateModel(model.dropField(field))
@@ -2341,8 +2526,10 @@ data class ModelAndSimulation(
     fun dropExport(export: Export): ModelAndSimulation =
         updateModel(model.dropExport(export))
 
-    fun addEquationSystem(system: EquationSystem): ModelAndSimulation =
-        updateModel(model.copy(equationSystems = model.equationSystems + system))
+    fun addEquationSystem(system: EquationSystem): ModelAndSimulation {
+        val detached = model.detachFieldProxiesFor(system)
+        return updateModel(detached.copy(equationSystems = detached.equationSystems + system))
+    }
 
     fun updateEquationSystem(old: EquationSystem, new: EquationSystem): ModelAndSimulation =
         updateModel(model.updateEquationSystem(old, new))

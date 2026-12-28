@@ -106,8 +106,6 @@ class FieldWallsController(
         val input = kotlinx.browser.document.createElement("input") as HTMLInputElement
         input.type = "number"
         input.step = "0.05"
-        input.min = "0"
-        input.max = "1"
         input.className = "input is-small"
         input.style.setProperty("position", "absolute")
         input.style.setProperty("width", "4rem")
@@ -139,8 +137,8 @@ class FieldWallsController(
         }
         input.addEventListener("input", {
             val typed = input.value.replace(',', '.').toFloatOrNull()
-            if (typed != null) {
-                data = data.withValue(side, typed.coerceIn(0f, 1f))
+            if (typed != null && typed.isFinite()) {
+                data = data.withValue(side, typed)
             }
         })
         return input
@@ -153,7 +151,7 @@ class FieldWallsController(
             input.style.setProperty("display", if (visible) "block" else "none")
             input.disabled = readOnly
             if (visible && input != kotlinx.browser.document.activeElement) {
-                input.value = ((data.value(side) * 100).toInt() / 100.0).toString()
+                input.value = data.value(side).toString()
             }
         }
     }

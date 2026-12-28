@@ -9,6 +9,8 @@ import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.*
 import kotlin.properties.Delegates.observable
+import org.w3c.dom.events.Event
+import kotlinx.browser.window
 import bulma.Field as BField
 
 class FieldEditController (
@@ -24,9 +26,11 @@ class FieldEditController (
             speedController.data = "${new.speed}"
             directionController.context = null to new.color
             directionController.data = new.allowedDirection
-            halfLifeController.data = "${new.halfLife}"
+            halfLifeController.data = halfLifeText(new.halfLife)
             opacityController.data = "${new.opacity}"
             fieldWallsController.data = new.effectiveWalls
+            rangeSelect.selectedIndex = FieldRange.entries.indexOf(new.range)
+            signSelect.selectedIndex = FieldSignConstraint.entries.indexOf(new.sign)
             onUpdate(old, new, this@FieldEditController)
         }
         refresh()
@@ -49,6 +53,8 @@ class FieldEditController (
             directionController.readOnly = new
             halfLifeController.readOnly = new
             opacityController.readOnly = new
+            rangeSelect.disabled = new
+            signSelect.disabled = new
         }
     }
 
@@ -79,15 +85,64 @@ class FieldEditController (
     }
 
     val speedController = editableFloatController(
-        page.appContext.locale, data.speed, page.i18n("Speed"), 0f, 1f
+        page.appContext.locale, data.speed, page.i18n("Diffusion"), 0f, 1f
     ) { _, new, _ -> this.data = this.data.copy(speed = new) }
 
     val directionController = DirectionController(data.allowedDirection, null to data.color)
     { _, new, _ -> this.data = this.data.copy(allowedDirection = new) }
 
-    val halfLifeController = editableIntController(
-        page.appContext.locale, data.halfLife, page.i18n("Half-life"), 0
-    ) { _, new, _ -> this.data = this.data.copy(halfLife = new) }
+    private fun halfLifeText(value: Int): String = if (value == 0) "∞" else value.toString()
+
+    val halfLifeController = EditableStringController(
+        initialData = halfLifeText(data.halfLife),
+        placeHolder = page.i18n("Half-life"),
+        columns = 5,
+        isValid = { value ->
+            val text = value.trim()
+            when {
+                text == "∞" || text.equals("inf", ignoreCase = true) -> null
+                text.toIntOrNull()?.let { it >= 0 } == true -> null
+                else -> page.i18n("Half-life must be positive or zero")
+            }
+        },
+        onUpdate = { _, new, _ ->
+            val text = new.trim()
+            val value = if (text == "∞" || text.equals("inf", ignoreCase = true)) 0 else text.toIntOrNull() ?: 0
+            if (value != this.data.halfLife) this.data = this.data.copy(halfLife = value)
+        }
+    )
+
+    val rangeSelect = Select(
+        FieldRange.entries.map { Option(page.i18n(fieldRangeLabelKey(it)), it.name) },
+        rounded = true,
+        selectedIndex = FieldRange.entries.indexOf(data.range)
+    ) { _: Event, selected: List<Option> ->
+        val chosen = FieldRange.entries.firstOrNull { it.name == selected.firstOrNull()?.value } ?: return@Select
+        if (chosen != data.range) this.data = this.data.copy(range = chosen)
+    }
+
+    val signSelect = Select(
+        FieldSignConstraint.entries.map { Option(page.i18n(fieldSignLabelKey(it)), it.name) },
+        rounded = true,
+        selectedIndex = FieldSignConstraint.entries.indexOf(data.sign)
+    ) { _: Event, selected: List<Option> ->
+        val chosen = FieldSignConstraint.entries.firstOrNull { it.name == selected.firstOrNull()?.value } ?: return@Select
+        if (chosen != data.sign) this.data = this.data.copy(sign = chosen)
+    }
+
+    private fun fieldRangeLabelKey(range: FieldRange): String = when (range) {
+        FieldRange.UNIT -> "Unit interval"
+        FieldRange.SYMMETRIC -> "Symmetric interval"
+        FieldRange.FREE -> "Free"
+    }
+
+    private fun fieldSignLabelKey(sign: FieldSignConstraint): String = when (sign) {
+        FieldSignConstraint.NONE -> "None"
+        FieldSignConstraint.NON_NEGATIVE -> "Non-negative"
+        FieldSignConstraint.POSITIVE -> "Strictly positive"
+        FieldSignConstraint.NON_POSITIVE -> "Non-positive"
+        FieldSignConstraint.NEGATIVE -> "Strictly negative"
+    }
 
     /** Opacity of the field rendering, in percent. */
     val opacityController = editableIntController(
@@ -111,9 +166,13 @@ class FieldEditController (
         ),
         HorizontalField(Label(page.i18n("Description")), descriptionController.container),
         HorizontalField(Label(page.i18n("Half-life")), halfLifeController.container),
-        HorizontalField(Label(page.i18n("Movement")),
-            BField(Control(Value(page.i18n("Speed"))), speedController.container, grouped = true),
+        HorizontalField(Label(page.i18n("Diffusion")),
+            speedController.container,
             BField(Control(directionController)),
+        ),
+        HorizontalField(Label(page.i18n("Domain")),
+            BField(Control(rangeSelect)),
+            BField(Control(signSelect)),
         ),
         fieldWallsController.container,
         // blue separator: the settings below it only affect the display
@@ -136,6 +195,8 @@ class FieldEditController (
         directionController.refresh()
         halfLifeController.refresh()
         opacityController.refresh()
+        rangeSelect.selectedIndex = FieldRange.entries.indexOf(data.range)
+        signSelect.selectedIndex = FieldSignConstraint.entries.indexOf(data.sign)
     }
 
 }

@@ -70,6 +70,12 @@ data class SystemKernel(
  * previous value and the next step sees the new one; a field driven by a system skips its
  * built-in diffusion/decay/formula.
  */
+/** Lien d'un système d'équation engendré vers la diffusion/demi-vie d'un champ. */
+@Serializable
+data class FieldProxySystem(
+    val fieldId: Int,
+)
+
 @Serializable
 data class EquationSystem(
     override val name: String = "",
@@ -89,6 +95,8 @@ data class EquationSystem(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val dt: Double = 1.0,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val substeps: Int = 1,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val kernel: SystemKernel? = null,
+    /** Non nul pour un système engendré par la diffusion/demi-vie du champ [FieldProxySystem.fieldId]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val fieldProxy: FieldProxySystem? = null,
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
 
@@ -486,7 +494,7 @@ private fun EquationSystem.diagnoseField(model: GrainModel, locale: Locale, resu
                     field.name
                 ), warning = true))
             }
-            if (field.speed != 0f || field.halfLife != 0) {
+            if ((field.speed != 0f || field.halfLife != 0) && fieldProxy?.fieldId != id) {
                 result.add(Problem(this, "Target", locale.i18n(
                     "Field '%0' has built-in diffusion or decay; they are ignored while the field is driven by an equation system",
                     field.name

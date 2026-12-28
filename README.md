@@ -201,7 +201,7 @@ La liste **Débutant / Avancé / Expert** (au-dessus des courbes, défaut **Déb
 de l'interface ; les **propriétés** d'agent existent dans les trois modes.
 
 - **Débutant** : agents, comportements, mesures ; prédicats des comportements graphiques ; pas de
-  champs, géométries, exports ni modificateurs.
+  champs, géométries, exports, variables globales ni modificateurs.
 - **Avancé** : ajoute les champs, les géométries et les exports de données (prédicats graphiques,
   seuils de champs compris).
 - **Expert** : ajoute les modificateurs de simulation et toute la syntaxe des prédicats, actions et
@@ -214,7 +214,10 @@ d'exécution explicites) ; **Avancé** s'il contient des champs, des géométrie
 
 Le niveau ne modifie jamais le modèle : une section masquée conserve son contenu ; un élément
 sélectionné dans une section devenue inaccessible est désélectionné. Un modèle contenant une
-formule ou des actions brutes est verrouillé en **Expert** (`ModelAndSimulation.expert`).
+formule ou des actions brutes est verrouillé en **Expert** (`ModelAndSimulation.expert`). L'onglet
+**Variables** est masqué en mode Débutant. Le sélecteur de langue 🇫🇷/🇬🇧 de la barre supérieure
+enregistre le choix dans `localStorage` et recharge l'interface en conservant le modèle courant
+(sauvegardé dans le stockage local).
 
 ### 4.1 Génération spontanée (None → Agent)
 
@@ -707,8 +710,8 @@ maximum finis des valeurs courantes du champ, normalise chaque case, lit la tabl
 (256 entrées) et peint la couche à l'opacité du champ ; le mode normal garde la couleur unique et
 la rampe d'alpha historique. Le mode est un réglage de vue : il ne modifie ni les valeurs ni le `.nbd2`, et s'applique aussi
 aux captures (`paint`). Défauts d'affichage dans `SimulationSettings` (`displayProperty`,
-`displayOthers`, `renderMode`, `renderPalette`, `renderAgents` (défaut vrai), omis par défaut,
-absence = Viridis pour la palette) : appliqués
+`displayOthers`, `renderMode` (défaut vrai), `renderPalette` (défaut Viridis), `renderAgents`
+(défaut vrai), omis lorsqu'ils valent le défaut) : appliqués
 par `SimulationRunController.applyDisplayDefaults` à l'ouverture d'un modèle, lors d'une nouvelle
 simulation et quand ces quatre réglages changent. Une propriété inconnue du nouveau modèle est
 écartée : après un chargement, la liste revient à `None` au lieu de garder la propriété du modèle
@@ -771,7 +774,10 @@ sélectionnés. Les listes affichent les noms comme l'explorateur : `NOM (A,id)`
   pas pour la compatibilité des anciens `.netbiodyn` (flux2 en dépend, trajectoire verrouillée
   par `ReactionTrajectoryTest`) : un champ sans `halfLife` explicite, comme le `Champ` du modèle
   fourni, décroît donc de `2^(-1/10)` par pas même enfermé ; pour le conserver, mettre
-  **Demi-vie** à `0` dans l'éditeur de champ (la diffusion seule est alors conservative).
+  **Demi-vie** à `0` (affichée `∞`) dans l'éditeur de champ (la diffusion seule est alors
+  conservative). Un nouveau champ créé dans l'éditeur part en revanche avec diffusion `0`,
+  demi-vie `0` (`∞`) et domaine `[-1, 1]` (`SYMMETRIC`) ; les fichiers existants restent en
+  domaine `[0, 1]` (`UNIT`).
 - **Pas 0 ou simulation en cours** : au pas 0, la peinture (et la poubelle) d'un champ modifie son
   raster initial (`Simulation.fieldInitial`, liste de `FieldInitialCells(fieldId, cells)`, omise
   quand vide), visible au pas 0, appliqué après les formules `initial` au premier pas et conservé
@@ -821,8 +827,10 @@ Un **champ** a un état de plus, obtenu en cliquant une seconde fois sur une par
 **Dirichlet**. La paroi est alors dessinée en **bleu** et un champ de saisie apparaît contre
 elle ; les cellules de bord de ce côté prennent la valeur saisie à chaque pas, puis le
 champ diffuse vers l'intérieur — un réservoir constant. L'ordre du cycle est
-**Imperméable → Torique → Dirichlet**. Au coin de deux parois imposées, la valeur retenue est
-leur **moyenne** (seule combinaison symétrique, donc indépendante de l'ordre de parcours).
+**Imperméable → Torique → Dirichlet**. La valeur saisie peut être négative ; elle est vérifiée
+contre le domaine et la contrainte de signe du champ (diagnostic sinon). Au coin de deux parois
+imposées, la valeur retenue est leur **moyenne** (seule combinaison symétrique, donc indépendante
+de l'ordre de parcours).
 
 Les parois peuvent aussi changer **pendant la course**, sans toucher au modèle, par une
 méta-action de modificateur : `SetBoundary(A|B|F, [id,] L|R|U|D, N|T|D[, valeur])` (An agent,
@@ -1326,14 +1334,17 @@ bouge pas. Aide : infobulles des deux boutons ; `help.html` §15.
 
 ### 4.16 Déplacement et demi-vie : comportements explicites engendrés par les proxies
 
+Les préfixes sont localisés : `[From …]` en anglais, `[De …]` en français ; les anciens
+fichiers `[From proxy …]` sont migrés au chargement dans la langue active.
+
 Un agent qui définit une **demi-vie** non nulle ou une **vitesse** de déplacement non nulle
 engendre immédiatement deux comportements ordinaires dans la liste des comportements :
 
-- **« [From proxy NomAgent (A,id)] Déplacement »** : permutation de l'agent central avec une case vide voisine,
+- **« [De NomAgent (A,id)] Déplacement »** : permutation de l'agent central avec une case vide voisine,
   probabilité égale à la vitesse, directions égales aux directions autorisées et mêmes influences
   de champs. Le produit principal est vide (`mainProductId = -1`), la ligne de réaction va d'une
   case vide vers l'agent (`reactiveId = -1`, `productId = id de l'agent`).
-- **« [From proxy NomAgent (A,id)] Demi-vie »** : mort de l'agent (`mainProductId = -1`) à la probabilité par pas
+- **« [De NomAgent (A,id)] Demi-vie »** : mort de l'agent (`mainProductId = -1`) à la probabilité par pas
   `1 - 2^(-1/demi-vie)`, sans ligne de réaction.
 
 Ces comportements partagent donc la sélection probabiliste avec les autres comportements de
@@ -1352,8 +1363,8 @@ anciens fichiers restent inchangés et `migrated()` crée les comportements manq
   l'onglet Modèle). La copie d'un comportement engendré est un comportement ordinaire non lié.
 - Un comportement engendré est instancié dans le **premier bloc d'exécution** (`executionBlocks[0]`)
   lorsque le modèle en porte, et y est mis à jour ou retiré avec le proxy.
-- Le nom d'un comportement engendré s'affiche `[From proxy NomAgent (A,id)] Déplacement` ou
-  `[From proxy NomAgent (A,id)] Demi-vie` (suivi de `(B,id)` dans l'explorateur) ; quand le lien
+- Le nom d'un comportement engendré s'affiche `[De NomAgent (A,id)] Déplacement` ou
+  `[De NomAgent (A,id)] Demi-vie` (suivi de `(B,id)` dans l'explorateur) ; quand le lien
   est coupé (édition hors proxy ou duplication), le préfixe est retiré et il reste `Déplacement` ou
   `Demi-vie`.
 - Protéger les comportements de base : modifier dans l'éditeur de comportement un champ hors des
@@ -1367,6 +1378,29 @@ anciens fichiers restent inchangés et `migrated()` crée les comportements manq
   `ReactionTrajectoryTest`).
 
 Aide : bouton Aide de l'éditeur d'agent ; `help.html` §16.
+
+### 4.16.1 Domaine, contrainte de signe et système engendré des champs
+
+- Chaque `Field` porte `range` (`UNIT` `[0, 1]`, `SYMMETRIC` `[-1, 1]`, `FREE` sans borne) et
+  `sign` (`NONE`, `>= 0`, `> 0`, `<= 0`, `< 0`), absents des fichiers historiques = `UNIT`/`NONE`.
+  La projection est centralisée dans `fieldBounds.kt` (`Field.project`) et s'applique à toutes
+  les écritures : diffusion, demi-vie, systèmes d'équations, conditions initiales, peinture,
+  actions, parois Dirichlet.
+- Le symbole `∞` de l'éditeur de champ correspond à `halfLife = 0` (demi-vie infinie).
+- L'épsilon des inégalités strictes (`> 0`, `< 0`) est réglable dans **Paramètres > Modèle**
+  (`SimulationSettings.fieldEpsilon`, défaut `1e-15`).
+- En mode d'affichage normal, un champ `SYMMETRIC`/`FREE` utilise un alpha proportionnel à
+  `|v|` normalisé par la valeur absolue maximale courante ; le mode Rendu (Viridis par défaut)
+  reste inchangé.
+- Pour un champ standard (4 directions, parois toriques, sans production, perméabilité
+  particulière, formule, géométrie ni autre système), modifier **Diffusion** ou **Demi-vie**
+  crée ou met à jour un unique système `field` lié par `fieldProxy: {fieldId}` ; son équation
+  reproduit exactement l'ancien schéma `decay * (speed/4) * laplacien - (1 - decay) * champ`
+  (`decay = 2^(-1/demi-vie)`) avec `dt = 1`, `substeps = 1`. Son nom est
+  `[De Nom (F,id)] Diffusion et demi-vie` / `[From Nom (F,id)] Diffusion and half-life`.
+  Supprimer le système remet diffusion et demi-vie à zéro ; l'éditer le détache ; créer un
+  système utilisateur sur le champ détache le proxy. Les champs non standard gardent la
+  diffusion/demi-vie intégrées historiques. Aucune migration silencieuse des anciens modèles.
 
 ### 4.17 Signaler un bug
 
@@ -1406,7 +1440,7 @@ de `INSTALL.md` les excluent.
 
 ### 4.18 Variables globales, matrices et calcul matriciel
 
-L'onglet **Variables**, placé entre **Modèle** et **Paramètres**, déclare des variables globales
+L'onglet **Variables**, placé entre **Modèle** et **Paramètres** (masqué en mode Débutant), déclare des variables globales
 typées du modèle : nom, type et valeur initiale. Les types disponibles sont `uint`, `int`,
 `bool`, `double`, `positiveDouble`, `string`, `vector2`, `vector3`, `matrix2` et `matrix3`.
 Vecteurs et matrices acceptent deux écritures équivalentes :
@@ -1583,7 +1617,10 @@ aucun champ pacemaker n'est imposé. Détail et références :
 avec `dx = 0.5`, fenêtre physique 50 × 50, 1500 amibes (occupation 15 %) pour observer la
 migration individuelle ; coefficients EDP et probabilité de chimiotaxie rescaleés en
 conséquence (`D = 12`, termes locaux ×4, `p = 0.08`) ; détail dans
-`NISMA/docs/dictyostelium-modele-hybride-v2.md`. `Dictyostelium_pde.nbd2`
+`NISMA/docs/dictyostelium-modele-hybride-v2.md`. La version exposée dans la galerie
+(`Gallery/Dictyostelium_hybrid_v2.nbd2`, vignette `Dictyostelium_hybrid_v2.jpg`) est la variante
+modifiée fournie par l'utilisateur : grille 150 × 150, 3672 amibes, centres `devMap` décalés et
+mesure `Mesure` sans forme (avertissement non bloquant). `Dictyostelium_pde.nbd2`
 (`scripts/dictyostelium_pde.ni`) est la référence EDP continue du notebook 14, avec l'opérateur
 `chemotaxis`. Exemples magnétiques et mécaniques réalisés sans modification du moteur :
 `Ising_domains.nbd2` (Ising zéro température, majorité à huit voisins, deux types de spins),
