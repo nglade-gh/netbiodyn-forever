@@ -30,6 +30,22 @@ class PropertyStore(val type: PropertyType, val cells: Int) {
     /** Vrai quand aucun agent du modèle ne porte cette propriété : rien n'est alloué. */
     val isEmpty: Boolean get() = ints.isEmpty() && reals.isEmpty() && bools.isEmpty() && texts.isEmpty()
 
+    /** Vrai pour un scalaire réel : accès direct sans allouer de [PropertyValue]. */
+    val isRealDouble: Boolean
+        get() = type == PropertyType.DOUBLE || type == PropertyType.POSITIVE_DOUBLE
+
+    /** Lecture directe d'un scalaire réel (même valeur que `get`, sans boîte). */
+    fun doubleAt(index: Int, readNext: Boolean = false): Double {
+        if (index < 0 || index >= cells) return 0.0
+        return (if (readNext) nextReals else reals)[index]
+    }
+
+    /** Écriture directe d'un scalaire réel, avec la même coercition que `set`. */
+    fun setDoubleAt(index: Int, value: Double, writeNext: Boolean = false) {
+        if (index < 0 || index >= cells) return
+        (if (writeNext) nextReals else reals)[index] = coerceReal(value)
+    }
+
     // --- lecture / écriture -----------------------------------------------------------------
 
     fun get(index: Int, readNext: Boolean = false): PropertyValue? = when {

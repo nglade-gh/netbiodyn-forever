@@ -3231,9 +3231,13 @@ class SimulatorViewController(
     // --------------------------------------------------------------- simulation
 
     /** Nothing per-agent to update: the arrays are the source of truth, repaint. */
-    fun oneStep(applied: Collection<ApplicableBehavior>, dead: Collection<Int>) {
+    fun oneStep(
+        applied: Collection<ApplicableBehavior>,
+        dead: Collection<Int>,
+        render: Boolean = true,
+    ) {
         applyGridCommands()
-        render()
+        if (render) render()
     }
 
     /**

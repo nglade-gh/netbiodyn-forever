@@ -1560,6 +1560,13 @@ exemples (décroissance `-v` avec `dt = 0.5`, réaction-diffusion
 `0.2 * laplacian(State) + State * (1 - State)` avec `dt = 0.1`, champ ondulant
 `0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current` avec `dt = 1`).
 
+Les taux d'équations et les conditions de comportement prises en charge sont compilés au
+chargement en bytecode numérique (pile `Float`, sans parcours d'arbre ni valeurs boxées) ; une
+expression non prise en charge garde le chemin historique. Un taux littéralement nul
+(par exemple une carte statique) n'est pas réévalué à chaque case. Pendant la course, la grille
+est repeinte au plus à 20 Hz, indépendamment du rythme des pas ; un pas manuel, un arrêt ou une
+`Capture()` forcent le rendu.
+
 Modèles de démonstration dans `NetBioDyn_Models/` : `SmoothLife_solver.nbd2` et
 `Lenia_solver.nbd2` portent les prototypes `_demo.nbd2` sur un système `kernel` (même dynamique,
 champ identique à `3·10⁻⁶` près, environ 20× plus rapide) ; les scripts NISMA correspondants sont
