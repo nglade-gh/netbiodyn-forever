@@ -784,10 +784,11 @@ class EquationSystemEditController(
 
     private val cellCountFunctions: List<Pair<String, String>> = listOf(
         "count(id)" to "Nombre de voisins du type id autour de la case (8 voisins) ; count(-1) tous les agents voisins, count(-2) les voisins vides.",
-        "count({ids})" to "Somme des voisins dont le type figure dans la liste, par exemple count({0,1}).",
+        "count({ids})" to "Somme des voisins dont le type figure dans la liste, par exemple count({0,1}) ; sans case courante (export, EDO sur variables globales), somme dans toute la grille.",
         "countEmpty()" to "Nombre de voisins vides ; équivalent à count(-2).",
-        "count(id, x, y)" to "Nombre de voisins du type id autour de la case absolue (x, y).",
-        "onAgent(id), onAgent(id, dx, dy)" to "Vrai si un voisin (ou la case à l'offset dx, dy) porte un agent du type id.",
+        "count(id, x, y), count({ids}, x, y)" to "Nombre de voisins des types donnés autour de la case absolue (x, y).",
+        "onAgent(id), onAgent({ids})" to "Vrai si au moins un des huit voisins porte l'un des types donnés.",
+        "onAgent(id, dx, dy), onAgent({ids}, dx, dy)" to "Vrai si la case à l'offset dx, dy porte l'un des types donnés.",
         "hasAnyOf({ids}), hasAllOf({ids}), hasOnly({ids}), hasExactly({ids})" to "Prédicats d'ensemble sur les types présents dans les huit voisins.",
         "field(id), field(id, dx, dy)" to "Valeur d'un champ sur la case ou au décalage (dx, dy).",
     )

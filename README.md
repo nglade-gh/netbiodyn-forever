@@ -290,8 +290,8 @@ Expressions logiques avec parenthèses et opérateurs :
 count(1) > 2 && (count(2) == 1 || count(3) == 0)
 ```
 
-- `count(agentId)` : nombre de voisins du type donné (les 8 cases adjacentes)
-- `onAgent(id)` : vrai si **au moins un des huit voisins** contient un agent de l'agent `id` (la case centrale n'est pas comptée, comme pour `count()`) ; `onAgent(id, dx, dy)` teste une **case unique** à l'offset (dx, dy), la case centrale étant **incluse** pour `(0, 0)`. `dx` et `dy` valent -1, 0 ou 1 — toute autre valeur est refusée par la validation de formule. Les deux formes renvoient un booléen, donc elles se composent avec `&&`, `||` et `!` (`onAgent(0) && !onAgent(1)`) ; les offsets sont toriques.
+- `count(agentId)` : nombre de voisins du type donné (les 8 cases adjacentes) ; `count({ids})` somme plusieurs types et `count({ids}, x, y)` compte autour de la case absolue (x, y)
+- `onAgent(id)` : vrai si **au moins un des huit voisins** contient un agent de l'agent `id` (la case centrale n'est pas comptée, comme pour `count()`) ; `onAgent({ids})` accepte une liste de types ; `onAgent(id, dx, dy)` teste une **case unique** à l'offset (dx, dy), la case centrale étant **incluse** pour `(0, 0)`, et `onAgent({ids}, dx, dy)` accepte aussi une liste. `dx` et `dy` valent -1, 0 ou 1 — toute autre valeur est refusée par la validation de formule. Les deux formes renvoient un booléen, donc elles se composent avec `&&`, `||` et `!` (`onAgent(0) && !onAgent(1)`) ; les offsets sont toriques.
 - **Prédicats d'ensemble sur le voisinage** : `hasAnyOf({0,1})` (au moins un des types listés est présent), `hasAllOf({0,1})` (tous), `hasOnly({0,1})` (aucun type hors de la liste ; les types listés peuvent être absents), `hasExactly({0,1})` (exactement ceux-là, ni plus ni moins). Les noms disent la direction de la comparaison, contrairement à `isSubsetOf`/`isSupersetOf`. La liste `{…}` n'est acceptée **que** comme argument de ces quatre fonctions : `{0,1}` seule, `count(0) + {1}` ou `field({0})` sont refusés par la validation, la liste vide `{}` aussi (deux conventions s'opposeraient : `hasAnyOf({})` toujours faux, `hasAllOf({})` toujours vrai), ainsi qu'un identifiant inexistant. Ce sont des booléens, donc ils se composent avec les autres prédicats (`hasAnyOf({0,1}) && hasOnly({0,1}) && step > 3`), dans un comportement **ou** dans une formule de champ ; la condition d'un modificateur les refuse (un modificateur s'évalue hors de toute case, donc sans voisinage).
 - **Limite des prédicats d'ensemble : 30 types d'agents.** L'ensemble des types présents est un masque d'entiers, un bit par type dans un entier 32 bits dont le bit 31 est le signe : les identifiants **0 à 29** sont représentables. Au-delà de 30 types d'agents, un masque débordé répondrait un résultat faux en silence : le **diagnostic du modèle** signale alors explicitement la formule (`Predicate` ou `Formula`), et non l'exécution. Utiliser `count(agentId)` dans ce cas.
 - **Propriétés d'agent** : chaque type d'agent peut déclarer des valeurs nommées et typées (`unsigned int`, `int`, `bool`, `double`, `positive double`, `vector2<double>`, `vector3<double>`, `matrix2<double>`, `matrix3<double>`, `string`), avec une valeur par défaut. `age` est la propriété intégrée, d'identifiant 0, dont la valeur par défaut est l'âge de naissance des agents du type. Un nom de propriété n'a qu'un type dans tout le modèle. Les valeurs suivent l'agent quand il se déplace et reprennent leur défaut quand il apparaît.
@@ -1235,8 +1235,8 @@ bouton d'écriture CSV, duplication, suppression ; éditeur dans l'onglet **Mod�
   formule booléenne libre (évaluée en fin de pas hors case, `rand()` autorisé).
 - **Colonnes** : nom obligatoire `[A-Za-z_][A-Za-z0-9_.-]*`, type unique (Number, Boolean,
   String), source parmi une liste intelligente : **Formula** en première entrée (saisie libre :
-  opérations, `measure(...)`, `count(id)` (grille entière), `count(-1)` (tous les agents),
-  `count(-2)` (cases vides), `count(id,x,y)` (voisins), `field`, `agent`, `ageAt`, `rand`,
+  opérations, `measure(...)`, `count(id)` / `count({ids})` (grille entière), `count(-1)` (tous les agents),
+  `count(-2)` (cases vides), `count(id,x,y)` / `count({ids},x,y)` (voisins), `field`, `agent`, `ageAt`, `rand`,
   tests d'état ; `get`/`age(n)` refusés), `step`, `agent_count`,
   `total_agents`, `agent_position_x`/`_y` (position moyenne), `agent_property` (somme/moyenne/
   min/max d'une propriété d'agent, âge compris), `measure` (dernière valeur échantillonnée,
@@ -1526,9 +1526,10 @@ fini strictement positif) et les **sous-pas** (1 à 100). Le bloc de droite dép
   `rand(...)`, `measure(id, "propriété")`, `agent(x, y)`, `ageAt(x, y)`, `get(P, nom)` et les
   variables globales par nom nu sont toujours disponibles ; `count` unifie le comptage. Autour
   d'une case (EDO agent, EDP, Champ, Noyau), `count(id)`, `count({ids})`, `count(-1)`,
-  `count(-2)`, `count(id, x, y)`, `countEmpty()`, `onAgent(...)` et `hasAnyOf/AllOf/Only/Exactly` ;
+  `count(-2)`, `count(id, x, y)`, `count({ids}, x, y)`, `countEmpty()`, `onAgent(id)`,
+  `onAgent({ids})`, `onAgent(id, dx, dy)`, `onAgent({ids}, dx, dy)` et `hasAnyOf/AllOf/Only/Exactly` ;
   dans une EDO sur variables globales, `count(id)`/`count({ids})`/`count(-1)`/`count(-2)`
-  comptent dans toute la grille, `count(id, x, y)`/`field(id, x, y)`/`agent(x, y)`/`ageAt(x, y)`
+  comptent dans toute la grille, `count(id, x, y)`/`count({ids}, x, y)`/`field(id, x, y)`/`agent(x, y)`/`ageAt(x, y)`
   lisent des coordonnées absolues. `laplacian`, `gradx`, `grady` et `chemotaxis` sont réservés à
   l'EDP ; `age(n)` (réactifs) et les tests d'état `Is*`/`GetBoundary*` ne sont pas disponibles
   dans un système. L'aide contextuelle de l'éditeur détaille ces listes par nature ; `population`

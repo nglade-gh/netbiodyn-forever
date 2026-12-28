@@ -829,9 +829,11 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     Le comptage utilise une seule fonction, <code>count</code>. Autour d'une case,
     <code>count(id)</code> compte les huit voisins du type <code>id</code>
     (<code>count(-1)</code> tous les voisins, <code>count(-2)</code> les voisins vides,
-    <code>count({ids})</code> une somme de types). Sans case courante (export, EDO sur variables
-    globales), <code>count(id)</code> compte les agents du type <code>id</code> dans toute la
-    grille, <code>count(-1)</code> tous les agents et <code>count(-2)</code> les cases vides.
+    <code>count({ids})</code> une somme de types ; <code>count({ids}, x, y)</code> autour d'une
+    case absolue). Sans case courante (export, EDO sur variables globales), <code>count(id)</code>
+    et <code>count({ids})</code> comptent dans toute la grille, <code>count(-1)</code> tous les
+    agents et <code>count(-2)</code> les cases vides. <code>onAgent</code> accepte aussi une
+    liste : <code>onAgent({ids})</code> et <code>onAgent({ids}, dx, dy)</code>.
     Les anciennes écritures d'export <code>population(id)</code> et <code>totalAgents()</code>
     sont migrées au chargement vers <code>count(id)</code> et <code>count(-1)</code>.
   </p>
@@ -848,8 +850,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
         (case de l'agent), <code>current</code> (valeur courante de l'état), propriétés de l'agent
         par leur nom nu ou <code>get("propriété")</code> ; <code>count(id)</code>,
         <code>count({ids})</code>, <code>count(-1)</code>, <code>count(-2)</code>,
-        <code>count(id, x, y)</code>, <code>countEmpty()</code>, <code>onAgent(id)</code>,
-        <code>onAgent(id, dx, dy)</code>, <code>hasAnyOf({ids})</code>,
+        <code>count(id, x, y)</code>, <code>count({ids}, x, y)</code>, <code>countEmpty()</code>, <code>onAgent(id)</code>,
+        <code>onAgent({ids})</code>, <code>onAgent(id, dx, dy)</code>, <code>onAgent({ids}, dx, dy)</code>, <code>hasAnyOf({ids})</code>,
         <code>hasAllOf({ids})</code>, <code>hasOnly({ids})</code>,
         <code>hasExactly({ids})</code>, <code>field(id)</code>,
         <code>field(id, dx, dy)</code>. Non disponibles : <code>laplacian</code>,
@@ -858,8 +860,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
       <tr><td><strong>EDO</strong> — cible variables globales</td><td><code>step</code>,
         <code>current</code> (valeur courante de la variable) ; variables globales par leur nom nu
         ou <code>get(P, nom)</code> ; <code>count(id)</code> dans toute la grille,
-        <code>count({ids})</code>, <code>count(-1)</code>, <code>count(-2)</code>,
-        <code>count(id, x, y)</code> (voisins autour de la case absolue),
+        <code>count({ids})</code> dans toute la grille, <code>count(-1)</code>, <code>count(-2)</code>,
+        <code>count(id, x, y)</code> et <code>count({ids}, x, y)</code> (voisins autour de la case absolue),
         <code>field(id, x, y)</code>, <code>agent(x, y)</code>, <code>ageAt(x, y)</code>.
         Non disponibles : <code>x, y, z</code>, <code>get("propriété")</code>,
         <code>countEmpty()</code>, <code>onAgent()</code>, <code>has*</code>,
@@ -870,8 +872,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
         <code>field(id)</code> ; <code>laplacian(champ)</code>, <code>gradx(champ)</code>,
         <code>grady(champ)</code>, <code>chemotaxis(n, c, chi, g0)</code> ;
         <code>count(id)</code>, <code>count({ids})</code>, <code>count(-1)</code>,
-        <code>count(-2)</code>, <code>count(id, x, y)</code>, <code>countEmpty()</code>,
-        <code>onAgent(id)</code>, <code>onAgent(id, dx, dy)</code>,
+        <code>count(-2)</code>, <code>count(id, x, y)</code>, <code>count({ids}, x, y)</code>, <code>countEmpty()</code>,
+        <code>onAgent(id)</code>, <code>onAgent({ids})</code>, <code>onAgent(id, dx, dy)</code>, <code>onAgent({ids}, dx, dy)</code>,
         <code>hasAnyOf/AllOf/Only/Exactly({ids})</code>, <code>field(id)</code>,
         <code>field(id, dx, dy)</code>. Non disponibles : <code>age(n)</code>, tests d'état.</td></tr>
       <tr><td><strong>Champ</strong> (<code>formula</code>)</td><td>Mêmes variables et fonctions que
@@ -883,8 +885,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
         taux) : <code>x, y, z, step</code>, <code>current</code>,
         <code>field(id)</code>/<code>field(id, dx, dy)</code>, variables globales par leur nom nu
         ou <code>get(P, nom)</code>, <code>count(id)</code>, <code>count({ids})</code>,
-        <code>count(-1)</code>, <code>count(-2)</code>, <code>count(id, x, y)</code>,
-        <code>countEmpty()</code>, <code>onAgent(id)</code>, <code>onAgent(id, dx, dy)</code>,
+        <code>count(-1)</code>, <code>count(-2)</code>, <code>count(id, x, y)</code>, <code>count({ids}, x, y)</code>,
+        <code>countEmpty()</code>, <code>onAgent(id)</code>, <code>onAgent({ids})</code>, <code>onAgent(id, dx, dy)</code>, <code>onAgent({ids}, dx, dy)</code>,
         <code>hasAnyOf/AllOf/Only/Exactly({ids})</code>. Non disponibles : équations de taux,
         opérateurs spatiaux, <code>age(n)</code>, tests d'état.</td></tr>
     </tbody>
@@ -1088,7 +1090,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   <table>
     <tr><th>Fonction</th><th>Description</th><th>Disponible dans</th></tr>
     <tr><td><code>count(agentId)</code></td><td>Nombre de voisins de ce type (les 8 cases adjacentes). <code>count(-1)</code> compte tous les agents, <code>count(-2)</code> les voisins vides. Sans case courante (export, EDO sur variables globales), <code>count(id)</code> compte les agents du type id dans toute la grille, <code>count(-1)</code> tous les agents et <code>count(-2)</code> les cases vides ; <code>count(id, x, y)</code> compte les voisins autour de la case absolue (x, y).</td><td>Champs, comportements, systèmes, exports</td></tr>
-    <tr><td><code>count({ids})</code></td><td>Nombre de voisins dont le type figure dans la liste : <code>count({0,1})</code> vaut 3 pour deux voisins de type 0 et un de type 1. Les multiplicités comptent, contrairement aux quatre prédicats <code>has…</code> qui raisonnent sur l'ensemble des types présents. La liste est dédoublonnée (<code>count({0,0})</code> = <code>count(0)</code>) et n'est pas limitée à 30 types.</td><td>Champs et comportements</td></tr>
+    <tr><td><code>count({ids})</code></td><td>Nombre de voisins dont le type figure dans la liste : <code>count({0,1})</code> vaut 3 pour deux voisins de type 0 et un de type 1. Les multiplicités comptent, contrairement aux quatre prédicats <code>has…</code> qui raisonnent sur l'ensemble des types présents. La liste est dédoublonnée (<code>count({0,0})</code> = <code>count(0)</code>) et n'est pas limitée à 30 types. <code>count({ids}, x, y)</code> compte autour de la case absolue (x, y) ; sans case courante (export, EDO sur variables globales), <code>count({ids})</code> additionne les comptes de toute la grille.</td><td>Champs, comportements, systèmes, exports</td></tr>
     <tr><td><code>agent(x, y)</code></td><td>ID de l'agent à la position (x, y), ou <code>-1</code> si vide.</td><td>Champs et comportements</td></tr>
     <tr><td><code>countEmpty()</code></td><td>Nombre de <strong>cases vides</strong> parmi les huit voisines (une paroi fermée compte comme vide).</td><td>Champs et comportements</td></tr>
     <tr><td><code>get("propriété", n)</code></td><td>Valeur d'une propriété d'un agent : <code>n</code> est un réactif (<code>get("poids", 1)</code>) ou deux décalages (<code>get("poids", 1, 0)</code>) ; <code>0</code> si la case est vide ou la propriété absente.</td><td>Champs et comportements</td></tr>
@@ -1097,8 +1099,8 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <tr><td><code>m + n</code>, <code>m - n</code>, <code>m * n</code>, <code>m * v</code>, <code>v * m</code>, <code>3 * m</code>, <code>m / 3</code></td><td>Calcul matriciel : somme et différence de matrices de mêmes dimensions, produit matriciel, produit matrice-vecteur ou vecteur-matrice, multiplication et division par un scalaire.</td><td>Partout</td></tr>
     <tr><td><code>transpose(m)</code>, <code>det(m)</code>, <code>inverse(m)</code>, <code>abs(m)</code></td><td>Transposée, déterminant, inverse d'une matrice carrée ; <code>abs(m)</code> donne aussi le déterminant d'une matrice.</td><td>Partout</td></tr>
     <tr><td><code>current</code></td><td>Valeur courante dans un système Champ ou une formule de propriété : la valeur de l'état avant l'écriture de ce pas.</td><td>Champ, propriétés</td></tr>
-    <tr><td><code>onAgent(id)</code></td><td>Vrai si <strong>au moins un des huit voisins</strong> contient un agent de l'agent <code>id</code> (la case centrale n'est pas comptée, comme pour <code>count()</code>).</td><td>Champs et comportements</td></tr>
-    <tr><td><code>onAgent(id, dx, dy)</code></td><td>Vrai si la <strong>case unique</strong> à l'offset (dx, dy) contient un agent de l'agent <code>id</code> ; la case centrale est ici <strong>incluse</strong> pour <code>(0, 0)</code>. <code>dx</code> et <code>dy</code> valent -1, 0 ou 1 (toute autre valeur est refusée par la validation).</td><td>Champs et comportements</td></tr>
+    <tr><td><code>onAgent(id)</code>, <code>onAgent({ids})</code></td><td>Vrai si <strong>au moins un des huit voisins</strong> contient un agent de l'agent <code>id</code>, ou de l'un des types de la liste <code>{ids}</code> (la case centrale n'est pas comptée, comme pour <code>count()</code>).</td><td>Champs et comportements</td></tr>
+    <tr><td><code>onAgent(id, dx, dy)</code>, <code>onAgent({ids}, dx, dy)</code></td><td>Vrai si la <strong>case unique</strong> à l'offset (dx, dy) contient un agent du type <code>id</code>, ou de l'un des types de la liste ; la case centrale est ici <strong>incluse</strong> pour <code>(0, 0)</code>. <code>dx</code> et <code>dy</code> valent -1, 0 ou 1 (toute autre valeur est refusée par la validation).</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasAnyOf({ids})</code></td><td>Vrai si <strong>au moins un</strong> des types d'agents listés est présent parmi les huit voisins (la case centrale n'est pas comptée).</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasAllOf({ids})</code></td><td>Vrai si <strong>tous</strong> les types d'agents listés sont présents parmi les huit voisins.</td><td>Champs et comportements</td></tr>
     <tr><td><code>hasOnly({ids})</code></td><td>Vrai si <strong>aucun type autre</strong> que ceux de la liste n'est présent parmi les huit voisins : les types listés peuvent être absents (une case isolée vérifie <code>hasOnly({0})</code>).</td><td>Champs et comportements</td></tr>
@@ -1158,7 +1160,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   <div class="card tip">
     <h4>La liste <code>{…}</code> n'est pas une valeur</h4>
     <p>
-      Une liste n'est acceptée que comme argument de <code>count({…})</code> et de ces quatre
+      Une liste n'est acceptée que comme argument de <code>count</code>, <code>onAgent</code> et de ces quatre
       fonctions : <code>{0,1}</code>
       seule, <code>count(0) + {1}</code> ou <code>field({0})</code> sont refusés par la
       validation. La liste vide <code>{}</code> est refusée elle aussi (deux conventions
@@ -2496,9 +2498,9 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     <thead><tr><th>Source</th><th>Valeur</th></tr></thead>
     <tbody>
       <tr><td><code>formula</code></td><td>Formule libre typée par la colonne : opérations (+, -, *, sin, …),
-        <code>measure(id, "propriété")</code>, <code>count(id)</code> (agents du type id dans la
+        <code>measure(id, "propriété")</code>, <code>count(id)</code> / <code>count({ids})</code> (agents des types donnés dans la
         grille entière), <code>count(-1)</code> (tous les agents), <code>count(-2)</code> (cases
-        vides), <code>count(id, x, y)</code> (voisins autour d'une case absolue),
+        vides), <code>count(id, x, y)</code> / <code>count({ids}, x, y)</code> (voisins autour d'une case absolue),
         <code>field(id, x, y)</code>, <code>agent(x, y)</code>, <code>ageAt(x, y)</code>,
         <code>rand(...)</code>, tests d'état <code>Is...</code>.
         <code>get(...)</code> et <code>age(n)</code> sont refusés (pas de case courante).</td></tr>
