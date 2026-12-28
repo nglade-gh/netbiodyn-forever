@@ -61,6 +61,7 @@ object French: Locale {
         "Linked session: the compiled model can be sent back to NetBioDyn." -> "Session liée : le modèle compilé peut être renvoyé vers NetBioDyn."
         "Back to the NISMA editor" -> "Retour à l'éditeur NISMA"
         "Edit in NetBioDyn" -> "Éditer en NetBioDyn"
+        "Linked NISMA session: drawing and editing are disabled. To edit, use \"Edit in NetBioDyn\" in the banner above." -> "Session NISMA liée : le dessin et l'édition sont désactivés. Pour éditer, utilisez « Éditer en NetBioDyn » dans le bandeau ci-dessus."
         "NISMA source outdated" -> "Source NISMA périmée"
         "This model was modified in NetBioDyn after its last NISMA compilation. Reopening NISMA starts again from the source; compiling and sending it back will replace the current model." -> "Ce modèle a été modifié dans NetBioDyn après sa dernière compilation NISMA. Rouvrir NISMA repart de la source ; recompiler et la renvoyer remplacera le modèle courant."
         "Open NISMA" -> "Ouvrir NISMA"

@@ -93,6 +93,7 @@ class SimulationRunController(
     override var readOnly: Boolean by observable(readOnly) { _, old, new ->
         if (old != new) {
             simulationViewController.readOnly = new
+            updateLockedModeMessages()
         }
     }
 
@@ -683,8 +684,32 @@ class SimulationRunController(
         root.classList.add("centy-render-row")
     }
 
-    private val drawingRow: Div = Div(simulationViewController.toolbar).apply { styleModeRow(this) }
-    private val editingRow: Div = Div(simulationViewController.editToolbar).apply { styleModeRow(this) }
+    /** Message affiché à la place des barres masquées quand le modèle vient d'une session NISMA liée. */
+    private fun lockedModeMessage(): Label = Label(
+        page.i18n("Linked NISMA session: drawing and editing are disabled. To edit, use \"Edit in NetBioDyn\" in the banner above.")
+    ).apply {
+        root.classList.add("is-size-7", "centy-mode-locked")
+        root.style.setProperty("display", "block")
+        root.style.setProperty("flex", "1 1 auto")
+        root.style.setProperty("white-space", "normal")
+        root.style.setProperty("color", "#7a4b00")
+        root.style.setProperty("background-color", "#fff8e1")
+        root.style.setProperty("border-radius", "3px")
+        root.style.setProperty("padding", "0.15rem 0.4rem")
+        hidden = true
+    }
+
+    private val drawingLockedMessage = lockedModeMessage()
+    private val editingLockedMessage = lockedModeMessage()
+
+    /** En mode Dessin et Édition, remplace les barres désactivées par l'explication du déverrouillage. */
+    private fun updateLockedModeMessages() {
+        drawingLockedMessage.hidden = !readOnly
+        editingLockedMessage.hidden = !readOnly
+    }
+
+    private val drawingRow: Div = Div(simulationViewController.toolbar, drawingLockedMessage).apply { styleModeRow(this) }
+    private val editingRow: Div = Div(simulationViewController.editToolbar, editingLockedMessage).apply { styleModeRow(this) }
 
     /** The mode list under the Simulation title; magenta to stand out from the bar. */
     private val simulationModeSelect = Select(
@@ -861,6 +886,7 @@ class SimulationRunController(
         displayEncodingController.root.title = page.i18n("Text encoding for display")
         stepLabel.withTooltip(page.i18n("Current iteration"))
         updateParallelLook()
+        updateLockedModeMessages()
         applySimulationBarMode()
         val dropdownOverflowObserver = MutationObserver { _, _ -> syncOpenDropdownOverflow() }
         dropdownOverflowObserver.observe(

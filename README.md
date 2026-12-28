@@ -1460,7 +1460,9 @@ et ouvre NetBioDyn avec
 
 À la réception, le modèle est décodé, diagnostiqué (les avertissements n'empêchent pas la réception),
 puis installé après confirmation s'il existe déjà un modèle non vide. Il est alors **verrouillé** :
-bandeau « Linked session… » avec **Back to the NISMA editor** et **Edit in NetBioDyn** ; Nouveau,
+bandeau « Linked session… » avec **Back to the NISMA editor** et **Edit in NetBioDyn** ; tant que le modèle n'est pas déverrouillé,
+les modes **Dessin** et **Édition** affichent un message invitant à repasser par **Edit in
+NetBioDyn** dans le bandeau ; Nouveau,
 Galerie et Import masqués ; information du modèle, taille de grille, réglages de simulation,
 variables et sélecteur de niveau désactivés ; éditeurs d'agents, de comportements, etc. en lecture
 seule ; barre d'édition de la grille masquée et dessin neutralisé ; Annuler/Rétablir désactivés. La
