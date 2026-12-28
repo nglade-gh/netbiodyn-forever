@@ -1578,7 +1578,12 @@ modulé par une carte développementale statique `devMap` (amas avancé + îlot 
 sécrète du cAMP par pulses (`act > 0`) dans un champ diffusant qui dégrade (dont une dégradation
 membranaire locale), et remonte le gradient par quatre règles de chimiotaxie lentes (`rep <= 0`) ;
 aucun champ pacemaker n'est imposé. Détail et références :
-`NISMA/docs/dictyostelium-modele-hybride.md`. `Dictyostelium_pde.nbd2`
+`NISMA/docs/dictyostelium-modele-hybride.md`. Sa variante `Dictyostelium_hybrid_v2.nbd2`
+(`NISMA/scripts/dictyostelium_hybrid_v2.ni`) est un zoom 2× du même modèle : grille 100 × 100
+avec `dx = 0.5`, fenêtre physique 50 × 50, 1500 amibes (occupation 15 %) pour observer la
+migration individuelle ; coefficients EDP et probabilité de chimiotaxie rescaleés en
+conséquence (`D = 12`, termes locaux ×4, `p = 0.08`) ; détail dans
+`NISMA/docs/dictyostelium-modele-hybride-v2.md`. `Dictyostelium_pde.nbd2`
 (`scripts/dictyostelium_pde.ni`) est la référence EDP continue du notebook 14, avec l'opérateur
 `chemotaxis`. Exemples magnétiques et mécaniques réalisés sans modification du moteur :
 `Ising_domains.nbd2` (Ising zéro température, majorité à huit voisins, deux types de spins),
