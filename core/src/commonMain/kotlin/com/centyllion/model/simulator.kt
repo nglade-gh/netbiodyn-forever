@@ -795,8 +795,25 @@ class Simulator(
     private class CompiledEquationSystem(
         val system: EquationSystem,
         val rates: Map<String, Expression>,
+        val numericRates: Map<String, NumericProgram?>,
         val initialRates: Map<String, Expression>,
         val targetFields: List<Field>,
+    )
+
+    /** Un état scalaire réel d'une EDO d'agent, résolu une fois hors de la boucle chaude. */
+    private class OdeDoubleState(
+        val program: NumericProgram,
+        val store: PropertyStore,
+        val positive: Boolean,
+        val writeBack: Boolean,
+    )
+
+    /** Une équation de champ résolue vers son tableau cible, hors boucle chaude. */
+    private class FieldRateState(
+        val expression: Expression,
+        val program: NumericProgram?,
+        val fieldId: Int,
+        val array: FloatArray,
     )
 
     private val compiledEquationSystems: List<CompiledEquationSystem> =
@@ -808,6 +825,11 @@ class Simulator(
                     else -> emptyList()
                 }
                 val rates = if (system.kind == SYSTEM_KIND_KERNEL) emptyMap() else system.compiledRates(model)
+                val numericRates = if (system.kind == SYSTEM_KIND_KERNEL) emptyMap() else {
+                    rates.mapValues { (_, expression) ->
+                        runCatching { compileNumericProgram(expression, model, propertyStores) }.getOrNull()
+                    }
+                }
                 val initialRates = if (system.kind == SYSTEM_KIND_ODE || system.initial.isEmpty()) emptyMap() else {
                     system.initial.mapNotNull { (name, expression) ->
                         runCatching {
@@ -815,7 +837,7 @@ class Simulator(
                         }.getOrNull()
                     }.toMap()
                 }
-                CompiledEquationSystem(system, rates, initialRates, targetFields)
+                CompiledEquationSystem(system, rates, numericRates, initialRates, targetFields)
             }.getOrNull()
         }
 
@@ -831,6 +853,21 @@ class Simulator(
 
     /** Comptes de voisins réutilisés par les systèmes d'équations (évaluation séquentielle). */
     private val equationNeighbourCounts = NeighbourCounts()
+
+    /** Coordonnées de chaque case, précalculées une fois pour les systèmes d'équations. */
+    private val cellXs: IntArray = IntArray(simulation.dataSize) { index ->
+        val z = if (simulation.depth > 1) index / simulation.levelSize else 0
+        val rest = index - z * simulation.levelSize
+        rest % simulation.width
+    }
+    private val cellYs: IntArray = IntArray(simulation.dataSize) { index ->
+        val z = if (simulation.depth > 1) index / simulation.levelSize else 0
+        val rest = index - z * simulation.levelSize
+        rest / simulation.width
+    }
+    private val cellZs: IntArray = IntArray(simulation.dataSize) { index ->
+        if (simulation.depth > 1) index / simulation.levelSize else 0
+    }
 
     /** Fields whose built-in diffusion/decay/formula is skipped because an equation system owns them. */
     private val solverOwnedFieldIds: Set<Int> =
@@ -965,6 +1002,9 @@ class Simulator(
          */
         val fieldEvaluators: Array<FieldEvaluator?> =
             Array(model.fields.size) { evaluators[model.fields[it].id] }
+
+        /** Contexte numérique de ce thread pour les conditions de comportement compilées. */
+        val numericContext = BehaviourNumericContext()
     }
 
     private val mainContext = ThreadContext(expressionEvaluator, evaluators)
@@ -1389,6 +1429,16 @@ class Simulator(
         .mapNotNull { it.moveBehaviour() }
 
     private val speeds = allBehaviours.associateWith { it.probability }.toMutableMap()
+
+    /** Programmes numériques des conditions de comportement, alignés sur [allBehaviours]. */
+    private val behaviourPrograms: Array<NumericProgram?> = Array(allBehaviours.size) { index ->
+        val formula = allBehaviours[index].formula
+        if (formula.isBlank()) null else runCatching {
+            val parsed = formula.parseExpression()
+            if (parsed.containsCurrentVariable()) null
+            else compileNumericProgram(parsed, model, propertyStores)
+        }.getOrNull()
+    }
 
     private val reactiveGrains = allBehaviours.mapNotNull { model.grainForId(it.mainReactiveId) }.toSet()
 
@@ -2027,6 +2077,14 @@ class Simulator(
         context.evaluator.x = x.v
         context.evaluator.y = y.v
         context.evaluator.z = z.v
+        val numeric = context.numericContext
+        numeric.cellIndex = i
+        numeric.x = x.toFloat()
+        numeric.y = y.toFloat()
+        numeric.z = z.toFloat()
+        numeric.step = step.toFloat()
+        numeric.current = 0f
+        cell.numericContext = numeric
         if (cell.fieldValues.size != fields.size) cell.fieldValues = FloatArray(fields.size)
         for (slot in fields.indices) {
             cell.fieldValues[slot] = fields[slot]?.get(i) ?: 0f
@@ -2076,6 +2134,7 @@ class Simulator(
                     val applicable = ArrayList<Int>(4)
                     for (bi in candidates) {
                         if (!runtimeEnabled[bi]) continue
+                        cell.conditionProgram = behaviourPrograms[bi]
                         if (allBehaviours[bi].applicable(cell) && random.nextDouble(i) < speedOf[bi]) {
                             applicable.add(bi)
                         }
@@ -2095,6 +2154,7 @@ class Simulator(
             val applicable = ArrayList<Int>(2)
             for (bi in behaviourIndexes[0]) {
                 if (!runtimeEnabled[bi]) continue
+                cell.conditionProgram = behaviourPrograms[bi]
                 if (allBehaviours[bi].applicable(cell) && random.nextDouble(i) < speedOf[bi]) {
                     applicable.add(bi)
                 }
@@ -2271,14 +2331,10 @@ class Simulator(
     // ------------------------------------------------------------------ equation systems
 
     private fun setEvaluatorCell(evaluator: NetbioDynEvaluator, index: Int) {
-        val z = if (simulation.depth > 1) index / simulation.levelSize else 0
-        val rest = index - z * simulation.levelSize
-        val y = rest / simulation.width
-        val x = rest - y * simulation.width
         evaluator.step = step.v
-        evaluator.x = x.v
-        evaluator.y = y.v
-        evaluator.z = z.v
+        evaluator.x = cellXs[index].v
+        evaluator.y = cellYs[index].v
+        evaluator.z = cellZs[index].v
         if (equationUsesCellCounts) {
             val counts = equationNeighbourCounts
             counts.clear()
@@ -2333,52 +2389,135 @@ class Simulator(
     private fun applyOdeSystem(compiled: CompiledEquationSystem, evaluator: NetbioDynEvaluator) {
         val dtValue = com.centyllion.expression.FloatValue(compiled.system.dt.toFloat())
         val system = compiled.system
+        when (system.target.kind) {
+            SYSTEM_TARGET_AGENT -> applyOdeAgentSystem(compiled, evaluator, dtValue)
+            SYSTEM_TARGET_VARIABLES -> repeat(system.substeps) {
+                // Pas de case courante : coordonnées absolues pour field(id, x, y),
+                // agent(x, y) et count(id) global ; rand() tire sur le flux global.
+                evaluator.absoluteCoordinates = true
+                evaluator.step = step.v
+                evaluator.x = (-1).v
+                evaluator.y = (-1).v
+                evaluator.z = 0.v
+                val computed = LinkedHashMap<String, com.centyllion.expression.Value>()
+                for ((state, expression) in compiled.rates) {
+                    val declared = model.variableForName(state) ?: continue
+                    val current = runtimeVariables[state] ?: com.centyllion.expression.Value.Zero
+                    evaluator.current = current
+                    val rate = evaluator.evaluate(expression)
+                    val updated = current + rate * dtValue
+                    val value = updated.toPropertyValueOrNull(declared.type) ?: continue
+                    computed[state] = value.toExpressionValue()
+                }
+                computed.forEach { (name, value) -> runtimeVariables[name] = value }
+            }
+        }
+    }
+
+    private fun applyOdeAgentSystem(
+        compiled: CompiledEquationSystem,
+        evaluator: NetbioDynEvaluator,
+        dtValue: com.centyllion.expression.FloatValue,
+    ) {
+        val system = compiled.system
+        val grainId = system.target.grain
+        val grain = model.grainForId(grainId) ?: return
+        val names = system.target.properties
+        val buffered = parallelUpdate && inStep
+
+        val states = ArrayList<OdeDoubleState>(compiled.rates.size)
+        var fast = true
+        for ((state, _) in compiled.rates) {
+            val type = grain.property(state)?.type ?: continue
+            val store = propertyStores[state]
+            val program = compiled.numericRates[state]
+            if (program == null || store == null || !store.isRealDouble ||
+                (type != PropertyType.DOUBLE && type != PropertyType.POSITIVE_DOUBLE)
+            ) {
+                fast = false
+                break
+            }
+            states.add(OdeDoubleState(program, store, type == PropertyType.POSITIVE_DOUBLE, state in names))
+        }
+        if (!fast) {
+            applyOdeAgentGeneric(compiled, evaluator, grainId, names, dtValue)
+            return
+        }
+        if (states.isEmpty()) return
+
+        val ctx = numericContext
+        prepareNumericContext(ctx, buffered)
+        val dataSize = simulation.dataSize
+        val scratch = Array(states.size) { DoubleArray(dataSize) }
+        val valid = Array(states.size) { BooleanArray(dataSize) }
+        val dtFloat = system.dt.toFloat()
         repeat(system.substeps) {
-            when (system.target.kind) {
-                SYSTEM_TARGET_AGENT -> {
-                    val grainId = system.target.grain
-                    val grain = model.grainForId(grainId) ?: return
-                    val names = system.target.properties
-                    val results = names.associateWith { arrayOfNulls<PropertyValue>(simulation.dataSize) }
-                    for (index in 0 until simulation.dataSize) {
-                        if (agents[index] != grainId) continue
-                        setEvaluatorCell(evaluator, index)
-                        for ((state, expression) in compiled.rates) {
-                            val type = grain.property(state)?.type ?: continue
-                            val current = propertyValue(index, state) ?: continue
-                            evaluator.current = current.toExpressionValue()
-                            val rate = evaluator.evaluate(expression)
-                            val updated = current.toExpressionValue() + rate * dtValue
-                            val value = updated.toPropertyValueOrNull(type) ?: continue
-                            results[state]?.set(index, value)
+            for (index in 0 until dataSize) {
+                if (agents[index] != grainId) continue
+                ctx.cellIndex = index
+                ctx.x = cellXs[index].toFloat()
+                ctx.y = cellYs[index].toFloat()
+                ctx.z = cellZs[index].toFloat()
+                for (slot in states.indices) {
+                    val state = states[slot]
+                    valid[slot][index] = false
+                    val store = state.store
+                    val current = store.doubleAt(index, buffered).toFloat()
+                    ctx.current = current
+                    val rate = state.program.evaluate(ctx)
+                    val updated = current + rate * dtFloat
+                    if (state.writeBack) {
+                        scratch[slot][index] = if (state.positive) {
+                            updated.toDouble().coerceAtLeast(0.0)
+                        } else {
+                            updated.toDouble()
                         }
-                    }
-                    for (index in 0 until simulation.dataSize) {
-                        if (agents[index] != grainId) continue
-                        for (state in names) {
-                            results[state]?.get(index)?.let { setPropertyValue(index, state, it) }
-                        }
+                        valid[slot][index] = true
                     }
                 }
-                SYSTEM_TARGET_VARIABLES -> {
-                    // Pas de case courante : coordonnées absolues pour field(id, x, y),
-                    // agent(x, y) et count(id) global ; rand() tire sur le flux global.
-                    evaluator.absoluteCoordinates = true
-                    evaluator.step = step.v
-                    evaluator.x = (-1).v
-                    evaluator.y = (-1).v
-                    evaluator.z = 0.v
-                    val computed = LinkedHashMap<String, com.centyllion.expression.Value>()
-                    for ((state, expression) in compiled.rates) {
-                        val declared = model.variableForName(state) ?: continue
-                        val current = runtimeVariables[state] ?: com.centyllion.expression.Value.Zero
-                        evaluator.current = current
-                        val rate = evaluator.evaluate(expression)
-                        val updated = current + rate * dtValue
-                        val value = updated.toPropertyValueOrNull(declared.type) ?: continue
-                        computed[state] = value.toExpressionValue()
-                    }
-                    computed.forEach { (name, value) -> runtimeVariables[name] = value }
+            }
+            for (slot in states.indices) {
+                val state = states[slot]
+                if (!state.writeBack) continue
+                val values = scratch[slot]
+                val ok = valid[slot]
+                for (index in 0 until dataSize) {
+                    if (agents[index] != grainId) continue
+                    if (ok[index]) state.store.setDoubleAt(index, values[index], buffered)
+                }
+            }
+        }
+    }
+
+    /** Chemin historique d'une EDO d'agent (types non scalaires, vecteurs, textes, booléens). */
+    private fun applyOdeAgentGeneric(
+        compiled: CompiledEquationSystem,
+        evaluator: NetbioDynEvaluator,
+        grainId: Int,
+        names: List<String>,
+        dtValue: com.centyllion.expression.FloatValue,
+    ) {
+        val grain = model.grainForId(grainId) ?: return
+        val system = compiled.system
+        repeat(system.substeps) {
+            val results = names.associateWith { arrayOfNulls<PropertyValue>(simulation.dataSize) }
+            for (index in 0 until simulation.dataSize) {
+                if (agents[index] != grainId) continue
+                setEvaluatorCell(evaluator, index)
+                for ((state, expression) in compiled.rates) {
+                    val type = grain.property(state)?.type ?: continue
+                    val current = propertyValue(index, state) ?: continue
+                    evaluator.current = current.toExpressionValue()
+                    val rate = evaluator.evaluate(expression)
+                    val updated = current.toExpressionValue() + rate * dtValue
+                    val value = updated.toPropertyValueOrNull(type) ?: continue
+                    results[state]?.set(index, value)
+                }
+            }
+            for (index in 0 until simulation.dataSize) {
+                if (agents[index] != grainId) continue
+                for (state in names) {
+                    results[state]?.get(index)?.let { setPropertyValue(index, state, it) }
                 }
             }
         }
@@ -2394,17 +2533,47 @@ class Simulator(
         val array = fields[fieldId] ?: return 0f
         val center = array[index]
         val walls = wallsOf(field)
-        val position = simulation.toPosition(index)
+        val sim = simulation
+        val width = sim.width
+        val levelSize = sim.levelSize
+        val z = if (sim.depth > 1) index / levelSize else 0
+        val rest = index - z * levelSize
+        val y = rest / width
+        val x = rest - y * width
+        if (walls.isAllToric) {
+            // Chemin courant : stencil 5 points sans objet Position ni tableau de directions.
+            val height = sim.height
+            val left = if (x == 0) index + width - 1 else index - 1
+            val right = if (x == width - 1) index - width + 1 else index + 1
+            val up = if (y == 0) index + (height - 1) * width else index - width
+            val down = if (y == height - 1) index - (height - 1) * width else index + width
+            return (array[left] + array[right] + array[up] + array[down]) - 4f * center
+        }
+        val height = sim.height
         var sum = 0f
-        for (direction in arrayOf(Direction.Left, Direction.Right, Direction.Up, Direction.Down)) {
-            val side = wallCrossedBy(position, direction, simulation.width, simulation.height)
-            sum += if (side < 0) {
-                array[simulation.moveIndex(index, direction)]
-            } else when (walls.state(side)) {
-                FieldWallState.TORIC -> array[simulation.moveIndex(index, direction)]
-                FieldWallState.NEUMANN -> center
-                FieldWallState.DIRICHLET -> walls.value(side)
-            }
+        // gauche (paroi 0)
+        sum += if (x > 0) array[index - 1] else when (walls.state(0)) {
+            FieldWallState.TORIC -> array[index + width - 1]
+            FieldWallState.NEUMANN -> center
+            FieldWallState.DIRICHLET -> walls.value(0)
+        }
+        // droite (paroi 1)
+        sum += if (x < width - 1) array[index + 1] else when (walls.state(1)) {
+            FieldWallState.TORIC -> array[index - width + 1]
+            FieldWallState.NEUMANN -> center
+            FieldWallState.DIRICHLET -> walls.value(1)
+        }
+        // haut (paroi 2)
+        sum += if (y > 0) array[index - width] else when (walls.state(2)) {
+            FieldWallState.TORIC -> array[index + (height - 1) * width]
+            FieldWallState.NEUMANN -> center
+            FieldWallState.DIRICHLET -> walls.value(2)
+        }
+        // bas (paroi 3)
+        sum += if (y < height - 1) array[index + width] else when (walls.state(3)) {
+            FieldWallState.TORIC -> array[index - (height - 1) * width]
+            FieldWallState.NEUMANN -> center
+            FieldWallState.DIRICHLET -> walls.value(3)
         }
         return sum - 4f * center
     }
@@ -2529,21 +2698,164 @@ class Simulator(
             outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
             return
         }
+        // Un taux littéralement nul (devMap dans Dictyostelium) ne change rien : inutile de
+        // parcourir la grille et d'évaluer l'expression à chaque sous-pas.
+        val rateStates = ArrayList<FieldRateState>(compiled.rates.size)
+        val drivenIds = HashSet<Int>()
+        for ((state, expression) in compiled.rates) {
+            val target = byName[state] ?: continue
+            drivenIds.add(target.id)
+            if (isLiteralZero(expression)) continue
+            val array = arrays[target.id] ?: continue
+            rateStates.add(FieldRateState(expression, compiled.numericRates[state], target.id, array))
+        }
+        if (system.substeps > 0) {
+            for (field in compiled.targetFields) {
+                if (field.id !in drivenIds) arrays[field.id]?.fill(minField)
+            }
+        }
+        if (rateStates.isEmpty()) return
+        val outputs = LinkedHashMap<Int, FloatArray>()
+        for (rate in rateStates) {
+            if (rate.fieldId !in outputs) outputs[rate.fieldId] = FloatArray(simulation.dataSize) { minField }
+        }
+        val hasFallback = rateStates.any { it.program == null }
+        val ctx = numericContext
+        prepareNumericContext(ctx, parallelUpdate && inStep)
+        val dt = system.dt.toFloat()
         repeat(system.substeps) {
-            val outputs = arrays.mapValues { FloatArray(simulation.dataSize) { minField } }
+            for (values in outputs.values) values.fill(minField)
             for (index in 0 until simulation.dataSize) {
                 currentCell = index
-                setEvaluatorCell(evaluator, index)
-                for ((state, expression) in compiled.rates) {
-                    val target = byName[state] ?: continue
-                    evaluator.current = arrays[target.id]!![index].v
-                    val rate = evaluator.evaluate(expression).float
-                    val value = arrays[target.id]!![index] + system.dt.toFloat() * rate
-                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                ctx.cellIndex = index
+                ctx.x = cellXs[index].toFloat()
+                ctx.y = cellYs[index].toFloat()
+                ctx.z = cellZs[index].toFloat()
+                if (hasFallback) setEvaluatorCell(evaluator, index)
+                for (rate in rateStates) {
+                    val array = rate.array
+                    val current = array[index]
+                    val evaluated = if (rate.program != null) {
+                        ctx.current = current
+                        rate.program.evaluate(ctx)
+                    } else {
+                        evaluator.current = current.v
+                        evaluator.evaluate(rate.expression).float
+                    }
+                    val value = (current + dt * evaluated).coerceIn(minField, 1f)
+                    outputs[rate.fieldId]!![index] = value
                 }
             }
             outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
         }
+    }
+
+    /** Vrai pour un taux réduit à un littéral numérique nul. */
+    private fun isLiteralZero(expression: Expression): Boolean = when (expression) {
+        is com.centyllion.expression.NumberLiteral -> when (val value = expression.value) {
+            is com.centyllion.expression.FloatValue -> value.value == 0f
+            is com.centyllion.expression.IntegerValue -> value.value == 0
+            else -> false
+        }
+        is com.centyllion.expression.ParenthesisExpression -> isLiteralZero(expression.child)
+        is com.centyllion.expression.UnaryExpression ->
+            expression.operator == com.centyllion.expression.UnaryOperator.Plus && isLiteralZero(expression.child)
+        else -> false
+    }
+    private val numericContext = EquationNumericContext()
+
+    /** Contexte numérique d'une condition de comportement (un par thread). */
+    private inner class BehaviourNumericContext : NumericContext {
+        override var cellIndex: Int = 0
+        override var x: Float = 0f
+        override var y: Float = 0f
+        override var z: Float = 0f
+        override var step: Float = 0f
+        override var current: Float = 0f
+
+        override fun field(fieldId: Int): Float = fields[fieldId]?.getOrNull(cellIndex) ?: 0f
+
+        override fun fieldOffset(fieldId: Int, dx: Int, dy: Int): Float {
+            val sim = simulation
+            val px = wrapCoordinate(x.toInt() + dx, sim.width)
+            val py = wrapCoordinate(y.toInt() + dy, sim.height)
+            return fields[fieldId]?.getOrNull(sim.toIndex(px, py)) ?: 0f
+        }
+
+        override fun property(property: NumericProperty): Float {
+            if (cellIndex !in agents.indices) return 0f
+            val id = agents[cellIndex]
+            if (id < 0 || id >= property.owners.size || !property.owners[id]) return 0f
+            return property.store.doubleAt(cellIndex, parallelUpdate && inStep).toFloat()
+        }
+
+        override fun laplacian(fieldId: Int): Float = laplacianAt(fieldId, cellIndex)
+        override fun gradx(fieldId: Int): Float = gradientComponentAt(fieldId, cellIndex, true)
+        override fun grady(fieldId: Int): Float = gradientComponentAt(fieldId, cellIndex, false)
+        override fun chemotaxis(densityId: Int, attractantId: Int, chi: Float, g0: Float): Float =
+            chemotaxisAt(densityId, attractantId, chi, g0, cellIndex)
+
+        override fun agent(ax: Float, ay: Float): Float {
+            val sim = simulation
+            val px = wrapCoordinate(ax.toInt(), sim.width)
+            val py = wrapCoordinate(ay.toInt(), sim.height)
+            return agents[sim.toIndex(px, py)].toFloat()
+        }
+
+        override fun currentAgent(): Float = agents[cellIndex].toFloat()
+
+        override fun global(name: String): Float = globalVariableValue(name)?.float ?: 0f
+    }
+
+    private inner class EquationNumericContext : NumericContext {
+        override var cellIndex: Int = 0
+        override var x: Float = 0f
+        override var y: Float = 0f
+        override var z: Float = 0f
+        override var step: Float = 0f
+        override var current: Float = 0f
+        var fieldArrays: Array<FloatArray?> = emptyArray()
+        var buffered: Boolean = false
+
+        override fun field(fieldId: Int): Float =
+            fieldArrays.getOrNull(fieldId)?.getOrNull(cellIndex) ?: 0f
+
+        override fun fieldOffset(fieldId: Int, dx: Int, dy: Int): Float {
+            val sim = simulation
+            val px = wrapCoordinate(x.toInt() + dx, sim.width)
+            val py = wrapCoordinate(y.toInt() + dy, sim.height)
+            return fieldArrays.getOrNull(fieldId)?.getOrNull(sim.toIndex(px, py)) ?: 0f
+        }
+
+        override fun property(property: NumericProperty): Float {
+            if (cellIndex !in agents.indices) return 0f
+            val id = agents[cellIndex]
+            if (id < 0 || id >= property.owners.size || !property.owners[id]) return 0f
+            return property.store.doubleAt(cellIndex, buffered).toFloat()
+        }
+
+        override fun laplacian(fieldId: Int): Float = laplacianAt(fieldId, cellIndex)
+        override fun gradx(fieldId: Int): Float = gradientComponentAt(fieldId, cellIndex, true)
+        override fun grady(fieldId: Int): Float = gradientComponentAt(fieldId, cellIndex, false)
+        override fun chemotaxis(densityId: Int, attractantId: Int, chi: Float, g0: Float): Float =
+            chemotaxisAt(densityId, attractantId, chi, g0, cellIndex)
+
+        override fun agent(ax: Float, ay: Float): Float {
+            val sim = simulation
+            val px = wrapCoordinate(ax.toInt(), sim.width)
+            val py = wrapCoordinate(ay.toInt(), sim.height)
+            return agents[sim.toIndex(px, py)].toFloat()
+        }
+
+        override fun currentAgent(): Float = agents[cellIndex].toFloat()
+
+        override fun global(name: String): Float = globalVariableValue(name)?.float ?: 0f
+    }
+
+    private fun prepareNumericContext(ctx: EquationNumericContext, buffered: Boolean) {
+        ctx.fieldArrays = Array(fieldMaxId + 1) { fields[it] }
+        ctx.buffered = buffered
+        ctx.step = step.toFloat()
     }
 
     /**

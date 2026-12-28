@@ -936,6 +936,12 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <code>equations</code>, <code>kernel</code>, <code>initial</code> quand il sert). L'éditeur ne crée que des systèmes
     valides pour le moteur ; les fichiers sans systèmes restent inchangés.
   </p>
+  <p>
+    Les taux et conditions prises en charge sont compilés une fois au chargement en programme
+    numérique ; les expressions non prises en charge gardent l'évaluation historique. Pendant la
+    course, l'affichage se rafraîchit au plus à 20 Hz sans ralentir les pas ; un pas manuel, un
+    arrêt ou une <code>Capture()</code> repeignent immédiatement la grille.
+  </p>
 </section>
 
 <section id="simulation">

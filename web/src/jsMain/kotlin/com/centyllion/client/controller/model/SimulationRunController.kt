@@ -112,13 +112,16 @@ class SimulationRunController(
         if (old != new) {
             if (new) {
                 resetActualFps()
+                lastRenderTimestamp = 0.0
                 // the loop is started only when it does not already run: mirroring the state of
                 // the loop (a timed pause keeps `running` true) must not lift its own pause
                 if (!loop.running) loop.start()
             } else {
                 loop.stop()
                 lastStepTimestamp = 0.0
+                lastRenderTimestamp = 0.0
                 resetActualFps()
+                simulationViewController.render()
                 refresh()
             }
             simulationViewController.running = new
@@ -136,6 +139,10 @@ class SimulationRunController(
     private var lastStepTimestamp = 0.0
     private var lastRequestSkipped = true
     private var lastFpsColorRefresh = 0
+    private var lastRenderTimestamp = 0.0
+
+    /** Cadence maximale de repeinte pendant la course : 20 Hz, indépendante du pas de simulation. */
+    private val renderIntervalMs = 50.0
 
     // simulation execution controls
     val rewindButton = iconButton(Icon("fast-backward"), ElementColor.Danger, rounded = true) { reset() }
@@ -941,7 +948,7 @@ class SimulationRunController(
 
                 if (refresh) {
                     lastStepTimestamp = timestamp
-                    executeStep()
+                    executeStep(timestamp)
                 }
 
                 lastRequestSkipped = refresh
@@ -960,8 +967,7 @@ class SimulationRunController(
 
     fun step() {
         if (!running) {
-            executeStep()
-            simulationViewController.render()
+            executeStep(forceRender = true)
             refreshButtons()
         }
     }
@@ -1065,7 +1071,8 @@ class SimulationRunController(
      */
     fun appendJournal(level: JournalLevel, message: String) = journalPanel.append(level, message)
 
-    private fun executeStep() {
+    private fun executeStep(timestamp: Double = 0.0, forceRender: Boolean = false) {
+        val wasRunning = running
         val (applied, dead) = simulator.oneStep()
         // Set(B, id, ON|OFF) change the run time state: the radios must follow
         if (simulator.activationChanged) {
@@ -1081,15 +1088,20 @@ class SimulationRunController(
         val equationSystem = simulator.model.equationSystems.any { it.enabled }
         val painted = applied.isNotEmpty() || dead.isNotEmpty() ||
             simulator.modifiersChanged || simulator.model.fields.isNotEmpty() || equationSystem
-        if (painted) {
-            simulationViewController.oneStep(applied, dead)
+        val now = if (timestamp > 0.0) timestamp else Date.now()
+        val shouldRender = painted && (
+            forceRender || !running || !wasRunning || now - lastRenderTimestamp >= renderIntervalMs
+            )
+        simulationViewController.oneStep(applied, dead, render = shouldRender)
+        if (shouldRender) {
+            lastRenderTimestamp = now
         } else {
-            // the grid did not change, but ages or properties under the pointer may have
+            // la grille est repeinte à la prochaine échéance ; l'infobulle peut suivre tout de suite
             simulationViewController.refreshTooltip()
         }
-        // the image of the step is complete (oneStep ends with a render): a Capture() asked by
-        // this step is taken now, before the next step erases it
-        takeCaptures(painted)
+        // the image of the step is complete when it was rendered (oneStep ends with a render);
+        // a Capture() asked by this step is taken now, before the next step erases it
+        takeCaptures(painted, shouldRender)
         // WriteExport(id) writes the CSV of the export with the history collected up to this step
         takeExportWrites()
         stepLabel.text = "${currentSimulator.step}"
@@ -1108,10 +1120,10 @@ class SimulationRunController(
      * [painted] is false when the step changed nothing that is drawn: the canvas already shows the
      * state of the step, since the grid is only repainted when it changes.
      */
-    private fun takeCaptures(painted: Boolean) {
+    private fun takeCaptures(painted: Boolean, rendered: Boolean) {
         val count = simulator.consumeCaptureRequest()
         if (count <= 0) return
-        if (!painted) simulationViewController.render()
+        if (!painted || !rendered) simulationViewController.render()
         val modelName = simulator.model.name
         // the name carries the step of the picture: the counter shown once the step is done
         val step = simulator.step

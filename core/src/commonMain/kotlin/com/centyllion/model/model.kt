@@ -823,76 +823,93 @@ data class Behaviour(
         }
         // checks condition formula if present
         if (formula.isNotBlank()) {
-            try {
-                val evaluator = c.evaluator
-                evaluator.agentCounts = if (hidden > 0) c.visibleCounts else c.counts
-                evaluator.emptyCount = if (hidden > 0) c.visibleEmptyCount else c.emptyCount
-                evaluator.step = c.step.v
-                // ages for age(n), 1-based "reactive" numbering (same as the
-                // age-inheritance column): [0] main agent (0 for generation
-                // behaviours), [1..] one entry per reaction. When a reaction
-                // has several matching neighbours, the first one in direction
-                // order is used (the actual one is chosen later, by random or
-                // field influence); no match (or out of range) -> 0.
-                val agesList = c.agesBuffer
-                agesList.clear()
-                agesList.add(if (grain != null) age else 0)
-                for (r in reaction) {
-                    var found = 0
-                    for (k in c.neighbourIds.indices) {
-                        if (hidden > 0 && c.hiddenDirections[k]) continue
-                        if (r.acceptsNeighbour(c.neighbourIds[k]) &&
-                            r.allowedDirection.contains(CellContext.DIRECTIONS[k])
-                        ) {
-                            found = c.neighbourAges[k]
-                            break
-                        }
-                    }
-                    agesList.add(found)
+            val program = c.conditionProgram
+            val numeric = c.numericContext
+            if (program != null && numeric != null) {
+                try {
+                    val simulation = c.simulator.simulation
+                    numeric.cellIndex = simulation.toIndex(c.x, c.y, c.z)
+                    numeric.x = c.x.toFloat()
+                    numeric.y = c.y.toFloat()
+                    numeric.z = c.z.toFloat()
+                    numeric.step = c.step.toFloat()
+                    numeric.current = 0f
+                    if (program.evaluate(numeric) == 0f) return false
+                } catch (_: Exception) {
+                    return false
                 }
-                evaluator.ages = agesList
-                // les deux arguments de get(…, reactive(n)) dans une condition : les cases des
-                // réactifs, choisies comme les âges ci-dessus (première voisine correspondante)
-                if (formula.contains("reactive(")) {
-                    if (c.reactiveCellsForCondition.size != reaction.size + 1) {
-                        c.reactiveCellsForCondition = IntArray(reaction.size + 1)
-                    }
-                    c.reactiveCellsForCondition[0] = c.simulator.simulation.toIndex(c.x, c.y)
-                    for ((index, r) in reaction.withIndex()) {
-                        var found = -1
+            } else {
+                try {
+                    val evaluator = c.evaluator
+                    evaluator.agentCounts = if (hidden > 0) c.visibleCounts else c.counts
+                    evaluator.emptyCount = if (hidden > 0) c.visibleEmptyCount else c.emptyCount
+                    evaluator.step = c.step.v
+                    // ages for age(n), 1-based "reactive" numbering (same as the
+                    // age-inheritance column): [0] main agent (0 for generation
+                    // behaviours), [1..] one entry per reaction. When a reaction
+                    // has several matching neighbours, the first one in direction
+                    // order is used (the actual one is chosen later, by random or
+                    // field influence); no match (or out of range) -> 0.
+                    val agesList = c.agesBuffer
+                    agesList.clear()
+                    agesList.add(if (grain != null) age else 0)
+                    for (r in reaction) {
+                        var found = 0
                         for (k in c.neighbourIds.indices) {
                             if (hidden > 0 && c.hiddenDirections[k]) continue
                             if (r.acceptsNeighbour(c.neighbourIds[k]) &&
                                 r.allowedDirection.contains(CellContext.DIRECTIONS[k])
                             ) {
-                                found = c.neighbourIndices[k]
+                                found = c.neighbourAges[k]
                                 break
                             }
                         }
-                        c.reactiveCellsForCondition[index + 1] = found
+                        agesList.add(found)
                     }
-                    evaluator.reactiveCells = c.reactiveCellsForCondition
+                    evaluator.ages = agesList
+                    // les deux arguments de get(…, reactive(n)) dans une condition : les cases des
+                    // réactifs, choisies comme les âges ci-dessus (première voisine correspondante)
+                    if (formula.contains("reactive(")) {
+                        if (c.reactiveCellsForCondition.size != reaction.size + 1) {
+                            c.reactiveCellsForCondition = IntArray(reaction.size + 1)
+                        }
+                        c.reactiveCellsForCondition[0] = c.simulator.simulation.toIndex(c.x, c.y)
+                        for ((index, r) in reaction.withIndex()) {
+                            var found = -1
+                            for (k in c.neighbourIds.indices) {
+                                if (hidden > 0 && c.hiddenDirections[k]) continue
+                                if (r.acceptsNeighbour(c.neighbourIds[k]) &&
+                                    r.allowedDirection.contains(CellContext.DIRECTIONS[k])
+                                ) {
+                                    found = c.neighbourIndices[k]
+                                    break
+                                }
+                            }
+                            c.reactiveCellsForCondition[index + 1] = found
+                        }
+                        evaluator.reactiveCells = c.reactiveCellsForCondition
+                    }
+                    // voisinage pour age(dx, dy) : rempli une fois par case dans processCell, et
+                    // seulement si une formule du modèle lit cette vue
+                    if (c.spatialAgesFilled) {
+                        evaluator.neighbourAges = c.spatialAges
+                        evaluator.spatialAgesAllowed = true
+                    }
+                    evaluator.x = c.x.v
+                    evaluator.y = c.y.v
+                    evaluator.z = c.z.v
+                    val expr: com.centyllion.expression.Expression =
+                        parsedCondition ?: formula.parseExpression()
+                    parsedCondition = expr
+                    val result = try {
+                        evaluator.evaluate(expr)
+                    } finally {
+                        evaluator.spatialAgesAllowed = false
+                    }
+                    if (!result.boolean) return false
+                } catch (_: Exception) {
+                    return false
                 }
-                // voisinage pour age(dx, dy) : rempli une fois par case dans processCell, et
-                // seulement si une formule du modèle lit cette vue
-                if (c.spatialAgesFilled) {
-                    evaluator.neighbourAges = c.spatialAges
-                    evaluator.spatialAgesAllowed = true
-                }
-                evaluator.x = c.x.v
-                evaluator.y = c.y.v
-                evaluator.z = c.z.v
-                val expr: com.centyllion.expression.Expression =
-                    parsedCondition ?: formula.parseExpression()
-                parsedCondition = expr
-                val result = try {
-                    evaluator.evaluate(expr)
-                } finally {
-                    evaluator.spatialAgesAllowed = false
-                }
-                if (!result.boolean) return false
-            } catch (_: Exception) {
-                return false
             }
         }
         // checks reactions
@@ -1902,6 +1919,12 @@ class CellContext(val simulator: Simulator) {
 
     /** Evaluator of the current thread, reused for every formula evaluation. */
     var evaluator: NetbioDynEvaluator = NetbioDynEvaluator(simulator)
+
+    /** Programme numérique de la condition du comportement en cours d'évaluation. */
+    var conditionProgram: NumericProgram? = null
+
+    /** Contexte numérique du thread courant (un par [Simulator.ThreadContext]). */
+    var numericContext: NumericContext? = null
 
     fun fieldValue(fieldId: Int): Float {
         if (fieldId < 0 || fieldId >= fieldSlot.size) return 0f

@@ -89,6 +89,37 @@ class EquationSystemsTest {
     }
 
     @Test
+    fun zeroRateFieldKeepsItsValueAcrossSteps() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(
+                Field(id = 0, name = "u", speed = 0f, halfLife = 0),
+                Field(id = 1, name = "static", speed = 0f, halfLife = 0),
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "HeatAndStatic", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 0.1,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0, 1)),
+                    equations = listOf(
+                        SystemEquation("u", "0.25 * laplacian(u)"),
+                        SystemEquation("static", "0"),
+                    ),
+                    initial = mapOf(
+                        "u" to "x == 2 && y == 2 ? 1 : 0",
+                        "static" to "0.5 + 0.1 * x",
+                    ),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide")
+        val sim = Simulator(model, createSimulation(size = 5) { -1 })
+        sim.oneStep()
+        val staticBefore = sim.fields[1]!!.copyOf()
+        sim.oneStep()
+        assertTrue(sim.fields[1]!!.contentEquals(staticBefore), "un taux litteralement nul ne reecrit pas le champ")
+    }
+
+    @Test
     fun fieldEquationReadsBareGlobalVariablesAndInitialValue() {
         val model = GrainModel(
             grains = listOf(Grain(id = 0, name = "A")),
