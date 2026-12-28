@@ -2765,6 +2765,10 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
   <p>Si NISMA est publié en export statique (sans serveur), le bouton et le bandeau fonctionnent
     à l'identique ; seul l'envoi depuis un onglet NISMA qui n'a pas été ouvert par NetBioDyn est
     refusé (message « envoi impossible en mode statique ») : rouvrir NISMA depuis NetBioDyn.</p>
+  <p>Tant que le modèle vient d'une session NISMA liée (avant <b>Edit in NetBioDyn</b>), les modes
+    <b>Dessin</b> et <b>Édition</b> de la barre de simulation sont désactivés : ils affichent un
+    message rappelant qu'il faut repasser par <b>Edit in NetBioDyn</b> dans le bandeau ci-dessus
+    pour éditer.</p>
   <p>Après <b>Edit in NetBioDyn</b>, la source NISMA reste attachée au modèle. Toute modification
     du modèle ou de la simulation la marque comme périmée : le clic suivant sur
     <b>NISMA editor</b> affiche un avertissement « NISMA source outdated » et rappelle que
