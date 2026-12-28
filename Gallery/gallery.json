@@ -110,7 +110,7 @@
       "id": "membrane-wave",
       "title": "Membrane — onde mécanique amortie",
       "description": "Équation d'onde 2D amortie : déplacement u et vitesse w autour de 0,5, mode Rendu Viridis par défaut.",
-      "image": "",
+      "image": "Gallery/waves.png",
       "file": "Gallery/Membrane_wave.nbd2",
       "tags": [
         "physique",
@@ -123,7 +123,7 @@
       "id": "ising-domains",
       "title": "Ising — croissance de domaines",
       "description": "Ising zéro température : deux types de spins Up et Down sur grille 100×100, croissance des domaines par majorité à huit voisins.",
-      "image": "",
+      "image": "Gallery/ising.png",
       "file": "Gallery/Ising_domains.nbd2",
       "tags": [
         "physique",
