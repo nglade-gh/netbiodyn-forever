@@ -667,7 +667,7 @@ d'exécution** (rewind, run, un pas, pause, plan de mise à jour, itération, cu
 reste au-dessus du cadre rose quelle que soit la fenêtre choisie. Le cadre rose entoure la liste
 déroulante magenta et la fenêtre active : la liste propose **Features** (`Caractéristiques`, par
 défaut), **Rendering** (`Rendu`), **Drawing** (`Dessin`) et **Editing** (`Édition`).
-**Features** regroupe Propriété (avec encodage et « Display others »), Mesure et Géométrie ;
+**Features** regroupe Propriété (avec encodage et « Afficher les autres agents »), Mesure et Géométrie ;
 **Rendering** regroupe sur une même ligne les interrupteurs `Render`, `Display agents`
 (`Afficher les agents`) et `Grid` (`Grille`), la palette et le curseur `Saturation min` ; **Drawing**
 regroupe sur deux lignes compactes, alignées à gauche et centrées verticalement dans la fenêtre,
@@ -1304,7 +1304,7 @@ Cycle de la cycline », vignette `cycline.png`, propriété `cyclin` affichée p
 **Turing_spots_random.nbd2** (« Turing (spots stationnaires) », vignette `turing_spots.png`,
 champs U et V initialisés aléatoirement sur toute la grille, mode Rendu Inferno par défaut ; le
 modèle est aussi dans `NetBioDyn_Models/Turing_spots_random.nbd2`), **TuringMachine.nbd2** (« Machine de Turing », vignette `turing_machine.png`,
-propriété `valeur` affichée par défaut avec « Display others ») et **Lenia_solver.nbd2**
+propriété `valeur` affichée par défaut avec « Afficher les autres agents ») et **Lenia_solver.nbd2**
 (« Lenia — vie artificielle continue », vignette `lenia.png`, mode Rendu Viridis par défaut),
 avec leurs mots-clés.
 
