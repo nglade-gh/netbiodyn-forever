@@ -1076,8 +1076,11 @@ class SimulationRunController(
         applyControlRequests()
         // without fields, nothing can change if no behaviour was applied and nothing died
         // a modifier can change the state even when no behaviour was applied
+        // un système d'équations peut modifier des propriétés d'agents (spins XY, amibes)
+        // sans aucun comportement appliqué ni champ : il faut aussi repeindre la grille
+        val equationSystem = simulator.model.equationSystems.any { it.enabled }
         val painted = applied.isNotEmpty() || dead.isNotEmpty() ||
-            simulator.modifiersChanged || simulator.model.fields.isNotEmpty()
+            simulator.modifiersChanged || simulator.model.fields.isNotEmpty() || equationSystem
         if (painted) {
             simulationViewController.oneStep(applied, dead)
         } else {

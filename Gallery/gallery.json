@@ -105,6 +105,31 @@
         "lenia",
         "vie artificielle"
       ]
+    },
+    {
+      "id": "membrane-wave",
+      "title": "Membrane — onde mécanique amortie",
+      "description": "Équation d'onde 2D amortie : déplacement u et vitesse w autour de 0,5, mode Rendu Viridis par défaut.",
+      "image": "",
+      "file": "Gallery/Membrane_wave.nbd2",
+      "tags": [
+        "physique",
+        "onde",
+        "champ",
+        "edp"
+      ]
+    },
+    {
+      "id": "ising-domains",
+      "title": "Ising — croissance de domaines",
+      "description": "Ising zéro température : deux types de spins Up et Down sur grille 100×100, croissance des domaines par majorité à huit voisins.",
+      "image": "",
+      "file": "Gallery/Ising_domains.nbd2",
+      "tags": [
+        "physique",
+        "automate cellulaire",
+        "ising"
+      ]
     }
   ]
 }
