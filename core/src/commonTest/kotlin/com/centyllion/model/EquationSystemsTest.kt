@@ -218,34 +218,80 @@ class EquationSystemsTest {
     }
 
     @Test
-    fun odeOnVariablesCountsWholeGridAndReadsCurrent() {
+    fun fieldEquationUsesIdListsInCountAndOnAgent() {
         val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
-            variables = listOf(
-                GlobalVariable("n", PropertyType.DOUBLE, "0"),
-                GlobalVariable("total", PropertyType.DOUBLE, "0"),
-                GlobalVariable("empty", PropertyType.DOUBLE, "0"),
+            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B")),
+            fields = listOf(
+                Field(id = 0, name = "u", speed = 0f, halfLife = 0),
+                Field(id = 1, name = "v", speed = 0f, halfLife = 0),
+                Field(id = 2, name = "w", speed = 0f, halfLife = 0),
             ),
             equationSystems = listOf(
                 EquationSystem(
-                    name = "Global counts", kind = SYSTEM_KIND_ODE, method = SYSTEM_METHOD_EULER, dt = 1.0,
-                    target = EquationTarget(kind = SYSTEM_TARGET_VARIABLES, variables = listOf("n", "total", "empty")),
+                    name = "Lists", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0, 1, 2)),
                     equations = listOf(
-                        SystemEquation("n", "count(0)"),
-                        SystemEquation("total", "count(-1)"),
-                        SystemEquation("empty", "count(-2)"),
+                        SystemEquation("u", "0.25 * count({0, 1})"),
+                        SystemEquation("v", "0.25 * count({0, 1}, x, y)"),
+                        SystemEquation("w", "0.25 * ((onAgent({0, 1}) ? 1 : 0) + (onAgent({0, 1}, -1, 0) ? 1 : 0))"),
                     ),
                 )
             )
         )
         assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
-        val simulation = createSimulation(size = 3) { index -> if (index == 0 || index == 4) 0 else -1 }
+        val simulation = createSimulation(size = 5) { index ->
+            when (index) {
+                2 * 5 + 1 -> 0
+                1 * 5 + 2 -> 1
+                else -> -1
+            }
+        }
+        val sim = Simulator(model, simulation)
+        sim.oneStep()
+        val center = 2 * 5 + 2
+        assertEquals(0.5f, sim.fields[0]!![center], 1e-5f, "count({ids}) : deux voisins de types listés")
+        assertEquals(0.5f, sim.fields[1]!![center], 1e-5f, "count({ids}, x, y) autour de la case")
+        assertEquals(0.5f, sim.fields[2]!![center], 1e-5f, "onAgent({ids}) et onAgent({ids}, dx, dy)")
+    }
+
+    @Test
+    fun odeOnVariablesCountsWholeGridAndReadsCurrent() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B")),
+            variables = listOf(
+                GlobalVariable("n", PropertyType.DOUBLE, "0"),
+                GlobalVariable("total", PropertyType.DOUBLE, "0"),
+                GlobalVariable("empty", PropertyType.DOUBLE, "0"),
+                GlobalVariable("pair", PropertyType.DOUBLE, "0"),
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Global counts", kind = SYSTEM_KIND_ODE, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_VARIABLES, variables = listOf("n", "total", "empty", "pair")),
+                    equations = listOf(
+                        SystemEquation("n", "count(0)"),
+                        SystemEquation("total", "count(-1)"),
+                        SystemEquation("empty", "count(-2)"),
+                        SystemEquation("pair", "count({0, 1})"),
+                    ),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
+        val simulation = createSimulation(size = 3) { index ->
+            when (index) {
+                0 -> 0
+                4 -> 1
+                else -> -1
+            }
+        }
         val sim = Simulator(model, simulation)
         sim.oneStep()
         fun value(name: String) = (sim.globalVariableValue(name) as com.centyllion.expression.FloatValue).value.toDouble()
-        assertEquals(2.0, value("n"), 1e-5)
+        assertEquals(1.0, value("n"), 1e-5, "un seul agent de type 0")
         assertEquals(2.0, value("total"), 1e-5)
         assertEquals(7.0, value("empty"), 1e-5)
+        assertEquals(2.0, value("pair"), 1e-5, "count({ids}) global")
     }
 
     @Test

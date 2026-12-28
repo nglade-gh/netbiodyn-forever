@@ -143,6 +143,7 @@ class ExportTest {
     fun columnFormulasAreValidatedInTheExportContext() {
         assertNull(validateExportFormula("step + rand(0, 1)", ExportColumnType.NUMBER))
         assertNull(validateExportFormula("count(0) > 1 && count(-1) >= 2", ExportColumnType.BOOLEAN))
+        assertNull(validateExportFormula("count({0, 1}) >= 2", ExportColumnType.BOOLEAN), "count({ids}) global")
         assertNull(validateExportFormula("\"ok\"", ExportColumnType.STRING))
         assertNotNull(validateExportFormula("step", ExportColumnType.BOOLEAN), "type mismatch")
         assertNotNull(validateExportFormula("get(\"masse\") > 1", ExportColumnType.BOOLEAN), "get refused")

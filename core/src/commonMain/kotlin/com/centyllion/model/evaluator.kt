@@ -173,9 +173,12 @@ class NetbioDynEvaluator(
     override fun evaluate(node: Expression): Value = when {
         node is FunctionCall && node.name.content in neighbourSetFunctions ->
             neighbourSet(node.name.content, node)
-        // count({0,1}): the list has no value of its own, it names types to sum
-        node is FunctionCall && node.name.content == "count" && node.arguments.singleOrNull() is ListLiteral ->
+        // count({0,1}) / count({0,1}, x, y): la liste n'a pas de valeur propre, elle nomme
+        // les types à sommer ; onAgent({0,1}) / onAgent({0,1}, dx, dy) teste leur présence.
+        node is FunctionCall && node.name.content == "count" && node.arguments.firstOrNull() is ListLiteral ->
             countOfSet(node)
+        node is FunctionCall && node.name.content == "onAgent" && node.arguments.firstOrNull() is ListLiteral ->
+            onAgentSet(node)
         // Les parois : le type et la paroi sont des lettres (A/B/F, L/R/U/D), lues dans l'arbre
         // comme les codes de Set et IsActive ; seuls l'identifiant et la valeur sont évalués.
         node is FunctionCall && node.name.content == "GetBoundaryType" -> getBoundaryType(node)
@@ -877,6 +880,27 @@ class NetbioDynEvaluator(
     }
 
     /**
+     * `onAgent({0,1})` et `onAgent({0,1}, dx, dy)` : vrai si l'un des types listés est présent
+     * parmi les huit voisins (ou sur la case à l'offset), comme `onAgent(id)` pour un type seul.
+     */
+    private fun onAgentSet(call: FunctionCall): Value {
+        val args = call.arguments
+        if (args.size != 1 && args.size != 3) throw EvaluationException(
+            "onAgent expects 1 argument (onAgent(id) or onAgent({ids}), the eight neighbours) or 3 (onAgent(id, dx, dy) or onAgent({ids}, dx, dy), a single cell), got ${args.size}"
+        )
+        grainListError(call, limitTypes = false)?.let { throw EvaluationException(it) }
+        val ids = (args[0] as ListLiteral).elements.mapNotNull { it.constantNumberOrNull()?.toInt() }.toSet()
+        if (args.size == 1) return ids.any { agentCounts[it] > 0 }.v
+        val dx = onAgentOffset("dx", evaluate(args[1]))
+        val dy = onAgentOffset("dy", evaluate(args[2]))
+        val sim = simulator ?: return false.v
+        val simulation = sim.simulation
+        val px = wrapCoordinate(x.int + dx, simulation.width)
+        val py = wrapCoordinate(y.int + dy, simulation.height)
+        return (sim.agents[simulation.toIndex(px, py)] in ids).v
+    }
+
+    /**
      * `hasAnyOf({0,1})`, `hasAllOf({0,1})`, `hasOnly({0,1})`, `hasExactly({0,1})`: set predicates
      * over the agent **types** present in the eight neighbours of the current cell.
      *
@@ -914,14 +938,33 @@ class NetbioDynEvaluator(
      * Unlike the mask predicates there is no limit on the number of ids: no mask is built.
      */
     private fun countOfSet(call: FunctionCall): Value {
+        val args = call.arguments
+        if (args.size != 1 && args.size != 3) throw EvaluationException(
+            "count expects count({ids}) or count({ids}, x, y), got ${args.size} arguments"
+        )
         grainListError(call, limitTypes = false)?.let { throw EvaluationException(it) }
-        val list = call.arguments[0] as ListLiteral
-        val seen = mutableSetOf<Int>()
-        var total = 0
+        val list = args[0] as ListLiteral
+        val ids = mutableSetOf<Int>()
         for (element in list.elements) {
-            val id = element.constantNumberOrNull()?.toInt() ?: continue
-            if (seen.add(id)) total += if (absoluteCoordinates) globalAgentCount(id) else agentCounts[id]
+            element.constantNumberOrNull()?.toInt()?.let { ids.add(it) }
         }
+        if (args.size == 3) {
+            val sim = simulator?.simulation
+            if (sim == null || simulator == null) return Value.Zero
+            val origin = sim.toIndex(
+                wrapCoordinate(evaluate(args[1]).int, sim.width),
+                wrapCoordinate(evaluate(args[2]).int, sim.height)
+            )
+            var total = 0
+            for (id in ids) {
+                for (direction in Direction.entries) {
+                    if (simulator.agents[sim.moveIndex(origin, direction)] == id) total += 1
+                }
+            }
+            return total.v
+        }
+        var total = 0
+        for (id in ids) total += if (absoluteCoordinates) globalAgentCount(id) else agentCounts[id]
         return total.v
     }
 
@@ -1179,13 +1222,14 @@ fun Expression.neighbourSetError(): String? {
         // the single argument is a list, checked as a whole: it is not walked into again
         return neighbourSetCallError(this)
     }
-    // count({0,1}) takes a grain list too, but sums counts instead of testing a mask:
-    // no width limit applies there
-    if (this is FunctionCall && name.content == "count" && arguments.singleOrNull() is ListLiteral) {
+    // count({0,1}) et onAgent({0,1}) prennent aussi une liste de types : count additionne des
+    // comptes, onAgent teste une présence ; aucune limite de 30 types ne s'applique.
+    if (this is FunctionCall && name.content in setOf("count", "onAgent") &&
+        arguments.firstOrNull() is ListLiteral) {
         return grainListError(this, limitTypes = false)
     }
     if (this is ListLiteral) {
-        return "A list {…} may only be the argument of count, hasAnyOf, hasAllOf, hasOnly or hasExactly"
+        return "A list {…} may only be the argument of count, onAgent, hasAnyOf, hasAllOf, hasOnly or hasExactly"
     }
     for (child in children) {
         if (child is Expression) child.neighbourSetError()?.let { return it }
@@ -1201,7 +1245,12 @@ private fun neighbourSetCallError(call: FunctionCall): String? = grainListError(
  */
 private fun grainListError(call: FunctionCall, limitTypes: Boolean): String? {
     val name = call.name.content
-    if (call.arguments.size != 1) return "$name expects one agent list, e.g. $name({0,1}), got ${call.arguments.size} arguments"
+    val arities = if (name == "count" || name == "onAgent") setOf(1, 3) else setOf(1)
+    if (call.arguments.size !in arities) {
+        return if (name == "count" || name == "onAgent")
+            "$name expects an agent list, optionally with two coordinates or offsets (e.g. $name({0,1}) or $name({0,1}, x, y)), got ${call.arguments.size} arguments"
+        else "$name expects one agent list, e.g. $name({0,1}), got ${call.arguments.size} arguments"
+    }
     val list = call.arguments[0] as? ListLiteral
         ?: return "$name expects an agent list literal, e.g. $name({0,1}), not a computed value"
     if (list.elements.isEmpty()) return "$name: the empty list {} is not allowed (write at least one id, e.g. $name({0}))"
@@ -1221,14 +1270,16 @@ private fun grainListError(call: FunctionCall, limitTypes: Boolean): String? {
 fun Expression.neighbourSetGrainIds(): List<Int> {
     val ids = mutableListOf<Int>()
     fun collect(expression: Expression) {
-        if (expression is FunctionCall && expression.name.content in neighbourSetFunctions) {
-            val list = expression.arguments.singleOrNull() as? ListLiteral
+        if (expression is FunctionCall &&
+            (expression.name.content in neighbourSetFunctions ||
+                expression.name.content == "count" || expression.name.content == "onAgent")) {
+            val list = expression.arguments.firstOrNull() as? ListLiteral
             if (list != null) {
                 for (element in list.elements) {
                     element.constantNumberOrNull()?.let { ids.add(it.toInt()) }
                 }
             }
-            return
+            if (expression.name.content in neighbourSetFunctions) return
         }
         for (child in expression.children) if (child is Expression) collect(child)
     }
