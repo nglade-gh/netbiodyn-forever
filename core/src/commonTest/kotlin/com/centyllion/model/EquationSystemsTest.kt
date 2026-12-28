@@ -185,6 +185,131 @@ class EquationSystemsTest {
     }
 
     @Test
+    fun fieldEquationUsesNeighbourCountsAndSetPredicates() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(
+                Field(id = 0, name = "u", speed = 0f, halfLife = 0),
+                Field(id = 1, name = "v", speed = 0f, halfLife = 0),
+                Field(id = 2, name = "w", speed = 0f, halfLife = 0),
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Counts", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0, 1, 2)),
+                    equations = listOf(
+                        SystemEquation("u", "0.25 * count(0)"),
+                        SystemEquation("v", "0.1 * countEmpty()"),
+                        SystemEquation("w", "0.1 * count(-1) + 0.05 * (hasAllOf({0}) ? 1 : 0) + 0.02 * (onAgent(0) ? 1 : 0)"),
+                    ),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
+        val simulation = createSimulation(size = 5) { index ->
+            if (index == 2 * 5 + 1 || index == 1 * 5 + 2) 0 else -1
+        }
+        val sim = Simulator(model, simulation)
+        sim.oneStep()
+        val center = 2 * 5 + 2
+        assertEquals(0.5f, sim.fields[0]!![center], 1e-5f, "count(0) : deux voisins")
+        assertEquals(0.6f, sim.fields[1]!![center], 1e-5f, "countEmpty() : six voisins vides")
+        assertEquals(0.27f, sim.fields[2]!![center], 1e-5f, "count(-1), hasAllOf et onAgent")
+    }
+
+    @Test
+    fun odeOnVariablesCountsWholeGridAndReadsCurrent() {
+        val model = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            variables = listOf(
+                GlobalVariable("n", PropertyType.DOUBLE, "0"),
+                GlobalVariable("total", PropertyType.DOUBLE, "0"),
+                GlobalVariable("empty", PropertyType.DOUBLE, "0"),
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Global counts", kind = SYSTEM_KIND_ODE, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_VARIABLES, variables = listOf("n", "total", "empty")),
+                    equations = listOf(
+                        SystemEquation("n", "count(0)"),
+                        SystemEquation("total", "count(-1)"),
+                        SystemEquation("empty", "count(-2)"),
+                    ),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
+        val simulation = createSimulation(size = 3) { index -> if (index == 0 || index == 4) 0 else -1 }
+        val sim = Simulator(model, simulation)
+        sim.oneStep()
+        fun value(name: String) = (sim.globalVariableValue(name) as com.centyllion.expression.FloatValue).value.toDouble()
+        assertEquals(2.0, value("n"), 1e-5)
+        assertEquals(2.0, value("total"), 1e-5)
+        assertEquals(7.0, value("empty"), 1e-5)
+    }
+
+    @Test
+    fun odeAgentReadsCurrent() {
+        val model = GrainModel(
+            grains = listOf(
+                Grain(
+                    id = 0, name = "A",
+                    properties = listOf(AgentProperty(name = "v", type = PropertyType.DOUBLE, default = "1"))
+                )
+            ),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Decay", kind = SYSTEM_KIND_ODE, method = SYSTEM_METHOD_EULER, dt = 0.5,
+                    target = EquationTarget(kind = SYSTEM_TARGET_AGENT, grain = 0, properties = listOf("v")),
+                    equations = listOf(SystemEquation("v", "-current")),
+                )
+            )
+        )
+        assertTrue(model.diagnose(English).isEmpty(), "modele valide: " + model.diagnose(English).joinToString { it.message })
+        val sim = Simulator(model, createSimulation(size = 3) { 0 })
+        sim.oneStep()
+        val v = sim.propertyValue(0, "v") as PropertyValue.Real
+        assertEquals(0.5, v.value, 1e-5)
+    }
+
+    @Test
+    fun systemDiagnosticRejectsFunctionsOutsideTheirContext() {
+        fun fieldModel(rate: String) = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            fields = listOf(Field(id = 0, name = "u")),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "EDP", kind = SYSTEM_KIND_FIELD, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_FIELD, fields = listOf(0)),
+                    equations = listOf(SystemEquation("u", rate)),
+                )
+            )
+        )
+        for (rate in listOf("age(1)", "IsVisible(0)", "get(\"masse\", reactive(2))", "population(0)")) {
+            val problems = fieldModel(rate).diagnose(English)
+            assertTrue(problems.isNotEmpty(), "$rate doit etre refuse dans une EDP")
+        }
+
+        fun variablesModel(rate: String) = GrainModel(
+            grains = listOf(Grain(id = 0, name = "A")),
+            variables = listOf(GlobalVariable("n", PropertyType.DOUBLE, "0")),
+            equationSystems = listOf(
+                EquationSystem(
+                    name = "Global", kind = SYSTEM_KIND_ODE, method = SYSTEM_METHOD_EULER, dt = 1.0,
+                    target = EquationTarget(kind = SYSTEM_TARGET_VARIABLES, variables = listOf("n")),
+                    equations = listOf(SystemEquation("n", rate)),
+                )
+            )
+        )
+        for (rate in listOf("x", "onAgent(0)", "field(0)", "get(\"masse\")", "hasAnyOf({0})", "countEmpty()")) {
+            val problems = variablesModel(rate).diagnose(English)
+            assertTrue(problems.isNotEmpty(), "$rate doit etre refuse dans une EDO sur variables")
+        }
+        assertTrue(variablesModel("count(-1) + agent(0, 0) + ageAt(0, 0)").diagnose(English).isEmpty(),
+            "count global, agent(x, y) et ageAt(x, y) restent valides")
+    }
+
+    @Test
     fun kernelSystemsStayBounded() {
         val model = GrainModel(
             grains = listOf(Grain(id = 0, name = "A")),

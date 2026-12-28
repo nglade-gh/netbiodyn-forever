@@ -667,7 +667,7 @@ d'exécution** (rewind, run, un pas, pause, plan de mise à jour, itération, cu
 reste au-dessus du cadre rose quelle que soit la fenêtre choisie. Le cadre rose entoure la liste
 déroulante magenta et la fenêtre active : la liste propose **Features** (`Caractéristiques`, par
 défaut), **Rendering** (`Rendu`), **Drawing** (`Dessin`) et **Editing** (`Édition`).
-**Features** regroupe Propriété (avec encodage et « Display others »), Masque et Géométrie ;
+**Features** regroupe Propriété (avec encodage et « Display others »), Mesure et Géométrie ;
 **Rendering** regroupe sur une même ligne les interrupteurs `Render`, `Display agents`
 (`Afficher les agents`) et `Grid` (`Grille`), la palette et le curseur `Saturation min` ; **Drawing**
 regroupe sur deux lignes compactes, alignées à gauche et centrées verticalement dans la fenêtre,
@@ -676,7 +676,7 @@ la barre de dessin d'agents ou de champs (sélecteur Agent/Champ à gauche, outi
 collage). Les fenêtres compactes
 partagent la classe `.centy-mode-row` et une **hauteur fixe égale à celle du mode Editing**
 (`5.25rem`, le plus haut), centrées verticalement : la grille sous le cadre rose ne saute plus
-quand on change de mode. Un menu déroulant ouvert (Propriété, Masque, Géométrie…) fait passer sa
+quand on change de mode. Un menu déroulant ouvert (Propriété, Mesure, Géométrie…) fait passer sa
 rangée en `overflow: visible` (`.centy-mode-row-dropdown-open`, observée sur la classe des
 `.dropdown`) pour s'afficher en surimpression de la grille au lieu d'être coupé par le cadre. Si la largeur manque, elles défilent horizontalement sans barre visible. Le
 cadre rouge séparé sous la grille a disparu : dessin et édition vivent dans la barre de
@@ -933,7 +933,7 @@ CentyllionExtend/
   lisent ce masque en O(nombre de capteurs) au lieu de balayer la grille par propriété.
 - **`enabled` + `Set(S, id, ON|OFF)` / `IsActive(S, id)`** : éteinte, la mesure n'échantillonne
   plus mais garde son masque éditable — une simulation peut servir de stencil.
-- **Superposition** : liste **Masque** dans la barre d'affichage (à côté de *Propriété*), elle teinte
+- **Superposition** : liste **Mesure** dans la barre d'affichage (à côté de *Propriété*), elle teinte
   le masque courant d'une mesure sur la grille (le masque d'exécution, pas le design) ; son entrée
   **All** superpose en même temps les masques de toutes les mesures, de la même teinte.
 - **Modificateurs** : `AddSensor(rect|circle|line|point|world, [id,] sensor, N, …)` et
@@ -1231,12 +1231,13 @@ bouton d'écriture CSV, duplication, suppression ; éditeur dans l'onglet **Mod�
   **Construction des colonnes** (prédicat global + colonnes) et **Aperçu** (noms des colonnes +
   premières lignes collectées ou exemples par type).
 - **Prédicat global d'ajout de ligne** : vide = chaque pas ; en **Avancé** lignes graphiques en
-  conjonction (pas, population d'un type, total des agents, propriété de mesure), en **Expert**
+  conjonction (pas, nombre d'agents d'un type, total des agents, propriété de mesure), en **Expert**
   formule booléenne libre (évaluée en fin de pas hors case, `rand()` autorisé).
 - **Colonnes** : nom obligatoire `[A-Za-z_][A-Za-z0-9_.-]*`, type unique (Number, Boolean,
   String), source parmi une liste intelligente : **Formula** en première entrée (saisie libre :
-  opérations, `measure(...)`, `population(id)`, `totalAgents()`, `field`, `agent`, `ageAt`,
-  `count(id,x,y)`, `rand`, tests d'état ; `get`/`age(n)` refusés), `step`, `agent_count`,
+  opérations, `measure(...)`, `count(id)` (grille entière), `count(-1)` (tous les agents),
+  `count(-2)` (cases vides), `count(id,x,y)` (voisins), `field`, `agent`, `ageAt`, `rand`,
+  tests d'état ; `get`/`age(n)` refusés), `step`, `agent_count`,
   `total_agents`, `agent_position_x`/`_y` (position moyenne), `agent_property` (somme/moyenne/
   min/max d'une propriété d'agent, âge compris), `measure` (dernière valeur échantillonnée,
   cadence respectée), `field` (agrégat sur la grille). Ordre modifiable (monter/descendre).
@@ -1521,6 +1522,17 @@ fini strictement positif) et les **sous-pas** (1 à 100). Le bloc de droite dép
   champ : la migration automatique la déplace en taux `(formule) - current` avec `dt = 1` pour
   conserver exactement la valeur calculée. Exemple : `Wave` avec diffusion 0.2 et demi-vie 10,
   taux `0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current`.
+- **Fonctions dans les taux et conditions initiales** : les fonctions mathématiques usuelles,
+  `rand(...)`, `measure(id, "propriété")`, `agent(x, y)`, `ageAt(x, y)`, `get(P, nom)` et les
+  variables globales par nom nu sont toujours disponibles ; `count` unifie le comptage. Autour
+  d'une case (EDO agent, EDP, Champ, Noyau), `count(id)`, `count({ids})`, `count(-1)`,
+  `count(-2)`, `count(id, x, y)`, `countEmpty()`, `onAgent(...)` et `hasAnyOf/AllOf/Only/Exactly` ;
+  dans une EDO sur variables globales, `count(id)`/`count({ids})`/`count(-1)`/`count(-2)`
+  comptent dans toute la grille, `count(id, x, y)`/`field(id, x, y)`/`agent(x, y)`/`ageAt(x, y)`
+  lisent des coordonnées absolues. `laplacian`, `gradx`, `grady` et `chemotaxis` sont réservés à
+  l'EDP ; `age(n)` (réactifs) et les tests d'état `Is*`/`GetBoundary*` ne sont pas disponibles
+  dans un système. L'aide contextuelle de l'éditeur détaille ces listes par nature ; `population`
+  et `totalAgents` n'existent plus (les fichiers d'export anciens sont migrés vers `count`).
 - **Noyau** (`kind: kernel`) — un champ cible unique, le préréglage **Lenia** (rayon 1..64, cœur
   polynomial/exponentiel/rectangulaire, rang 1..8, pics `beta` en liste de nombres, croissance
   gaussienne/polynomiale/rectangulaire, `mu`, `sigma`) ou **SmoothLife** (rayon intérieur, rayon

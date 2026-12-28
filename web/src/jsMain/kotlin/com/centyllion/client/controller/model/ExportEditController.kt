@@ -661,7 +661,7 @@ class ExportEditController(
                 helpLine(page.i18n("Active"), "Allume ou éteint l'échantillonnage des lignes (même rôle que le témoin radio de l'explorateur et que Set(X, id, ON|OFF))"),
                 helpLine(page.i18n("Column separator"), "Séparateur écrit entre les colonnes : tabulation (défaut), virgule, point-virgule, barre verticale ou barre oblique"),
                 helpLine(page.i18n("Decimal mark"), "Marque décimale des nombres écrits dans le CSV : point (défaut) ou virgule"),
-                helpLine(page.i18n("Add-row predicate"), "Facultatif. Une ligne est ajoutée au pas courant si le prédicat est vrai ; vide = tous les pas. En mode Avancé : lignes graphiques en conjonction (pas, population, total des agents, propriété de mesure) ; en mode Expert : formule booléenne libre, rand() autorisé"),
+                helpLine(page.i18n("Add-row predicate"), "Facultatif. Une ligne est ajoutée au pas courant si le prédicat est vrai ; vide = tous les pas. En mode Avancé : lignes graphiques en conjonction (pas, nombre d'agents d'un type, total des agents, propriété de mesure) ; en mode Expert : formule booléenne libre, rand() autorisé"),
             ),
             fullWidth = true, striped = true
         ),
@@ -670,7 +670,7 @@ class ExportEditController(
             body = listOf(
                 helpLine(page.i18n("Name"), "Obligatoire : une lettre ou _, puis lettres, chiffres, '.' ou '-' (pas d'espace ni d'autre symbole)"),
                 helpLine(page.i18n("Type"), "Un seul type par colonne : Number, Boolean (TRUE/FALSE) ou String"),
-                helpLine(page.i18n("Formula"), "Première entrée de la liste des sources : une formule libre, typée par le type de la colonne. Les opérations (+, -, *, sin, …), measure(...), population(id), totalAgents(), field(...), agent(x, y), ageAt(x, y), count(id, x, y), rand(...), get(P, nom) et les tests d'état Is... y sont disponibles ; get(...) et age(n) sont refusés (pas de case courante)"),
+                helpLine(page.i18n("Formula"), "Première entrée de la liste des sources : une formule libre, typée par le type de la colonne. Les opérations (+, -, *, sin, …), measure(...), count(id) (agents du type id dans la grille entière), count(-1) (tous les agents), count(-2) (cases vides), count(id, x, y) (voisins autour de la case absolue), field(id, x, y), agent(x, y), ageAt(x, y), rand(...), get(P, nom) et les tests d'état Is... y sont disponibles ; get(...) et age(n) sont refusés (pas de case courante)"),
                 helpLine(page.i18n("Step"), "Numéro du pas courant"),
                 helpLine(page.i18n("Agent count"), "Nombre d'agents d'un type dans la grille entière"),
                 helpLine(page.i18n("Total agents"), "Nombre total d'agents dans la grille"),

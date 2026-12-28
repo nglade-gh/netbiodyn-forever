@@ -2,6 +2,7 @@ package com.centyllion.model
 
 import com.benasher44.uuid.Uuid
 import com.centyllion.expression.parseExpression
+import com.centyllion.expression.containsFunctionCall
 
 import com.centyllion.expression.BooleanValue
 import com.centyllion.expression.Expression
@@ -817,6 +818,19 @@ class Simulator(
                 CompiledEquationSystem(system, rates, initialRates, targetFields)
             }.getOrNull()
         }
+
+    /** Vrai quand une équation ou une condition initiale lit les comptes de voisins de la case. */
+    private val equationUsesCellCounts: Boolean = compiledEquationSystems.any { compiled ->
+        (compiled.rates.values + compiled.initialRates.values).any { expression ->
+            expression.containsFunctionCall("count") ||
+                expression.containsFunctionCall("countEmpty") ||
+                expression.containsFunctionCall("onAgent") ||
+                expression.neighbourSetUsed()
+        }
+    }
+
+    /** Comptes de voisins réutilisés par les systèmes d'équations (évaluation séquentielle). */
+    private val equationNeighbourCounts = NeighbourCounts()
 
     /** Fields whose built-in diffusion/decay/formula is skipped because an equation system owns them. */
     private val solverOwnedFieldIds: Set<Int> =
@@ -2265,6 +2279,25 @@ class Simulator(
         evaluator.x = x.v
         evaluator.y = y.v
         evaluator.z = z.v
+        if (equationUsesCellCounts) {
+            val counts = equationNeighbourCounts
+            counts.clear()
+            var empty = 0
+            var occupied = 0
+            for (direction in Direction.entries) {
+                val id = currentAgents[simulation.moveIndex(index, direction)]
+                if (id >= 0) {
+                    counts.add(id)
+                    occupied += 1
+                } else {
+                    empty += 1
+                }
+            }
+            counts[COUNT_ALL_AGENTS] = occupied
+            counts[COUNT_EMPTY_CELLS] = empty
+            evaluator.agentCounts = counts
+            evaluator.emptyCount = empty
+        }
     }
 
     private fun applyEquationSystems() {
@@ -2313,6 +2346,7 @@ class Simulator(
                         for ((state, expression) in compiled.rates) {
                             val type = grain.property(state)?.type ?: continue
                             val current = propertyValue(index, state) ?: continue
+                            evaluator.current = current.toExpressionValue()
                             val rate = evaluator.evaluate(expression)
                             val updated = current.toExpressionValue() + rate * dtValue
                             val value = updated.toPropertyValueOrNull(type) ?: continue
@@ -2327,10 +2361,18 @@ class Simulator(
                     }
                 }
                 SYSTEM_TARGET_VARIABLES -> {
+                    // Pas de case courante : coordonnées absolues pour field(id, x, y),
+                    // agent(x, y) et count(id) global ; rand() tire sur le flux global.
+                    evaluator.absoluteCoordinates = true
+                    evaluator.step = step.v
+                    evaluator.x = (-1).v
+                    evaluator.y = (-1).v
+                    evaluator.z = 0.v
                     val computed = LinkedHashMap<String, com.centyllion.expression.Value>()
                     for ((state, expression) in compiled.rates) {
                         val declared = model.variableForName(state) ?: continue
                         val current = runtimeVariables[state] ?: com.centyllion.expression.Value.Zero
+                        evaluator.current = current
                         val rate = evaluator.evaluate(expression)
                         val updated = current + rate * dtValue
                         val value = updated.toPropertyValueOrNull(declared.type) ?: continue

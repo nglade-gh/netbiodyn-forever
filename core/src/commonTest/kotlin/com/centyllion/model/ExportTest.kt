@@ -75,7 +75,7 @@ class ExportTest {
             predicate = "step >= 2",
             columns = listOf(
                 ExportColumn("masse_moy", ExportColumnType.NUMBER, ExportSource.AGENT_PROPERTY, aggregate = MeasureOperation.MEAN, property = "masse"),
-                ExportColumn("vivant", ExportColumnType.BOOLEAN, ExportSource.FORMULA, formula = "population(0) > 0"),
+                ExportColumn("vivant", ExportColumnType.BOOLEAN, ExportSource.FORMULA, formula = "count(0) > 0"),
             )
         )
         val model = GrainModel(exports = listOf(export))
@@ -142,7 +142,7 @@ class ExportTest {
     @Test
     fun columnFormulasAreValidatedInTheExportContext() {
         assertNull(validateExportFormula("step + rand(0, 1)", ExportColumnType.NUMBER))
-        assertNull(validateExportFormula("population(0) > 1 && totalAgents() >= 2", ExportColumnType.BOOLEAN))
+        assertNull(validateExportFormula("count(0) > 1 && count(-1) >= 2", ExportColumnType.BOOLEAN))
         assertNull(validateExportFormula("\"ok\"", ExportColumnType.STRING))
         assertNotNull(validateExportFormula("step", ExportColumnType.BOOLEAN), "type mismatch")
         assertNotNull(validateExportFormula("get(\"masse\") > 1", ExportColumnType.BOOLEAN), "get refused")
@@ -164,8 +164,8 @@ class ExportTest {
                 ExportColumn("y_moy", ExportColumnType.NUMBER, ExportSource.AGENT_POSITION_Y),
                 ExportColumn("masse", ExportColumnType.NUMBER, ExportSource.AGENT_PROPERTY, aggregate = MeasureOperation.MEAN, property = "masse"),
                 ExportColumn("mesure", ExportColumnType.NUMBER, ExportSource.MEASURE, measure = 0, measureProperty = "proies"),
-                ExportColumn("formule", ExportColumnType.NUMBER, ExportSource.FORMULA, formula = "measure(0, \"proies\") + population(0)"),
-                ExportColumn("vivant", ExportColumnType.BOOLEAN, ExportSource.FORMULA, formula = "totalAgents() > 0"),
+                ExportColumn("formule", ExportColumnType.NUMBER, ExportSource.FORMULA, formula = "measure(0, \"proies\") + count(0)"),
+                ExportColumn("vivant", ExportColumnType.BOOLEAN, ExportSource.FORMULA, formula = "count(-1) > 0"),
                 ExportColumn("texte", ExportColumnType.STRING, ExportSource.FORMULA, formula = "\"ok\""),
             )
         )
@@ -228,6 +228,37 @@ class ExportTest {
         simulator.reset()
         assertTrue(simulator.isExportActive(0), "le rewind rallume l'export")
         assertTrue(simulator.exportHistory(model.exports.single()).isEmpty(), "le rewind vide l'historique")
+    }
+
+    @Test
+    fun legacyPopulationFormulasMigrateToCount() {
+        val export = Export(
+            id = 0, name = "E", fileName = "e.csv",
+            predicate = "population(0) > 1 && totalAgents() >= 2 && step > 0",
+            columns = listOf(
+                ExportColumn("a", ExportColumnType.NUMBER, ExportSource.FORMULA, formula = "population(0) + totalAgents()"),
+                ExportColumn("b", ExportColumnType.STRING, ExportSource.FORMULA, formula = "\"population(0)\""),
+            ),
+        )
+        val model = GrainModel(exports = listOf(export)).migrated()
+        val migrated = model.exports.single()
+        assertEquals("count(0) > 1 && count(-1) >= 2 && step > 0", migrated.predicate)
+        assertEquals("count(0) + count(-1)", migrated.columns[0].formula)
+        assertEquals("\"population(0)\"", migrated.columns[1].formula, "les chaînes sont conservées")
+        assertEquals(migrated, model.migrated().exports.single(), "migration idempotente")
+        assertNull(validateExportPredicate(migrated.predicate, model))
+    }
+
+    @Test
+    fun exportGraphicalPredicatesUseCount() {
+        val atoms = listOf(
+            ExportAtom(ExportAtomKind.POPULATION, grain = 0, op = Operator.GreaterThan, constant = 3.0),
+            ExportAtom(ExportAtomKind.TOTAL_AGENTS, op = Operator.GreaterThanOrEquals, constant = 5.0),
+        )
+        val formula = ExportPredicates.toFormula(atoms)
+        assertEquals("count(0) > 3 && count(-1) >= 5", formula)
+        assertEquals(atoms, ExportPredicates.fromFormula(formula))
+        assertEquals(atoms, ExportPredicates.fromFormula("population(0) > 3 && totalAgents() >= 5"))
     }
 
     @Test

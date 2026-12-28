@@ -3,6 +3,7 @@ package com.centyllion.model
 import com.benasher44.uuid.Uuid
 import com.benasher44.uuid.uuid4
 import com.centyllion.expression.ExprType
+import com.centyllion.expression.containsFunctionCall
 import com.centyllion.expression.Expression
 import com.centyllion.expression.inferType
 import com.centyllion.expression.parseExpression
@@ -275,6 +276,35 @@ fun validateSystemRate(
     } catch (e: Exception) {
         return e.message ?: "invalid expression"
     }
+    // Contexte sans case courante : une EDO sur variables globales ou une condition globale
+    // (traitée par un autre validateur). Les fonctions de voisinage y sont remplacées par count
+    // dans toute la grille ou refusées avec un message explicite.
+    val cellContext = !(system.kind == SYSTEM_KIND_ODE && system.target.kind == SYSTEM_TARGET_VARIABLES)
+    parsed.reactiveAccessError("un système d'équations")?.let { return it }
+    parsed.stateTestName()?.let { return misplacedStateTest(it, "an equation system") }
+    if (parsed.containsFunctionCall("age")) {
+        return "age(n) reads behaviour reactives: use ageAt(x, y) in an equation system"
+    }
+    parsed.onAgentError()?.let { return it }
+    parsed.neighbourSetError()?.let { return it }
+    parsed.neighbourSetGrainIds().firstOrNull { id -> model.grains.none { it.id == id } }?.let {
+        return "Agent with id $it doesn't exist for this agent list"
+    }
+    if (!cellContext) {
+        listOf("x", "y", "z").firstOrNull { parsed.containsVariableCall(it) }?.let {
+            return "$it is a cell coordinate: an ODE on global variables has no current cell; use agent(x, y), ageAt(x, y), field(id, x, y) or count(id)"
+        }
+        if (parsed.containsCellGet()) {
+            return "get(…) reads the cell of a behaviour: an ODE on global variables has no current cell; use agent(x, y), ageAt(x, y), field(id, x, y), measure(…) or get(P, \"name\")"
+        }
+        if (parsed.containsFunctionCallWithArity("field") { it < 3 }) {
+            return "field(id) reads the current cell: in an ODE on global variables write field(id, x, y)"
+        }
+        val cellOnly = listOf("countEmpty", "onAgent") + neighbourSetFunctions
+        cellOnly.firstOrNull { parsed.containsFunctionCall(it) }?.let { name ->
+            return "$name() reads the neighbourhood of a cell: in an ODE on global variables use count(id), count(-1), count(-2) or count(id, x, y)"
+        }
+    }
     val evaluator = createEvaluator().also {
         // laplacian n'est autorisé que dans une EDP ; une EDO, une formule de champ et un noyau
         // ne disposent pas de l'opérateur spatial.
@@ -289,6 +319,19 @@ fun validateSystemRate(
     } catch (e: Exception) {
         e.message
     }
+}
+
+/** Vrai si l'arbre contient un appel de [name] dont le nombre d'arguments satisfait [predicate]. */
+private fun Expression.containsFunctionCallWithArity(name: String, predicate: (Int) -> Boolean): Boolean {
+    if (this is com.centyllion.expression.FunctionCall && this.name.content == name &&
+        predicate(arguments.size)) return true
+    return children.filterIsInstance<Expression>().any { it.containsFunctionCallWithArity(name, predicate) }
+}
+
+/** Vrai si l'arbre lit une variable de ce nom (hors `get(P, …)` dont P est traité à part). */
+private fun Expression.containsVariableCall(name: String): Boolean {
+    if (this is com.centyllion.expression.VariableCall && this.name.content == name) return true
+    return children.filterIsInstance<Expression>().any { it.containsVariableCall(name) }
 }
 
 // ---------------------------------------------------------------------------
