@@ -9,6 +9,7 @@ import org.w3c.dom.HTMLElement
 import org.w3c.dom.get
 
 const val contentSelector = ".cent-main"
+const val LANGUAGE_KEY = "netbiodynLanguage"
 
 fun main() = index()
 
@@ -18,7 +19,8 @@ fun index() {
     // creates keycloak instance
     val api = Api(dbUrl = "https://api.centyllion.com")
 
-    val locale = Locales.resolve(window.navigator.language)
+    val savedLanguage = window.localStorage.getItem(LANGUAGE_KEY)
+    val locale = Locales.resolve(savedLanguage ?: window.navigator.language)
     val context = BrowserContext(locale, api)
     val page = ShowPage(context)
     showVersion(context.api)

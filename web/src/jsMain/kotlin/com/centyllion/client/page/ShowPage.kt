@@ -127,7 +127,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             }
             // tout proxy d'agent non nul a son comportement explicite, même pour un modèle
             // construit par un tutoriel ou chargé par un chemin qui n'appelle pas migrated()
-            val withProxies = new.model.withGeneratedBehaviours()
+            val withProxies = new.model.withGeneratedBehaviours(appContext.locale)
             if (withProxies != new.model) {
                 model = new.copy(model = withProxies)
                 return@observable
@@ -288,6 +288,30 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         i18n("Admin"), Icon("lock"), color = ElementColor.Primary
     ) { showBugReportAdmin() })
 
+    /** Drapeau de langue : une liste de drapeaux (français, anglais) recharge l'interface. */
+    private fun languageFlag(locale: com.centyllion.i18n.Locale): String =
+        if (locale.name.lowercase().startsWith("fr")) "🇫🇷" else "🇬🇧"
+
+    private fun switchLanguage(locale: com.centyllion.i18n.Locale) {
+        languageDropdown.toggleDropdown()
+        if (locale.name != appContext.locale.name) {
+            window.localStorage.setItem(LANGUAGE_KEY, locale.name)
+            window.location.reload()
+        }
+    }
+
+    val languageDropdown = Dropdown(
+        text = languageFlag(appContext.locale),
+        rounded = true,
+        color = ElementColor.None,
+    ).apply {
+        items = com.centyllion.i18n.Locales.locales.map { locale ->
+            DropdownSimpleItem("${languageFlag(locale)} ${locale.label}") { switchLanguage(locale) }
+        }
+    }
+
+    val languageControl = Control(languageDropdown).apply { root.title = i18n("Language") }
+
     /** Expertise level list (Beginner, Advanced, Expert), default Beginner. */
     val modeSelect = Select(
         options = ExpertiseMode.entries.map { Option(i18n(it.labelKey), it.name) },
@@ -326,6 +350,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     val importControl = Control(fileInput)
 
     val tools = BField(
+        languageControl,
         galleryControl,
         newControl,
         importControl,
@@ -428,7 +453,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
     private fun receiveNismaModel(source: String, nbd2: String) {
         val decoded = try {
-            netbiodynJson.decodeFromString<ModelAndSimulation>(nbd2).migrated()
+            netbiodynJson.decodeFromString<ModelAndSimulation>(nbd2).migrated(appContext.locale)
         } catch (t: Throwable) {
             journal(JournalLevel.ERROR, "Unable to decode the model received from NISMA: %0", t.message ?: "")
             return
@@ -690,7 +715,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                 // a loaded project must not be quick-saved into the previous file
                 saveHandle = null
                 // an old project is migrated on import, like in Endless Bloom
-                setModel(netbiodynJson.decodeFromString<ModelAndSimulation>(text).migrated())
+                setModel(netbiodynJson.decodeFromString<ModelAndSimulation>(text).migrated(appContext.locale))
                 journal(JournalLevel.INFO, "Model imported: %0.", selectedFile.name)
             }
             reader.readAsText(selectedFile)
@@ -808,11 +833,11 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         if (modelUrl != null) {
             appContext.api.fetch("GET", modelUrl)
                 .then(
-                    onFulfilled = { setModel(netbiodynJson.decodeFromString<ModelAndSimulation>(it).migrated()) },
+                    onFulfilled = { setModel(netbiodynJson.decodeFromString<ModelAndSimulation>(it).migrated(appContext.locale)) },
                     onRejected = { journal(JournalLevel.ERROR, "Can't load model at %0", modelUrl) },
                 )
         } else {
-            val storage = loadFromStorage()
+            val storage = loadFromStorage(appContext.locale)
             if (storage != null) {
                 model = storage
                 // an existing model opens at the level its content needs

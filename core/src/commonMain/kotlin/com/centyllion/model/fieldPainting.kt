@@ -66,16 +66,18 @@ fun paintedFieldValue(
     force: Double,
     weight: Double,
     effect: FieldPaintEffect,
-    erasing: Boolean = false
+    erasing: Boolean = false,
+    baseValue: Float = minField,
+    project: (Float) -> Float = { it.coerceIn(minField, 1f) }
 ): Float {
     val w = weight.coerceIn(0.0, 1.0)
-    val f = force.coerceIn(0.0, 1.0)
+    val f = if (force.isFinite()) force.toFloat() else 0f
     val v = when {
-        erasing -> current + w * (minField.toDouble() - current)
+        erasing -> current + w * (baseValue - current)
         effect == FieldPaintEffect.Replace -> current + w * (f - current)
         else -> current + w * f
     }
-    return v.coerceIn(minField.toDouble(), 1.0).toFloat()
+    return project(v.toFloat())
 }
 
 /**

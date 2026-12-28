@@ -259,9 +259,9 @@ fun renderMarkdown(source: String): String {
     return HtmlGenerator(source, parsedTree, markdownFlavour).generateHtml()
 }
 
-fun loadFromStorage(): ModelAndSimulation? =
+fun loadFromStorage(locale: com.centyllion.i18n.Locale = com.centyllion.i18n.Locales.default): ModelAndSimulation? =
     try {
-        window.localStorage.getItem("model")?.let { decodeModelAndSimulation(it) }
+        window.localStorage.getItem("model")?.let { decodeModelAndSimulation(it, locale) }
     } catch (_: Throwable) {
         // A model stored by an older version may no longer deserialize: ignore it.
         console.warn("Could not load the model from local storage, ignoring it.")
@@ -269,8 +269,11 @@ fun loadFromStorage(): ModelAndSimulation? =
     }
 
 /** Decodes a project and completes it (execution blocks of models written before them). */
-fun decodeModelAndSimulation(text: String): ModelAndSimulation =
-    netbiodynJson.decodeFromString(ModelAndSimulation.serializer(), text).migrated()
+fun decodeModelAndSimulation(
+    text: String,
+    locale: com.centyllion.i18n.Locale = com.centyllion.i18n.Locales.default
+): ModelAndSimulation =
+    netbiodynJson.decodeFromString(ModelAndSimulation.serializer(), text).migrated(locale)
 
 /**
  * Encodes a project. The implicit execution block (single block, probability 1, no

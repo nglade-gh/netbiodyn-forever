@@ -149,6 +149,7 @@ class ModelController(
     private fun applyMode(value: ExpertiseMode) {
         refreshFieldPanels()
         showModifiers(value.showsModifiers)
+        setVariablesTabVisible(value.showsVariables)
         showMeasures(true)
         showFields(value.showsFields)
         showGeometries(value.showsGeometries)
@@ -352,12 +353,12 @@ class ModelController(
                     // the editor owns its fields, not the identifier: start again from the
                     // instance really present in the model instead of overwriting it
                     val current = data.model.fields.firstOrNull { it.uuid == new.uuid }
-                    if (current != null) data = data.updateField(current, new.copy(id = current.id))
+                    if (current != null) data = data.updateField(current, new.copy(id = current.id), page.appContext.locale)
                 }
 
                 is Grain -> GrainEditController(newSelection, data.model, page, mode) { _, new, _ ->
                     val current = data.model.grains.firstOrNull { it.uuid == new.uuid }
-                    if (current != null) data = data.updateGrain(current, new.copy(id = current.id))
+                    if (current != null) data = data.updateGrain(current, new.copy(id = current.id), page.appContext.locale)
                 }
 
                 is Behaviour -> BehaviourEditController(newSelection, data.model, page, mode) { _, new, controller ->
@@ -460,6 +461,10 @@ class ModelController(
 
     fun scrollToSelected() {
         // TODO
+    }
+
+    init {
+        window.setTimeout({ setVariablesTabVisible(mode.showsVariables) }, 0)
     }
 
     val problemsTable = Table(
@@ -1079,6 +1084,17 @@ class ModelController(
     val simulationItem: TabPage = TabPage(TabItem(page.i18n("Simulation"), "play"), simulationController)
     val variablesItem: TabPage = TabPage(TabItem(page.i18n("Variables"), "calculator"), Box(variablesController.container))
     val environmentItem: TabPage = TabPage(TabItem(page.i18n("Settings"), "cogs"), settingsController)
+
+    /** Masque l'onglet Variables en mode débutant (l'ordre est Simulation, Modèle, Variables, Réglages). */
+    private fun setVariablesTabVisible(visible: Boolean) {
+        val items = editionTabs.root.querySelectorAll("li")
+        if (items.length > 2) {
+            (items.item(2) as? HTMLElement)?.style?.display = if (visible) "" else "none"
+        }
+        if (!visible && editionTabPages.selectedPage == variablesItem) {
+            editionTabPages.selectedPage = simulationItem
+        }
+    }
 
     val editionTabs = Tabs(fullWidth = true, boxed = true)
     /**

@@ -773,6 +773,17 @@ class Simulator(
      */
     var displaySettings: SimulationSettings = simulation.settings
 
+    /** Epsilon des inégalités strictes des contraintes de signe, réglable dans les paramètres. */
+    var fieldEpsilon: Float = simulation.settings.fieldEpsilon.toFloat().let {
+        if (it.isFinite() && it > 0f) it else minField
+    }
+
+    /** Projette une valeur dans le domaine et la contrainte de signe du champ [field]. */
+    fun projectField(field: Field, value: Float): Float = field.project(value, fieldEpsilon)
+
+    private fun baseValueOf(fieldId: Int): Float =
+        model.fields.firstOrNull { it.id == fieldId }?.baseValue() ?: minField
+
     /** True while [oneStep] is running, so reads use the incremented ages. */
     private var inStep = false
 
@@ -887,10 +898,10 @@ class Simulator(
     private val fieldInitialCells: MutableMap<Int, MutableMap<Int, Float>> = mutableMapOf()
 
     private val fields1: Map<Int, FloatArray> =
-        model.fields.associate { it.id to FloatArray(simulation.agents.size) { minField } }
+        model.fields.associate { field -> field.id to FloatArray(simulation.agents.size) { field.baseValue() } }
 
     private val fields2: Map<Int, FloatArray> =
-        model.fields.associate { it.id to FloatArray(simulation.agents.size) { minField } }
+        model.fields.associate { field -> field.id to FloatArray(simulation.agents.size) { field.baseValue() } }
 
     init {
         loadInitialFieldCells(simulation.fieldInitial)
@@ -903,9 +914,10 @@ class Simulator(
         val known = model.fields.map { it.id }.toSet()
         for (entry in entries) {
             if (entry.fieldId !in known) continue
+            val field = model.fields.firstOrNull { it.id == entry.fieldId } ?: continue
             val cells = mutableMapOf<Int, Float>()
             for ((index, value) in entry.cells) {
-                if (index in 0 until simulation.dataSize) cells[index] = value.coerceIn(minField, 1f)
+                if (index in 0 until simulation.dataSize) cells[index] = projectField(field, value)
             }
             if (cells.isNotEmpty()) fieldInitialCells[entry.fieldId] = cells
         }
@@ -915,8 +927,9 @@ class Simulator(
     private fun applyInitialFieldPreview() {
         for ((fieldId, cells) in fieldInitialCells) {
             val array = fields[fieldId] ?: continue
+            val field = model.fields.firstOrNull { it.id == fieldId } ?: continue
             for ((index, value) in cells) {
-                if (index in array.indices) array[index] = value.coerceIn(minField, 1f)
+                if (index in array.indices) array[index] = projectField(field, value)
             }
         }
     }
@@ -929,31 +942,33 @@ class Simulator(
      */
     fun setInitialFieldValue(fieldId: Int, index: Int, value: Float) {
         val array = fields[fieldId] ?: return
+        val field = model.fields.firstOrNull { it.id == fieldId } ?: return
         if (index !in array.indices) return
-        val clamped = value.coerceIn(minField, 1f)
+        val clamped = projectField(field, value)
         fieldInitialCells.getOrPut(fieldId) { mutableMapOf() }[index] = clamped
         if (step == 0) array[index] = clamped
     }
 
-    /** Valeur initiale de base d'une case : surcharge dessinée, ou [minField]. */
+    /** Valeur initiale de base d'une case : surcharge dessinée, ou valeur neutre du champ. */
     fun initialFieldBaseValue(fieldId: Int, index: Int): Float =
-        fieldInitialCells[fieldId]?.get(index) ?: minField
+        fieldInitialCells[fieldId]?.get(index) ?: baseValueOf(fieldId)
 
     /** Peint une case du champ courant, sans toucher au modèle ni au raster initial. */
     fun setCurrentFieldValue(fieldId: Int, index: Int, value: Float) {
         val array = fields[fieldId] ?: return
-        if (index in array.indices) array[index] = value.coerceIn(minField, 1f)
+        val field = model.fields.firstOrNull { it.id == fieldId } ?: return
+        if (index in array.indices) array[index] = projectField(field, value)
     }
 
-    /** Remet un champ courant à [minField], sans toucher au raster initial. */
+    /** Remet un champ courant à sa valeur neutre, sans toucher au raster initial. */
     fun clearCurrentField(fieldId: Int) {
-        fields[fieldId]?.fill(minField)
+        fields[fieldId]?.fill(baseValueOf(fieldId))
     }
 
-    /** Efface le raster initial dessiné d'un champ ; le champ courant est remis à [minField] au pas 0. */
+    /** Efface le raster initial dessiné d'un champ ; le champ courant est remis à sa valeur neutre au pas 0. */
     fun clearInitialField(fieldId: Int) {
         fieldInitialCells.remove(fieldId)
-        if (step == 0) fields[fieldId]?.fill(minField)
+        if (step == 0) fields[fieldId]?.fill(baseValueOf(fieldId))
     }
 
     /** Instantané sérialisable du raster initial dessiné, dans l'ordre des champs du modèle. */
@@ -973,7 +988,7 @@ class Simulator(
     fun updateInitialFieldCells(entries: List<FieldInitialCells>) {
         loadInitialFieldCells(entries)
         if (step == 0) {
-            fields.values.forEach { it.fill(minField) }
+            fields.forEach { (id, array) -> array.fill(baseValueOf(id)) }
             applyInitialFieldPreview()
         }
     }
@@ -2278,7 +2293,7 @@ class Simulator(
                     boundaryFieldState(i, field.id)
                         ?.takeIf { it.first == BoundaryFieldMode.DIRICHLET }?.second?.toFloat()
                 } else null
-                next[i] = (imposed ?: ghost ?: evaluated).coerceIn(minField, 1f)
+                next[i] = projectField(field, imposed ?: ghost ?: evaluated)
 
                 // count current field amounts
                 currentFieldAmounts[slot] += next[i]
@@ -2292,7 +2307,7 @@ class Simulator(
      * disparaît au rembobinage.
      */
     private fun applyBoundary(action: Action.SetBoundary, evaluator: NetbioDynEvaluator) {
-        val value = action.value?.evalFloat(evaluator)?.coerceIn(0f, 1f) ?: 0f
+        val rawValue = action.value?.evalFloat(evaluator) ?: 0f
         val target = action.target?.evalInt(evaluator)
         val side = action.side.index
         when (action.kind) {
@@ -2321,7 +2336,9 @@ class Simulator(
                         BoundaryMode.Dirichlet -> FieldWallState.DIRICHLET
                     }
                     var walls = wallsOf(field).withState(side, state)
-                    if (state == FieldWallState.DIRICHLET) walls = walls.withValue(side, value)
+                    if (state == FieldWallState.DIRICHLET) {
+                        walls = walls.withValue(side, projectField(field, rawValue))
+                    }
                     fieldWallOverrides[id] = walls
                 }
             }
@@ -2692,7 +2709,7 @@ class Simulator(
                     val target = byName[state] ?: continue
                     evaluator.current = arrays[target.id]!![index].v
                     val value = evaluator.evaluate(expression).float
-                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                    outputs[target.id]!![index] = projectField(target, value)
                 }
             }
             outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
@@ -2711,20 +2728,23 @@ class Simulator(
         }
         if (system.substeps > 0) {
             for (field in compiled.targetFields) {
-                if (field.id !in drivenIds) arrays[field.id]?.fill(minField)
+                if (field.id !in drivenIds) arrays[field.id]?.fill(field.baseValue())
             }
         }
         if (rateStates.isEmpty()) return
         val outputs = LinkedHashMap<Int, FloatArray>()
         for (rate in rateStates) {
-            if (rate.fieldId !in outputs) outputs[rate.fieldId] = FloatArray(simulation.dataSize) { minField }
+            if (rate.fieldId !in outputs) {
+                val field = compiled.targetFields.firstOrNull { it.id == rate.fieldId }
+                outputs[rate.fieldId] = FloatArray(simulation.dataSize) { field?.baseValue() ?: minField }
+            }
         }
         val hasFallback = rateStates.any { it.program == null }
         val ctx = numericContext
         prepareNumericContext(ctx, parallelUpdate && inStep)
         val dt = system.dt.toFloat()
         repeat(system.substeps) {
-            for (values in outputs.values) values.fill(minField)
+            for ((id, values) in outputs) values.fill(baseValueOf(id))
             for (index in 0 until simulation.dataSize) {
                 currentCell = index
                 ctx.cellIndex = index
@@ -2742,7 +2762,8 @@ class Simulator(
                         evaluator.current = current.v
                         evaluator.evaluate(rate.expression).float
                     }
-                    val value = (current + dt * evaluated).coerceIn(minField, 1f)
+                    val field = compiled.targetFields.first { it.id == rate.fieldId }
+                    val value = projectField(field, current + dt * evaluated)
                     outputs[rate.fieldId]!![index] = value
                 }
             }
@@ -2876,7 +2897,7 @@ class Simulator(
                     val target = byName[state] ?: continue
                     evaluator.current = arrays[target.id]!![index].v
                     val value = evaluator.evaluate(expression).float
-                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                    outputs[target.id]!![index] = projectField(target, value)
                 }
             }
             outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
@@ -2892,7 +2913,7 @@ class Simulator(
                     evaluator.current = current.v
                     val rate = evaluator.evaluate(expression).float
                     val value = current + system.dt.toFloat() * rate
-                    outputs[target.id]!![index] = value.coerceIn(minField, 1f)
+                    outputs[target.id]!![index] = projectField(target, value)
                 }
             }
             outputs.forEach { (id, values) -> values.copyInto(arrays[id]!!) }
@@ -2920,7 +2941,7 @@ class Simulator(
                 for (index in 0 until size) {
                     setEvaluatorCell(evaluator, index)
                     evaluator.current = array[index].v
-                    array[index] = evaluator.evaluate(expression).float.coerceIn(minField, 1f)
+                    array[index] = projectField(field, evaluator.evaluate(expression).float)
                 }
                 return
             }
@@ -2967,7 +2988,7 @@ class Simulator(
                             }
                             else -> 2.0 * exp(-((u - kernel.mu) * (u - kernel.mu)) / (2.0 * kernel.sigma * kernel.sigma)) - 1.0
                         }
-                        output[index] = (array[index] + dt * growth).toFloat().coerceIn(minField, 1f)
+                        output[index] = projectField(field, (array[index] + dt * growth).toFloat())
                     }
                     output.copyInto(array)
                 }
@@ -2999,7 +3020,7 @@ class Simulator(
                         val t2 = kernel.birth2 + (kernel.survival2 - kernel.birth2) * alive
                         val s1 = sigmoid(n, t1, kernel.alphaN)
                         val s2 = sigmoid(n, t2, kernel.alphaN)
-                        output[index] = (s1 * (1.0 - s2)).toFloat().coerceIn(minField, 1f)
+                        output[index] = projectField(field, (s1 * (1.0 - s2)).toFloat())
                     }
                     output.copyInto(array)
                 }
@@ -3042,8 +3063,8 @@ class Simulator(
         runtimeVariables.putAll(initialVariableValues)
         for (i in ages.indices) {
             ages[i] = if (agents[i] != -1) model.initialAgeOf(agents[i]) else -1
-            fields.forEach { it.value[i] = minField }
         }
+        fields.forEach { (id, array) -> array.fill(baseValueOf(id)) }
         applyInitialFieldPreview()
         // les propriétés reprennent les valeurs par défaut des agents de la grille de départ
         for (i in agents.indices) if (agents[i] >= 0) resetPropertyValues(i, agents[i])
@@ -3067,7 +3088,8 @@ class Simulator(
     fun setInitialField(fieldId: Int, index: Int, value: Float) {
         val f = fields[fieldId] ?: error("setInitialField: unknown field id $fieldId")
         check(index in 0 until f.size) { "setInitialField: index $index out of range 0..${f.size - 1}" }
-        f[index] = value.coerceIn(minField, 1f)
+        val field = model.fields.firstOrNull { it.id == fieldId }
+        f[index] = if (field != null) projectField(field, value) else minField
     }
 
     /** Releases the parallel executor. Call when the simulator is no longer used. */
@@ -3348,10 +3370,15 @@ class Simulator(
         var applied = false
         for (fieldId in fieldIds) {
             val array = fields[fieldId] ?: continue
+            val field = model.fields.firstOrNull { it.id == fieldId }
             for ((index, weight) in weights) {
                 if (index !in array.indices) continue
                 if (fieldExcludedAt(index, action.excludeAll, excludeGrain)) continue
-                array[index] = paintedFieldValue(array[index], force, weight, effect, erasing)
+                array[index] = paintedFieldValue(
+                    array[index], force, weight, effect, erasing,
+                    baseValue = field?.baseValue() ?: minField,
+                    project = { value -> if (field != null) projectField(field, value) else value.coerceIn(minField, 1f) },
+                )
                 applied = true
             }
         }
@@ -3376,9 +3403,14 @@ class Simulator(
         var applied = false
         for (fieldId in fieldIds) {
             val array = fields[fieldId] ?: continue
+            val field = model.fields.firstOrNull { it.id == fieldId }
             for (index in cells) {
                 if (index in array.indices) {
-                    array[index] = paintedFieldValue(array[index], force, 1.0, effect)
+                    array[index] = paintedFieldValue(
+                        array[index], force, 1.0, effect,
+                        baseValue = field?.baseValue() ?: minField,
+                        project = { value -> if (field != null) projectField(field, value) else value.coerceIn(minField, 1f) },
+                    )
                     applied = true
                 }
             }
@@ -4081,14 +4113,20 @@ class Simulator(
                     is Action.SetField -> {
                         val fieldId = action.field.evalInt(evaluator)
                         val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
-                        nextFields[fieldId]?.set(target, action.value.evalFloat(evaluator).coerceIn(0f, 1f))
+                        nextFields[fieldId]?.let { array ->
+                            val field = model.fields.firstOrNull { it.id == fieldId }
+                            val value = action.value.evalFloat(evaluator)
+                            array[target] = if (field != null) projectField(field, value) else value
+                        }
                     }
 
                     is Action.AddField -> {
                         val fieldId = action.field.evalInt(evaluator)
                         val target = offsetIndex(index, action.dx.evalInt(evaluator), action.dy.evalInt(evaluator))
                         nextFields[fieldId]?.let { array ->
-                            array[target] = (array[target] + action.delta.evalFloat(evaluator)).coerceIn(0f, 1f)
+                            val field = model.fields.firstOrNull { it.id == fieldId }
+                            val value = array[target] + action.delta.evalFloat(evaluator)
+                            array[target] = if (field != null) projectField(field, value) else value
                         }
                     }
 

@@ -764,10 +764,17 @@ class SimulatorViewController(
         }
         val (fr, fg, fb) = rgbOf(field.color) ?: return null
         val lut = opacityLut(field)
+        val signed = field.range != com.centyllion.model.FieldRange.UNIT
+        var maxAbs = 0f
+        if (signed) {
+            for (value in values) if (value.isFinite() && kotlin.math.abs(value) > maxAbs) maxAbs = kotlin.math.abs(value)
+        }
         for (y in 0 until layerHeight) {
             val row = y * simulation.width
             for (x in 0 until layerWidth) {
-                val alpha = lut[fieldAlpha(values[row + x])]
+                val value = values[row + x]
+                val index = if (signed) fieldSignedAlpha(value, maxAbs) else fieldAlpha(value)
+                val alpha = lut[index]
                 if (alpha <= 0) continue
                 val p = (y * layerWidth + x) * 4
                 pixels[p] = fr.toByte()
@@ -803,6 +810,15 @@ class SimulatorViewController(
         level >= 0.1f -> (111 * level + 89f).toInt()
         else -> (-100f / log10(level)).toInt()
     }.coerceIn(0, 255)
+
+    /**
+     * Alpha d'un champ signé ou libre : proportionnel à |value|, normalisé par la plus grande
+     * valeur absolue courante du champ. Le signe reste lisible dans l'infobulle ; les valeurs
+     * nulles sont transparentes.
+     */
+    private fun fieldSignedAlpha(value: Float, maxAbs: Float): Int =
+        if (!value.isFinite() || maxAbs <= minFieldLevel) 0
+        else ((kotlin.math.abs(value) / maxAbs * 200f).roundToInt()).coerceIn(0, 200)
 
     fun render() {
         val ctx = displayCtx ?: return
@@ -1378,6 +1394,9 @@ class SimulatorViewController(
         fields: List<com.centyllion.model.Field>, weights: Map<Int, Double>, erasing: Boolean
     ) {
         val initial = data.step == 0
+        val epsilon = data.simulation.settings.fieldEpsilon.toFloat().let {
+            if (it.isFinite() && it > 0f) it else com.centyllion.model.minField
+        }
         for (field in fields) {
             val array = data.field(field.id)
             if (array.isEmpty()) continue
@@ -1385,7 +1404,11 @@ class SimulatorViewController(
                 if (index !in array.indices) continue
                 if (fieldExclusionBlocks(index)) continue
                 val current = if (initial) data.initialFieldBaseValue(field.id, index) else array[index]
-                val value = paintedFieldValue(current, fieldForce, weight, fieldPaintEffect, erasing)
+                val value = paintedFieldValue(
+                    current, fieldForce, weight, fieldPaintEffect, erasing,
+                    baseValue = field.baseValue(),
+                    project = { field.project(it, epsilon) },
+                )
                 if (initial) data.setInitialFieldValue(field.id, index, value)
                 else data.setCurrentFieldValue(field.id, index, value)
             }
@@ -2610,7 +2633,7 @@ class SimulatorViewController(
     ).apply { root.title = page.i18n("Field brush hardness") }
 
     private val fieldForceSlider = Slider(
-        "1", "0", "1", "0.05", color = ElementColor.Info, circle = true
+        "1", "-1", "1", "0.05", color = ElementColor.Info, circle = true
     ) { _, _ -> }.apply { root.style.width = "36px" }
 
     private val fieldForceInput = newNumberInput("1", "2.6rem").apply {
@@ -2821,7 +2844,7 @@ class SimulatorViewController(
     }
 
     private fun setFieldForce(value: Double) {
-        fieldForce = value.coerceIn(0.0, 1.0)
+        fieldForce = value.coerceIn(-1.0, 1.0)
         val text = formatUnit(fieldForce)
         fieldForceInput.value = text
         fieldForceSlider.value = text

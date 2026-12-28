@@ -4,6 +4,7 @@ import bulma.*
 import bulma.extension.Slider
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.EditableStringController
+import com.centyllion.client.controller.utils.editableDoubleController
 import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.CaptureFormat
@@ -67,6 +68,7 @@ class SimulationSettingsController (
             saturationController.value = saturationLabel()
             saturationInput.value = saturationLabel()
             gridTextureUrlController.data = data.gridTextureUrl ?: ""
+            fieldEpsilonController.data = new.fieldEpsilon.toString()
             onUpdate(old, new, this@SimulationSettingsController)
         }
         refresh()
@@ -89,6 +91,7 @@ class SimulationSettingsController (
             actualFpsCheckbox.disabled = new
             slidingWindowCheckbox.disabled = new
             warningsCheckbox.disabled = new
+            fieldEpsilonController.readOnly = new
             windowSizeSelect.disabled = new
             showRecording()
         }
@@ -146,6 +149,11 @@ class SimulationSettingsController (
     val warningsCheckbox = Checkbox(page.i18n("Display warnings"), initialWarnings) { _, checked ->
         onWarnings(checked)
     }.alignText()
+
+    /** Epsilon des inégalités strictes des contraintes de signe de champ. */
+    val fieldEpsilonController = editableDoubleController(
+        page.appContext.locale, initialData.fieldEpsilon, page.i18n("Field epsilon"), 1e-30, 1.0
+    ) { _, new, _ -> data = data.copy(fieldEpsilon = new) }
 
     private val windowValues = (10..500 step 10).toList()
     private var windowSize = initialWindowSize
@@ -373,7 +381,11 @@ class SimulationSettingsController (
     private val modelPage = TabPage(
         TabItem(page.i18n("Model"), "boxes"),
         Box(
-            Field(Control(warningsCheckbox))
+            Field(Control(warningsCheckbox)),
+            Field(
+                Label(page.i18n("Field epsilon")),
+                fieldEpsilonController.container
+            )
         ).spaced()
     )
 
@@ -559,7 +571,7 @@ class SimulationSettingsController (
 
     override val container = Div(
         tabs,
-        TabPages(simulationPage, environmentPage, curvesPage, modelPage, recordsPage, tabs = tabs),
+        TabPages(environmentPage, simulationPage, curvesPage, modelPage, recordsPage, tabs = tabs),
         classes = "editor"
     ).apply { root.style.display = "contents" }
 
