@@ -851,7 +851,10 @@ class ModelController(
             }
         }
 
-    val exportsHeader = sectionHeader("file-csv", "Exports", exportsController, addExportButton)
+    val exportsHeader = sectionHeader("file-csv", "Exports", exportsController, addExportButton).apply {
+        // détacher la fabrique d'exports du cadre bleu des courbes, juste au-dessus
+        root.style.setProperty("margin-top", "1.25rem")
+    }
 
     val addEquationSystemButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
         val system = data.model.newEquationSystem(page.i18n("Equation system"))

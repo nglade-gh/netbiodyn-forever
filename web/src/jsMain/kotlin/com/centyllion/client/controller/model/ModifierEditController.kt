@@ -253,7 +253,7 @@ class ModifierEditController(
             ),
             fullWidth = true, striped = true
         ),
-        p("Un masque édité par un modificateur est visible de l'échantillon du même pas. La liste Masque de la barre d'affichage de la simulation superpose le masque courant d'une mesure : c'est le seul moyen de voir ce que le modificateur a dessiné.")
+        p("Un masque édité par un modificateur est visible de l'échantillon du même pas. La liste Mesure de la barre d'affichage de la simulation superpose le masque courant d'une mesure : c'est le seul moyen de voir ce que le modificateur a dessiné.")
     )
 
     /** Problems of the two formulas, refreshed as they are typed. */

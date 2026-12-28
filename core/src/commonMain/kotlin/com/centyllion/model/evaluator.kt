@@ -83,9 +83,10 @@ class NetbioDynEvaluator(
     var absoluteCoordinates: Boolean = false
 
     /**
-     * Vrai pendant l'évaluation d'un export (formule de colonne ou prédicat global) : les
-     * fonctions globales `population(id)` et `totalAgents()` sont disponibles, et les tests
-     * d'état aussi. Hors de ce contexte, elles sont refusées comme des fonctions inconnues.
+     * Vrai pendant l'évaluation d'un export (formule de colonne ou prédicat global) : les tests
+     * d'état sont disponibles et `count` compte dans toute la grille (comme hors de toute case
+     * pour une EDO sur variables globales ou un modificateur). Hors de ce contexte, `count`
+     * compte les huit voisins de la case s'il y en a une.
      */
     var exportContextAllowed: Boolean = false
 
@@ -130,7 +131,6 @@ class NetbioDynEvaluator(
     override fun hasFunction(name: String): Boolean =
         (solverMode && name in setOf("laplacian", "gradx", "grady", "chemotaxis")) ||
             stateTestFunctions.contains(name) || dynamicFunctions.contains(name) ||
-            (exportContextAllowed && (name == "population" || name == "totalAgents")) ||
             addressFunctions.contains(name) || super.hasFunction(name)
 
     /**
@@ -234,45 +234,47 @@ class NetbioDynEvaluator(
             } else Value.Zero
         }
         "count" -> {
+            if (args.isEmpty()) throw EvaluationException(
+                "count expects an agent id: count(id), count({ids}) or count(id, x, y)"
+            )
             val grainId = args[0].int
             val sim = simulator?.simulation
-            if (args.size >= 3 && sim != null && simulator != null) {
-                // count(id, x, y): number of neighbours of that grain around the cell (x, y)
-                val origin = sim.toIndex(wrapCoordinate(args[1].int, sim.width), wrapCoordinate(args[2].int, sim.height))
-                var total = 0
-                for (direction in Direction.entries) {
-                    if (simulator.agents[sim.moveIndex(origin, direction)] == grainId) total += 1
+            when {
+                // Hors de toute case (export, condition de modificateur, EDO sur variables
+                // globales) : count(id) compte dans toute la grille ; -1 = tous les agents,
+                // -2 = cases vides. Même fonction, même vocabulaire que le voisinage.
+                absoluteCoordinates && args.size < 3 -> {
+                    expectArity(name, args, 1)
+                    globalAgentCount(grainId).v
                 }
-                total.v
-            } else {
-                agentCounts[grainId].v
+                args.size >= 3 -> {
+                    if (args.size != 3) throw EvaluationException(
+                        "count(id, x, y) expects three arguments, got ${args.size}"
+                    )
+                    if (sim == null || simulator == null) Value.Zero else {
+                        // count(id, x, y): number of neighbours of that grain around the cell (x, y)
+                        val origin = sim.toIndex(
+                            wrapCoordinate(args[1].int, sim.width),
+                            wrapCoordinate(args[2].int, sim.height)
+                        )
+                        var total = 0
+                        for (direction in Direction.entries) {
+                            if (simulator.agents[sim.moveIndex(origin, direction)] == grainId) total += 1
+                        }
+                        total.v
+                    }
+                }
+                args.size != 1 -> throw EvaluationException(
+                    "count expects one agent id, or count(id, x, y), got ${args.size} arguments"
+                )
+                else -> agentCounts[grainId].v
             }
         }
-        "countEmpty" -> emptyCount.v
+        "countEmpty" -> if (absoluteCoordinates) globalAgentCount(COUNT_EMPTY_CELLS).v else emptyCount.v
         "onAgent" -> onAgent(args)
         "get" -> getProperty(args)
         "measure" -> measureValue(args)
-        "population" -> {
-            if (!exportContextAllowed) throw EvaluationException(
-                "population is only available in an export formula or predicate"
-            )
-            expectArity(name, args, 1)
-            val id = args[0].int
-            var count = 0
-            simulator?.agents?.forEach { agent ->
-                if (agent >= 0 && (id < 0 || agent == id)) count += 1
-            }
-            count.v
-        }
-        "totalAgents" -> {
-            if (!exportContextAllowed) throw EvaluationException(
-                "totalAgents is only available in an export formula or predicate"
-            )
-            expectArity(name, args, 0)
-            var count = 0
-            simulator?.agents?.forEach { agent -> if (agent >= 0) count += 1 }
-            count.v
-        }
+
         "rand" -> randValue(args)
         "reactive", "product", "created", "r", "p", "c" -> throw EvaluationException(
             "$name(n) is an address: write it inside get, set, copy, transfer, add or sub"
@@ -918,9 +920,18 @@ class NetbioDynEvaluator(
         var total = 0
         for (element in list.elements) {
             val id = element.constantNumberOrNull()?.toInt() ?: continue
-            if (seen.add(id)) total += agentCounts[id]
+            if (seen.add(id)) total += if (absoluteCoordinates) globalAgentCount(id) else agentCounts[id]
         }
         return total.v
+    }
+
+    /** Nombre d'agents dans toute la grille ; -1 tous les agents, -2 cases vides, id type précis. */
+    private fun globalAgentCount(grainId: Int): Int {
+        val agents = simulator?.agents ?: return 0
+        if (grainId == COUNT_ALL_AGENTS) return agents.count { it >= 0 }
+        if (grainId == COUNT_EMPTY_CELLS) return agents.count { it < 0 }
+        if (grainId < 0) return 0
+        return agents.count { it == grainId }
     }
 
     /**
@@ -1398,8 +1409,9 @@ fun validateNumericFormula(formula: String, grainIds: Set<Int>? = null, variable
 /**
  * Validation d'une expression d'export : contexte global (fin de pas, hors case), comme la
  * condition d'un modificateur, mais `rand()` est autorisé et les fonctions globales
- * `population(id)` / `totalAgents()` existent. Les fonctions qui lisent le voisinage d'une case
- * (`countEmpty`, `onAgent`, prédicats d'ensemble) et `get(...)`/`age(n)` sont refusées.
+ * `count(id)` compte dans toute la grille (`count(-1)` tous les agents, `count(-2)` les cases
+ * vides). Les fonctions qui lisent le voisinage d'une case (`countEmpty`, `onAgent`, prédicats
+ * d'ensemble) et `get(...)`/`age(n)` sont refusées.
  */
 private fun validateExportExpression(
     formula: String,
@@ -1451,7 +1463,7 @@ private fun validateExportExpression(
 }
 
 /** Vrai si l'expression contient un `get(...)` de propriété de case, et non `get(P, …)`. */
-private fun Expression.containsCellGet(): Boolean {
+internal fun Expression.containsCellGet(): Boolean {
     if (this is FunctionCall && name.content == "get") {
         val global = arguments.size == 2 &&
             (arguments[0] as? com.centyllion.expression.VariableCall)?.name?.content == "P"

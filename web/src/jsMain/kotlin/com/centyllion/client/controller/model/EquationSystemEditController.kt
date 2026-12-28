@@ -767,29 +767,113 @@ class EquationSystemEditController(
         TableCell(description),
     )
 
-    private val help = Section(
-        p("Un système d'équations fait évoluer un ou plusieurs états par des équations d(state)/dt = taux, intégrées par la méthode d'Euler explicite en fin de pas de simulation. Chaque pas est découpé en substeps sous-pas de durée dt."),
-        Table(
+    /** Table d'aide : deux colonnes signature / description. */
+    private fun functionTable(rows: List<Pair<String, String>>) = Table(
+        body = rows.map { (name, description) -> helpLine(name, description) },
+        fullWidth = true, striped = true,
+    )
+
+    private val commonFunctions: List<Pair<String, String>> = listOf(
+        "+ - * / % ^" to "Opérateurs arithmétiques ; ^ est l'exposant.",
+        "abs, sin, cos, tan, asin, acos, atan, floor, ceil, round, min, max, ln, log" to "Fonctions mathématiques (pi et e sont des constantes).",
+        "rand(), rand(a, b), rand(type, loi, …)" to "Tirage aléatoire ; dans une EDP/Champ/Noyau, le flux est propre à la case ; en EDO sur variables globales, il est global.",
+        "get(P, nom)" to "Valeur courante d'une variable globale déclarée dans l'onglet Variables ; le nom nu reste accepté.",
+        "measure(id, \"propriété\")" to "Dernière valeur échantillonnée d'une propriété de mesure.",
+        "agent(x, y), ageAt(x, y)" to "Agent et âge à la case absolue (x, y) ; agent vaut -1 si la case est vide.",
+    )
+
+    private val cellCountFunctions: List<Pair<String, String>> = listOf(
+        "count(id)" to "Nombre de voisins du type id autour de la case (8 voisins) ; count(-1) tous les agents voisins, count(-2) les voisins vides.",
+        "count({ids})" to "Somme des voisins dont le type figure dans la liste, par exemple count({0,1}).",
+        "countEmpty()" to "Nombre de voisins vides ; équivalent à count(-2).",
+        "count(id, x, y)" to "Nombre de voisins du type id autour de la case absolue (x, y).",
+        "onAgent(id), onAgent(id, dx, dy)" to "Vrai si un voisin (ou la case à l'offset dx, dy) porte un agent du type id.",
+        "hasAnyOf({ids}), hasAllOf({ids}), hasOnly({ids}), hasExactly({ids})" to "Prédicats d'ensemble sur les types présents dans les huit voisins.",
+        "field(id), field(id, dx, dy)" to "Valeur d'un champ sur la case ou au décalage (dx, dy).",
+    )
+
+    private fun helpFor(system: EquationSystem): Section {
+        val kindText = when (system.kind) {
+            SYSTEM_KIND_ODE -> "EDO"
+            SYSTEM_KIND_FIELD -> "EDP"
+            SYSTEM_KIND_FORMULA -> "Champ"
+            SYSTEM_KIND_KERNEL -> "Noyau"
+            else -> system.kind
+        }
+        val kindRows: List<Pair<String, String>> = when (system.kind) {
+            SYSTEM_KIND_ODE -> if (system.target.kind == SYSTEM_TARGET_VARIABLES) listOf(
+                "step, current" to "Numéro du pas et valeur courante de la variable intégrée avant ce pas.",
+                "variables globales" to "Lues par leur nom nu ou get(P, nom).",
+                "count(id)" to "Nombre d'agents du type id dans toute la grille ; count({ids}) somme plusieurs types ; count(-1) tous les agents, count(-2) les cases vides.",
+                "count(id, x, y)" to "Nombre de voisins du type id autour de la case absolue (x, y).",
+                "field(id, x, y)" to "Valeur du champ id à la case absolue (x, y) ; field(id) sans coordonnées n'est pas disponible ici.",
+                "agent(x, y), ageAt(x, y), measure(...), rand(...)" to "Accès global avec coordonnées absolues ; rand() tire sur le flux global.",
+                "Non disponibles" to "x, y, z (aucune case courante), get(\"propriété\"), countEmpty(), onAgent(), has*, laplacian/gradx/grady/chemotaxis, age(n), tests d'état Is*/GetBoundary*.",
+            ) else listOf(
+                "x, y, z, step" to "Coordonnées de la case de l'agent et numéro du pas.",
+                "current" to "Valeur courante de l'état (propriété) avant ce pas ; tout état coché est aussi lisible par son nom nu.",
+                "propriétés de l'agent" to "Lues par leur nom nu (ou get(\"propriété\")).",
+                "variables globales" to "Lues par leur nom nu ou get(P, nom).",
+            ) + cellCountFunctions + listOf(
+                "Non disponibles" to "laplacian/gradx/grady/chemotaxis (EDP seulement), age(n) (réactifs de comportement, utiliser ageAt(x, y)), tests d'état Is*/GetBoundary*.",
+            )
+            SYSTEM_KIND_FIELD -> listOf(
+                "x, y, z, step" to "Coordonnées de la case et numéro du pas.",
+                "current" to "Valeur du champ avant ce pas et avant le taux.",
+                "champs" to "Tous les champs nommés se lisent par leur nom nu (ou field(id)) ; les variables globales par leur nom nu ou get(P, nom).",
+                "laplacian(champ)" to "Laplacien discret à cinq points du champ nommé, parois respectées (EDP seulement).",
+                "gradx(champ), grady(champ)" to "Dérivées centrales du champ nommé ; composante normale nulle sur paroi fermée (EDP seulement).",
+                "chemotaxis(n, c, chi, g0)" to "Flux de chimiotactisme -div(n * chi * grad(c) / sqrt(1 + (|grad c|/g0)^2)), volumes finis décentrés amont (EDP seulement).",
+            ) + cellCountFunctions + listOf(
+                "Non disponibles" to "age(n) (utiliser ageAt(x, y)), tests d'état Is*/GetBoundary*, population/totalAgents (remplacés par count).",
+            )
+            SYSTEM_KIND_FORMULA -> listOf(
+                "x, y, z, step" to "Coordonnées de la case et numéro du pas.",
+                "current" to "Valeur du champ avant ce pas et avant le taux ajouté.",
+                "champs" to "Tous les champs nommés se lisent par leur nom nu (ou field(id)) ; les variables globales par leur nom nu ou get(P, nom).",
+            ) + cellCountFunctions + listOf(
+                "Non disponibles" to "laplacian, gradx, grady, chemotaxis (réservés à l'EDP), age(n), tests d'état Is*/GetBoundary*, population/totalAgents (remplacés par count).",
+            )
+            SYSTEM_KIND_KERNEL -> listOf(
+                "x, y, z, step" to "Coordonnées de la case et numéro du pas (condition initiale seulement).",
+                "current" to "Valeur du champ avant l'initialisation.",
+                "champ cible" to "Lisible par field(id) ou field(id, dx, dy) ; les variables globales par leur nom nu ou get(P, nom).",
+            ) + cellCountFunctions + listOf(
+                "Non disponibles" to "Équations de taux (un noyau n'a pas de taux), laplacian/gradx/grady/chemotaxis, age(n), tests d'état Is*/GetBoundary*.",
+            )
+            else -> emptyList()
+        }
+        val parts = mutableListOf<BulmaElement>()
+        parts += p("Un système d'équations fait évoluer un ou plusieurs états par des équations d(state)/dt = taux, intégrées par la méthode d'Euler explicite en fin de pas de simulation. Chaque pas est découpé en substeps sous-pas de durée dt.")
+        parts += Table(
             body = listOf(
-                helpLine(page.i18n("Kind"), "EDO : propriétés numériques d'un type d'agent ou variables globales ; EDP : un ou plusieurs champs, avec laplacian(nom) ; Champ : un ou plusieurs champs, taux ajouté à leur diffusion, production et demi-vie (formule historique déplacée ici) ; Noyau : automate continu Lenia ou SmoothLife sur un champ."),
+                helpLine(page.i18n("Kind"), "EDO : propriétés numériques d'un type d'agent ou variables globales ; EDP : un ou plusieurs champs, avec laplacian(nom) ; Champ : un ou plusieurs champs, taux ajouté à leur diffusion, production et demi-vie (formule historique déplacée ici) ; Noyau : automate continu Lenia ou SmoothLife sur un champ. Nature affichée : $kindText."),
                 helpLine(page.i18n("Step (dt)"), "Durée d'un sous-pas, strictement positive : le taux est multiplié par dt à chaque sous-pas."),
                 helpLine(page.i18n("Substeps"), "Nombre de sous-pas par pas de simulation, entre 1 et 100."),
                 helpLine(page.i18n("Target"), "États ciblés : chaque état coché donne exactement une ligne d(state)/dt = taux."),
-                helpLine("laplacian(nom)", "EDP seulement : laplacien discret à cinq points du champ nommé, en respectant ses parois (torique, imperméable ou imposée)."),
-                helpLine("gradx(nom), grady(nom)", "EDP seulement : dérivées centrales du champ nommé selon x ou y ; composante normale nulle sur une paroi fermée, valeur imposée sur une paroi de Dirichlet."),
-                helpLine("chemotaxis(n, c, chi, g0)", "EDP seulement : -div(n * chi * grad(c) / sqrt(1 + (|grad c|/g0)^2)), en volumes finis décentrés amont ; n et c sont deux champs (identiques ou non), flux nul sur une paroi fermée."),
-                helpLine("agent(x, y)", "EDP seulement : identifiant de l'agent à la case (x, y) (−1 si vide), pour coupler une équation de champ à la présence d'agents."),
             ),
             fullWidth = true, striped = true
-        ),
-        p("Les taux s'écrivent avec la syntaxe des formules. Pour une EDO, les propriétés du type d'agent ciblé et les variables globales se lisent par leur nom nu (par exemple -v, 0.1 * y). Pour un champ, les champs et les variables globales numériques se lisent par leur nom nu (par exemple Du * laplacian(State) avec Du déclaré dans l'onglet Variables) ; get(P, nom) reste accepté et x, y, z, step et current gardent leur sens. Une EDP ajoute les opérateurs spatiaux laplacian(nom), gradx(nom), grady(nom), chemotaxis(n, c, chi, g0) et agent(x, y), par exemple 0.2 * laplacian(State) + State * (1 - State) ou 0.00125 * laplacian(n) + chemotaxis(n, cAMP, 0.625, 2.8)."),
-        p("Une EDP pilote toute l'évolution du champ : sa formule, sa diffusion et sa demi-vie sont ignorées. Un système Champ ajoute son taux à la diffusion, à la production et à la demi-vie du champ, qui restent actives ; la formule historique d'un champ y est déplacée en taux (formule - current, dt 1) pour conserver la valeur calculée. Un système désactivé n'est pas exécuté. Chaque système lit l'état du pas courant et écrit le nouvel état en fin de pas, avant le pas suivant."),
-        SubTitle(page.i18n("Initial conditions")),
-        p("Un système EDP, Champ ou Noyau peut donner une condition initiale par champ cible : une expression évaluée case par case au premier pas, où x et y désignent la position et step le numéro de pas (par exemple x == 20 && y == 20 ? 1 : 0) ; les variables globales y sont lisibles par leur nom nu ou get(P, nom). Le pas 1 initialise seulement le champ, sans appliquer la dynamique ; un champ laissé vide garde sa valeur courante. Pour un noyau Lenia ou SmoothLife, la condition initiale est indispensable : sans elle le champ part à sa valeur minimale et reste mort. Une EDO ne prend pas de condition initiale de champ."),
-    )
+        )
+        parts += p("Les taux et les conditions initiales utilisent la syntaxe des formules. Le comptage homogène passe par count(...) : autour d'une case, count(id) compte les huit voisins ; sans case courante (export, EDO sur variables globales), count(id) compte tous les agents du type id dans la grille, count(-1) tous les agents et count(-2) les cases vides. Les tests d'état Is*/GetBoundary* restent réservés aux modificateurs et age(n) aux comportements (utiliser ageAt(x, y) ici).")
+        parts += SubTitle("Fonctions communes ($kindText)")
+        parts += functionTable(commonFunctions)
+        if (kindRows.isNotEmpty()) {
+            parts += SubTitle("Fonctions et variables — $kindText")
+            parts += functionTable(kindRows)
+        }
+        parts += p("Une EDP pilote toute l'évolution du champ : sa formule, sa diffusion et sa demi-vie sont ignorées. Un système Champ ajoute son taux à la diffusion, à la production et à la demi-vie du champ, qui restent actives ; la formule historique d'un champ y est déplacée en taux (formule - current, dt 1) pour conserver la valeur calculée. Un système désactivé n'est pas exécuté. Chaque système lit l'état du pas courant et écrit le nouvel état en fin de pas, avant le pas suivant.")
+        parts += SubTitle(page.i18n("Initial conditions")).apply {
+            // la CSS des modales annule la marge haute des sous-titres : rétablir la séparation
+            root.style.marginTop = "1.5rem"
+            root.style.paddingTop = "0.75rem"
+            root.style.borderTop = "1px solid #dbdbdb"
+        }
+        parts += p("Un système EDP, Champ ou Noyau peut donner une condition initiale par champ cible : une expression évaluée case par case au premier pas, où x et y désignent la position et step le numéro de pas (par exemple x == 20 && y == 20 ? 1 : 0) ; les variables globales y sont lisibles par leur nom nu ou get(P, nom) et les fonctions de voisinage count/onAgent/has* y fonctionnent aussi. Le pas 1 initialise seulement le champ, sans appliquer la dynamique ; un champ laissé vide garde sa valeur courante. Pour un noyau Lenia ou SmoothLife, la condition initiale est indispensable : sans elle le champ part à sa valeur minimale et reste mort. Une EDO ne prend pas de condition initiale de champ.")
+        return Section(*parts.toTypedArray())
+    }
 
     private fun helpButton() = Button(page.i18n("Help"), Icon("question-circle"), size = Size.Small, color = ElementColor.Info) {
-        page.modalDialog(page.i18n("Equation system"), listOf(help), Button(page.i18n("Close"), color = ElementColor.Primary) {})
+        page.modalDialog(page.i18n("Equation system"), listOf(helpFor(data)), Button(page.i18n("Close"), color = ElementColor.Primary) {})
     }
 
     // ------------------------------------------------------------------ diagnostic

@@ -1667,6 +1667,8 @@ object French: Locale {
         "Field colour palette" -> "Palette de couleurs des champs"
         "Minimum saturation for fields" -> "Saturation minimale d'affichage des champs"
         "Property to display by colour" -> "Propriété affichée par couleur"
+        "Measure" -> "Mesure"
+        "Measure overlaid on the grid" -> "Mesure superposée à la grille"
         "Measure mask overlaid on the grid" -> "Masque de mesure superposé à la grille"
         "Geometry boundary overlaid on the grid" -> "Frontière de géométrie superposée à la grille"
         "Text encoding for display" -> "Encodage du texte pour l'affichage"

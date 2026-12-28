@@ -1080,8 +1080,19 @@ data class GrainModel(
         // géométries : l'ancienne liste de boundaries se replie en un masque et une table de cibles
         val withFieldFormulas = withBlocks.migratedFieldFormulas()
         val migratedGeometries = withFieldFormulas.geometries.map { it.migrated() }
-        return if (migratedGeometries == withFieldFormulas.geometries) withFieldFormulas
+        val withGeometries = if (migratedGeometries == withFieldFormulas.geometries) withFieldFormulas
         else withFieldFormulas.copy(geometries = migratedGeometries)
+        val migratedExports = withGeometries.exports.map { export ->
+            val columns = export.columns.map { column ->
+                if (column.source == ExportSource.FORMULA) column.copy(formula = migrateLegacyExportFormula(column.formula))
+                else column
+            }
+            val predicate = migrateLegacyExportFormula(export.predicate)
+            if (columns == export.columns && predicate == export.predicate) export
+            else export.copy(columns = columns, predicate = predicate)
+        }
+        return if (migratedExports == withGeometries.exports) withGeometries
+        else withGeometries.copy(exports = migratedExports)
     }
 
     /**

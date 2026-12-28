@@ -752,10 +752,13 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     systèmes actifs ne peuvent pas piloter le même état, et le diagnostic le signale.
   </p>
   <p>
-    Les taux s'écrivent avec la syntaxe des formules (opérateurs, fonctions, <code>rand()</code>,
-    tests d'état, etc.). Chaque taux est validé à la saisie par le même contrôle que le
-    diagnostic du modèle ; les erreurs du système s'affichent sous l'éditeur et dans le tableau
-    des problèmes.
+    Les taux et les conditions initiales s'écrivent avec la syntaxe des formules (opérateurs,
+    fonctions mathématiques, <code>rand()</code>, etc.). Les tests d'état
+    <code>Is*</code>/<code>GetBoundary*</code> restent réservés aux modificateurs et
+    <code>age(n)</code> aux comportements (écrire <code>ageAt(x, y)</code> dans un système).
+    Chaque taux est validé à la saisie par le même contrôle que le diagnostic du modèle ; les
+    erreurs du système s'affichent sous l'éditeur et dans le tableau des problèmes. Les
+    fonctions et variables disponibles sont détaillées par nature ci-dessous.
   </p>
 
   <h3 id="equation-ode">EDO : propriétés d'agent ou variables globales</h3>
@@ -821,13 +824,80 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     <code>0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current</code>, <code>dt = 1</code>.
   </p>
 
+  <h3 id="equation-functions">Fonctions et variables par nature</h3>
+  <p>
+    Le comptage utilise une seule fonction, <code>count</code>. Autour d'une case,
+    <code>count(id)</code> compte les huit voisins du type <code>id</code>
+    (<code>count(-1)</code> tous les voisins, <code>count(-2)</code> les voisins vides,
+    <code>count({ids})</code> une somme de types). Sans case courante (export, EDO sur variables
+    globales), <code>count(id)</code> compte les agents du type <code>id</code> dans toute la
+    grille, <code>count(-1)</code> tous les agents et <code>count(-2)</code> les cases vides.
+    Les anciennes écritures d'export <code>population(id)</code> et <code>totalAgents()</code>
+    sont migrées au chargement vers <code>count(id)</code> et <code>count(-1)</code>.
+  </p>
+  <p><strong>Toutes natures</strong> — opérateurs <code>+ - * / % ^</code> ; fonctions
+    mathématiques <code>abs, sin, cos, tan, asin, acos, atan, floor, ceil, round, min, max, ln,
+    log</code> (constantes <code>pi</code>, <code>e</code>) ; <code>rand()</code>,
+    <code>rand(a, b)</code>, <code>rand(type, loi, …)</code> (flux propre à la case, ou global sans case courante) ; variables globales par leur nom nu
+    ou <code>get(P, nom)</code> ; <code>measure(id, "propriété")</code> ;
+    <code>agent(x, y)</code> et <code>ageAt(x, y)</code>.</p>
+  <table>
+    <thead><tr><th>Nature</th><th>Variables et fonctions spécifiques</th></tr></thead>
+    <tbody>
+      <tr><td><strong>EDO</strong> — cible propriétés d'agent</td><td><code>x, y, z, step</code>
+        (case de l'agent), <code>current</code> (valeur courante de l'état), propriétés de l'agent
+        par leur nom nu ou <code>get("propriété")</code> ; <code>count(id)</code>,
+        <code>count({ids})</code>, <code>count(-1)</code>, <code>count(-2)</code>,
+        <code>count(id, x, y)</code>, <code>countEmpty()</code>, <code>onAgent(id)</code>,
+        <code>onAgent(id, dx, dy)</code>, <code>hasAnyOf({ids})</code>,
+        <code>hasAllOf({ids})</code>, <code>hasOnly({ids})</code>,
+        <code>hasExactly({ids})</code>, <code>field(id)</code>,
+        <code>field(id, dx, dy)</code>. Non disponibles : <code>laplacian</code>,
+        <code>gradx</code>, <code>grady</code>, <code>chemotaxis</code>, <code>age(n)</code>,
+        tests d'état.</td></tr>
+      <tr><td><strong>EDO</strong> — cible variables globales</td><td><code>step</code>,
+        <code>current</code> (valeur courante de la variable) ; variables globales par leur nom nu
+        ou <code>get(P, nom)</code> ; <code>count(id)</code> dans toute la grille,
+        <code>count({ids})</code>, <code>count(-1)</code>, <code>count(-2)</code>,
+        <code>count(id, x, y)</code> (voisins autour de la case absolue),
+        <code>field(id, x, y)</code>, <code>agent(x, y)</code>, <code>ageAt(x, y)</code>.
+        Non disponibles : <code>x, y, z</code>, <code>get("propriété")</code>,
+        <code>countEmpty()</code>, <code>onAgent()</code>, <code>has*</code>,
+        <code>field(id)</code> sans coordonnées, opérateurs spatiaux, <code>age(n)</code>,
+        tests d'état.</td></tr>
+      <tr><td><strong>EDP</strong> (<code>field</code>)</td><td><code>x, y, z, step</code>,
+        <code>current</code> (valeur du champ avant le taux) ; champs nommés par leur nom nu ou
+        <code>field(id)</code> ; <code>laplacian(champ)</code>, <code>gradx(champ)</code>,
+        <code>grady(champ)</code>, <code>chemotaxis(n, c, chi, g0)</code> ;
+        <code>count(id)</code>, <code>count({ids})</code>, <code>count(-1)</code>,
+        <code>count(-2)</code>, <code>count(id, x, y)</code>, <code>countEmpty()</code>,
+        <code>onAgent(id)</code>, <code>onAgent(id, dx, dy)</code>,
+        <code>hasAnyOf/AllOf/Only/Exactly({ids})</code>, <code>field(id)</code>,
+        <code>field(id, dx, dy)</code>. Non disponibles : <code>age(n)</code>, tests d'état.</td></tr>
+      <tr><td><strong>Champ</strong> (<code>formula</code>)</td><td>Mêmes variables et fonctions que
+        l'EDP pour les comptages, champs, agents et mesures, mais <strong>sans</strong>
+        <code>laplacian</code>, <code>gradx</code>, <code>grady</code> ni <code>chemotaxis</code>
+        (réservés à l'EDP) ; <code>current</code> est la valeur du champ avant le taux ajouté.
+        Non disponibles : <code>age(n)</code>, tests d'état.</td></tr>
+      <tr><td><strong>Noyau</strong></td><td>Condition initiale seulement (aucune équation de
+        taux) : <code>x, y, z, step</code>, <code>current</code>,
+        <code>field(id)</code>/<code>field(id, dx, dy)</code>, variables globales par leur nom nu
+        ou <code>get(P, nom)</code>, <code>count(id)</code>, <code>count({ids})</code>,
+        <code>count(-1)</code>, <code>count(-2)</code>, <code>count(id, x, y)</code>,
+        <code>countEmpty()</code>, <code>onAgent(id)</code>, <code>onAgent(id, dx, dy)</code>,
+        <code>hasAnyOf/AllOf/Only/Exactly({ids})</code>. Non disponibles : équations de taux,
+        opérateurs spatiaux, <code>age(n)</code>, tests d'état.</td></tr>
+    </tbody>
+  </table>
+
   <h3 id="equation-initial">Conditions initiales des champs</h3>
   <p>
     Pour une nature EDP, Champ ou Noyau, l'éditeur ajoute une <strong>condition initiale par champ
     cible</strong> (partie <code>initial</code> du système, par exemple
     <code>"initial": {"State": "x == 20 &amp;&amp; y == 20 ? 1 : 0"}</code>). L'expression est
     évaluée case par case au <strong>premier pas</strong>, avec <code>x</code>, <code>y</code> et
-    <code>step</code> disponibles. Le pas 1 initialise seulement les champs, sans appliquer la
+    <code>step</code> disponibles, ainsi que les variables globales, <code>count</code>,
+    <code>onAgent</code> et <code>has*</code>. Le pas 1 initialise seulement les champs, sans appliquer la
     dynamique ; un champ laissé vide garde sa valeur courante. Une EDO ne prend pas de condition
     initiale de champ (le diagnostic le signale).
   </p>
@@ -895,7 +965,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
     pas, pause, plan de mise à jour, itération, curseur et cible <code>fps</code>, cadence mesurée
     <code>fps : …</code>, puis à droite les loupes − / +, le recadrage et le plein écran) reste
     au-dessus du cadre rose. Le cadre rose entoure une liste déroulante magenta et la petite
-    fenêtre affichée à sa droite : <b>Features</b> (par défaut) pour Propriété, Masque et
+    fenêtre affichée à sa droite : <b>Features</b> (par défaut) pour Propriété, Mesure et
     Géométrie, <b>Rendering</b> pour les interrupteurs <code>Render</code>, « Display agents » et
     <b>Grid</b>, la palette et le curseur <b>Saturation min</b> (alignés sur la même ligne),
     <b>Drawing</b> pour la barre de dessin Agent/Champ (sélecteur de mode à gauche, outils et propriétés adaptés), sur deux lignes compactes, alignées à gauche et
@@ -1017,7 +1087,7 @@ Actions           : Remove(0,0,0), Remove(1,-1,0), AddProduct(0,0,0)</code></pre
   <h3>Fonctions spécifiques à la simulation</h3>
   <table>
     <tr><th>Fonction</th><th>Description</th><th>Disponible dans</th></tr>
-    <tr><td><code>count(agentId)</code></td><td>Nombre de voisins de ce type (les 8 cases adjacentes). <code>count(-1)</code> compte tous les agents, <code>count(-2)</code> les voisins vides.</td><td>Champs et comportements</td></tr>
+    <tr><td><code>count(agentId)</code></td><td>Nombre de voisins de ce type (les 8 cases adjacentes). <code>count(-1)</code> compte tous les agents, <code>count(-2)</code> les voisins vides. Sans case courante (export, EDO sur variables globales), <code>count(id)</code> compte les agents du type id dans toute la grille, <code>count(-1)</code> tous les agents et <code>count(-2)</code> les cases vides ; <code>count(id, x, y)</code> compte les voisins autour de la case absolue (x, y).</td><td>Champs, comportements, systèmes, exports</td></tr>
     <tr><td><code>count({ids})</code></td><td>Nombre de voisins dont le type figure dans la liste : <code>count({0,1})</code> vaut 3 pour deux voisins de type 0 et un de type 1. Les multiplicités comptent, contrairement aux quatre prédicats <code>has…</code> qui raisonnent sur l'ensemble des types présents. La liste est dédoublonnée (<code>count({0,0})</code> = <code>count(0)</code>) et n'est pas limitée à 30 types.</td><td>Champs et comportements</td></tr>
     <tr><td><code>agent(x, y)</code></td><td>ID de l'agent à la position (x, y), ou <code>-1</code> si vide.</td><td>Champs et comportements</td></tr>
     <tr><td><code>countEmpty()</code></td><td>Nombre de <strong>cases vides</strong> parmi les huit voisines (une paroi fermée compte comme vide).</td><td>Champs et comportements</td></tr>
@@ -2242,7 +2312,7 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
 
   <h3>11.8 Superposition du masque, et ce qui n'existe pas encore</h3>
   <p>
-    Dans la barre d'affichage de la simulation, la liste <b>Masque</b> (à côté de <i>Propriété</i>)
+    Dans la barre d'affichage de la simulation, la liste <b>Mesure</b> (à côté de <i>Propriété</i>)
     superpose le <b>masque courant</b> d'une mesure à la grille : ses capteurs élémentaires sont
     teintés en bleu translucide. C'est le masque d'exécution, donc celui qu'un modificateur peut
     avoir édité — l'aperçu de l'éditeur montre, lui, le design. L'entrée <b>All</b> de la liste
@@ -2295,7 +2365,7 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     Les commandes d'un modificateur s'exécutent <b>pendant la phase des modificateurs</b>, dans
     l'ordre de la formule : <code>Select</code>, <code>Copy</code> et <code>Paste</code> d'une même
     formule voient leurs effets l'un l'autre, et l'échantillon de fin de pas voit le masque tel
-    qu'il vient d'être édité. La liste <b>Masque</b> de la barre d'affichage de la simulation montre
+    qu'il vient d'être édité. La liste <b>Mesure</b> de la barre d'affichage de la simulation montre
     ce masque courant.
   </p>
   <p>
@@ -2426,9 +2496,11 @@ measure("Bordure", "densite")   // par nom de mesure</code></pre>
     <thead><tr><th>Source</th><th>Valeur</th></tr></thead>
     <tbody>
       <tr><td><code>formula</code></td><td>Formule libre typée par la colonne : opérations (+, -, *, sin, …),
-        <code>measure(id, "propriété")</code>, <code>population(id)</code>, <code>totalAgents()</code>,
+        <code>measure(id, "propriété")</code>, <code>count(id)</code> (agents du type id dans la
+        grille entière), <code>count(-1)</code> (tous les agents), <code>count(-2)</code> (cases
+        vides), <code>count(id, x, y)</code> (voisins autour d'une case absolue),
         <code>field(id, x, y)</code>, <code>agent(x, y)</code>, <code>ageAt(x, y)</code>,
-        <code>count(id, x, y)</code>, <code>rand(...)</code>, tests d'état <code>Is...</code>.
+        <code>rand(...)</code>, tests d'état <code>Is...</code>.
         <code>get(...)</code> et <code>age(n)</code> sont refusés (pas de case courante).</td></tr>
       <tr><td><code>step</code></td><td>Numéro du pas courant</td></tr>
       <tr><td><code>agent_count</code></td><td>Nombre d'agents d'un type dans la grille entière</td></tr>
