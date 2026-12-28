@@ -207,7 +207,7 @@ object French: Locale {
         "Saturation" -> "Saturation"
         "Property" -> "Propriété"
         "Saturation min" -> "Saturation min"
-        "Display others" -> "Afficher les autres"
+        "Display others" -> "Afficher les autres agents"
         "Boundary conditions" -> "Conditions aux limites"
         "Left" -> "Gauche"
         "Right" -> "Droite"

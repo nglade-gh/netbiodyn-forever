@@ -526,6 +526,9 @@ class SimulationRunController(
         hidden = true
         root.style.marginLeft = "0"
         root.style.marginBottom = "0"
+        // sépare l'interrupteur du libellé « Mesure » qui suit : sans cet espace, les deux
+        // textes se lisaient « Afficher les autres Mesure » dans la barre Caractéristiques
+        root.style.marginRight = "0.65rem"
     }
 
     /**
