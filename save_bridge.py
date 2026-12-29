@@ -21,8 +21,9 @@ mixed-content blocking).
 
 Headless use
 ------------
-Set SAVE_BRIDGE_AUTO=<directory> to skip the dialog and write the file
-directly into that directory (useful for servers / tests).
+Set SAVE_BRIDGE_AUTO=<directory> to skip the dialog and write a complete
+project folder (<directory>/<Nom>/<Nom>.nbd2, <Nom>.paul, captures/, exports/)
+there (useful for servers / tests).
 
 Security
 --------
@@ -51,9 +52,10 @@ def pick_save_path(suggested: str):
     directly into the auto directory.
     """
     if AUTO_DIR:
-        os.makedirs(AUTO_DIR, exist_ok=True)
-        base = os.path.basename(suggested) or "model.netbiodyn"
-        return os.path.join(AUTO_DIR, base)
+        base = os.path.basename(suggested) or "model.nbd2"
+        folder = Path(AUTO_DIR) / Path(base).stem
+        folder.mkdir(parents=True, exist_ok=True)
+        return str(folder / base)
 
     # tkinter must run on the main thread (Windows in particular): the server
     # below is single-threaded and serves requests from the main loop.
@@ -63,14 +65,27 @@ def pick_save_path(suggested: str):
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
-    path = filedialog.asksaveasfilename(
-        title="Save file",
-        defaultextension=".netbiodyn",
-        initialfile=suggested,
-        filetypes=[("NetBioDyn model", "*.netbiodyn"), ("All files", "*.*")],
+    directory = filedialog.askdirectory(
+        title="Dossier parent du projet — le dossier du projet y sera créé",
+        mustexist=True,
     )
     root.destroy()
-    return path or None
+    if not directory:
+        return None
+    base = os.path.basename(suggested) or "model.nbd2"
+    return os.path.join(directory, base)
+
+
+def project_path_for(path: str) -> Path:
+    """Crée le dossier de projet <Nom>/ si besoin et renvoie le chemin du .nbd2 dedans."""
+    target = Path(path)
+    if target.suffix.lower() not in (".nbd2", ".netbiodyn"):
+        return target
+    stem = target.stem
+    parent = target.parent
+    folder = parent if parent.name == stem else parent / stem
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / target.name
 
 
 def create_project_files(path: str) -> None:
@@ -133,13 +148,14 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"saved": None})  # user cancelled the dialog
             return
         try:
-            with open(path, "wb") as f:
+            project_path = project_path_for(path)
+            with open(project_path, "wb") as f:
                 f.write(content)
-            create_project_files(path)
+            create_project_files(str(project_path))
         except OSError as e:
             self._send(500, {"saved": None, "error": str(e)})
             return
-        self._send(200, {"saved": path})
+        self._send(200, {"saved": str(project_path)})
 
     def log_message(self, fmt, *args):
         sys.stderr.write("[save-bridge] " + (fmt % args) + "\n")

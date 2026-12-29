@@ -766,9 +766,10 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         if (directory != null && name != null) {
             val stem = ProjectFolder.stemOf(name)
             ProjectFolder.writeText(directory, name, content).then { _: dynamic ->
-                ProjectFolder.prepareProject(directory, stem, model.model.name, model.model.description, name) { _ ->
-                    after()
-                }
+                ProjectFolder.prepareProject(directory, stem, model.model.name, model.model.description, name,
+                    onDone = { _ -> after() },
+                    onError = { message -> journal(JournalLevel.ERROR, "Unable to complete project files: %0", message); after() }
+                )
                 Unit
             }.catch { _: dynamic -> saveAs(after) }
             return
@@ -820,13 +821,20 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                         rememberFileHandle("project", directory)
                         WorkFolder.adopt(directory) { workFolderController.refresh() }
                         val projectStem = ProjectFolder.stemOf(modelFile)
-                        ProjectFolder.prepareProject(directory, projectStem, model.model.name, model.model.description, modelFile) { created ->
-                            journal(
-                                JournalLevel.INFO,
-                                if (created) "Project opened: %0 (project file .paul created)."
-                                else "Project opened: %0."
-                            )
-                        }
+                        ProjectFolder.prepareProject(
+                            directory, projectStem, model.model.name, model.model.description, modelFile,
+                            onDone = { created ->
+                                journal(
+                                    JournalLevel.INFO,
+                                    if (created) "Project opened: %0 (project file .paul created)."
+                                    else "Project opened: %0.",
+                                    modelFile
+                                )
+                            },
+                            onError = { message ->
+                                journal(JournalLevel.ERROR, "Project opened: %0, but .paul could not be created: %1", modelFile, message)
+                            }
+                        )
                         journal(JournalLevel.INFO, "Project folder adopted as working folder: captures and exports go into it.")
                     } catch (t: Throwable) {
                         journal(JournalLevel.ERROR, "Unable to decode the project model: %0", t.message ?: "")
@@ -860,25 +868,58 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         val stem = ProjectFolder.stemOf(entered)
         val modelFile = "$stem.nbd2"
         val content = netbiodynJson.encodeToString(ModelAndSimulation.serializer(), model)
-        ProjectFolder.pick().then { directory: dynamic ->
-            ProjectFolder.writeText(directory, modelFile, content).then { _: dynamic ->
-                currentFileName = modelFile
-                saveHandle = null
-                projectHandle = directory
-                rememberFileHandle("project", directory)
-                WorkFolder.adopt(directory) { workFolderController.refresh() }
-                ProjectFolder.prepareProject(directory, stem, model.model.name, model.model.description, modelFile) { created ->
-                    journal(
-                        JournalLevel.INFO,
-                        if (created) "Project saved: %0 (.paul and captures/ exports/ created)."
-                        else "Project saved: %0."
+        // L'utilisateur choisit le dossier PARENT : le projet est créé dans un sous-dossier
+        // portant son nom, comme le fait PAUL (dossier + .nbd2 + .paul + captures/ + exports/).
+        ProjectFolder.pickParent().then { parent: dynamic ->
+            ProjectFolder.createProjectFolder(parent, stem).then { result: dynamic ->
+                val directory = result.directory
+                val created = result.created as? Boolean ?: false
+                val parentName = (parent.name as? String) ?: ""
+                val location = if (parentName.isNotBlank()) "$parentName/$stem" else stem
+                if (!created) {
+                    val replace = window.confirm(
+                        i18n("Project folder %0 already exists. Overwrite its %1 file?", location, modelFile)
                     )
+                    if (replace != true) return@then (Promise.resolve(Unit) as Promise<dynamic>)
+                }
+                ProjectFolder.writeText(directory, modelFile, content).then { _: dynamic ->
+                    currentFileName = modelFile
+                    saveHandle = null
+                    projectHandle = directory
+                    rememberFileHandle("project", directory)
+                    WorkFolder.adopt(directory) { workFolderController.refresh() }
+                    ProjectFolder.prepareProject(
+                        directory, stem, model.model.name, model.model.description, modelFile,
+                        onDone = { paulCreated ->
+                            journal(
+                                JournalLevel.INFO,
+                                if (paulCreated) "Project saved: %0 (%1 created, %2 and captures/ exports/)."
+                                else "Project saved: %0 (%1, captures/ and exports/ present).",
+                                location, modelFile, "$stem.paul"
+                            )
+                            notification(
+                                i18n(
+                                    if (paulCreated) "Project saved in %0 (%1 and %2 created)."
+                                    else "Project saved in %0.",
+                                    location, modelFile, "$stem.paul"
+                                ),
+                                ElementColor.Success, 7000
+                            )
+                            after()
+                        },
+                        onError = { message ->
+                            journal(JournalLevel.ERROR, "Model written in %0 but project files failed: %1", location, message)
+                            notification(i18n("Project saved in %0, but .paul/captures/exports could not be created.", location), ElementColor.Warning, 8000)
+                            after()
+                        }
+                    )
+                    Unit
+                }.catch { error: dynamic ->
+                    journal(JournalLevel.ERROR, "Unable to write the project model in %0: %1", location, error?.message ?: modelFile)
                     after()
                 }
-                Unit
-            }.catch { _: dynamic ->
-                journal(JournalLevel.ERROR, "Unable to write the project model: %0", modelFile)
-                after()
+            }.catch { error: dynamic ->
+                journal(JournalLevel.ERROR, "Unable to create the project folder in %0: %1", (parent.name as? String) ?: "", error?.message ?: stem)
             }
         }.catch { error: dynamic ->
             if (error == null || error.name != "AbortError")
