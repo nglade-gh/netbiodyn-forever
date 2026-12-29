@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Texte_vivant" title="Texte vivant — Joyeux Noël" script="texte_vivant.ni">
+  <description>Brusselator oscillant confiné par un masque « Joyeux Noël » : lettres persistantes et fluctuations internes visibles</description>
+  <files>
+    <file name="texte_vivant.ni" kind="script"/>
+    <file name="Texte_vivant.nbd2" kind="model"/>
+    <file name="Texte_vivant_apercu.png" kind="image"/>
+  </files>
+</project>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="forbidden_burger" title="forbidden burger">
+  <description></description>
+  <files>
+    <file name="forbidden burger.netbiodyn" kind="model"/>
+  </files>
+</project>

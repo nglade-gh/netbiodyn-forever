@@ -25,6 +25,8 @@ import com.centyllion.client.tutorial.StencilTutorial
 import com.centyllion.client.tutorial.Tutorial
 import com.centyllion.client.tutorial.TutorialLayer
 import com.centyllion.client.capture.WorkFolderController
+import com.centyllion.client.capture.WorkFolder
+import com.centyllion.client.project.ProjectFolder
 import com.centyllion.client.gallery.GalleryController
 import com.centyllion.model.JournalLevel
 import com.centyllion.model.diagnose
@@ -104,6 +106,9 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     /** File handle of the last saved file, used by the quick save. Restored
      *  from IndexedDB on start (same browser profile, even after a restart). */
     private var saveHandle: dynamic = null
+
+    /** Dossier du projet courant (handle File System Access) : `.nbd2`, `.paul`, captures, exports. */
+    private var projectHandle: dynamic = null
 
     /** Session liée à l'éditeur NISMA (config `nisma.json`, nonce, messages, jeton). */
     private val nismaSession = NismaSession()
@@ -349,10 +354,16 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
     val importControl = Control(fileInput)
 
+    /** Ouvre un dossier de projet PAUL/NISMA (descripteur .paul et modèle .nbd2). */
+    val openProjectControl = Control(Button(
+        i18n("Open project"), Icon("folder-open"), color = ElementColor.Primary
+    ) { openProject() })
+
     val tools = BField(
         languageControl,
         galleryControl,
         newControl,
+        openProjectControl,
         importControl,
         saveAsControl,
         nismaControl,
@@ -720,6 +731,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             setModel(ModelAndSimulation.empty)
             currentFileName = null
             saveHandle = null
+            projectHandle = null
             message("New model.")
         }
     }
@@ -734,6 +746,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                 currentFileName = selectedFile.name
                 // a loaded project must not be quick-saved into the previous file
                 saveHandle = null
+                projectHandle = null
                 // an old project is migrated on import, like in Endless Bloom
                 setModel(netbiodynJson.decodeFromString<ModelAndSimulation>(text).migrated(appContext.locale))
                 journal(JournalLevel.INFO, "Model imported: %0.", selectedFile.name)
@@ -752,6 +765,18 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
      */
     fun saveQuick(after: () -> Unit = {}) {
         val content = netbiodynJson.encodeToString(ModelAndSimulation.serializer(), model)
+        val directory = projectHandle
+        val name = currentFileName
+        if (directory != null && name != null) {
+            val stem = ProjectFolder.stemOf(name)
+            ProjectFolder.writeText(directory, name, content).then { _: dynamic ->
+                ProjectFolder.prepareProject(directory, stem, model.model.name, model.model.description, name) { _ ->
+                    after()
+                }
+                Unit
+            }.catch { _: dynamic -> saveAs(after) }
+            return
+        }
         val handle = saveHandle
         if (handle == null) {
             saveAs(after)
@@ -768,10 +793,106 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     }
 
     /**
-     * Save as: opens the native save dialog, with the current file name of
-     * the project as the suggested name.
+     * Ouvre un dossier de projet choisi par le visiteur : lit son `.nbd2` (déclaré dans le `.paul`
+     * ou premier du dossier), adopte le dossier comme dossier de travail (captures/ et exports/)
+     * et crée le descripteur `.paul` s'il manque.
      */
+    private fun openProject() {
+        if (!ProjectFolder.isSupported()) {
+            journal(JournalLevel.WARNING, "Project folders are not available in this browser: use Import to open a .nbd2 file.")
+            return
+        }
+        ProjectFolder.pick().then { directory: dynamic ->
+            ProjectFolder.listFiles(directory).then { filesDynamic: dynamic ->
+                val files = try { (filesDynamic as Array<String>).toList() } catch (_: Throwable) { emptyList() }
+                val paul = files.filter { it.endsWith(".paul") }.sorted().firstOrNull()
+                val stem = paul?.removeSuffix(".paul")?.let { ProjectFolder.stemOf(it) }
+                val modelFile = (if (stem != null) files.firstOrNull { it == "$stem.nbd2" } else null)
+                    ?: files.filter { it.endsWith(".nbd2") }.sorted().firstOrNull()
+                if (modelFile == null) {
+                    journal(JournalLevel.WARNING, "No .nbd2 model found in the project folder.")
+                    return@then (Promise.resolve(Unit) as Promise<dynamic>)
+                }
+                ProjectFolder.readText(directory, modelFile).then { textDynamic: dynamic ->
+                    val text = textDynamic as String
+                    try {
+                        val decoded = netbiodynJson.decodeFromString<ModelAndSimulation>(text).migrated(appContext.locale)
+                        setModel(decoded)
+                        currentFileName = modelFile
+                        saveHandle = null
+                        projectHandle = directory
+                        rememberFileHandle("project", directory)
+                        WorkFolder.adopt(directory) { workFolderController.refresh() }
+                        val projectStem = ProjectFolder.stemOf(modelFile)
+                        ProjectFolder.prepareProject(directory, projectStem, model.model.name, model.model.description, modelFile) { created ->
+                            journal(
+                                JournalLevel.INFO,
+                                if (created) "Project opened: %0 (project file .paul created)."
+                                else "Project opened: %0."
+                            )
+                        }
+                        journal(JournalLevel.INFO, "Project folder adopted as working folder: captures and exports go into it.")
+                    } catch (t: Throwable) {
+                        journal(JournalLevel.ERROR, "Unable to decode the project model: %0", t.message ?: "")
+                    }
+                    Unit
+                }.catch { _: dynamic ->
+                    journal(JournalLevel.ERROR, "Unable to read the project model: %0", modelFile)
+                    Unit
+                } as Promise<dynamic>
+            }.catch { _: dynamic ->
+                journal(JournalLevel.ERROR, "Unable to list the project folder.")
+                Unit
+            } as Promise<dynamic>
+        }.catch { error: dynamic ->
+            if (error == null || error.name != "AbortError")
+                journal(JournalLevel.ERROR, "Unable to open the project folder.")
+        }
+    }
+
+    /**
+     * Save as project: chooses the project folder (File System Access), writes `<stem>.nbd2`,
+     * creates `<stem>.paul`, `captures/` and `exports/`, and adopts the folder as working folder
+     * so later captures and exports stay inside the project.
+     */
+    private fun saveProjectAs(after: () -> Unit) {
+        val suggestion = ProjectFolder.stemOf(
+            currentFileName ?: if (model.model.name.isNotBlank()) model.model.name else "model"
+        )
+        val entered = window.prompt(i18n("Project name"), suggestion)
+        if (entered == null) return
+        val stem = ProjectFolder.stemOf(entered)
+        val modelFile = "$stem.nbd2"
+        val content = netbiodynJson.encodeToString(ModelAndSimulation.serializer(), model)
+        ProjectFolder.pick().then { directory: dynamic ->
+            ProjectFolder.writeText(directory, modelFile, content).then { _: dynamic ->
+                currentFileName = modelFile
+                saveHandle = null
+                projectHandle = directory
+                rememberFileHandle("project", directory)
+                WorkFolder.adopt(directory) { workFolderController.refresh() }
+                ProjectFolder.prepareProject(directory, stem, model.model.name, model.model.description, modelFile) { created ->
+                    journal(
+                        JournalLevel.INFO,
+                        if (created) "Project saved: %0 (.paul and captures/ exports/ created)."
+                        else "Project saved: %0."
+                    )
+                    after()
+                }
+                Unit
+            }.catch { _: dynamic ->
+                journal(JournalLevel.ERROR, "Unable to write the project model: %0", modelFile)
+                after()
+            }
+        }.catch { error: dynamic ->
+            if (error == null || error.name != "AbortError")
+                journal(JournalLevel.ERROR, "Unable to write the project folder.")
+        }
+    }
+
+    /** Save as: projet (dossier + .paul + captures/exports) si l'API le permet, sinon fichier. */
     fun saveAs(after: () -> Unit = {}) {
+        if (ProjectFolder.isSupported()) { saveProjectAs(after); return }
         val content = netbiodynJson.encodeToString(ModelAndSimulation.serializer(), model)
         val base = currentFileName ?: if (model.model.name.isNotBlank()) model.model.name else "model"
         // the new format is nbd2: an old name is renamed, a new one keeps its extension
@@ -908,6 +1029,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
         // restore the file handle of the last saved file (quick save across restarts)
         restoreFileHandle("save").then { handle: dynamic -> saveHandle = handle }
+        restoreFileHandle("project").then { handle: dynamic -> if (handle != null && handle != js("undefined")) projectHandle = handle }
 
         // first connection: the tour opens by itself, once. The persistent flag is set when it
         // is closed (Skip, close button or end), so a reload never starts it again; the delay

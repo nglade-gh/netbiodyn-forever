@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Labels" title="Labels" script="labels.ni">
+  <description>Labels @nom : ensembles de comportements, mesures, modificateurs, géométries, exports et champs</description>
+  <files>
+    <file name="labels.ni" kind="script"/>
+  </files>
+</project>

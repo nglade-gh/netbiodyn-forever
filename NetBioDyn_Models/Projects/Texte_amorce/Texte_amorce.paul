@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Texte_amorce" title="Texte avec amorçage — Joyeux Noël" script="texte_amorce.ni">
+  <description>Le texte est forcé dans le support pendant 40 pas, puis le forçage est coupé : le support bistable maintient la forme et le Brusselator l'anime</description>
+  <files>
+    <file name="texte_amorce.ni" kind="script"/>
+    <file name="Texte_amorce.nbd2" kind="model"/>
+    <file name="Texte_amorce_apercu.png" kind="image"/>
+  </files>
+</project>

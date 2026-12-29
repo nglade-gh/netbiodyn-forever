@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="TuringMachine" title="Machine de Turing" script="turing.ni">
+  <description>Une tete lit une bande d'agents Bande et rassemble les TRUE a gauche</description>
+  <files>
+    <file name="turing.ni" kind="script"/>
+    <file name="TuringMachine.nbd2" kind="model"/>
+  </files>
+</project>

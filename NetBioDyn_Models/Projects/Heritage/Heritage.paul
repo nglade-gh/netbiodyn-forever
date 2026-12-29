@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Heritage" title="Heritage partiel" script="heritage.ni">
+  <description>Tags et proprietes transmis, puis retires</description>
+  <files>
+    <file name="heritage.ni" kind="script"/>
+    <file name="heritage.nbd2" kind="model"/>
+  </files>
+</project>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Membrane_wave" title="Membrane — onde mécanique amortie" script="membrane_wave.ni">
+  <description>Équation d'onde 2D amortie sur membrane : déplacement u et vitesse w, encodés autour de 0,5</description>
+  <files>
+    <file name="membrane_wave.ni" kind="script"/>
+    <file name="Membrane_wave.nbd2" kind="model"/>
+  </files>
+</project>

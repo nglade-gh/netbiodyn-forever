@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="ondes_spirales" title="ondes_spirales">
+  <description></description>
+  <files>
+    <file name="ondes_spirales.netbiodyn" kind="model"/>
+  </files>
+</project>

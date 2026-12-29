@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Exemple_Tuto_MetaActions" script="exemple_tuto_metaactions.ni" title="Modifiers">
+  <description>A grain and a behaviour, ready for a modifier</description>
+  <files>
+    <file name="exemple_tuto_metaactions.ni" kind="script"/>
+    <file name="Exemple_Tuto_MetaActions.nbd2" kind="model"/>
+  </files>
+</project>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="GoL_Engine" title="Jeu de la vie" script="game_of_life.ni">
+  <description>Automate cellulaire de Conway</description>
+  <files>
+    <file name="game_of_life.ni" kind="script"/>
+    <file name="GoL Engine.nbd2" kind="model"/>
+    <file name="GoL_Engine.jpg" kind="image"/>
+  </files>
+</project>

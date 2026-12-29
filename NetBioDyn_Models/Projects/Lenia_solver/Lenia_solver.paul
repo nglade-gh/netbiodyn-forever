@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Lenia_solver" title="Lenia (continuous artificial life)" script="lenia.ni">
+  <description>Lenia (Bert Chan 2019) — champ scalaire continu [0,1], noyau radial normalisé, fonction de croissance gaussienne, intégration dt=0.1 (Orbium-like, R=13) ; système d'équations (noyau Lenia)</description>
+  <files>
+    <file name="lenia.ni" kind="script"/>
+    <file name="Lenia_solver.nbd2" kind="model"/>
+  </files>
+</project>

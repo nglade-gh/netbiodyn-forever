@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="SmoothLife_solver" title="SmoothLife (continuous game of life)" script="smoothlife.ni">
+  <description>SmoothLife (Rafler 2011) — champ scalaire continu, noyau disque/anneau, transition sigmoïde ; système d'équations (noyau SmoothLife)</description>
+  <files>
+    <file name="smoothlife.ni" kind="script"/>
+    <file name="SmoothLife_solver.nbd2" kind="model"/>
+  </files>
+</project>

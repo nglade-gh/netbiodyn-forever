@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="cellules_excitables" title="cellules_excitables">
+  <description></description>
+  <files>
+    <file name="cellules_excitables.netbiodyn" kind="model"/>
+  </files>
+</project>

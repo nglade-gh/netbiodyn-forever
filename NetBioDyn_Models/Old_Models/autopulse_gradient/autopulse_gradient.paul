@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="autopulse_gradient" title="autopulse_gradient">
+  <description></description>
+  <files>
+    <file name="autopulse_gradient.netbiodyn" kind="model"/>
+  </files>
+</project>

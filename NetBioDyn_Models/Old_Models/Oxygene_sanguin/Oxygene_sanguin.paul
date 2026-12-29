@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Oxygene_sanguin" title="Oxygene_sanguin">
+  <description></description>
+  <files>
+    <file name="Oxygene_sanguin.netbiodyn" kind="model"/>
+  </files>
+</project>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Champ_formule" title="Champ : onde glissante" script="champ_formule.ni">
+  <description>Formule de champ promue en système d'équations de nature Champ</description>
+  <files>
+    <file name="champ_formule.ni" kind="script"/>
+    <file name="Champ_formule.nbd2" kind="model"/>
+  </files>
+</project>

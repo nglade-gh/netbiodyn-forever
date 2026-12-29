@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="fils_subcritiques" title="fils_subcritiques">
+  <description></description>
+  <files>
+    <file name="fils_subcritiques.netbiodyn" kind="model"/>
+  </files>
+</project>

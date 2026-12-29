@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="helloworldfadesout" title="helloworldfadesout">
+  <description></description>
+  <files>
+    <file name="helloworldfadesout.netbiodyn" kind="model"/>
+  </files>
+</project>

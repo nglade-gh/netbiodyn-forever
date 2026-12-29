@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="influx_nerveux" title="influx_nerveux">
+  <description></description>
+  <files>
+    <file name="influx_nerveux.netbiodyn" kind="model"/>
+  </files>
+</project>

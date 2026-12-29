@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="coeur" title="coeur">
+  <description></description>
+  <files>
+    <file name="coeur.netbiodyn" kind="model"/>
+  </files>
+</project>

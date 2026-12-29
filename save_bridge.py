@@ -38,6 +38,7 @@ import os
 import sys
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8090
 AUTO_DIR = os.environ.get("SAVE_BRIDGE_AUTO", "")
@@ -70,6 +71,33 @@ def pick_save_path(suggested: str):
     )
     root.destroy()
     return path or None
+
+
+def create_project_files(path: str) -> None:
+    """Crée le descripteur .paul et les sous-dossiers captures/ et exports/ du projet."""
+    target = Path(path)
+    if target.suffix.lower() not in (".nbd2", ".netbiodyn"):
+        return
+    directory = target.parent
+    stem = target.stem
+    (directory / "captures").mkdir(exist_ok=True)
+    (directory / "exports").mkdir(exist_ok=True)
+    descriptor = directory / f"{stem}.paul"
+    if descriptor.exists():
+        return
+    def esc(value: str) -> str:
+        return (value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace('"', "&quot;").replace("'", "&apos;"))
+    script = f"{stem}.ni" if (directory / f"{stem}.ni").is_file() else ""
+    files = f'    <file name="{esc(target.name)}" kind="model"/>\n'
+    if script:
+        files += f'    <file name="{esc(script)}" kind="script"/>\n'
+    descriptor.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        f'<project id="{esc(stem)}" title="{esc(stem)}" script="{esc(script)}">\n'
+        '  <description></description>\n'
+        '  <files>\n' + files + '  </files>\n</project>\n',
+        encoding="utf-8")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -107,6 +135,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with open(path, "wb") as f:
                 f.write(content)
+            create_project_files(path)
         except OSError as e:
             self._send(500, {"saved": None, "error": str(e)})
             return

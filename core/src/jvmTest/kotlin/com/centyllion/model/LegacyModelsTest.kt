@@ -23,6 +23,7 @@ class LegacyModelsTest {
 
     private fun modelsFolder(): File? {
         val candidates = listOf(
+            "../NetBioDyn_Models/Old_Models",
             "../../NetBioDyn_Models/Old_Models",
             "../../../NetBioDyn_Models/Old_Models",
             System.getenv("NETBIODYN_MODELS"),

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Capteurs" title="Capteurs et export" script="capteurs.ni">
+  <description>Zone de mesure, mur et suivi CSV</description>
+  <files>
+    <file name="capteurs.ni" kind="script"/>
+  </files>
+</project>

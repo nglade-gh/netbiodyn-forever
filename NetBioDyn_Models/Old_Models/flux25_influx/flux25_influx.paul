@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="flux25_influx" title="flux25_influx">
+  <description></description>
+  <files>
+    <file name="flux25_influx.netbiodyn" kind="model"/>
+  </files>
+</project>

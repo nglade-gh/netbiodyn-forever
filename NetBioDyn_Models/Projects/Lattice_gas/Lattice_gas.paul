@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Lattice_gas" title="Gaz sur réseau — exclusion" script="lattice_gas.ni">
+  <description>Gaz de particules dures sur réseau : marche aléatoire avec exclusion stérique (une particule par case)</description>
+  <files>
+    <file name="lattice_gas.ni" kind="script"/>
+    <file name="Lattice_gas.nbd2" kind="model"/>
+  </files>
+</project>

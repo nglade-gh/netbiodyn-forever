@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="membrane_de_Safa" title="membrane_de_Safa">
+  <description></description>
+  <files>
+    <file name="membrane_de_Safa.netbiodyn" kind="model"/>
+  </files>
+</project>

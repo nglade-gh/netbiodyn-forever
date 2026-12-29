@@ -21,20 +21,21 @@ base `~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators` ou
 NetBioDyn_Simulators/
 ├── NISMA/                              # dépôt git NISMA (branche de travail : solveurs)
 ├── Centyllion/NetBioDyn_Forever/       # dépôt git NetBioDyn Forever (branche main)
-├── NetBioDyn_Models/                   # données de référence, hors git
+│   └── NetBioDyn_Models/               # modèles et projets NISMA/PAUL, versionnés dans ce dépôt
 ├── Centyllion/test.sh, build.sh…       # enveloppes de développement, hors dépôt
 └── INSTALL.md                          # copie racine hors git (facultative)
 ```
 
 - Depuis le dépôt **NISMA** (`cwd = NISMA/`) : workspace = `..`, NetBioDyn Forever =
-  `../Centyllion/NetBioDyn_Forever`, modèles = `../NetBioDyn_Models`.
+  `../Centyllion/NetBioDyn_Forever`, modèles = `../Centyllion/NetBioDyn_Forever/NetBioDyn_Models`.
 - Depuis le dépôt **NetBioDyn Forever** (`cwd = Centyllion/NetBioDyn_Forever/`) : workspace =
-  `../..`, NISMA = `../../NISMA`, modèles = `../../NetBioDyn_Models`.
+  `../..`, NISMA = `../../NISMA`, modèles = `NetBioDyn_Models` (dans le dépôt).
 - Les commandes de ce document sont écrites depuis la racine du workspace (elles commencent
   souvent par `cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/...`). Depuis un dépôt,
   faire d'abord `cd` vers le workspace ou utiliser les chemins relatifs ci-dessus.
-- `NetBioDyn_Models/` n'est dans aucun dépôt git : le copier depuis une machine de confiance
-  (`scp -r chouette:Documents/Prog/Simulateurs/NetBioDyn_Simulators/NetBioDyn_Models/. NetBioDyn_Models/`).
+- `NetBioDyn_Models/` (projets, exemples NISMA, `Old_Models/`, `captures/`, `exports/`,
+  `galerie/`) est désormais **versionné dans le dépôt NetBioDyn Forever** : un clone ou un `git
+  pull` le fournit ; l'ancien dossier à la racine du workspace n'est plus nécessaire.
 - Les scripts `Centyllion/test.sh` et `Centyllion/build.sh` et le script racine `launch.sh` ne
   sont pas versionnés. S'ils manquent, utiliser les commandes Gradle/.NET directes données en
   §3.2 et §6.1.1, ou les scripts versionnés `NISMA/launch.sh`,
@@ -250,13 +251,9 @@ git -C NISMA checkout solveurs          # branche de travail NISMA
 git clone https://github.com/nglade-gh/centyllion-app-EH.git Centyllion/Endless_Bloom
 ```
 
-Les modèles de référence ne sont pas dans un dépôt git : copier `NetBioDyn_Models/` depuis une
-machine de confiance (il sert `ReactionTrajectoryTest`, 8 fichiers `.netbiodyn`). Sans ce dossier,
-le test se termine sans échec (il s'ignore) mais la non-régression n'est pas vérifiée.
-
-```bash
-scp -r chouette:Documents/Prog/Simulateurs/NetBioDyn_Simulators/NetBioDyn_Models/. NetBioDyn_Models/
-```
+Les modèles de référence (`NetBioDyn_Models/`, dont `Old_Models/` lu par `ReactionTrajectoryTest`)
+sont versionnés dans le dépôt **NetBioDyn Forever** : ils arrivent avec le clone ou le `git pull`,
+aucune copie `scp` n'est nécessaire.
 
 > 🤖 **ENCART IA — git et synchronisation**
 >
@@ -268,8 +265,9 @@ scp -r chouette:Documents/Prog/Simulateurs/NetBioDyn_Simulators/NetBioDyn_Models
 > - Une synchro interrompue par une erreur de permission rsync ne copie pas tout : lire le message,
 >   corriger (`RSYNC_EXTRA="--exclude=.bugreport-local"`), relancer, puis vérifier
 >   `git -C <dépôt> status --short` et `git log --oneline -1`.
-> - Les modèles de `NetBioDyn_Models/` ne sont jamais écrasés par la synchro (`--ignore-existing`) :
->   une copie locale ancienne peut faire échouer `ReactionTrajectoryTest` (voir §8).
+> - `NetBioDyn_Models/` est suivi par git dans le dépôt NF : la synchro le met à jour comme le
+>   reste du dépôt. Un ancien dossier `NetBioDyn_Models/` resté à la racine du workspace est
+>   ignoré par PAUL/NISMA (le dossier du dépôt NF est prioritaire).
 
 ---
 
@@ -1171,9 +1169,9 @@ Recette navigateur (service, après lancement §5) :
 - **Export statique dans `NISMA_Ide/dist/static`** : ancien script (chemin relatif résolu depuis
   `NISMA_Ide` par `dotnet run`). Mettre à jour (`6580a24`+) ; le script absolutise la cible.
 - **`ReactionTrajectoryTest` échoue sur `modele_complique_zombies.netbiodyn` (ou un autre)** :
-  copie locale ancienne dans `NetBioDyn_Models/` (jamais écrasée par la synchro). Comparer
-  `sha256sum` avec la référence (modèle zombies : `4035063fa04449a21cd218f90e1d9fd922e2410bb26fcd89e0daef7b2447ab47`,
-  31 720 octets) puis copier depuis `chouette` : `scp chouette:Documents/Prog/Simulateurs/NetBioDyn_Simulators/NetBioDyn_Models/<fichier> NetBioDyn_Models/`.
+  vérifier `git -C Centyllion/NetBioDyn_Forever status --short` et restaurer le fichier suivi avec
+  `git -C Centyllion/NetBioDyn_Forever checkout -- NetBioDyn_Models/` (référence : modèle zombies
+  `4035063fa04449a21cd218f90e1d9fd922e2410bb26fcd89e0daef7b2447ab47`, 31 720 octets).
 - **`pre-push : REFUS — branches publiables : main mesure (pas <branche>)`** : éditer
   `.git/hooks/pre-push` du dépôt concerné (`ALLOWED="main mesure"` → ajouter la branche), garder le hook.
 - **rsync `Permission denied` / code 23** : ancienne copie du script sans l'exclusion

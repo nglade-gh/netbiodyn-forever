@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Predator_prey" title="Proie-prédateur" script="predator_prey.ni">
+  <description>Herbivores, prédateurs et herbe</description>
+  <files>
+    <file name="predator_prey.ni" kind="script"/>
+  </files>
+</project>

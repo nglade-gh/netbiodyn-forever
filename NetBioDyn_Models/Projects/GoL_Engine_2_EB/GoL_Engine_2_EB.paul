@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="GoL_Engine_2_EB" script="gol_engine_2_eb.ni" title="GoL Engine">
+  <description>Dans cette implémentation du jeu de la vie, j'ai codé une créature nommée Engine</description>
+  <files>
+    <file name="gol_engine_2_eb.ni" kind="script"/>
+    <file name="GoL_Engine_2_EB.nbd2" kind="model"/>
+  </files>
+</project>
