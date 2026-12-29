@@ -1202,22 +1202,26 @@ partiels. Voir `NISMA/PROJECT_DOCUMENTATION.md` §2.4 et `NISMA/README.md`
 
 ### Sauvegarde de fichiers (web)
 
-L'API `showSaveFilePicker` (File System Access) n'existe que dans les navigateurs
-Chromium (Chrome, Chromium, Edge) et uniquement dans un contexte sécurisé
-(HTTPS ou `localhost`). Le bouton **Save As** utilise donc cette cascade :
+Le bouton **Save As** crée un **dossier de projet** `<Nom>/` contenant `<Nom>.nbd2`,
+`<Nom>.paul`, `captures/` et `exports/` (le dossier choisi est le **parent**). L'API File System
+Access (`showDirectoryPicker`) n'existe que dans les navigateurs Chromium et sur un contexte
+sécurisé (HTTPS ou `localhost`) ; la cascade est :
 
-1. `showSaveFilePicker` si disponible (navigateur Chromium + contexte sécurisé) ;
-2. sinon, le **pont local** `save_bridge.py` : le web envoie le contenu du
-   fichier en `POST http://127.0.0.1:8090/save?name=<nom>` (CORS ouvert,
-   écoute sur `127.0.0.1` uniquement) ; le processus local ouvre la boîte de
-   dialogue native tkinter et écrit le fichier au chemin choisi. Fonctionne
-   dans **tous les navigateurs (Firefox compris)**, à condition que la page
-   soit servie en **HTTP** (mixed-content : une page HTTPS ne peut pas
-   fetcher `http://127.0.0.1`) ;
-3. sinon, téléchargement simple via `<a download>`.
+1. `showDirectoryPicker` (Chromium + contexte sécurisé) : après la saisie du nom, l'utilisateur
+   choisit le dossier parent ; `ProjectFolder.createProjectFolder` crée ou récupère
+   `<Nom>/` (confirmation si le dossier existe déjà), écrit `<Nom>.nbd2`, crée `<Nom>.paul`,
+   `captures/` et `exports/` (`prepareProject`), adopte le dossier comme dossier de travail et
+   journalise/notifie `Parent/Nom` (le navigateur ne donne pas le chemin absolu). Une erreur
+   d'écriture est signalée, jamais masquée par un succès ;
+2. sinon, le **pont local** `save_bridge.py` : le web envoie le contenu en
+   `POST http://127.0.0.1:8090/save?name=<nom>` ; le processus local choisit le dossier parent
+   (tkinter `askdirectory`), crée `<Nom>/<Nom>.nbd2`, `<Nom>.paul`, `captures/` et `exports/`,
+   et renvoie le chemin absolu. Fonctionne dans **tous les navigateurs (Firefox compris)** en
+   **HTTP** (une page HTTPS ne peut pas fetcher `http://127.0.0.1`) ;
+3. sinon, téléchargement simple via `<a download>` (aucun dossier ni `.paul` créé).
 
 Mode headless du pont : `SAVE_BRIDGE_AUTO=<répertoire> python3 save_bridge.py`
-(écrit directement dans le répertoire, sans boîte de dialogue).
+(crée directement `<répertoire>/<Nom>/<Nom>.nbd2` et les fichiers du projet, sans dialogue).
 
 > **Recommandation** : Chrome/Chromium/Edge sur `http://localhost:8081`
 > (aucun assistant nécessaire) ; Firefox ou accès par IP →

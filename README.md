@@ -83,20 +83,22 @@ relance sans reconstruire, `--stop`/`--status`/`--logs`, `--nisma-url URL` surch
 - **Ouvrir un projet** choisit un dossier (n'importe où sur le disque), lit le `.nbd2` déclaré
   dans le `.paul` (ou le premier `.nbd2`), l'ouvre et **adopte le dossier comme dossier de
   travail** ; le descripteur `<Nom>.paul` est créé s'il manque.
-- **Enregistrer sous** demande un nom de projet puis un dossier : écrit `<Nom>.nbd2`, crée
-  `<Nom>.paul` (XML PAUL : `id`, `title`, `script`, `<files>` avec le modèle et le `.ni` s'il
-  existe) ainsi que les sous-dossiers **`captures/`** et **`exports/`**, et adopte le dossier
-  comme dossier de travail. Les captures (`<projet>/captures/<modèle>/…`), le journal
-  (`<projet>/journal/…`) et les exports CSV (`<projet>/exports/…`) restent ainsi **dans le
-  dossier du projet**.
+- **Enregistrer sous** demande un nom de projet puis le **dossier parent** dans lequel le
+  **sous-dossier `<Nom>/`** est créé (ou réutilisé après confirmation s'il existe déjà), avec
+  `<Nom>/<Nom>.nbd2`, `<Nom>/<Nom>.paul` (XML PAUL : `id`, `title`, `script`, `<files>` avec le
+  modèle et le `.ni` s'il existe), `captures/` et `exports/`. Le dossier du projet devient le
+  dossier de travail ; le journal et une notification indiquent le nom du parent et celui du
+  projet (`Parent/Nom`), car le navigateur ne révèle pas le chemin absolu. Les captures
+  (`<projet>/captures/<modèle>/…`), le journal (`<projet>/journal/…`) et les exports CSV
+  (`<projet>/exports/…`) restent ainsi **dans le dossier du projet**.
 
 En repli (API File System Access indisponible) :
 
-1. **Pont local** (`save_bridge.py`) — ouvre la boîte de dialogue de l'explorateur de fichiers
-   de l'OS depuis un processus local : fonctionne **dans tous les navigateurs, Firefox compris**,
-   à condition que l'application soit chargée en **HTTP** et que l'assistant tourne sur la
-   machine du navigateur ; côté serveur, le pont crée aussi le `.paul` et `captures/`/`exports/`
-   à côté du `.nbd2` enregistré.
+1. **Pont local** (`save_bridge.py`) — ouvre l'explorateur de dossiers de l'OS pour choisir le
+   dossier parent ; fonctionne **dans tous les navigateurs, Firefox compris**, à condition que
+   l'application soit chargée en **HTTP** et que l'assistant tourne sur la machine du navigateur ;
+   le pont crée lui aussi le sous-dossier `<Nom>/` avec `<Nom>.nbd2`, `<Nom>.paul`, `captures/`
+   et `exports/`, et renvoie le chemin absolu enregistré (affiché dans la notification).
 2. **Téléchargement** simple (le fichier atterrit dans le dossier de téléchargements, sans
    explorateur : aucun `.paul` ni dossier de projet n'est alors créé).
 

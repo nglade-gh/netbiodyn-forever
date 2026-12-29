@@ -14,6 +14,18 @@ object ProjectFolder {
     private val access: dynamic = js("""(function () {
         function supported() { return typeof window.showDirectoryPicker === 'function'; }
         function pick() { return window.showDirectoryPicker({ mode: 'readwrite' }); }
+        function pickParent() {
+            return window.showDirectoryPicker({ mode: 'readwrite', id: 'centyllion-project-parent' });
+        }
+        function createProjectFolder(parent, stem) {
+            return parent.getDirectoryHandle(stem).then(
+                function (dir) { return { directory: dir, created: false }; },
+                function (error) {
+                    if (error && error.name !== 'NotFoundError') return Promise.reject(error);
+                    return parent.getDirectoryHandle(stem, { create: true }).then(
+                        function (dir) { return { directory: dir, created: true }; });
+                });
+        }
         function readText(dir, name) {
             return dir.getFileHandle(name).then(function (h) { return h.getFile(); }).then(function (f) { return f.text(); });
         }
@@ -71,7 +83,8 @@ object ProjectFolder {
             });
         }
         return {
-            supported: supported, pick: pick, readText: readText, writeText: writeText,
+            supported: supported, pick: pick, pickParent: pickParent,
+            createProjectFolder: createProjectFolder, readText: readText, writeText: writeText,
             exists: exists, ensureDir: ensureDir, listFiles: listFiles, prepareProject: prepareProject
         };
     })()""")
@@ -79,6 +92,13 @@ object ProjectFolder {
     fun isSupported(): Boolean = try { access.supported() as Boolean } catch (_: Throwable) { false }
 
     fun pick(): Promise<dynamic> = access.pick() as Promise<dynamic>
+
+    /** Choisit le dossier parent dans lequel le dossier du projet sera créé. */
+    fun pickParent(): Promise<dynamic> = access.pickParent() as Promise<dynamic>
+
+    /** Crée (ou récupère) le sous-dossier `stem` du parent ; résout {directory, created}. */
+    fun createProjectFolder(parent: dynamic, stem: String): Promise<dynamic> =
+        access.createProjectFolder(parent, stem) as Promise<dynamic>
 
     fun readText(directory: dynamic, name: String): Promise<dynamic> =
         access.readText(directory, name) as Promise<dynamic>
@@ -105,14 +125,17 @@ object ProjectFolder {
     /** Crée `captures/`, `exports/` et, s'il manque, le descripteur `<stem>.paul`. */
     fun prepareProject(
         directory: dynamic, stem: String, title: String, description: String,
-        modelFile: String, onDone: (Boolean) -> Unit
+        modelFile: String, onDone: (Boolean) -> Unit,
+        onError: (String) -> Unit = {}
     ) {
         try {
             val promise = access.prepareProject(directory, stem, title, description, modelFile) as Promise<dynamic>
             promise.then { created: dynamic -> onDone(created as? Boolean ?: false) }
-                .catch { _: dynamic -> onDone(false) }
-        } catch (_: Throwable) {
-            onDone(false)
+                .catch { error: dynamic ->
+                    onError((error?.message as? String) ?: "écriture des fichiers du projet refusée")
+                }
+        } catch (error: Throwable) {
+            onError(error.message ?: "écriture des fichiers du projet refusée")
         }
     }
 }
