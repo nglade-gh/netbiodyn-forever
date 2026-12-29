@@ -36,6 +36,7 @@ import com.centyllion.nisma.NismaProtocol
 import com.centyllion.model.ModelAndSimulation
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.events.Event
 import org.w3c.dom.url.URLSearchParams
 import org.w3c.files.FileList
@@ -240,10 +241,17 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
 
     val newControl = Control(Button(
-        i18n("New Model"), Icon("plus"), color = ElementColor.Primary
+        i18n("New"), Icon("plus"), color = ElementColor.Primary
     ) { new() })
 
+    // Le chargement d'un fichier modèle reste un vrai input[type=file], caché : il est déclenché
+    // depuis le menu unique « Charger » avec l'ouverture d'un dossier de projet.
     val fileInput = FileInput(label = i18n("Import"), color = ElementColor.Primary, onChange = ::import)
+    val fileInputElement = fileInput.root.querySelector("input[type=file]") as? HTMLInputElement
+    init {
+        if (fileInputElement != null) fileInputElement.accept = ".nbd2,.netbiodyn,application/json"
+        fileInput.root.style.display = "none"
+    }
 
     // no quick-save button: "Save As" covers it, and the file is now nbd2.
 
@@ -350,18 +358,31 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
     val importControl = Control(fileInput)
 
-    /** Ouvre un dossier de projet PAUL/NISMA (descripteur .paul et modèle .nbd2). */
-    val openProjectControl = Control(Button(
-        i18n("Open project"), Icon("folder-open"), color = ElementColor.Primary
-    ) { openProject() })
+    /** Un seul bouton « Charger » : fichier modèle (.nbd2) ou dossier de projet PAUL. */
+    val loadDropdown = Dropdown(
+        text = i18n("Load"), icon = Icon("folder-open"), color = ElementColor.Primary
+    ).apply {
+        val menu = this
+        items = listOf(
+            DropdownSimpleItem(i18n("Model file…"), Icon("file")) {
+                menu.toggleDropdown()
+                fileInputElement?.click()
+            },
+            DropdownSimpleItem(i18n("Project folder…"), Icon("folder-open")) {
+                menu.toggleDropdown()
+                openProject()
+            }
+        )
+    }
+    val loadControl = Control(loadDropdown)
 
     val tools = BField(
         languageControl,
         galleryControl,
         newControl,
-        openProjectControl,
-        importControl,
+        loadControl,
         saveAsControl,
+        importControl,
         nismaControl,
         tutorialControl,
         helpControl,
@@ -863,19 +884,14 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         val suggestion = ProjectFolder.stemOf(
             currentFileName ?: if (model.model.name.isNotBlank()) model.model.name else "model"
         )
-        val entered = window.prompt(i18n("Project name"), suggestion)
-        if (entered == null) return
-        val stem = ProjectFolder.stemOf(entered)
-        val modelFile = "$stem.nbd2"
         val content = netbiodynJson.encodeToString(ModelAndSimulation.serializer(), model)
-        // L'utilisateur choisit le dossier PARENT : le projet est créé dans un sous-dossier
-        // portant son nom, comme le fait PAUL (dossier + .nbd2 + .paul + captures/ + exports/).
-        ProjectFolder.pickParent().then { parent: dynamic ->
+
+        fun writeProjectInto(parent: dynamic, stem: String, modelFile: String) {
+            val parentName = (parent.name as? String) ?: ""
+            val location = if (parentName.isNotBlank()) "$parentName/$stem" else stem
             ProjectFolder.createProjectFolder(parent, stem).then { result: dynamic ->
                 val directory = result.directory
                 val created = result.created as? Boolean ?: false
-                val parentName = (parent.name as? String) ?: ""
-                val location = if (parentName.isNotBlank()) "$parentName/$stem" else stem
                 if (!created) {
                     val replace = window.confirm(
                         i18n("Project folder %0 already exists. Overwrite its %1 file?", location, modelFile)
@@ -921,6 +937,26 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             }.catch { error: dynamic ->
                 journal(JournalLevel.ERROR, "Unable to create the project folder in %0: %1", (parent.name as? String) ?: "", error?.message ?: stem)
             }
+        }
+
+        // Le dossier de travail — le « home » choisi par le bouton maison — accueille les projets :
+        // quand il est défini et accessible, le projet y est créé directement, sans second choix
+        // de dossier. Sinon, on ouvre le sélecteur AVANT la saisie du nom (l'API File System
+        // Access exige encore l'activation utilisateur du clic ; un prompt préalable peut la perdre).
+        val home = if (WorkFolder.isFolderReady) WorkFolder.directoryHandle else null
+        if (home != null) {
+            val entered = window.prompt(i18n("Project name"), suggestion)
+            if (entered == null) return
+            val stem = ProjectFolder.stemOf(entered)
+            writeProjectInto(home, stem, "$stem.nbd2")
+            return
+        }
+        ProjectFolder.pickParent().then { parent: dynamic ->
+            val entered = window.prompt(i18n("Project name"), suggestion)
+            if (entered == null) return@then (Promise.resolve(Unit) as Promise<dynamic>)
+            val stem = ProjectFolder.stemOf(entered)
+            writeProjectInto(parent, stem, "$stem.nbd2")
+            Promise.resolve(Unit) as Promise<dynamic>
         }.catch { error: dynamic ->
             if (error == null || error.name != "AbortError")
                 journal(JournalLevel.ERROR, "Unable to write the project folder.")

@@ -78,19 +78,24 @@ relance sans reconstruire, `--stop`/`--status`/`--logs`, `--nisma-url URL` surch
 #### Sauvegarde de fichiers et recommandation de navigateur
 
 **Projet NetBioDyn / PAUL** : dans **Chrome, Chromium ou Edge** (page sécurisée),
-**« Ouvrir un projet »** et **« Enregistrer sous »** travaillent sur un **dossier de projet** :
+**« Nouveau »**, **« Charger »** (menu unique : **Fichier modèle…** ou **Dossier de projet…**)
+et **« Enregistrer sous »** travaillent sur un **dossier de projet** :
 
-- **Ouvrir un projet** choisit un dossier (n'importe où sur le disque), lit le `.nbd2` déclaré
-  dans le `.paul` (ou le premier `.nbd2`), l'ouvre et **adopte le dossier comme dossier de
-  travail** ; le descripteur `<Nom>.paul` est créé s'il manque.
-- **Enregistrer sous** demande un nom de projet puis le **dossier parent** dans lequel le
-  **sous-dossier `<Nom>/`** est créé (ou réutilisé après confirmation s'il existe déjà), avec
+- **Nouveau** (`New` en anglais) remplace « Nouveau Modèle » et crée un modèle vide.
+- **Charger** remplace les deux anciens boutons « Ouvrir un projet » et « Import/Charger » :
+  *Fichier modèle…* ouvre un `.nbd2`, *Dossier de projet…* choisit un dossier (n'importe où sur
+  le disque), lit le `.nbd2` déclaré dans le `.paul` (ou le premier `.nbd2`), l'ouvre et adopte
+  le dossier comme dossier de travail ; le descripteur `<Nom>.paul` est créé s'il manque.
+- **Enregistrer sous** demande un nom de projet puis crée le **sous-dossier `<Nom>/`** avec
   `<Nom>/<Nom>.nbd2`, `<Nom>/<Nom>.paul` (XML PAUL : `id`, `title`, `script`, `<files>` avec le
-  modèle et le `.ni` s'il existe), `captures/` et `exports/`. Le dossier du projet devient le
-  dossier de travail ; le journal et une notification indiquent le nom du parent et celui du
-  projet (`Parent/Nom`), car le navigateur ne révèle pas le chemin absolu. Les captures
-  (`<projet>/captures/<modèle>/…`), le journal (`<projet>/journal/…`) et les exports CSV
-  (`<projet>/exports/…`) restent ainsi **dans le dossier du projet**.
+  modèle et le `.ni` s'il existe), `captures/` et `exports/`. Si le **home** (dossier de travail
+  défini par l'icône maison) est accessible, le projet y est créé **directement** sans second
+  choix de dossier ; sinon le sélecteur de dossier parent s'ouvre **avant** la saisie du nom
+  (l'API File System Access exige l'activation du clic). Le dossier du projet devient le dossier
+  de travail ; le journal et une notification indiquent `Parent/Nom`, car le navigateur ne
+  révèle pas le chemin absolu. Les captures (`<projet>/captures/<modèle>/…`), le journal
+  (`<projet>/journal/…`) et les exports CSV (`<projet>/exports/…`) restent ainsi **dans le
+  dossier du projet**.
 
 En repli (API File System Access indisponible) :
 
