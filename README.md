@@ -1490,7 +1490,13 @@ le type, la version, le nonce et les tailles avant de décoder. Si l'ouvrant a d
 par un jeton à usage unique (`POST /api/handoff`, puis `GET /api/handoff/<id>` avec CORS limité à
 l'origine autorisée, TTL 10 min, sans cookie ; disponible seulement quand NISMA tourne en service)
 et ouvre NetBioDyn avec
-`from=nisma&handoff=…&nisma=…&session=…`.
+`from=nisma&handoff=…&nisma=…&session=…`. Avec un NISMA **statique** (pas de serveur), deux replis
+sans backend sont acceptés au chargement : clé `localStorage` `nisma.handoff.<session>`
+(paramètre `handoff=local`, même origine uniquement) et fragment
+`#nisma-handoff=<base64url(JSON {ok, nbd2, source, session})>` (autre origine, validé par
+`acceptsHandoffResponse`, fragment effacé ensuite). `nisma.json`, `version.json`,
+`bugreport.json`, `css/…` et `js/…` sont lus en chemins relatifs : le site peut être hébergé sous
+un sous-chemin (La Forge Éducation).
 
 À la réception, le modèle est décodé, diagnostiqué (les avertissements n'empêchent pas la réception),
 puis installé après confirmation s'il existe déjà un modèle non vide. Il est alors **verrouillé** :

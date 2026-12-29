@@ -524,6 +524,15 @@ NISMA (masqué par erreur), le parcours jeton après correction de l'en-tête `C
   retour avec source en fragment (312 caractères décodés) et message d'envoi sans ouvrant.
   Mesures : dossier 4,9 Mo, gzip 1,78 Mo, démarrage ≈ 0,37 s, compilation ≈ 0,9–1,2 s.
 
+**Liaison statique sans backend (29 décembre 2026)** : chemins relatifs (`nisma.json`,
+`version.json`, `bugreport.json`, `index.html`) pour un hébergement sous sous-chemin ; repli de
+retour statique côté PAUL et NF — même origine par `localStorage` (`handoff=local`), autre origine
+par fragment `#nisma-handoff=<base64url(JSON)>` décodé par `NismaProtocol.base64UrlDecode` puis
+`NismaSession.pendingHandoff` / `ShowPage.consumePendingNismaHandoff` (tailles et session
+validées, fragment effacé). Vérifié : tests `NismaProtocolTest` (dont aller-retour base64url),
+`:web:compileKotlinJs`, export statique réel de PAUL et parcours navigateur `postMessage`,
+fragment et `localStorage`.
+
 **Reste à faire** : rien de prévu dans l'étude (étapes 1–5 livrées). Le verrou couvre les contrôles
 listés ci-dessus ; en dernier ressort, le garde-fou `if (!nismaLocked)` sur le canal
 `ModelController -> page` empêche une modification issue d'un contrôle non désactivé d'atteindre le

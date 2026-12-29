@@ -491,6 +491,26 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
     private fun consumePendingNismaHandoff() {
         val pending = nismaSession.pendingHandoff() ?: return
+        if (pending.payload != null) {
+            journal(JournalLevel.INFO, "Receiving the model from the NISMA fragment…")
+            receiveNismaModel(pending.payload.source, pending.payload.nbd2)
+            return
+        }
+        if (pending.id == "local") {
+            journal(JournalLevel.INFO, "Receiving the model from the NISMA local handoff…")
+            val key = "nisma.handoff." + pending.session
+            val raw = try { window.localStorage.getItem(key) } catch (_: Throwable) { null }
+            try { window.localStorage.removeItem(key) } catch (_: Throwable) { }
+            val response = try {
+                raw?.let { netbiodynJson.decodeFromString<NismaHandoff>(it) }
+            } catch (_: Throwable) { null }
+            if (response != null && NismaProtocol.acceptsHandoffResponse(response, pending.session)) {
+                receiveNismaModel(response.source, response.nbd2)
+            } else {
+                journal(JournalLevel.ERROR, "NISMA handoff refused: %0", response?.error ?: "unreadable")
+            }
+            return
+        }
         journal(JournalLevel.INFO, "Receiving the model from the NISMA token…")
         val url = nismaSession.handoffUrl(pending.id)
         // GET simple, sans en-tête Content-Type : pas de précontrôle CORS à faire accepter
@@ -857,7 +877,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         }
 
         // session liée à NISMA : URL de l'éditeur dans nisma.json ; absent/invalide = fonctionnalité inactive
-        appContext.api.fetch("GET", "/nisma.json").then(
+        appContext.api.fetch("GET", "nisma.json").then(
             onFulfilled = { text ->
                 val config = try {
                     netbiodynJson.decodeFromString<NismaConfig>(text)
@@ -876,7 +896,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         )
 
         // service de signalement : URLs absolues dans bugreport.json ; absent/invalide = fonctionnalité inactive
-        appContext.api.fetch("GET", "/bugreport.json").then(
+        appContext.api.fetch("GET", "bugreport.json").then(
             onFulfilled = { text ->
                 val config = try {
                     netbiodynJson.decodeFromString<BugReportConfig>(text)
