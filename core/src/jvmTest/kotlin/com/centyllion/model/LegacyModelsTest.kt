@@ -23,8 +23,8 @@ class LegacyModelsTest {
 
     private fun modelsFolder(): File? {
         val candidates = listOf(
-            "../../NetBioDyn_Models",
-            "../../../NetBioDyn_Models",
+            "../../NetBioDyn_Models/Old_Models",
+            "../../../NetBioDyn_Models/Old_Models",
             System.getenv("NETBIODYN_MODELS"),
         )
         return candidates.filterNotNull().map { File(it) }.firstOrNull { it.isDirectory }
@@ -33,7 +33,8 @@ class LegacyModelsTest {
     @Test
     fun testEveryReferenceModelCanBeRead() {
         val folder = modelsFolder() ?: return
-        val files = folder.listFiles { file -> file.name.endsWith(".netbiodyn") }?.sortedBy { it.name } ?: return
+        val files = folder.walkTopDown().filter { it.isFile && it.name.endsWith(".netbiodyn") }
+            .sortedBy { it.name }.toList()
         assertTrue(files.isNotEmpty(), "no project found in ${folder.absolutePath}")
 
         val failures = mutableListOf<String>()

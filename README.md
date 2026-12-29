@@ -1311,7 +1311,7 @@ mesures et géométries »), **nematics.netbiodyn** (« Nematics »), **EDO_Cycl
 Cycle de la cycline », vignette `cycline.png`, propriété `cyclin` affichée par défaut),
 **Turing_spots_random.nbd2** (« Turing (spots stationnaires) », vignette `turing_spots.png`,
 champs U et V initialisés aléatoirement sur toute la grille, mode Rendu Inferno par défaut ; le
-modèle est aussi dans `NetBioDyn_Models/Turing_spots_random/Turing_spots_random.nbd2`), **TuringMachine.nbd2** (« Machine de Turing », vignette `turing_machine.png`,
+modèle est aussi dans `NetBioDyn_Models/Projects/Turing_spots_random/Turing_spots_random.nbd2`), **TuringMachine.nbd2** (« Machine de Turing », vignette `turing_machine.png`,
 propriété `valeur` affichée par défaut avec « Afficher les autres agents ») et **Lenia_solver.nbd2**
 (« Lenia — vie artificielle continue », vignette `lenia.png`, mode Rendu Viridis par défaut),
 avec leurs mots-clés.
@@ -1604,8 +1604,8 @@ est repeinte au plus à 20 Hz, indépendamment du rythme des pas ; un pas manuel
 Modèles de démonstration dans `NetBioDyn_Models/` : `SmoothLife_solver.nbd2` et
 `Lenia_solver.nbd2` portent les prototypes `_demo.nbd2` sur un système `kernel` (même dynamique,
 champ identique à `3·10⁻⁶` près, environ 20× plus rapide) ; les scripts NISMA correspondants sont
-`NetBioDyn_Models/SmoothLife_solver/smoothlife.ni`, `NetBioDyn_Models/Lenia_solver/lenia.ni` et `NetBioDyn_Models/Champ_formule/champ_formule.ni`.
-`Dictyostelium_hybrid.nbd2` (NISMA `NetBioDyn_Models/Dictyostelium_hybrid/dictyostelium_hybrid.ni`) illustre un modèle hybride
+`NetBioDyn_Models/Projects/SmoothLife_solver/smoothlife.ni`, `NetBioDyn_Models/Projects/Lenia_solver/lenia.ni` et `NetBioDyn_Models/Projects/Champ_formule/champ_formule.ni`.
+`Dictyostelium_hybrid.nbd2` (NISMA `NetBioDyn_Models/Projects/Dictyostelium_hybrid/dictyostelium_hybrid.ni`) illustre un modèle hybride
 à centres pulsatiles, relais et spirales : chaque amibe porte un oscillateur excitable
 FitzHugh-Nagumo (`act`, `rep`) avec entrée logarithmique `0.5 * ln(1 + cAMP / 0.02)` et un gain
 modulé par une carte développementale statique `devMap` (amas avancé + îlot moins excitable),
@@ -1613,7 +1613,7 @@ sécrète du cAMP par pulses (`act > 0`) dans un champ diffusant qui dégrade (d
 membranaire locale), et remonte le gradient par quatre règles de chimiotaxie lentes (`rep <= 0`) ;
 aucun champ pacemaker n'est imposé. Détail et références :
 `NISMA/docs/dictyostelium-modele-hybride.md`. Sa variante `Dictyostelium_hybrid_v2.nbd2`
-(`NetBioDyn_Models/Dictyostelium_hybrid_v2/dictyostelium_hybrid_v2.ni`) est un zoom 2× du même modèle : grille 100 × 100
+(`NetBioDyn_Models/Projects/Dictyostelium_hybrid_v2/dictyostelium_hybrid_v2.ni`) est un zoom 2× du même modèle : grille 100 × 100
 avec `dx = 0.5`, fenêtre physique 50 × 50, 1500 amibes (occupation 15 %) pour observer la
 migration individuelle ; coefficients EDP et probabilité de chimiotaxie rescaleés en
 conséquence (`D = 12`, termes locaux ×4, `p = 0.08`) ; détail dans
@@ -1621,7 +1621,7 @@ conséquence (`D = 12`, termes locaux ×4, `p = 0.08`) ; détail dans
 (`Gallery/Dictyostelium_hybrid_v2.nbd2`, vignette `Dictyostelium_hybrid_v2.jpg`) est la variante
 modifiée fournie par l'utilisateur : grille 150 × 150, 3672 amibes, centres `devMap` décalés et
 mesure `Mesure` sans forme (avertissement non bloquant). `Dictyostelium_pde.nbd2`
-(`NetBioDyn_Models/Dictyostelium_pde/dictyostelium_pde.ni`) est la référence EDP continue du notebook 14, avec l'opérateur
+(`NetBioDyn_Models/Projects/Dictyostelium_pde/dictyostelium_pde.ni`) est la référence EDP continue du notebook 14, avec l'opérateur
 `chemotaxis`. Exemples magnétiques et mécaniques réalisés sans modification du moteur :
 `Ising_domains.nbd2` (Ising zéro température, majorité à huit voisins, deux types de spins),
 `XY_spins.nbd2` (spins XY d'angle `angle` par agent, relaxation par EDO sur les huit voisins ;
