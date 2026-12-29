@@ -45,6 +45,7 @@ SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 class GalleryHandler(SimpleHTTPRequestHandler):
     gallery_dir: Path
     php_port: int | None = None
+    nisma_url: str | None = None  # surcharge de /nisma.json pour les tests (--nisma-url)
     server_version = "NetBioDynGallery/1.0"
 
     # --- bug-report PHP backend (local development) -----------------------
@@ -133,6 +134,9 @@ class GalleryHandler(SimpleHTTPRequestHandler):
                 self.php_unavailable()
             else:
                 self.proxy_to_php()
+            return
+        if self.path.split("?")[0] == "/nisma.json" and self.nisma_url is not None:
+            self.reply_json(200, {"url": self.nisma_url})
             return
         if self.path.split("?")[0] == "/api/gallery":
             db = self.local_db()
@@ -274,6 +278,9 @@ def main() -> int:
     parser.add_argument("--webroot", default=str(project / "web" / "webroot"))
     parser.add_argument("--gallery", default=str(project / "Gallery"))
     parser.add_argument("--no-php", action="store_true", help="ne pas démarrer le service PHP local")
+    parser.add_argument("--nisma-url", default=None,
+                        help="surcharge /nisma.json pour les tests : URL de l'éditeur PAUL/NISMA "
+                             "(le fichier webroot/nisma.json n'est pas modifié)")
     arguments = parser.parse_args()
 
     webroot = Path(arguments.webroot).resolve()
@@ -285,6 +292,7 @@ def main() -> int:
 
     GalleryHandler.gallery_dir = gallery
     GalleryHandler.php_port = None
+    GalleryHandler.nisma_url = arguments.nisma_url
     backend = None if arguments.no_php else start_php_backend(project)
     mail_log: Path | None = None
     if backend is not None:
@@ -298,6 +306,8 @@ def main() -> int:
         print(f"NetBioDyn  : http://localhost:{arguments.port}/")
         print(f"webroot    : {webroot}")
         print(f"galerie    : {gallery}  (ajouts dans local-gallery.json et local/)")
+        if arguments.nisma_url is not None:
+            print("nisma.json : surchargé -> " + json.dumps({"url": arguments.nisma_url}, ensure_ascii=False))
         if backend is not None and mail_log is not None:
             print(f"signalement: http://localhost:{arguments.port}/admin.php (PHP local)")
             print(f"courriels locaux (code 2FA) : {mail_log}")

@@ -65,6 +65,11 @@ python3 serve.py                      # recommandé : en-têtes no-cache, galeri
 # → http://localhost:8081
 ```
 
+Ou tout-en-un : `./launch.sh` (build puis déploiement ; `--launch` ajoute Chromium, `--deploy`
+relance sans reconstruire, `--stop`/`--status`/`--logs`, `--nisma-url URL` surcharge
+`/nisma.json` pour tester PAUL statique/service sans modifier le fichier suivi, `--no-php`,
+`--port`).
+
 - Bundle : `web/webroot/js/centyllion/centyllion.js`
 - Servable par n'importe quel serveur statique (nginx, Apache, etc.)
 - Variante HTTPS (certificat auto-signé, généré dans `web/certs/`, ignoré par git) :
