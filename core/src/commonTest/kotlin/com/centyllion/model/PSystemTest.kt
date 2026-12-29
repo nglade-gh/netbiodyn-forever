@@ -10,7 +10,7 @@ import kotlin.test.assertEquals
  * fin d'incrément. Les quatre règles sont mutuellement exclusives, si bien que l'incrément est
  * déterministe : une retenue, une bascule, un débordement, puis la remise du curseur.
  *
- * C'est `NetBioDyn_Models/P_System_binaire.nbd2`, écrit ici pour que la sémantique soit vérifiée
+ * C'est `NetBioDyn_Models/P_System_binaire/P_System_binaire.nbd2`, écrit ici pour que la sémantique soit vérifiée
  * pas à pas.
  */
 class PSystemTest {
