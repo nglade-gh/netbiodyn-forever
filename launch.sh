@@ -27,6 +27,9 @@
 #   ./launch.sh --status | --logs | --stop
 #
 # Variables : CHROMIUM ; port via NF_PORT.
+if [ -z "${BASH_VERSION:-}" ]; then
+  exec bash "$0" "$@"
+fi
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
