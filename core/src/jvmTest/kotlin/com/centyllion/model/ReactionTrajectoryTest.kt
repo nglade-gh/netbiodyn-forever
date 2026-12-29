@@ -54,8 +54,8 @@ class ReactionTrajectoryTest {
 
     private fun modelsFolder(): File? {
         val candidates = listOf(
-            "../../NetBioDyn_Models",
-            "../../../NetBioDyn_Models",
+            "../../NetBioDyn_Models/Old_Models",
+            "../../../NetBioDyn_Models/Old_Models",
             System.getenv("NETBIODYN_MODELS"),
         )
         return candidates.filterNotNull().map { File(it) }.firstOrNull { it.isDirectory }
@@ -100,7 +100,7 @@ class ReactionTrajectoryTest {
         println("trajectory: ${expected.size} reference models read from ${folder.absolutePath}")
         val failures = mutableListOf<String>()
         for ((name, expectedSignature) in expected) {
-            val file = File(folder, name)
+            val file = folder.walkTopDown().firstOrNull { it.isFile && it.name == name } ?: File(folder, name)
             if (!file.isFile) {
                 failures.add("$name: missing from ${folder.absolutePath}")
                 continue

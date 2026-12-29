@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Vérifie le modèle `NetBioDyn_Models/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2` : chargement, diagnostic,
+ * Vérifie le modèle `NetBioDyn_Models/Projects/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2` : chargement, diagnostic,
  * déclenchement des phases par la seule mesure de densité (aucun temps, aucune direction imposée)
  * et différenciation auto-organisée.
  *
@@ -27,8 +27,8 @@ class DictyosteliumSlugModelTest {
     }
 
     private fun modelFile(): File? = listOf(
-        "../../NetBioDyn_Models/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2",
-        "../../../NetBioDyn_Models/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2",
+        "../../NetBioDyn_Models/Projects/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2",
+        "../../../NetBioDyn_Models/Projects/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2",
         System.getenv("NETBIODYN_MODELS")?.let { "$it/Dictyostelium_hybrid_v2_slug.nbd2" },
     ).filterNotNull().map { File(it) }.firstOrNull { it.isFile }
 
