@@ -264,17 +264,21 @@ class ModelController(
      * de la sélection multiple ; tous les champs retenus reçoivent les opérations de dessin.
      */
     private fun onFieldExplorerClick(field: Field, event: Any?) {
+        // Toujours reprendre l'instance présente dans le modèle : une copie capturée lors de
+        // la construction de la ligne devient périmée après une édition (diffusion, demi-vie…)
+        // et rouvrait le champ avec ses anciennes valeurs.
+        val current = data.model.fields.firstOrNull { it.uuid == field.uuid } ?: field
         val mouse = event as? org.w3c.dom.events.MouseEvent
         val multi = mouse != null && (mouse.ctrlKey || mouse.metaKey || mouse.shiftKey)
         if (!multi) {
-            selectedFieldIds = setOf(field.id)
-            selected = field
+            selectedFieldIds = setOf(current.id)
+            selected = current
         } else {
-            val added = field.id !in selectedFieldIds
-            selectedFieldIds = if (added) selectedFieldIds + field.id else selectedFieldIds - field.id
+            val added = current.id !in selectedFieldIds
+            selectedFieldIds = if (added) selectedFieldIds + current.id else selectedFieldIds - current.id
             if (added) {
-                if (selected?.uuid != field.uuid) selected = field
-            } else if (selected?.uuid == field.uuid) {
+                if (selected?.uuid != current.uuid) selected = current
+            } else if (selected?.uuid == current.uuid) {
                 selected = data.model.fields.firstOrNull { it.id in selectedFieldIds }
             }
         }
@@ -349,7 +353,10 @@ class ModelController(
             // remplacement s'affiche à la place, avec le message.
             editorController = try {
               when (newSelection) {
-                is Field -> FieldEditController(newSelection, data.model, page) { _, new, _ ->
+                is Field -> FieldEditController(
+                    data.model.fields.firstOrNull { it.uuid == newSelection.uuid } ?: newSelection,
+                    data.model, page
+                ) { _, new, _ ->
                     // the editor owns its fields, not the identifier: start again from the
                     // instance really present in the model instead of overwriting it
                     val current = data.model.fields.firstOrNull { it.uuid == new.uuid }
@@ -591,7 +598,7 @@ class ModelController(
                         if (target?.tagName == "INPUT") return@addEventListener
                         if (target?.tagName == "LABEL" && target.hasAttribute("for")) return@addEventListener
                         event.stopPropagation()
-                        onFieldExplorerClick(field, mouse)
+                        onFieldExplorerClick(controller.data, mouse)
                     })
                     controller.onDelete = {
                         data = data.dropField(controller.data)

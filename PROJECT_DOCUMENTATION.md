@@ -564,11 +564,9 @@ L'ancienne clé `workFolder` de `centyllion-files` n'est ni lue ni migrée : ell
 fois si elle existe. **Aucun octet d'image ne passe par le stockage du navigateur** : la capture est
 un `Blob` en mémoire, écrit dans le dossier ou téléchargé, jamais dans IndexedDB, `localStorage`,
 `sessionStorage` ni Cache Storage. Le contrôle est le **bouton maison** (`fa-home` plein) placé dans
-la rangée du bouton **Informations sur le modèle**, sous la barre du haut : **magenta plein**
-(`ElementColor.Danger`, `#d24193`) quand aucun dossier n'est défini, **bleu plein**
-(`ElementColor.Primary`, `#9595f8`, le bleu des boutons `+`) quand le dossier est défini et sa
-permission accordée, **même bleu atténué** (opacité réduite) quand la permission doit être
-renouvelée ; son infobulle (`title` et `aria-label`) porte l'état, aucune note adjacente ne
+la rangée du bouton **Informations sur le modèle**, sous la barre du haut : **vert plein**
+(`ElementColor.Success`) dans tous les cas, seulement atténué (opacité réduite) quand la
+permission doit être renouvelée ; son infobulle (`title` et `aria-label`) porte l'état, aucune note adjacente ne
 subsiste. Le sélecteur s'ouvre dans le dossier courant (`showDirectoryPicker(..., startIn: handle)`),
 et l'option est ignorée proprement quand le handle manque ou que le navigateur la refuse. Tests :
 `core/src/commonTest/.../CaptureTest.kt` — nom et nettoyage du nom de modèle, chemin relatif
@@ -820,7 +818,7 @@ Le code Kotlin/JS est compilé en **AMD modules** (`moduleKind = "amd"`), charge
 | `SimulationRunController.kt` | Contrôleur de la simulation : lecture complète, lecture, pas, settings, répercussion sur les charts. |
 | `PlotterController.kt` | Graphique via **data2viz** (LinePlotter) + Legende; `push(x, ys)`, `reset()`. |
 | `BulmaPage.kt` | Interface commune pour les écrans Bulma (modal, notification, erreur). |
-| `capture/WorkFolder.kt` / `capture/WorkFolderController.kt` | Dossier de travail des captures : base IndexedDB propre (`centyllion-home`/`handles`/`home`, ancienne clé `workFolder` de `centyllion-files` supprimée sans migration), picker (`startIn` sur le dossier courant), permission (`queryPermission`/`requestPermission`), écriture dans `<dossier>/captures/<modèle>/` (extension `.jpg` ou `.png` selon le format de l'onglet Enregistrements, §6.5quater) ou téléchargement ; `RecordingPreferences.kt` (même dossier) porte les deux fonctions de `localStorage` des réglages d'enregistrement ; bouton maison plein (`fa-home`) dans la rangée du bouton « Informations sur le modèle » : magenta (`ElementColor.Danger`, `#d24193`) quand aucun dossier n'est défini, bleu (`ElementColor.Primary`, `#9595f8`) quand il l'est, même bleu atténué quand la permission doit être renouvelée ; infobulle `title`/`aria-label` portant l'état, aucune note adjacente. Aucune image en stockage navigateur. |
+| `capture/WorkFolder.kt` / `capture/WorkFolderController.kt` | Dossier de travail des captures : base IndexedDB propre (`centyllion-home`/`handles`/`home`, ancienne clé `workFolder` de `centyllion-files` supprimée sans migration), picker (`startIn` sur le dossier courant), permission (`queryPermission`/`requestPermission`), écriture dans `<dossier>/captures/<modèle>/` (extension `.jpg` ou `.png` selon le format de l'onglet Enregistrements, §6.5quater) ou téléchargement ; `RecordingPreferences.kt` (même dossier) porte les deux fonctions de `localStorage` des réglages d'enregistrement ; bouton maison plein (`fa-home`) dans la rangée du bouton « Informations sur le modèle », vert (`ElementColor.Success`) dans tous les cas, atténué quand la permission doit être renouvelée ; infobulle `title`/`aria-label` portant l'état, aucune note adjacente. Aucune image en stockage navigateur. |
 | `TutorialLayer.kt` | Tour du tutorial (étapes, validation, navigation, conclusion) ; supprime ses widgets au redémarrage. |
 | `BacteriasTutorial.kt` / `FieldTutorial.kt` | Tutoriels débutants pas-à-pas (bactéries, champs). |
 | `GameOfLifeTutorial.kt` / `ActionsTutorial.kt` / `FieldFormulaTutorial.kt` | Tutoriels experts : `count(0)`, actions + `age(1)`, équation Champ animée. |

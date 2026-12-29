@@ -225,18 +225,10 @@ class DrawingFieldsTutorial(
         TutorialStep(
             title = i18n("Select the first field"),
             content = listOf(
-                p(i18n("In the explorer, click the first field row. The field tools act on the fields selected in the explorer."))
+                p(i18n("In the explorer, click the first field row. The drawing bar switches automatically to the field tools (brush, rectangle, circle, line, fill and eraser)."))
             ),
             selector = { fieldRow(0) },
             validated = { page.modelController.selectedFieldIds == setOf(0) }
-        ),
-        TutorialStep(
-            title = i18n("Switch to Field drawing"),
-            content = listOf(
-                p(i18n("In the drawing bar, choose Field in the Agent / Field list. The bar switches to the field tools (brush, rectangle, circle, line, fill and eraser)."))
-            ),
-            selector = { view.drawingModeControl },
-            validated = { view.drawingModeIsField }
         ),
         TutorialStep(
             title = i18n("Exclude all agents"),

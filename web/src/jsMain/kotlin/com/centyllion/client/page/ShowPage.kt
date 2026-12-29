@@ -210,7 +210,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         simulationController.appendJournal(level, appContext.locale.i18n(content, *parameters))
     }
 
-    val modelInfoButton = Button(i18n("Model information"), Icon("info-circle")) {
+    val modelInfoButton = Button(i18n("Model information"), Icon("info-circle"), color = ElementColor.Success) {
         val nameInput = Input(model.model.name, placeholder = i18n("Model Name"), rounded = true)
         val descriptionInput = TextArea(
             model.model.description, placeholder = i18n("Model Description"), rows = "6"
@@ -228,10 +228,6 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             },
             Button(i18n("Cancel"), color = ElementColor.Light) { }
         )
-    }.apply {
-        root.style.backgroundColor = "#e0218a"
-        root.style.borderColor = "#e0218a"
-        root.style.color = "white"
     }
 
     /** Description of the model: saved in the file, empty by default. */

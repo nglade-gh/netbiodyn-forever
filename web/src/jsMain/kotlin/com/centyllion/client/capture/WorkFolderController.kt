@@ -13,11 +13,9 @@ import org.w3c.dom.HTMLElement
  * icon-only button carrying the FontAwesome `fa-home` icon ([IconStyle.Solid], a full house, never
  * an outline). It is always filled, and its colour tells the state of the folder:
  *
- * - **not defined** (or no directory access at all): the magenta of the danger colour of the theme,
- *   `#d24193`, which `ElementColor.Danger` already paints on a filled button;
- * - **defined and granted**: the blue of the project, `#9595f8`, the primary colour of the `+`
- *   buttons of the model (`ElementColor.Primary`);
- * - **permission to renew**: the same blue, dimmed by a reduced opacity, so a click that reconnects
+ * - **not defined** (or no directory access at all): green (`ElementColor.Success`);
+ * - **defined and granted**: the same green;
+ * - **permission to renew**: the same green, dimmed by a reduced opacity, so a click that reconnects
  *   the folder is expected.
  *
  * The colours come from the classes of the theme (no inline colour, so the hover and focus rules
@@ -38,7 +36,7 @@ class WorkFolderController(private val page: BulmaPage) {
 
     /** Home button: opens the dialog, beside the model information button. */
     private val homeButton = iconButton(
-        Icon("home", style = IconStyle.Solid), ElementColor.Danger, outlined = false
+        Icon("home", style = IconStyle.Solid), ElementColor.Success, outlined = false
     ) { showDialog() }.apply {
         // the icon-only button needs its own label: the tooltip and the accessible name are the
         // label of the control
@@ -89,16 +87,9 @@ class WorkFolderController(private val page: BulmaPage) {
         val state = WorkFolder.state
         val set = state == WorkFolderState.DEFINED
         val renew = state == WorkFolderState.PERMISSION_TO_RENEW
-        // a full house in both states: the colour alone tells them apart
+        // a full house, green in every state; a permission to renew is only dimmed
         homeButton.outlined = false
-        homeButton.color = if (set || renew) {
-            // the blue of the `+` buttons of the model (#9595f8)
-            ElementColor.Primary
-        } else {
-            // the magenta of the danger colour of the theme (#d24193)
-            ElementColor.Danger
-        }
-        // a folder whose permission must be renewed keeps the blue, but dimmed
+        homeButton.color = ElementColor.Success
         homeButton.root.style.opacity = if (renew) "0.55" else "1"
         val label = tooltipText()
         homeButton.root.setAttribute("title", label)
@@ -121,18 +112,7 @@ class WorkFolderController(private val page: BulmaPage) {
         val body = mutableListOf<BulmaElement>()
         body += p(stateText()).apply { root.classList.add("has-text-weight-bold") }
         body += p(
-            page.i18n(
-                "A capture is a JPEG picture of the simulation view, taken at the end of the step that asks for it. " +
-                    "It is written in the folder captures of the working folder, then in a sub-folder named after " +
-                    "the model, as %0; both folders are created when needed.",
-                "captures/GoL_Modifiers/GoL_Modifiers__12.jpg"
-            )
-        )
-        body += p(
-            page.i18n(
-                "The browser remembers only the folder itself, in its own database: no picture is stored in the " +
-                    "browser, a capture goes to the folder or to a download, nowhere else."
-            )
+            page.i18n("Folder where your NetBioDyn project is saved, including its captures and data exports.")
         )
         if (!WorkFolder.isSupported()) {
             body += p(
@@ -146,13 +126,6 @@ class WorkFolderController(private val page: BulmaPage) {
             )
             return
         }
-        body += p(
-            page.i18n(
-                "The browser may ask for the permission again after a restart: the button Reconnect gives it back " +
-                    "without choosing the folder a second time. As long as it is not granted, the captures are downloaded."
-            )
-        )
-
         val buttons = mutableListOf<Button>()
         buttons += Button(page.i18n("Choose a folder…"), Icon("folder-open"), color = ElementColor.Primary) {
             chooseFolder()

@@ -153,6 +153,22 @@ class FieldBoundsProxyTest {
     }
 
     @Test
+    fun repeatedFieldEditsKeepPhysicsAndLinkedSystem() {
+        val initial = Field(id = 0, name = "u", speed = 0f, halfLife = 0)
+        val step1 = baseModel(initial).updateField(initial, initial.copy(speed = 0.4f))
+        val afterSpeed = step1.fields[0]
+        assertEquals(0.4f, afterSpeed.speed)
+        assertNotNull(step1.generatedFieldSystemFor(0))
+
+        val step2 = step1.updateField(afterSpeed, afterSpeed.copy(halfLife = 5))
+        val afterHalfLife = step2.fields[0]
+        assertEquals(0.4f, afterHalfLife.speed)
+        assertEquals(5, afterHalfLife.halfLife)
+        assertNotNull(step2.generatedFieldSystemFor(0))
+        assertEquals(FieldProxySystem(0), step2.generatedFieldSystemFor(0)!!.fieldProxy)
+    }
+
+    @Test
     fun addingUserFieldSystemDetachesFieldProxy() {
         val old = Field(id = 0, name = "u", speed = 0f, halfLife = 0)
         val new = old.copy(speed = 0.4f, halfLife = 5)

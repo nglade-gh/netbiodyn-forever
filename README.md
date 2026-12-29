@@ -133,10 +133,8 @@ Permission à renouveler ») — laisse choisir un dossier du disque, redonner l
 permission ou oublier le dossier ; le sélecteur s'ouvre dans le dossier de travail
 courant. Les images vont alors dans `captures/NOM_MODELE/NOM_MODELE__PAS.jpg`
 (`MonDossier/captures/GoL_Modifiers/GoL_Modifiers__12.jpg`), les deux niveaux étant
-créés au besoin. Le bouton est **magenta plein** (`#d24193`, la couleur danger du
-thème) quand aucun dossier n'est défini, **bleu plein** (`#9595f8`, le bleu des
-boutons `+` du modèle) quand le dossier est défini et accessible, et **même bleu
-atténué** quand la permission doit être renouvelée.
+créés au besoin. Le bouton est **vert plein** (`ElementColor.Success`) dans tous les
+cas ; il est seulement **atténué** quand la permission doit être renouvelée.
 
 Le dossier est mémorisé **à part de tout le reste** : son `handle` vit dans sa
 propre base IndexedDB (`centyllion-home` v1, magasin `handles`, clé `home`), qui ne
@@ -688,7 +686,7 @@ défaut), **Rendering** (`Rendu`), **Drawing** (`Dessin`) et **Editing** (`Édit
 **Rendering** regroupe sur une même ligne les interrupteurs `Render`, `Display agents`
 (`Afficher les agents`) et `Grid` (`Grille`), la palette et le curseur `Saturation min` ; **Drawing**
 regroupe sur deux lignes compactes, alignées à gauche et centrées verticalement dans la fenêtre,
-la barre de dessin d'agents ou de champs (sélecteur Agent/Champ à gauche, outils et propriétés adaptés) ; **Editing** regroupe les deux lignes d'édition
+la barre de dessin, choisie automatiquement selon la sélection (outils et propriétés d'agents si un agent est sélectionné, outils de champs si un ou plusieurs champs le sont, sinon le message « Sélectionnez un agent ou un ou plusieurs champs (crtl+click) dans le navigateur ») ; **Editing** regroupe les deux lignes d'édition
 (copier/couper/coller/stencil, puis supprimer/pivoter/miroirs/désélectionner et les options de
 collage). Les fenêtres compactes
 partagent la classe `.centy-mode-row` et une **hauteur fixe égale à celle du mode Editing**
@@ -733,10 +731,12 @@ précédent. Tests noyau : `FieldPaletteTest` (normalisation, plage constante/Na
 bornes des palettes, correspondance des libellés de palette, conservation des défauts d'affichage
 et omission des valeurs par défaut).
 
-**Édition des champs par dessin.** La fenêtre **Drawing** commence à gauche par la liste
-**Agent / Champ** (`Mode de dessin`), affichée en orange et en gras. En mode Champ, le choix
-**Remplacer / Ajouter** (`108 px`, « Remplacer » entier) se place juste après cette liste, avant
-les icônes, et les propriétés du champ occupent la ligne du bas. La liste de champs de la barre
+**Édition des champs par dessin.** La fenêtre **Drawing** n'a pas de sélecteur de mode : la
+barre choisit automatiquement les outils d'agents si un agent est sélectionné, les outils de
+champs si un ou plusieurs champs sont sélectionnés, et affiche sinon le message « Sélectionnez un
+agent ou un ou plusieurs champs (crtl+click) dans le navigateur ». En mode Champ, le choix
+**Remplacer / Ajouter** (`108 px`, « Remplacer » entier) se place à gauche avant les icônes, et
+les propriétés du champ occupent la ligne du bas. La liste de champs de la barre
 a été supprimée : la sélection se fait dans l'explorateur. Un clic simple sélectionne un champ ;
 **Ctrl/Cmd/Maj + clic** ajoute ou retire un champ de la sélection multiple (les agents restent en
 sélection simple). Toutes les opérations de dessin s'appliquent ensemble aux champs
