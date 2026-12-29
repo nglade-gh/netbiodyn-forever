@@ -1207,9 +1207,10 @@ Le bouton **Save As** crée un **dossier de projet** `<Nom>/` contenant `<Nom>.n
 Access (`showDirectoryPicker`) n'existe que dans les navigateurs Chromium et sur un contexte
 sécurisé (HTTPS ou `localhost`) ; la cascade est :
 
-1. `showDirectoryPicker` (Chromium + contexte sécurisé) : après la saisie du nom, l'utilisateur
-   choisit le dossier parent ; `ProjectFolder.createProjectFolder` crée ou récupère
-   `<Nom>/` (confirmation si le dossier existe déjà), écrit `<Nom>.nbd2`, crée `<Nom>.paul`,
+1. `showDirectoryPicker` (Chromium + contexte sécurisé) : si le dossier de travail (home) est
+   défini et accessible, le projet y est créé directement ; sinon le sélecteur du dossier parent
+   s'ouvre **avant** la saisie du nom (activation utilisateur), puis `ProjectFolder.createProjectFolder`
+   crée ou récupère `<Nom>/` (confirmation si le dossier existe déjà), écrit `<Nom>.nbd2`, crée `<Nom>.paul`,
    `captures/` et `exports/` (`prepareProject`), adopte le dossier comme dossier de travail et
    journalise/notifie `Parent/Nom` (le navigateur ne donne pas le chemin absolu). Une erreur
    d'écriture est signalée, jamais masquée par un succès ;
