@@ -3,6 +3,8 @@ package com.centyllion.nisma
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NismaProtocolTest {
@@ -60,6 +62,21 @@ class NismaProtocolTest {
         assertFalse(NismaProtocol.base64UrlEncode("a+b/c").contains('+'))
         assertFalse(NismaProtocol.base64UrlEncode("a+b/c").contains('/'))
         assertFalse(NismaProtocol.base64UrlEncode("a+b/c").contains('='))
+    }
+
+    @Test
+    fun base64UrlDecodeRoundTripsEncodedText() {
+        val samples = listOf("", "a", "ab", "abc", "hello", "é", "ligne1\nligne2",
+            "Jeu de la vie — deux comportements", "{\"ok\":true,\"source\":\"# declare\"}")
+        for (sample in samples) {
+            assertEquals(sample, NismaProtocol.base64UrlDecode(NismaProtocol.base64UrlEncode(sample)))
+        }
+        assertNotNull(NismaProtocol.base64UrlDecode("YQ"))
+        assertNull(NismaProtocol.base64UrlDecode("a+b"))
+        assertNull(NismaProtocol.base64UrlDecode("a/b"))
+        assertNull(NismaProtocol.base64UrlDecode("a="))
+        assertNull(NismaProtocol.base64UrlDecode("A"))
+        assertNull(NismaProtocol.base64UrlDecode("AAAAA"))
     }
 
     @Test

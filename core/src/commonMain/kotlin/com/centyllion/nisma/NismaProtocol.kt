@@ -40,6 +40,8 @@ object NismaProtocol {
     const val PAYLOAD_VERSION = 1
     const val MAX_NBD2 = 5_000_000
     const val MAX_SOURCE = 1_000_000
+    const val HASH_PREFIX = "nisma-handoff="
+    const val MAX_HASH_HANDOFF_CHARS = 1_000_000
 
     private const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
@@ -99,6 +101,38 @@ object NismaProtocol {
         if (handoff.source.length > MAX_SOURCE) return false
         if (expectedSession.isNotEmpty() && handoff.session != expectedSession) return false
         return true
+    }
+
+    /**
+     * Décode un texte base64url sans remplissage en UTF-8 ; null si l'entrée est invalide ou
+     * trop longue. Sert au repli de transfert par fragment d'URL (`#nisma-handoff=…`).
+     */
+    fun base64UrlDecode(text: String): String? {
+        if (text.length > MAX_HASH_HANDOFF_CHARS) return null
+        val clean = text.trim()
+        if (clean.isEmpty()) return ""
+        val out = ByteArray((clean.length * 3) / 4 + 3)
+        var outLen = 0
+        var buffer = 0
+        var bits = 0
+        for (c in clean) {
+            val value = when (c) {
+                in 'A'..'Z' -> c - 'A'
+                in 'a'..'z' -> c - 'a' + 26
+                in '0'..'9' -> c - '0' + 52
+                '-' -> 62
+                '_' -> 63
+                else -> return null
+            }
+            buffer = (buffer shl 6) or value
+            bits += 6
+            if (bits >= 8) {
+                bits -= 8
+                out[outLen++] = ((buffer shr bits) and 0xFF).toByte()
+            }
+        }
+        if (bits >= 6) return null
+        return out.decodeToString(0, outLen)
     }
 
     /** Base64url sans remplissage d'un texte UTF-8 (fragment `#source=` de l'URL NISMA). */

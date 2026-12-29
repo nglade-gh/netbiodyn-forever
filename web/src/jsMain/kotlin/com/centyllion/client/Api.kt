@@ -41,6 +41,6 @@ class Api(val dbUrl: String) {
             .then { json -> netbiodynJson.decodeFromString<ModelAndSimulation>(json) }
 
     fun fetchVersion() =
-        fetch("GET", "/version.json").then { netbiodynJson.decodeFromString(Version.serializer(), it) }
+        fetch("GET", "version.json").then { netbiodynJson.decodeFromString(Version.serializer(), it) }
 
 }

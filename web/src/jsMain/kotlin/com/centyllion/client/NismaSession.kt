@@ -2,11 +2,21 @@ package com.centyllion.client
 
 import com.centyllion.nisma.NismaModelPayload
 import com.centyllion.nisma.NismaProtocol
+import com.centyllion.nisma.NismaHandoff
 import kotlinx.browser.window
 import org.w3c.dom.url.URLSearchParams
 
-/** Jeton de transfert à consommer au chargement de la page. */
-class PendingHandoff(val origin: String, val id: String, val session: String)
+/**
+ * Jeton de transfert à consommer au chargement de la page.
+ * [payload] non nul = modèle déjà décodé depuis le fragment `#nisma-handoff=` (repli statique) ;
+ * `id == "local"` = lecture du stockage local de la même origine (repli statique).
+ */
+class PendingHandoff(
+    val origin: String,
+    val id: String,
+    val session: String,
+    val payload: NismaHandoff? = null,
+)
 
 /**
  * Session liée à l'éditeur NISMA, sans authentification :
@@ -95,6 +105,22 @@ class NismaSession {
      */
     fun pendingHandoff(): PendingHandoff? {
         if (!isConfigured) return null
+        // Repli statique sans serveur : modèle encodé dans le fragment `#nisma-handoff=…`
+        val hash = window.location.hash ?: ""
+        val hashPrefix = "#" + NismaProtocol.HASH_PREFIX
+        if (hash.startsWith(hashPrefix)) {
+            val decoded = NismaProtocol.base64UrlDecode(hash.substring(hashPrefix.length))
+            val payload = try {
+                decoded?.let { netbiodynJson.decodeFromString(NismaHandoff.serializer(), it) }
+            } catch (_: Throwable) { null }
+            val stored = try { window.sessionStorage.getItem(SESSION_KEY) } catch (_: Throwable) { null }
+            val valid = payload != null &&
+                (stored.isNullOrEmpty() || payload.session.isEmpty() || stored == payload.session) &&
+                NismaProtocol.acceptsHandoffResponse(payload, payload.session)
+            clearHash()
+            if (!valid) return null
+            return PendingHandoff("", "hash", payload!!.session, payload)
+        }
         val params = try { URLSearchParams(window.location.search) } catch (_: Throwable) { return null }
         if (params.get("from") != "nisma") return null
         val id = params.get("handoff") ?: return null
@@ -111,6 +137,12 @@ class NismaSession {
         }
         clearSessionParams(params)
         return PendingHandoff(paramsOrigin, id, sessionParam)
+    }
+
+    private fun clearHash() {
+        try {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search)
+        } catch (_: Throwable) { /* historique indisponible */ }
     }
 
     private fun clearSessionParams(params: URLSearchParams) {
