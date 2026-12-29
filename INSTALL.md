@@ -4,6 +4,45 @@ Document opérationnel pour la pile **NetBioDyn Forever** (SPA statique Kotlin/J
 (service ASP.NET de compilation NISMA, ou export statique WASM), avec la session liée entre les
 deux. Il s'adresse à un humain comme à une IA qui doit exécuter l'installation complète.
 
+
+> **Document commun aux deux dépôts.** Ce fichier existe à l'identique dans
+> `NISMA/INSTALL.md` et dans `Centyllion/NetBioDyn_Forever/INSTALL.md` : chaque dépôt étant
+> cloné séparément, l'IA qui déploie l'un doit pouvoir lire toutes les instructions de l'autre
+> sans dépendre de fichiers restés hors git. Toute correction doit être reportée dans les deux
+> copies.
+
+## Où sont les dépôts, les modèles et les scripts non versionnés
+
+Arborescence de travail attendue (les chemins ci-dessous sont ceux du workspace ; adapter la
+base `~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators` ou
+`/workspace/Prog/Simulateurs/NetBioDyn_Simulators` à la machine) :
+
+```
+NetBioDyn_Simulators/
+├── NISMA/                              # dépôt git NISMA (branche de travail : solveurs)
+├── Centyllion/NetBioDyn_Forever/       # dépôt git NetBioDyn Forever (branche main)
+├── NetBioDyn_Models/                   # données de référence, hors git
+├── Centyllion/test.sh, build.sh…       # enveloppes de développement, hors dépôt
+└── INSTALL.md                          # copie racine hors git (facultative)
+```
+
+- Depuis le dépôt **NISMA** (`cwd = NISMA/`) : workspace = `..`, NetBioDyn Forever =
+  `../Centyllion/NetBioDyn_Forever`, modèles = `../NetBioDyn_Models`.
+- Depuis le dépôt **NetBioDyn Forever** (`cwd = Centyllion/NetBioDyn_Forever/`) : workspace =
+  `../..`, NISMA = `../../NISMA`, modèles = `../../NetBioDyn_Models`.
+- Les commandes de ce document sont écrites depuis la racine du workspace (elles commencent
+  souvent par `cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/...`). Depuis un dépôt,
+  faire d'abord `cd` vers le workspace ou utiliser les chemins relatifs ci-dessus.
+- `NetBioDyn_Models/` n'est dans aucun dépôt git : le copier depuis une machine de confiance
+  (`scp -r chouette:Documents/Prog/Simulateurs/NetBioDyn_Simulators/NetBioDyn_Models/. NetBioDyn_Models/`).
+- Les scripts `Centyllion/test.sh` et `Centyllion/build.sh` et le script racine `launch.sh` ne
+  sont pas versionnés. S'ils manquent, utiliser les commandes Gradle/.NET directes données en
+  §3.2 et §6.1.1, ou les scripts versionnés `NISMA/launch.sh`,
+  `Centyllion/NetBioDyn_Forever/launch.sh` et `NISMA/publish_static.sh`.
+- Clones neufs : `git clone https://github.com/nglade-gh/netbiodyn-forever.git
+  Centyllion/NetBioDyn_Forever` et `git clone https://github.com/nglade-gh/NISMA.git NISMA`
+  (`git -C NISMA checkout solveurs`).
+
 ## Prompt de déploiement (à lire et appliquer avant toute action)
 
 Tu es l'agent chargé de déployer **NetBioDyn Forever** et **NISMA**. Tu travailles sur le dépôt
@@ -182,7 +221,7 @@ cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators
 Comportement :
 
 - `NetBioDyn_Forever` (défaut `NF_BRANCH=main`, `NF_PUSH_BRANCH=main`), `Endless_Bloom` (`EB_BRANCH=main`),
-  `NISMA` (`NISMA_BRANCH=master`), `NetBioDyn_Design` : la branche attendue est vérifiée des deux
+  `NISMA` (`NISMA_BRANCH=solveurs`), `NetBioDyn_Design` : la branche attendue est vérifiée des deux
   côtés, l'arbre local doit être propre, puis fast-forward depuis `chouette` et push sur `origin`
   (sans `--push` : pas de push).
 - **Branche de fonctionnalité** : donner les deux variables, sinon le script pousse `HEAD` dans
@@ -203,7 +242,7 @@ mkdir -p ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators
 cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators
 git clone https://github.com/nglade-gh/netbiodyn-forever.git Centyllion/NetBioDyn_Forever
 git clone https://github.com/nglade-gh/NISMA.git NISMA
-git -C NISMA checkout master            # branche de travail NISMA
+git -C NISMA checkout solveurs          # branche de travail NISMA
 # optionnel, hors NISMA :
 git clone https://github.com/nglade-gh/centyllion-app-EH.git Centyllion/Endless_Bloom
 ```
@@ -250,10 +289,18 @@ python3 NISMA_Ide/tests/verify_session.py      # 228 contrôles attendus
 
 ```bash
 cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/Centyllion
-./test.sh NF        # suite noyau complète : 664 tests attendus
+./test.sh NF        # suite noyau complète : 719 tests attendus
 ./build.sh NF       # :core:jvmTest + :web:jsBrowserProductionWebpack + :web:syncJs
 ```
 
+- Si `Centyllion/test.sh` ou `Centyllion/build.sh` sont absents (dépôt seul), lancer les tâches
+  Gradle directement depuis `Centyllion/NetBioDyn_Forever` (les scripts ne sont que des
+  enveloppes `--offline` autour de ces commandes) :
+  ```bash
+  cd Centyllion/NetBioDyn_Forever
+  ./gradlew --offline :core:jvmTest --console=plain
+  ./gradlew --offline :core:jvmTest :web:jsBrowserProductionWebpack :web:syncJs --console=plain
+  ```
 - Le build écrit `Centyllion/NetBioDyn_Forever/web/webroot/js/centyllion/centyllion.js` et
   `web/webroot/version.json`. `web/webroot/nisma.json` n'est pas modifié par le build.
 - **Premier build sur un poste** : si Gradle échoue sur `No cached version available for offline
@@ -518,8 +565,15 @@ possible (§6.2 et §6.3). Les détails de comptes, 2FA et sécurité du service
 
    ```bash
    cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/Centyllion
-   ./build.sh NF                  # tests + bundle + syncJs + version.json
+   ./build.sh NF                  # tests + bundle + syncJs + version.json (si présent)
    cat NetBioDyn_Forever/web/webroot/version.json
+   ```
+
+   Si `Centyllion/build.sh` est absent (dépôt seul) :
+   ```bash
+   cd Centyllion/NetBioDyn_Forever
+   ./gradlew --offline :core:jvmTest :web:jsBrowserProductionWebpack :web:syncJs --console=plain
+   cat web/webroot/version.json
    ```
 
 2. Créer/récupérer un projet sur La Forge Éducation avec GitLab Pages (par exemple depuis le
@@ -849,7 +903,7 @@ python3 NISMA_Ide/tests/verify_session.py                               # 228 co
 
 # 2. NF
 cd ../Centyllion
-./test.sh NF                                                            # 664 tests
+./test.sh NF                                                            # 719 tests
 ./build.sh NF                                                           # bundle web
 
 # 3. Export statique (optionnel)
@@ -891,7 +945,7 @@ Recette navigateur (service, après lancement §5) :
 
 > 🤖 **ENCART IA — preuve de recette**
 >
-> - Les nombres attendus (664 tests NF, 228 contrôles NISMA) sont ceux de l'état de référence ;
+> - Les nombres attendus (719 tests NF, 228 contrôles NISMA) sont ceux de l'état de référence ;
 >   si le compte diffère, lire le journal avant de conclure.
 > - Un test navigateur réussi doit être décrit par ses observations réelles (texte du bandeau,
 >   libellés, journal, absence/erreur du jeton) ; ne pas extrapoler.
@@ -967,7 +1021,7 @@ Recette navigateur (service, après lancement §5) :
 > - [ ] État git vérifié dans chaque dépôt (`branch`, `log -1`, `status --short`) et mentionné.
 > - [ ] `dotnet build NISMA.sln` : 0 erreur (NU1900 hors ligne expliqué si présent).
 > - [ ] `python3 NISMA_Ide/tests/verify_session.py` : 228 contrôles.
-> - [ ] `./test.sh NF` : 664 tests ; `./build.sh NF` vert.
+> - [ ] `./test.sh NF` : 719 tests ; `./build.sh NF` vert.
 > - [ ] Si export statique : `./publish_static.sh dist/static "<origines>"` vert, dossier complet,
 >       `nisma-config.json` avec les bonnes origines.
 > - [ ] `nisma.json` de NF cohérent avec l'URL NISMA (Forge→VirtuLab en production, ou local)
