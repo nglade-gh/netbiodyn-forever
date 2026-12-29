@@ -60,7 +60,10 @@ manque, arrête-toi et demande-le à l'utilisateur.
    séparé sur VirtuLab, avec données privées hors racine web ; NISMA est déployé sur VirtuLab
    (service ASP.NET ou export statique). Ne tente jamais de déployer `report.php`/`admin.php` sur
    La Forge, et ne mets aucun secret dans `bugreport.json`, `nisma.json`, `appsettings.json` ou
-   un fichier versionné.
+   un fichier versionné. **Cas « les deux sur La Forge Éducation, sans backend » : suivre §6.3**
+   (co-déploiement statique PAUL + NF) : pas d'assistant IA pour PAUL, pas de `/api/handoff`, pas
+   de PHP ; lier uniquement par `nisma.json` + `allowedReturnOrigins` exacte, `postMessage` et
+   repli fragment d'URL.
 3. **Deux constructions NISMA** : la construction publique pour VirtuLab est
    `dotnet build NISMA.sln -c Release -p:NismaAssistant=false` (valeur par défaut) : **aucune
    route `/api/assistant*`** ni onglet Assistant. La construction standalone personnelle
@@ -817,18 +820,217 @@ restent disponibles.
    `GET reportUrl?health=1` avant d'annoncer la fonctionnalité active. Ce fichier et
    `nisma.json` sont des configurations d'instance à préserver lors des mises à jour (§6.4).
 
-### 6.3 Variante — NF statique + NISMA statique (sans serveur applicatif NISMA)
+### 6.3 Co-déploiement sur le web statique — NetBioDyn Forever + PAUL/NISMA sur La Forge Éducation (sans aucun backend)
 
-1. `./publish_static.sh dist/static "https://netbiodyn.example"` (origines NF définitives).
-2. Copier `dist/static/` sur un hébergement statique (ou un dossier VirtuLab ; chemins relatifs).
-   Servir avec `Cache-Control: no-cache` au moins sur `index.html`, `app.js`, `nisma-wasm.js`,
-   `nisma-config.json`, `data/*.json` ; `_framework/` peut être mis en cache longtemps.
-3. `nisma.json` de NF : URL publique de ce dossier (barre finale). Vérifier HTTPS des deux côtés.
-4. En statique : pas de `/api/handoff` (pas de jeton), pas de limite de débit serveur ; le
-   compilateur tourne dans le navigateur (WASM ~ 4,6 Mo à télécharger une fois).
-5. Limites connues : pas de mesure centralisée des usages ; portabilité navigateur WASM
-   (Chrome/Firefox/Edge récents) ; serveur web requis pour `fetch` des JSON (ouverture `file://`
-   non supportée).
+**C'est le scénario de référence quand les deux applications sont publiées sur La Forge
+Éducation (GitLab Pages)** : deux sites statiques HTTPS, **aucun backend** (ni PHP, ni ASP.NET,
+ni service applicatif), mais avec la **session liée PAUL ↔ NetBioDyn Forever au maximum de ce
+que permet le statique**. Les deux dépôts sont concernés : `NISMA/INSTALL.md` et
+`Centyllion/NetBioDyn_Forever/INSTALL.md` portent cette même section.
+
+> ⚠️ **À retenir absolument** : sur La Forge, il n'y a **pas** de backend NISMA, donc **pas
+> d'assistant IA dans PAUL**, pas de route `/api/assistant`, pas de `/api/handoff`, pas de clé
+> d'API, pas d'écriture de projets sur le serveur, et pas de `report.php`/`admin.php` PHP. Ne
+> déployez jamais ces éléments sur La Forge et ne promettez pas ces fonctions à l'utilisateur
+> final. Ce qui reste possible et doit être configuré : consultation des projets/exemples
+> exportés, compilation WASM dans le navigateur, ouverture de PAUL depuis NetBioDyn, retour du
+> modèle compilé par `postMessage` (repli par fragment d'URL), apparence locale.
+
+#### 6.3.1 Ce qui fonctionne et ce qui ne fonctionne pas
+
+| Fonction | En statique sur La Forge | Détail / configuration |
+|---|---|---|
+| Ouvrir PAUL depuis NetBioDyn (bouton **NISMA editor**) | **Oui** | `web/webroot/nisma.json` (ou `public/nisma.json`) contient l'URL HTTPS absolue de PAUL avec barre finale ; `nisma-config.json` de PAUL autorise l'origine exacte de NF. |
+| Compiler un script NISMA dans PAUL | **Oui** | Compilateur WASM `NISMA_Wasm` / `nisma-wasm.js` + `_framework/` : tourne dans le navigateur, aucun appel serveur. |
+| Renvoyer le modèle compilé vers NetBioDyn | **Oui, au mieux du statique** | 1) `postMessage` vers `window.opener` (cas nominal) ; 2) si pas d'ouvrant / COOP : ouverture de l'URL NF avec fragment `#nisma-handoff=<base64url(...)>` (plafond 700 000 caractères côté PAUL, 1 000 000 côté NF) ; 3) sinon « Enregistrer sous » + import manuel du `.nbd2`. |
+| Transfert par jeton `/api/handoff` | **Non** | Route inexistante sans backend ; c'est le repli n° 2 (fragment) qui s'applique en statique, pas le jeton. |
+| Lire les projets et exemples PAUL | **Oui (lecture seule)** | Contenu figé à l'export : `data/projects.json`, `data/examples.json`, `data/help.json`, `data/filetypes.json`, `projects/<Id>/…`. Pour mettre à jour : réexporter et republier. |
+| Modifier/créer/supprimer des fichiers ou dossiers, ajouter des ressources, liens URL, liens symboliques, enregistrer un `.ni`/`.md` | **Non** | Toutes les routes `/api/project…`, `/api/home…`, `/api/filetypes` sont absentes en statique ; l'interface masque/désactive les actions serveur et passe en lecture seule. |
+| Réglages Home / Assistant IA / Types de fichiers | **Non modifiables** | Snapshot statique ; seuls les réglages d'apparence (thème, coloration, police, taille) restent modifiables localement (`localStorage`). |
+| Assistant IA dans PAUL | **Non** | PAUL statique est construit sans `NismaAssistant` (pas de route `/api/assistant`, pas d'onglet Assistant, pas de clé d'API). Ne jamais saisir de clé dans un déploiement Forge. |
+| Signalement de bug / console Admin | **Non sur La Forge** | `report.php`/`admin.php` et stockage privé ne peuvent pas tourner sur La Forge (Pages = statique). Sans backend de signalement, les boutons affichent « Cette fonctionnalité n'est pas encore active ». Un backend PHP séparé sur VirtuLab reste possible (§6.1.2) mais ce n'est plus un déploiement « sans backend ». |
+| Transfert `localStorage` entre PAUL et NF | **Uniquement même origine** | Deux projets GitLab Pages distincts ont deux origines différentes (`https://projet-a…` ≠ `https://projet-b…`) : ce repli n'est pas utilisé entre eux ; le repli réel est le fragment d'URL. |
+| Persistance multi-utilisateurs / base de données | **Non** | Aucune persistance serveur ; brouillon local au navigateur uniquement, effacé selon les règles du navigateur. |
+
+#### 6.3.2 Configuration minimale et exacte (origines)
+
+Noter les deux URLs **définitives** avant de construire :
+
+- NF sur La Forge : `https://<projet-nf>-<suffixe>.forge.apps.education.fr/`
+  → origine exacte (sans slash final) : `https://<projet-nf>-<suffixe>.forge.apps.education.fr`
+- PAUL/NISMA sur La Forge : `https://<projet-nisma>-<suffixe>.forge.apps.education.fr/`
+  → origine exacte : `https://<projet-nisma>-<suffixe>.forge.apps.education.fr`
+
+Règles impératives :
+
+1. **HTTPS des deux côtés** (une page HTTPS ne peut pas ouvrir/contacter utilement une URL HTTP ;
+   et l'origine `http://…` ne correspondrait pas à `https://…` dans l'allowlist).
+2. Sur La Forge, activer **« Utiliser un domaine unique »** pour chaque projet Pages (URL à la
+   racine du sous-domaine). Sinon les chemins absolus et les URLs configurées ne correspondent
+   plus. Les deux projets sont deux origines distinctes, c'est normal et prévu.
+3. `public/nisma.json` côté NF : **une seule URL absolue**, avec **barre finale**, vers PAUL :
+   ```json
+   {"url": "https://<projet-nisma>-<suffixe>.forge.apps.education.fr/"}
+   ```
+   Ni commentaire, ni clé supplémentaire, ni URL relative, ni `localhost` en production.
+4. `dist/static/nisma-config.json` côté PAUL (produit par `publish_static.sh`) doit contenir :
+   ```json
+   {
+     "mode": "static",
+     "backend": false,
+     "allowedReturnOrigins": ["https://<projet-nf>-<suffixe>.forge.apps.education.fr"]
+   }
+   ```
+   L'origine est comparée **caractère par caractère** (schéma, hôte, port ; sans slash final).
+   `http://` ≠ `https://`, `www.` ≠ sans `www.`, un port différent ne passe pas. Pour ajouter
+   plusieurs origines NF (test et production), les séparer par une virgule dans l'argument de
+   `publish_static.sh`.
+5. Ne jamais mettre `bugreport.json` pointant vers un backend inexistant, ni de secret, ni de
+   clé d'API dans `public/`. Sans `bugreport.json`, les boutons de signalement/admin restent
+   inactifs : comportement normal en Forge seule.
+6. Conserver les fichiers d'instance `public/nisma.json` (et `public/bugreport.json` s'il existe
+   pour un backend VirtuLab séparé) lors de chaque mise à jour : `rsync --delete` doit utiliser
+   `--exclude='nisma.json' --exclude='bugreport.json'` (voir §6.4).
+7. **PAUL statique n'a pas d'assistant** : ne pas lancer `publish_static.sh` en espérant une
+   option IA ; le build statique est toujours sans backend. L'assistant (et la clé) n'existent
+   que dans la version service locale (`-p:NismaAssistant=true`, hors Forge).
+
+#### 6.3.3 Procédure pas à pas
+
+1. **Déterminer les deux URLs Forge** (par exemple créer deux projets GitLab Pages sur La Forge,
+   chacun avec `.gitlab-ci.yml` et dossier `public/` ; conserver le `.gitlab-ci.yml` du modèle).
+   Exemple de noms : `nf-<suffixe>.forge.apps.education.fr` et
+   `paul-<suffixe>.forge.apps.education.fr`. Vérifier que « Utiliser un domaine unique » est
+   coché dans **Déploiement → Pages** pour les deux.
+2. **Construire NetBioDyn Forever** :
+   ```bash
+   cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/Centyllion/NetBioDyn_Forever
+   ./gradlew --offline :core:jvmTest :web:jsBrowserProductionWebpack :web:syncJs --console=plain
+   # ou, si présent : cd ../ && ./build.sh NF
+   cat web/webroot/version.json
+   ```
+   Copier le contenu de `web/webroot/` dans le dossier `public/` du dépôt Forge de NF, en
+   **excluant** les fichiers d'instance :
+   ```bash
+   rsync -a --delete --exclude='.git' \
+     --exclude='bugreport.json' --exclude='nisma.json' \
+     Centyllion/NetBioDyn_Forever/web/webroot/ /chemin/depot-forge-nf/public/
+   ```
+   Écrire `public/nisma.json` avec l'URL HTTPS de PAUL (barre finale), committer et pousser sur
+   le dépôt Forge de NF ; laisser GitLab Pages déployer.
+3. **Construire PAUL/NISMA en statique** avec l'**origine exacte de NF** :
+   ```bash
+   cd ~/Datas/Documents/Prog/Simulateurs/NetBioDyn_Simulators/NISMA
+   ./publish_static.sh dist/static "https://<projet-nf>-<suffixe>.forge.apps.education.fr"
+   cat dist/static/nisma-config.json        # vérifier mode=static, backend=false, allowedReturnOrigins
+   ```
+   Copier **tout** `dist/static/` dans le dossier `public/` du dépôt Forge de PAUL (y compris
+   `_framework/`, `nisma-wasm.js`, `data/`, `nisma-config.json`), committer et pousser.
+   Ne pas copier `NISMA/dist/` entier : seul le dossier `static/` est le site.
+4. **Mettre à jour `public/nisma.json` de NF** s'il avait été écrit avec une URL provisoire :
+   l'URL finale de PAUL doit être identique à celle servie, barre finale comprise.
+5. **Vérifier** selon la recette §6.3.4 avant d'annoncer le déploiement terminé.
+
+#### 6.3.4 Liaison réelle entre les deux sites statiques (fonctionnement détaillé)
+
+1. L'utilisateur ouvre NF sur `https://<projet-nf>…/` et clique **NISMA editor**. NF lit
+   `nisma.json` et ouvre un nouvel onglet vers l'URL PAUL avec un identifiant de session et
+   l'origine/URL de NF dans la requête :
+   ```
+   https://<projet-nisma>…/?from=netbiodyn&session=<nonce>&nf_origin=https%3A%2F%2F<projet-nf>…&nf_url=https%3A%2F%2F<projet-nf>…%2F#source=<base64url>
+   ```
+   Le fragment `#source=` (source éventuelle) n'est jamais envoyé au serveur ; PAUL le lit puis
+   l'efface de l'URL.
+2. PAUL vérifie que `nf_origin` figure exactement dans `allowedReturnOrigins` de son
+   `nisma-config.json`. Si non : bandeau « Ouverture depuis NetBioDyn (…) refusée : ajoutez cette
+   origine à NISMA_ALLOWED_RETURN_ORIGINS… » (en statique, corriger `allowedReturnOrigins` en
+   reconstruisant l'export ou en éditant `nisma-config.json` puis en republiant). Si oui : bandeau
+   de session liée, éditeur chargé, compilation possible.
+3. L'utilisateur compile (Ctrl+Entrée) : le compilateur WASM produit le `.nbd2` localement,
+   puis **Envoyer vers NetBioDyn** s'active.
+4. Au clic **Envoyer vers NetBioDyn** :
+   - **Cas nominal** : `window.opener.postMessage({type:"nisma:model",…}, nf_origin)` ; NF
+     reçoit le modèle, demande confirmation si un modèle non vide est ouvert, charge le modèle et
+     le source ; l'onglet PAUL se referme (ou revient à NF). Aucun appel serveur, aucun jeton.
+   - **Repli 1 (même origine uniquement)** : si PAUL et NF partageaient la même origine (ce n'est
+     pas le cas de deux projets Pages distincts), PAUL écrit dans `localStorage`
+     (`nisma.handoff.<session>`) et ouvre NF avec `?from=nisma&handoff=local…`.
+   - **Repli 2 (origines différentes, cas Forge standard)** : si `window.opener` est absent/fermé
+     (bloqueur de fenêtres, COOP, onglet rouvert à la main avec la même URL liée), PAUL ouvre
+     NF avec le modèle encodé en base64url dans le fragment :
+     `https://<projet-nf>…/#nisma-handoff=<base64url(JSON {ok,nbd2,source,session})>`.
+     Limite : **700 000 caractères** côté PAUL (le payload contient le `.nbd2` et le source) ;
+     NF accepte jusqu'à 1 000 000 caractères puis efface le fragment après lecture.
+   - **Repli 3** : si la popup est bloquée ou le payload dépasse la limite, PAUL affiche le
+     message invitant à **« Enregistrer sous »** le `.nbd2` puis l'ouvrir dans NF (Nouveau /
+     Importer).
+5. **Ce qui n'existe pas en statique** : `/api/handoff` (jeton), `/api/assistant`,
+   `/api/projects`, `/api/home`, `/api/filetypes`, toute écriture serveur. Toute erreur réseau
+   vers ces chemins en statique est normale et ne doit pas être « corrigée » par un backend
+   improvisé sur La Forge. Les échanges PAUL↔NF se limitent à `postMessage`, au fragment d'URL
+   et au téléchargement local du `.nbd2`.
+
+#### 6.3.5 Recette de vérification (à exécuter réellement)
+
+```bash
+# 1) Sites et fichiers statiques (remplacer les URLs)
+curl -sI https://<projet-nf>.../ | head -1                 # 200
+curl -s https://<projet-nf>.../nisma.json                  # {"url":"https://<projet-nisma>.../"}
+curl -sI https://<projet-nf>.../js/centyllion/centyllion.js | head -1
+curl -s https://<projet-nf>.../Gallery/gallery.json | head -c 120
+curl -sI https://<projet-nisma>.../ | head -1              # 200
+curl -s https://<projet-nisma>.../nisma-config.json        # mode=static, backend=false, allowedReturnOrigins exact
+curl -sI https://<projet-nisma>.../nisma-wasm.js | head -1
+curl -sI https://<projet-nisma>.../data/projects.json | head -1
+curl -sI https://<projet-nisma>.../api/health | head -1    # 404 attendu : aucun backend
+```
+
+Parcours navigateur (Chrome/Chromium ou Firefox récent, HTTPS) :
+
+- [ ] NF se charge sans 404 sur `/css`, `/js`, `/version.json`, `/nisma.json` ; le bouton
+      **NISMA editor** est visible et ouvre PAUL dans un nouvel onglet.
+- [ ] PAUL affiche le bandeau « Session liée à NetBioDyn » ; l'onglet **Projet** liste les
+      projets/exemples exportés (`data/projects.json`) ; **aucun** bouton serveur (Créer,
+      Ajouter, liens, liens symboliques, Enregistrer un fichier) n'est actif ; **pas d'onglet
+      Assistant** dans les Réglages.
+- [ ] Compiler un script court dans PAUL (compilation WASM locale, sans requête serveur) ;
+      **Envoyer vers NetBioDyn** ramène le modèle dans NF (confirmation si modèle ouvert), et
+      le modèle se charge/simule.
+- [ ] Repli : si l'onglet PAUL est ouvert à la main avec la même URL liée (sans `window.opener`),
+      **Envoyer vers NetBioDyn** ouvre NF avec `#nisma-handoff=…` et charge le modèle ; pour un
+      modèle trop gros (> 700 000 caractères encodés), le message « Enregistrer sous » apparaît
+      et le `.nbd2` téléchargé s'importe dans NF.
+- [ ] Vérifier qu'aucune requête vers `/api/...` n'aboutit (à part 404 normaux) et qu'aucun
+      contenu mixte HTTP n'est demandé.
+- [ ] Depuis PAUL, les Réglages : seuls Styles/Apparence sont modifiables ; Home, Assistant IA
+      et Types de fichiers sont indisponibles (message statique). Aucune clé d'API demandée.
+
+#### 6.3.6 Erreurs fréquentes de ce co-déploiement
+
+- **« Cette fonctionnalité n'est pas encore active » en cliquant NISMA editor** : `nisma.json`
+  absent/illisible, URL relative, URL sans barre finale ou URL pas en HTTPS. Corriger
+  `public/nisma.json` et redéployer NF.
+- **Bandeau « Ouverture depuis NetBioDyn (…) refusée »** : l'origine exacte de NF n'est pas dans
+  `allowedReturnOrigins` de PAUL (piège : `http` au lieu de `https`, `www.`, slash final, ancien
+  export non republié). Reconstruire l'export avec l'origine exacte ou corriger
+  `nisma-config.json`, republier PAUL.
+- **Le clic Envoyer ouvre une erreur ou le message « envoi impossible en mode statique »** :
+  popup bloquée, modèle > 700 000 caractères encodés (repli « Enregistrer sous »), ou page PAUL
+  ouverte sans paramètres `from=netbiodyn&session=…&nf_origin=…&nf_url=…` (ne pas ouvrir l'URL
+  nue de PAUL en croyant être lié). Vérifier `window.opener` et la console pour `postMessage` ;
+  le repli par fragment doit fonctionner même avec `window.opener === null` si l'URL liée est
+  correcte.
+- **404 sur `_framework/`, `nisma-wasm.js`, `data/*.json` ou `nisma-config.json`** : copie
+  partielle de `dist/static/` dans `public/`, ou site Page placé sous un sous-chemin alors que
+  l'option « Utiliser un domaine unique » est décochée. Recopier tout `dist/static/` à la racine
+  du site Pages.
+- **L'assistant IA ou l'enregistrement de projets ne marche pas** : c'est normal en statique
+  Forge (pas de backend). Ne pas ajouter de PHP/ASP.NET sur La Forge ; pour ces fonctions,
+  passer au déploiement avec service NISMA et backend PHP (§6.1 ou §6.2).
+- **Boutons Signaler un bug / Admin inactifs** : normal sans `bugreport.json` + backend PHP
+  joignable ; La Forge ne peut pas héberger ce backend.
+- **Mise à jour NF qui efface `nisma.json`** : utiliser `rsync` avec les `--exclude` ou préserver
+  `public/nisma.json` ; sinon le bouton NISMA disparaît/« pas encore active ».
 
 ### 6.4 Fichiers préservés lors des mises à jour — récapitulatif
 
