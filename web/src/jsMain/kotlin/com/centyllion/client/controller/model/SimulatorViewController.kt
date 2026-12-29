@@ -68,7 +68,7 @@ private const val WINDOW_SCALE_STEP = 1.2
 private const val WINDOW_SCALE_MIN = 0.2
 
 /** Cible du dessin : les agents (première barre) ou les champs (seconde barre). */
-private enum class DrawingMode { Agent, Field }
+private enum class DrawingMode { None, Agent, Field }
 
 class SimulatorViewController(
     simulator: Simulator, val page: BulmaPage, readOnly: Boolean = true,
@@ -85,8 +85,8 @@ class SimulatorViewController(
     /** Mise à jour des contrôles de dessin : faux avant que la barre soit construite. */
     private var fieldControlsReady = false
 
-    /** Mode de la barre de dessin : Agent (défaut) ou Champ. */
-    private var drawingMode = DrawingMode.Agent
+    /** Mode de la barre de dessin, déduit de la sélection : Agent, Champ ou aucun. */
+    private var drawingMode = DrawingMode.None
 
     /** Exclusion des agents : "" aucun, "*" tous les agents, ou identifiant d'un type. */
     private var fieldExcludeTarget: String = ""
@@ -118,7 +118,10 @@ class SimulatorViewController(
         }
 
     var selectedGrain: Grain? by observable(initialSelectedGrain) { _, old, new ->
-        if (old != new) render()
+        if (old != new) {
+            refreshDrawingFieldSelection()
+            render()
+        }
     }
 
     override var data: Simulator by observable(simulator) { _, old, new ->
@@ -2296,7 +2299,7 @@ class SimulatorViewController(
     /** État et contrôles exposés aux tutoriels (le mode Champ et ses options de dessin). */
     val drawingModeIsField: Boolean get() = drawingMode == DrawingMode.Field
     val fieldExclusionIsAll: Boolean get() = fieldExcludeTarget == "*"
-    val drawingModeControl get() = modeSelectField.root
+    val drawingModeControl get() = toolbar.root
     val fillSwitchControl get() = fillSwitch.root
     val fieldExcludeControl get() = fieldExcludeSelect
     val drawingToolbarControl get() = toolbar.root
@@ -2497,22 +2500,6 @@ class SimulatorViewController(
     private fun formatUnit(value: Double): String =
         ((value * 100).roundToInt() / 100.0).toString()
 
-    // ------------------------------------------------------- mode Agent/Field
-
-    private val drawingModeSelect = newDrawingSelect().apply {
-        addEventListener("change", {
-            drawingMode = if (value == "field") DrawingMode.Field else DrawingMode.Agent
-            selectTool(EditTool.Pen)
-            refreshDrawingModeUI()
-            render()
-        })
-    }
-
-    private val modeSelectField = wrapDrawingSelect(drawingModeSelect, "76px").apply {
-        root.title = page.i18n("Drawing mode")
-        root.classList.add("centy-drawing-mode")
-    }
-
     private val clearTargetSelect = newDrawingSelect().apply {
         addEventListener("change", { agentClearTarget = value })
     }
@@ -2693,8 +2680,17 @@ class SimulatorViewController(
         root.style.setProperty("gap", "0.3rem")
     }
 
+    /** Message affiché dans la barre de dessin quand ni agent ni champ n'est sélectionné. */
+    private val drawingSelectionMessage = p(
+        page.i18n("Select an agent or one or more fields (crtl+click) in the browser")
+    ).apply {
+        root.classList.add("has-text-centered", "is-size-6")
+        root.style.marginBottom = "0"
+        root.style.padding = "0.35rem 0.6rem"
+    }
+
     private val drawTopLine = Div(
-        modeSelectField, fieldEffectGroup, toolsField, fieldExtras, agentExtras
+        fieldEffectGroup, toolsField, fieldExtras, agentExtras
     ).apply {
         root.classList.add("is-flex", "is-align-items-center", "centy-draw-line")
         root.style.setProperty("flex-wrap", "nowrap")
@@ -2704,8 +2700,8 @@ class SimulatorViewController(
         root.style.setProperty("gap", "0.3rem")
     }
 
-    /** Barre de dessin sur deux lignes : sélecteur de mode et outils, puis propriétés. */
-    val toolbar = Div(drawTopLine, propertiesLine).apply {
+    /** Barre de dessin : message si aucune sélection, sinon outils puis propriétés. */
+    val toolbar = Div(drawingSelectionMessage, drawTopLine, propertiesLine).apply {
         root.classList.add("is-flex", "is-align-items-center", "centy-draw-toolbar")
         root.style.setProperty("flex-direction", "column")
         root.style.setProperty("flex-wrap", "nowrap")
@@ -2722,15 +2718,45 @@ class SimulatorViewController(
         return data.model.fields.filter { it.id in ids }
     }
 
-    /** Appelé par l'explorateur quand la sélection multiple des champs change. */
+    /**
+     * Met à jour le mode de la barre de dessin d'après la sélection courante : l'agent
+     * sélectionné impose le dessin d'agents, un ou plusieurs champs sélectionnés imposent le
+     * dessin de champs, sinon aucun outil n'est proposé et un message invite à sélectionner.
+     */
     fun refreshDrawingFieldSelection() {
+        val ids = (page as? ShowPage)?.modelController?.selectedFieldIds ?: emptySet()
+        val next = when {
+            selectedGrain != null -> DrawingMode.Agent
+            ids.isNotEmpty() -> DrawingMode.Field
+            else -> DrawingMode.None
+        }
+        if (next != drawingMode) {
+            drawingMode = next
+            val allowed = when (next) {
+                DrawingMode.Agent -> listOf(
+                    EditTool.Move, EditTool.Pen, EditTool.Square, EditTool.Circle,
+                    EditTool.Line, EditTool.Spray, EditTool.Eraser
+                )
+                DrawingMode.Field -> listOf(
+                    EditTool.Pen, EditTool.Square, EditTool.Circle,
+                    EditTool.Line, EditTool.Fill, EditTool.Eraser
+                )
+                DrawingMode.None -> listOf(EditTool.Pen)
+            }
+            if (selectedTool !in allowed) selectTool(EditTool.Pen)
+        }
         if (!fieldControlsReady) return
+        refreshDrawingModeUI()
         updateFieldControlsState()
         render()
     }
 
     private fun refreshDrawingModeUI() {
         if (!fieldControlsReady) return
+        val none = drawingMode == DrawingMode.None
+        drawingSelectionMessage.root.classList.toggle("is-hidden", !none)
+        drawTopLine.root.classList.toggle("is-hidden", none)
+        propertiesLine.root.classList.toggle("is-hidden", none)
         val fieldMode = drawingMode == DrawingMode.Field
         fieldEffectGroup.root.classList.toggle("is-hidden", !fieldMode)
         fieldExtras.root.classList.toggle("is-hidden", !fieldMode)
@@ -2773,11 +2799,6 @@ class SimulatorViewController(
     private fun refreshFieldSelectors() {
         if (!fieldControlsReady) return
         fillDrawingSelect(
-            drawingModeSelect,
-            listOf("agent" to page.i18n("Agent"), "field" to page.i18n("Field")),
-            if (drawingMode == DrawingMode.Field) "field" else "agent"
-        )
-        fillDrawingSelect(
             agentSizeSelect,
             ToolSize.entries.map { it.name to page.i18n(it.name) } +
                 ("custom" to page.i18n("Custom")),
@@ -2813,7 +2834,7 @@ class SimulatorViewController(
         setFieldSize(fieldBrushSize)
         setFieldHardness(fieldHardness)
         setFieldForce(fieldForce)
-        refreshDrawingModeUI()
+        refreshDrawingFieldSelection()
     }
 
     private fun setAgentCustomSize(value: Int) {

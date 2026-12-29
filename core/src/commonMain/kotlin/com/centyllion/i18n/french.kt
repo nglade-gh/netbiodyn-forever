@@ -903,6 +903,9 @@ object French: Locale {
         "Working folder: %0" -> "Dossier de travail : %0"
         "Working folder: %0 (%1)" -> "Dossier de travail : %0 (%1)"
         "Working folder — Set" -> "Dossier de travail — Défini"
+        "Folder where your NetBioDyn project is saved, including its captures and data exports." -> "Dossier où s'enregistre votre projet Netbiodyn incluant ses captures d'écran et exports de données."
+        "Select an agent or one or more fields (crtl+click) in the browser" -> "Sélectionnez un agent ou un ou plusieurs champs (crtl+click) dans le navigateur"
+        "In the explorer, click the first field row. The drawing bar switches automatically to the field tools (brush, rectangle, circle, line, fill and eraser)." -> "Dans l'explorateur, cliquez la ligne du premier champ : la barre de dessin passe automatiquement aux outils de champ (pinceau, rectangle, cercle, ligne, remplissage et gomme)."
         "Working folder — Not set" -> "Dossier de travail — Non défini"
         "Working folder — Permission to renew" -> "Dossier de travail — Permission à renouveler"
         "Captures are downloaded: this browser has no access to a folder." ->
