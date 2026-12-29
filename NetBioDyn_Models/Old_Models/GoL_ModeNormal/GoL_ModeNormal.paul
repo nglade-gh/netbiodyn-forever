@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="GoL_ModeNormal" title="GoL_ModeNormal">
+  <description></description>
+  <files>
+    <file name="GoL_ModeNormal.netbiodyn" kind="model"/>
+  </files>
+</project>

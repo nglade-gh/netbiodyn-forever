@@ -77,19 +77,28 @@ relance sans reconstruire, `--stop`/`--status`/`--logs`, `--nisma-url URL` surch
 
 #### Sauvegarde de fichiers et recommandation de navigateur
 
-Le bouton **Save As** essaie, dans cet ordre :
+**Projet NetBioDyn / PAUL** : dans **Chrome, Chromium ou Edge** (page sécurisée),
+**« Ouvrir un projet »** et **« Enregistrer sous »** travaillent sur un **dossier de projet** :
 
-1. **Explorateur natif du navigateur** (API File System Access) — disponible dans
-   **Chrome, Chromium ou Edge**, et uniquement sur une page sécurisée
-   (HTTPS ou `localhost`).
-2. **Pont local** (`save_bridge.py`) — ouvre la boîte de dialogue de
-   l'explorateur de fichiers de l'OS depuis un processus local : fonctionne
-   **dans tous les navigateurs, Firefox compris**, à condition que
-   l'application soit chargée en **HTTP** (une page HTTPS ne peut pas appeler
-   `127.0.0.1`, blocage de mixed-content) et que l'assistant tourne sur la
-   machine où se trouve le navigateur.
-3. **Téléchargement** simple (le fichier atterrit dans le dossier de
-   téléchargements, sans explorateur).
+- **Ouvrir un projet** choisit un dossier (n'importe où sur le disque), lit le `.nbd2` déclaré
+  dans le `.paul` (ou le premier `.nbd2`), l'ouvre et **adopte le dossier comme dossier de
+  travail** ; le descripteur `<Nom>.paul` est créé s'il manque.
+- **Enregistrer sous** demande un nom de projet puis un dossier : écrit `<Nom>.nbd2`, crée
+  `<Nom>.paul` (XML PAUL : `id`, `title`, `script`, `<files>` avec le modèle et le `.ni` s'il
+  existe) ainsi que les sous-dossiers **`captures/`** et **`exports/`**, et adopte le dossier
+  comme dossier de travail. Les captures (`<projet>/captures/<modèle>/…`), le journal
+  (`<projet>/journal/…`) et les exports CSV (`<projet>/exports/…`) restent ainsi **dans le
+  dossier du projet**.
+
+En repli (API File System Access indisponible) :
+
+1. **Pont local** (`save_bridge.py`) — ouvre la boîte de dialogue de l'explorateur de fichiers
+   de l'OS depuis un processus local : fonctionne **dans tous les navigateurs, Firefox compris**,
+   à condition que l'application soit chargée en **HTTP** et que l'assistant tourne sur la
+   machine du navigateur ; côté serveur, le pont crée aussi le `.paul` et `captures/`/`exports/`
+   à côté du `.nbd2` enregistré.
+2. **Téléchargement** simple (le fichier atterrit dans le dossier de téléchargements, sans
+   explorateur : aucun `.paul` ni dossier de projet n'est alors créé).
 
 **Assistant local** (optionnel) :
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Turing_spots_random" script="turing_spots_random.ni" title="Turing (spots stationnaires)">
+  <description>Réaction-diffusion de Turing (Schnakenberg normalisé) — deux champs U et V, grille 100×100, dt 0.02 ; initialisation aléatoire des champs ; formation de spots stationnaires</description>
+  <files>
+    <file name="turing_spots_random.ni" kind="script"/>
+    <file name="Turing_spots_random.nbd2" kind="model"/>
+  </files>
+</project>

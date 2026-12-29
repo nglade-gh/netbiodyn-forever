@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="GoL_Modifiers" script="gol_modifiers.ni" title="Game of Life using Modifiers">
+  <description></description>
+  <files>
+    <file name="gol_modifiers.ni" kind="script"/>
+    <file name="GoL_Modifiers.nbd2" kind="model"/>
+    <file name="GoL_Modifiers.jpg" kind="image"/>
+  </files>
+</project>

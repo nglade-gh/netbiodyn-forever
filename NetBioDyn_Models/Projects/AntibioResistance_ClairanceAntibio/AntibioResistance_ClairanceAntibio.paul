@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="AntibioResistance_ClairanceAntibio" title="Antibiorésistance et clairance">
+  <description>Ce modèle décrit le phénomène d'antibio résistance couplé à un modèle de clairance d'antibiotique.</description>
+  <files>
+    <file name="AntibioResistance_ClairanceAntibio.nbd2" kind="model"/>
+    <file name="AntibioResistance_ClairanceAntibio.netbiodyn" kind="model"/>
+  </files>
+</project>

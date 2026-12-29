@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="patee_forumis" title="patee_forumis">
+  <description></description>
+  <files>
+    <file name="patee_forumis.netbiodyn" kind="model"/>
+  </files>
+</project>

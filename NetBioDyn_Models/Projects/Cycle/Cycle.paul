@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Cycle" title="Cycle" script="cycle.ni">
+  <description>Rythme régulier dans un état</description>
+  <files>
+    <file name="cycle.ni" kind="script"/>
+  </files>
+</project>

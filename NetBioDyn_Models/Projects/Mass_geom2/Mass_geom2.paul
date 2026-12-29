@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Mass_geom2" title="MASS_geom2" script="mass_geom2.ni">
+  <description>Proies et prédateurs massifs : capteurs, géométries à prédicat de masse, export</description>
+  <files>
+    <file name="mass_geom2.ni" kind="script"/>
+  </files>
+</project>

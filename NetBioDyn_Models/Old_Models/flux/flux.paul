@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="flux" title="flux">
+  <description></description>
+  <files>
+    <file name="flux.netbiodyn" kind="model"/>
+  </files>
+</project>

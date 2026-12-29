@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Infection" title="Infection" script="infection.ni">
+  <description>Cycle d'infection d'une cellule</description>
+  <files>
+    <file name="infection.ni" kind="script"/>
+  </files>
+</project>

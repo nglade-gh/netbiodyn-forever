@@ -18,7 +18,7 @@ class TuringSpotsModelTest {
     }
 
     private fun modelFile(): File? = listOf(
-        "../../NetBioDyn_Models/Projects/Turing_spots/Turing_spots.nbd2",
+        "../NetBioDyn_Models/Projects/Turing_spots/Turing_spots.nbd2",
         "../../../NetBioDyn_Models/Projects/Turing_spots/Turing_spots.nbd2",
         System.getenv("NETBIODYN_MODELS")?.let { "$it/Turing_spots.nbd2" },
     ).filterNotNull().map { File(it) }.firstOrNull { it.isFile }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Variables" title="Variables et matrices" script="variables.ni">
+  <description>Seuil global, matrice de rotation et propriétés typées</description>
+  <files>
+    <file name="variables.ni" kind="script"/>
+  </files>
+</project>

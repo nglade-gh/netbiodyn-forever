@@ -1,0 +1,170 @@
+{
+ "model": {
+  "name": "P-system : compteur binaire",
+  "description": "Une membrane, un mot : les règles réécrivent la chaîne caractère par caractère.",
+  "grains": [
+   {
+    "name": "Compteur",
+    "color": "Blue",
+    "icon": "square-full",
+    "properties": [
+     {
+      "name": "mot",
+      "type": "string",
+      "default": "0"
+     },
+     {
+      "name": "pos",
+      "type": "positiveDouble",
+      "default": "1"
+     },
+     {
+      "name": "etat",
+      "type": "uint",
+      "default": "0"
+     }
+    ]
+   }
+  ],
+  "behaviours": [
+   {
+    "name": "retenue : 1 devient 0",
+    "mainReactiveId": 0,
+    "mainProductId": 0,
+    "formula": "get(\"etat\") == 0 && get(\"pos\") >= 1 && get(\"mot\")[get(\"pos\")] == \"1\"",
+    "actions": "set(\"mot\", 0, 0, subStr(get(\"mot\"), 1, get(\"pos\") - 1) + \"0\" + subStr(get(\"mot\"), get(\"pos\") + 1)); set(\"pos\", 0, 0, get(\"pos\") - 1)"
+   },
+   {
+    "name": "bascule : 0 devient 1",
+    "mainReactiveId": 0,
+    "mainProductId": 0,
+    "formula": "get(\"etat\") == 0 && get(\"pos\") >= 1 && get(\"mot\")[get(\"pos\")] == \"0\"",
+    "actions": "set(\"mot\", 0, 0, subStr(get(\"mot\"), 1, get(\"pos\") - 1) + \"1\" + subStr(get(\"mot\"), get(\"pos\") + 1)); set(\"etat\", 0, 0, 1)"
+   },
+   {
+    "name": "debordement : un 1 de plus",
+    "mainReactiveId": 0,
+    "mainProductId": 0,
+    "formula": "get(\"etat\") == 0 && get(\"pos\") < 1",
+    "actions": "set(\"mot\", 0, 0, \"1\" + get(\"mot\")); set(\"etat\", 0, 0, 1)"
+   },
+   {
+    "name": "recommencer : curseur a droite",
+    "mainReactiveId": 0,
+    "mainProductId": 0,
+    "formula": "get(\"etat\") == 1",
+    "actions": "set(\"etat\", 0, 0, 0); set(\"pos\", 0, 0, length(get(\"mot\")))"
+   }
+  ]
+ },
+ "simulation": {
+  "name": "P-system : compteur binaire",
+  "description": "Incrément binaire par réécriture de chaîne",
+  "agents": [
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   0,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1,
+   -1
+  ],
+  "settings": {
+   "size": 10,
+   "showGrid": true
+  }
+ }
+}

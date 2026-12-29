@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="classe_covid_particules" title="classe_covid_particules">
+  <description></description>
+  <files>
+    <file name="classe_covid_particules.netbiodyn" kind="model"/>
+  </files>
+</project>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="transistor" title="transistor">
+  <description></description>
+  <files>
+    <file name="transistor.netbiodyn" kind="model"/>
+  </files>
+</project>

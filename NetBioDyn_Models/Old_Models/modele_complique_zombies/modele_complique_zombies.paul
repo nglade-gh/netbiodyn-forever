@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="modele_complique_zombies" title="modele_complique_zombies">
+  <description></description>
+  <files>
+    <file name="modele_complique_zombies.netbiodyn" kind="model"/>
+  </files>
+</project>

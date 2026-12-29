@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Autopulse2" title="Autopulse 2">
+  <description></description>
+  <files>
+    <file name="Autopulse2.nbd2" kind="model"/>
+    <file name="Autopulse2.jpg" kind="image"/>
+  </files>
+</project>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="nematics" title="nematics">
+  <description></description>
+  <files>
+    <file name="nematics.netbiodyn" kind="model"/>
+  </files>
+</project>

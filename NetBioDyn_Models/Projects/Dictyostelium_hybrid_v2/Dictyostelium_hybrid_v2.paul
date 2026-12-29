@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Dictyostelium_hybrid_v2" title="Dictyostelium hybride v2 — zoom dx=0.5 (1500 amibes)" script="dictyostelium_hybrid_v2.ni">
+  <description>Zoom 2× du modèle hybride Dictyostelium : grille 100×100, dx = 0.5, densité physique conservée (1500 amibes, 15 % de cases occupées) pour observer la migration des amibes</description>
+  <files>
+    <file name="dictyostelium_hybrid_v2.ni" kind="script"/>
+    <file name="Dictyostelium_hybrid_v2.nbd2" kind="model"/>
+  </files>
+</project>

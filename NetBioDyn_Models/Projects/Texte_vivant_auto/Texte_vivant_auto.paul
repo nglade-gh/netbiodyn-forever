@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Texte_vivant_auto" title="Texte vivant auto-entretenu — Joyeux Noël" script="texte_vivant_auto.ni">
+  <description>Support bistable réaction-diffusion auto-entretenu portant « Joyeux Noël », animé par un Brusselator oscillant ; sans masque figé</description>
+  <files>
+    <file name="texte_vivant_auto.ni" kind="script"/>
+    <file name="Texte_vivant_auto.nbd2" kind="model"/>
+    <file name="Texte_vivant_auto_apercu.png" kind="image"/>
+  </files>
+</project>

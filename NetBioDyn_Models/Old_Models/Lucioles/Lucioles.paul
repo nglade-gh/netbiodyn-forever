@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Lucioles" title="Lucioles">
+  <description></description>
+  <files>
+    <file name="Lucioles.netbiodyn" kind="model"/>
+  </files>
+</project>

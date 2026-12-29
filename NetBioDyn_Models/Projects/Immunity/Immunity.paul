@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Immunity" title="Immunité" script="immunity.ni">
+  <description>Cellules infectées et réponse immune</description>
+  <files>
+    <file name="immunity.ni" kind="script"/>
+  </files>
+</project>

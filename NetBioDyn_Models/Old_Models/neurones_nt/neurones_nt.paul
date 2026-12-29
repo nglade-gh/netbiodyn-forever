@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="neurones_nt" title="neurones_nt">
+  <description></description>
+  <files>
+    <file name="neurones_nt.netbiodyn" kind="model"/>
+  </files>
+</project>

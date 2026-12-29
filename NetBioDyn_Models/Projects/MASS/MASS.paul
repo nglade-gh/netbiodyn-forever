@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="MASS" title="Mass">
+  <description></description>
+  <files>
+    <file name="MASS.nbd2" kind="model"/>
+  </files>
+</project>

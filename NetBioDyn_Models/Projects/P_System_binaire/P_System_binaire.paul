@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="P_System_binaire" title="P-system : compteur binaire">
+  <description>Une membrane, un mot : les règles réécrivent la chaîne caractère par caractère.</description>
+  <files>
+    <file name="P_System_binaire.nbd2" kind="model"/>
+  </files>
+</project>

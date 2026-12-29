@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Ising_domains" title="Ising — croissance de domaines" script="ising_domains.ni">
+  <description>Ising zéro température (majorité 8 voisins) : deux types de spins, domaines qui grossissent</description>
+  <files>
+    <file name="ising_domains.ni" kind="script"/>
+    <file name="Ising_domains.nbd2" kind="model"/>
+  </files>
+</project>

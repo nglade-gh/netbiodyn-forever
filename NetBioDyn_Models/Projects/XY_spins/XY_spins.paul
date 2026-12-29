@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="XY_spins" title="XY spins — relaxation locale" script="xy_spins.ni">
+  <description>Spins XY sur réseau : angle par agent, relaxation ODE vers ses voisins</description>
+  <files>
+    <file name="xy_spins.ni" kind="script"/>
+    <file name="XY_spins.nbd2" kind="model"/>
+  </files>
+</project>

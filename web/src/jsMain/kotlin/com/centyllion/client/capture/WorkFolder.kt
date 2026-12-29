@@ -380,6 +380,19 @@ object WorkFolder {
         }
     }
 
+    /**
+     * Adopts a directory handle already chosen elsewhere (the project folder opened or created by
+     * NetBioDyn): it becomes the working folder so captures, journal and exports are written in
+     * `<project>/captures/`, `<project>/journal/` and `<project>/exports/`.
+     */
+    fun adopt(folder: dynamic, onDone: (Boolean) -> Unit = {}) {
+        handle = folder
+        permission = PERMISSION_GRANTED
+        writeLocal(WORK_FOLDER_NAME_KEY, folder?.name as? String ?: "")
+        writeLocal(WORK_FOLDER_MODE_KEY, WORK_FOLDER_MODE_FOLDER)
+        persist { stored -> onDone(stored) }
+    }
+
     /** Forgets the working folder: the captures are downloaded again. */
     fun forget() {
         handle = null

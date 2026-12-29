@@ -27,7 +27,7 @@ class DictyosteliumSlugModelTest {
     }
 
     private fun modelFile(): File? = listOf(
-        "../../NetBioDyn_Models/Projects/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2",
+        "../NetBioDyn_Models/Projects/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2",
         "../../../NetBioDyn_Models/Projects/Dictyostelium_hybrid_v2_slug/Dictyostelium_hybrid_v2_slug.nbd2",
         System.getenv("NETBIODYN_MODELS")?.let { "$it/Dictyostelium_hybrid_v2_slug.nbd2" },
     ).filterNotNull().map { File(it) }.firstOrNull { it.isFile }

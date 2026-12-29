@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Systems_demo" title="Systèmes d'équations" script="systems_demo.ni">
+  <description>ODE d'agent, oscillateur, champs couplés, noyaux Lenia et SmoothLife</description>
+  <files>
+    <file name="systems_demo.ni" kind="script"/>
+  </files>
+</project>

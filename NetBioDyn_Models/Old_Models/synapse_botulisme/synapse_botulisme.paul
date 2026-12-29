@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="synapse_botulisme" title="synapse_botulisme">
+  <description></description>
+  <files>
+    <file name="synapse_botulisme.netbiodyn" kind="model"/>
+  </files>
+</project>

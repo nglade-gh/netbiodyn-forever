@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Dictyostelium_hybrid" title="Dictyostelium — centres pulsatiles et ondes de cAMP" script="dictyostelium_hybrid.ni">
+  <description>Amibes excitables FHN avec hétérogénéité développementale : centres pulsatiles, relais, spirales et agrégation chimiotactique vers les centres</description>
+  <files>
+    <file name="dictyostelium_hybrid.ni" kind="script"/>
+    <file name="Dictyostelium_hybrid.nbd2" kind="model"/>
+  </files>
+</project>

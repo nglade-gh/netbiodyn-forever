@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Dictyostelium_hybrid_v2_slug" script="dictyostelium_hybrid_v2_slug.ni" title="Dictyostelium hybride v2 — slug auto-organisé (150×150, 3672 amibes)">
+  <description>Extension du modèle hybride v2 (150×150, 3672 amibes) : agrégation prolongée, puis deux transitions déclenchées par la seule mesure de densité mean(agg), sans temps de phase ni direction fixée. Densité locale 3×3 (dens) et intégrée lentement (agg, τ ≈ 400 pas) ; destin auto-organisé par la densité locale : cœur dense → prestalk (1), couronne → prespore (2), hors agrégat → 0. Phase slug dès mean(agg) &gt; seuilAgreg (0.293, ~900–1000 pas) : le cœur prestalk devient un pacemaker (biais de l'oscillateur FHN) et la chimiotaxie cAMP (p = 0.08 ; prestalk 0.12) reste le long du gradient, sans direction </description>
+  <files>
+    <file name="dictyostelium_hybrid_v2_slug.ni" kind="script"/>
+    <file name="README.md" kind="documentation"/>
+    <file name="Dictyostelium_hybrid_v2_slug.nbd2" kind="model"/>
+  </files>
+</project>

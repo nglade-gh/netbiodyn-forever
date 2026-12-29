@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="EDO_Cycline" title="Goldbeter cell rhythms">
+  <description>A population of cells with the same mitotic oscillator and different initial phases; contact mixes their state</description>
+  <files>
+    <file name="EDO_Cycline.nbd2" kind="model"/>
+  </files>
+</project>

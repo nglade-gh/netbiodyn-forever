@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="autopulse2" title="autopulse2">
+  <description></description>
+  <files>
+    <file name="autopulse2.netbiodyn" kind="model"/>
+  </files>
+</project>

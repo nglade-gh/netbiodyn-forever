@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project id="Texte_sans_masque" title="Texte auto-entretenu sans masque — Joyeux Noël" script="texte_sans_masque.ni">
+  <description>Deux champs réaction-diffusion seulement : « Joyeux Noël » est un domaine oscillant auto-entretenu, sans masque ni agent</description>
+  <files>
+    <file name="texte_sans_masque.ni" kind="script"/>
+    <file name="Texte_sans_masque.nbd2" kind="model"/>
+    <file name="Texte_sans_masque_apercu.png" kind="image"/>
+  </files>
+</project>
