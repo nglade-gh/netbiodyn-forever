@@ -709,6 +709,12 @@ dans un sous-chemin `https://virtulab.univ-brest.fr/nisma/`.
    jamais dans un fichier public) ; sans ces variables l'endpoint répond `available:false`.
    Voir `NISMA/NISMA_Ide/README.md` § « Assistant IA ».
 
+   **Configuration déclarative sans démarrer PAUL** (agent externe, déploiement automatisé) :
+   un fichier JSON décrit `assistant` et `mcpServers` ; `nisma-ide.dll --validate-config
+   <fichier>` valide, puis `--apply-config <fichier>` écrit les réglages utilisateur (600)
+   sans ouvrir de serveur. Schéma, clés `${VAR}`/`apiKeyFile`, précédence et exemple :
+   `NISMA/docs/config-fichier.md` et `NISMA/paul.config.example.json`.
+
    ```ini
    # /etc/systemd/system/nisma.service
    [Unit]
