@@ -1,5 +1,11 @@
 # Centyllion
 
+> **Contribution** : la branche `main` est protégée. Un collaborateur extérieur
+> ou une IA extérieure peut créer une branche, la pousser et ouvrir une pull
+> request vers `main`, mais ne peut pas pousser ni fusionner directement sur
+> `main` (idem pour `master` de NISMA) : voir
+> [`NOTICE-CONTRIBUTION.md`](NOTICE-CONTRIBUTION.md).
+
 Environnement de modélisation et de simulation multi-agents (projet NetBioDyn) — agents, comportements, champs, avec génération spontanée, comptage de voisins et expressions de condition.
 
 Ce dépôt est une **extension** du projet `centyllion-app` (ajout de la génération spontanée, des compteurs de voisins et des expressions de condition).
