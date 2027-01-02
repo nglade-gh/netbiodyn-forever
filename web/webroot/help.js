@@ -35,7 +35,7 @@
     if (!mod || !mod.help) return;
     var help = mod.help;
     document.documentElement.setAttribute('lang', mod.code);
-    document.documentElement.setAttribute('dir', mod.direction === 'rtl' ? 'rtl' : 'ltr');
+    document.documentElement.setAttribute('dir', 'ltr');
     if (help.title) document.title = help.title;
     var h1 = document.querySelector('header h1');
     var sub = document.querySelector('header p');

@@ -23,7 +23,8 @@ fun index() {
     val savedLanguage = window.localStorage.getItem(LANGUAGE_KEY)
     val locale = Locales.resolve(savedLanguage ?: window.navigator.language)
     document.documentElement?.setAttribute("lang", locale.name)
-    document.documentElement?.setAttribute("dir", if (locale.isRtl) "rtl" else "ltr")
+    // L'interface reste en LTR : la direction du texte arabe est gérée par le CSS (texte seul).
+    document.documentElement?.setAttribute("dir", "ltr")
     val context = BrowserContext(locale, api)
     val page = ShowPage(context)
     showVersion(context.api)
@@ -41,6 +42,17 @@ fun index() {
         for (i in 0 until open.length) {
             val dropdown = open.item(i) as? org.w3c.dom.Element ?: continue
             if (!dropdown.contains(target)) dropdown.classList.remove("is-active")
+        }
+    }, true)
+
+    // Champs de saisie : direction du texte seulement, jamais celle de la page.
+    document.addEventListener("focusin", { event ->
+        val target = event.target as? org.w3c.dom.Element ?: return@addEventListener
+        if (target.tagName.equals("INPUT", true) || target.tagName.equals("TEXTAREA", true)) {
+            val type = target.getAttribute("type")?.lowercase()
+            if (type == null || type !in setOf("checkbox", "radio", "button", "submit", "reset")) {
+                target.setAttribute("dir", "auto")
+            }
         }
     }, true)
 

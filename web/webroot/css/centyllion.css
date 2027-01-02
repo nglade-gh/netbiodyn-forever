@@ -12155,3 +12155,8 @@ hr.centy-block-separator {
   font-weight: 700;
   background-color: #fff0f7;
 }
+
+/* Arabe : direction du texte seulement ; l'interface reste en LTR (pas de direction: rtl globale). */
+html[lang^="ar"] body * { unicode-bidi: plaintext; }
+html[lang^="ar"] code, html[lang^="ar"] pre, html[lang^="ar"] kbd,
+html[lang^="ar"] .cm-editor, html[lang^="ar"] .cm-content { unicode-bidi: embed; direction: ltr; }

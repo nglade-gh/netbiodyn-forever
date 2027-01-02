@@ -243,7 +243,7 @@ formule ou des actions brutes est verrouillé en **Expert** (`ModelAndSimulation
 **Variables** est masqué en mode Débutant. Le sélecteur de langue de la barre supérieure
 affiche le drapeau et le nom de la langue dans sa langue (par exemple « 🇬🇧 English »)
 et propose dix langues : anglais 🇬🇧, français 🇫🇷, italien 🇮🇹,
-allemand 🇩🇪, espagnol 🇪🇸, portugais 🇵🇹, arabe 🇸🇦 (écriture de droite à gauche),
+allemand 🇩🇪, espagnol 🇪🇸, portugais 🇵🇹, arabe 🇸🇦 (texte de droite à gauche, interface non renversée),
 chinois simplifié 🇨🇳, japonais 🇯🇵 et coréen 🇰🇷. Le choix est enregistré dans `localStorage`
 et recharge l'interface en conservant le modèle courant (stockage local) **et le niveau
 d'expertise en cours** (Débutant, Avancé ou Expert). Les commandes NetBioDyn (prédicats, actions,

@@ -1,7 +1,7 @@
 # Langues de l'interface et de l'aide NetBioDyn
 
 L'interface propose dix langues : anglais 🇬🇧, français 🇫🇷, italien 🇮🇹, allemand 🇩🇪,
-espagnol 🇪🇸, portugais 🇵🇹, arabe 🇸🇦 (droite à gauche), chinois simplifié 🇨🇳,
+espagnol 🇪🇸, portugais 🇵🇹, arabe 🇸🇦 (texte droite à gauche, interface LTR), chinois simplifié 🇨🇳,
 japonais 🇯🇵 et coréen 🇰🇷. Le choix est mémorisé dans `localStorage` (`netbiodynLanguage`)
 et recharge l'interface en conservant le modèle et le niveau d'expertise en cours.
 
