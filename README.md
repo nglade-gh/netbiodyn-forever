@@ -241,7 +241,8 @@ Le niveau ne modifie jamais le modèle : une section masquée conserve son conte
 sélectionné dans une section devenue inaccessible est désélectionné. Un modèle contenant une
 formule ou des actions brutes est verrouillé en **Expert** (`ModelAndSimulation.expert`). L'onglet
 **Variables** est masqué en mode Débutant. Le sélecteur de langue de la barre supérieure
-affiche un drapeau et propose dix langues : anglais 🇬🇧, français 🇫🇷, italien 🇮🇹,
+affiche le drapeau et le nom de la langue dans sa langue (par exemple « 🇬🇧 English »)
+et propose dix langues : anglais 🇬🇧, français 🇫🇷, italien 🇮🇹,
 allemand 🇩🇪, espagnol 🇪🇸, portugais 🇵🇹, arabe 🇸🇦 (écriture de droite à gauche),
 chinois simplifié 🇨🇳, japonais 🇯🇵 et coréen 🇰🇷. Le choix est enregistré dans `localStorage`
 et recharge l'interface en conservant le modèle courant (stockage local) **et le niveau

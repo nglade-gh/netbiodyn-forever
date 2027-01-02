@@ -321,7 +321,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     }
 
     val languageDropdown = Dropdown(
-        text = languageFlag(appContext.locale),
+        text = "${languageFlag(appContext.locale)} ${appContext.locale.label}",
         rounded = true,
         color = ElementColor.None,
     ).apply {
