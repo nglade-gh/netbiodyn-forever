@@ -22,9 +22,9 @@ class SimulationLoopTest {
         override fun nowMillis(): Long = time
     }
 
-    private fun model(formula: String, actions: String) = GrainModel(
+    private fun model(formula: String, actions: String) = EntityModel(
         name = "loop",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
             SimulationModifier(name = "control", id = 0, formula = formula, actions = actions)
         )

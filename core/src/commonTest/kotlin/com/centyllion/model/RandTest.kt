@@ -17,8 +17,8 @@ import kotlin.test.assertTrue
 class RandTest {
 
     private fun evaluator(): NetbioDynEvaluator {
-        val grain = Grain(id = 0, name = "A", movementProbability = 0.0)
-        val model = GrainModel(name = "rand", grains = listOf(grain), behaviours = emptyList())
+        val entity = Entity(id = 0, name = "A", movementProbability = 0.0)
+        val model = EntityModel(name = "rand", entities = listOf(entity), behaviours = emptyList())
         val simulation = createSimulation(size = 10) { if (it == 55) 0 else -1 }
         val simulator = Simulator(model, simulation)
         val evaluator = NetbioDynEvaluator(simulator)

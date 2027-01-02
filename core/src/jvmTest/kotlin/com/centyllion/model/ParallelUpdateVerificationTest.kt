@@ -12,10 +12,10 @@ import kotlin.test.assertTrue
  */
 class ParallelUpdateVerificationTest {
 
-    private fun heavyModel(): GrainModel = GrainModel(
-        grains = listOf(
-            Grain(id = 0, name = "A", halfLife = 1000),
-            Grain(id = 1, name = "B", halfLife = 1000)
+    private fun heavyModel(): EntityModel = EntityModel(
+        entities = listOf(
+            Entity(id = 0, name = "A", halfLife = 1000),
+            Entity(id = 1, name = "B", halfLife = 1000)
         ),
         behaviours = (0 until 6).map { i ->
             Behaviour(

@@ -20,7 +20,7 @@ class ValidationTest {
     )
 
     private fun messages(behaviour: Behaviour): List<String> =
-        buildList { behaviour.diagnose(GrainModel(behaviours = listOf(behaviour)), English, this) }
+        buildList { behaviour.diagnose(EntityModel(behaviours = listOf(behaviour)), English, this) }
             .map { it.message }
 
     @Test
@@ -51,7 +51,7 @@ class ValidationTest {
 
     @Test
     fun testABehaviourThatProducesAnAgentIsNotWarned() {
-        val model = GrainModel(grains = listOf(Grain(id = 0, name = "A", halfLife = 0)))
+        val model = EntityModel(entities = listOf(Entity(id = 0, name = "A", halfLife = 0)))
         val behaviour = Behaviour(name = "produces", mainReactiveId = 0, mainProductId = 0)
         val messages = buildList { behaviour.diagnose(model, English, this) }.map { it.message }
         assertTrue(messages.isEmpty(), "unexpected messages: $messages")
@@ -60,11 +60,11 @@ class ValidationTest {
     @Test
     fun testTheNoneToNoneWarningIsFlaggedAsAWarning() {
         val problems = buildList {
-            noneToNone(actions = "SetField(0, 0, 0, 1)").diagnose(GrainModel(), English, this)
+            noneToNone(actions = "SetField(0, 0, 0, 1)").diagnose(EntityModel(), English, this)
         }
         assertTrue(problems.all { it.warning }, "this remark is non-blocking: $problems")
 
-        val errors = buildList { noneToNone().diagnose(GrainModel(), English, this) }
+        val errors = buildList { noneToNone().diagnose(EntityModel(), English, this) }
         assertTrue(errors.none { it.warning }, "a behaviour without any effect is an error: $errors")
     }
 

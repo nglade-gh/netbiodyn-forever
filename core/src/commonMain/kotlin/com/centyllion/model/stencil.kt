@@ -9,7 +9,7 @@ import kotlinx.serialization.json.intOrNull
 
 /**
  * A pattern pasted into the edition grid: a rectangle of cells, each one empty
- * ([STENCIL_EMPTY]) or holding the id of a grain of the model.
+ * ([STENCIL_EMPTY]) or holding the id of a entity of the model.
  *
  * The cells are stored row by row (`row * width + column`), exactly like the cells of the
  * clipboard of the simulation view (`SimulatorViewController.clipboard<IntArray>`): a stencil is
@@ -32,20 +32,20 @@ data class Stencil(
         require(cells.size == width * height) { "a stencil holds exactly width * height cells" }
     }
 
-    /** True when no cell of the pattern holds a grain: there is nothing to paste. */
+    /** True when no cell of the pattern holds a entity: there is nothing to paste. */
     val isEmpty: Boolean get() = cells.all { it == STENCIL_EMPTY }
 
-    /** Number of cells holding a grain. */
+    /** Number of cells holding a entity. */
     val filledCells: Int get() = cells.count { it != STENCIL_EMPTY }
 
-    /** Grain id of a cell, [STENCIL_EMPTY] outside the pattern. */
+    /** Entity id of a cell, [STENCIL_EMPTY] outside the pattern. */
     fun idAt(column: Int, row: Int): Int = when {
         column < 0 || column >= width || row < 0 || row >= height -> STENCIL_EMPTY
         else -> cells[row * width + column]
     }
 
     /**
-     * The same pattern reduced to the bounding box of its grains, which is what a saved project
+     * The same pattern reduced to the bounding box of its entities, which is what a saved project
      * needs: a `.nbd2` file stores the whole grid, with its empty border, while a stencil is
      * only interesting where it is populated. An empty pattern is returned unchanged (there is
      * no box to compute).
@@ -87,7 +87,7 @@ enum class StencilFormat {
     /** Plain text `.cells`: lines of `.` and `O`, comments starting with `!`. */
     CELLS,
 
-    /** One character per cell: `.` empty, `0`-`9` then `a`-`f` for the grains. */
+    /** One character per cell: `.` empty, `0`-`9` then `a`-`f` for the entities. */
     MATRIX,
 
     /** NetBioDyn project: the populated environment of the grid it stores. */
@@ -102,7 +102,7 @@ enum class StencilProblem {
     /** No accepted format: neither RLE, nor `.cells`, nor a matrix, nor a project. */
     UNKNOWN_FORMAT,
 
-    /** The format was recognised but the pattern holds no grain. */
+    /** The format was recognised but the pattern holds no entity. */
     EMPTY_PATTERN,
 
     /** A `.nbd2` project whose environment has no agent. */
@@ -164,14 +164,14 @@ fun StencilProblem.message(locale: Locale, position: Int = -1): String = when (t
  *    environment of the grid it stores, cropped on its bounding box;
  * 2. an RLE header `x = <width>, y = <height>` (optionally followed by `, rule = B3/S23`,
  *    preceded by `#` comments) makes the text an RLE pattern — a body without any uppercase
- *    letter is two-state, so its `o` designates grain 0 like the `O` of a `.cells` file,
- *    while the first uppercase letter brings back the multi-state rule (state = grain id);
+ *    letter is two-state, so its `o` designates entity 0 like the `O` of a `.cells` file,
+ *    while the first uppercase letter brings back the multi-state rule (state = entity id);
  * 3. lines of `.`, `O`/`o` and `!` comments make it a plain text `.cells` pattern;
- * 4. one character per cell — `.` empty, `0`-`9` then `a`-`f` (or `A`-`F`) for the grains,
+ * 4. one character per cell — `.` empty, `0`-`9` then `a`-`f` (or `A`-`F`) for the entities,
  *    with commas, spaces and tabs ignored — makes it a multi-agent matrix;
  * 5. everything else is refused with [StencilProblem.UNKNOWN_FORMAT].
  *
- * A pattern without a single grain is refused ([StencilProblem.EMPTY_PATTERN]): loading it
+ * A pattern without a single entity is refused ([StencilProblem.EMPTY_PATTERN]): loading it
  * would only offer a transparent frame, and pasting it over the agents already there would
  * erase them when the "Écraser" switch is on.
  */
@@ -222,17 +222,17 @@ private fun rleHeader(lines: List<String>): RleHeader? {
  *
  * - `b` (or `.`) is an empty cell, `o` a live one;
  * - an uppercase letter is a state of its own: `A` is state 10, `B` 11 … `Z` 35, so that
- *   `2A` is two cells of grain 10 — the multi-state rule of Golly;
+ *   `2A` is two cells of entity 10 — the multi-state rule of Golly;
  * - a number before a symbol repeats it, `$` ends a row (`3$` ends three rows) and `!` ends
  *   the pattern.
  *
  * How a live cell is numbered depends on the body, because RLE serves two very different
  * files. As long as the body uses no uppercase letter it is a **two-state** pattern (`b`/`o`
- * only), and the two binary formats then read alike: `o` designates the **first grain** of the
+ * only), and the two binary formats then read alike: `o` designates the **first entity** of the
  * model (id 0), exactly like `O` in a `.cells` file, so that a Game of Life pattern drops into
- * a one-grain model whose only grain is 0. The first uppercase letter makes the pattern
- * multi-state, and the Golly rule comes back: the state number *is* the grain id, so `o` is
- * then grain 1 — a pattern mixing `o` and `A` has to number its cells as it did before, and
+ * a one-entity model whose only entity is 0. The first uppercase letter makes the pattern
+ * multi-state, and the Golly rule comes back: the state number *is* the entity id, so `o` is
+ * then entity 1 — a pattern mixing `o` and `A` has to number its cells as it did before, and
  * the unknown ids are reported by [restrictTo].
  */
 private fun parseRle(lines: List<String>, header: RleHeader): StencilParse {
@@ -254,7 +254,7 @@ private fun parseRle(lines: List<String>, header: RleHeader): StencilParse {
 
     val cells = IntArray(width * height) { STENCIL_EMPTY }
     // an uppercase letter is the only way an RLE body leaves the two-state alphabet: its
-    // absence means a binary pattern, whose live cells designate the first grain of the model
+    // absence means a binary pattern, whose live cells designate the first entity of the model
     val twoState = body.none { it in 'A'..'Z' }
     val liveId = if (twoState) 0 else 1
     var row = 0
@@ -316,8 +316,8 @@ private fun parseRle(lines: List<String>, header: RleHeader): StencilParse {
  * Plain text `.cells` pattern: one line per row, `.` for an empty cell and `O` (or `o`) for a
  * live one, `!` starting a comment, the first `!Name:` line giving the name of the pattern.
  *
- * The format is two-state and carries no id: a live cell designates the **first grain** of the
- * model (id 0), the only grain a `.cells` file can mean.
+ * The format is two-state and carries no id: a live cell designates the **first entity** of the
+ * model (id 0), the only entity a `.cells` file can mean.
  *
  * Returns null when the text is not a `.cells` pattern, or when it holds no live cell (an empty
  * pattern is not this format's business: the caller refuses it with
@@ -359,7 +359,7 @@ private fun parseCells(lines: List<String>): StencilParse? {
 
 /**
  * Multi-agent matrix: one character per cell, `.` for an empty cell, `0`-`9` then `a`-`f` (or
- * `A`-`F`) for the grains of id 0 to 15. Commas, spaces and tabs separate the cells and are
+ * `A`-`F`) for the entities of id 0 to 15. Commas, spaces and tabs separate the cells and are
  * ignored, `!` and `#` start a comment line, blank lines are ignored. A line shorter than the
  * widest one is padded with empty cells, so a trailing `.` may be omitted.
  *
@@ -402,8 +402,8 @@ private fun parseMatrix(lines: List<String>): StencilParse? {
 
 /**
  * Populated environment of a NetBioDyn project: the `simulation.agents` list of the `.nbd2`
- * file, read as a row-major grid of grain ids (`-1` for an empty cell), then cropped on the
- * bounding box of its grains.
+ * file, read as a row-major grid of entity ids (`-1` for an empty cell), then cropped on the
+ * bounding box of its entities.
  *
  * The size follows the file: `simulation.width`/`height` when they are written (older files),
  * otherwise the custom size of the settings, otherwise their square preset (`100` by default).
@@ -453,7 +453,7 @@ private fun kotlinx.serialization.json.JsonElement?.asTextOrNull(): String? =
 // ------------------------------------------------------------------------ model check
 
 /**
- * A stencil checked against the model of the moment: the cells designating a grain that does
+ * A stencil checked against the model of the moment: the cells designating a entity that does
  * not exist became empty, and the load reports how many cells and which ids were dropped
  * ([ignoredCells], [unknownIds]).
  */
@@ -462,17 +462,17 @@ data class StencilFiltering(
     val ignoredCells: Int,
     val unknownIds: List<Int>
 ) {
-    /** True when at least one cell designated a grain the model does not have. */
+    /** True when at least one cell designated a entity the model does not have. */
     val hasIgnoredCells: Boolean get() = ignoredCells > 0
 }
 
 /**
- * Drops the cells that designate a grain the model does not have: a pattern may come from
+ * Drops the cells that designate a entity the model does not have: a pattern may come from
  * another project, whose ids do not mean anything here. Nothing else changes — the size, the
  * place of the cells and the known ids stay as they were read.
  */
-fun Stencil.restrictTo(model: GrainModel): StencilFiltering {
-    val known = model.grains.mapTo(mutableSetOf()) { it.id }
+fun Stencil.restrictTo(model: EntityModel): StencilFiltering {
+    val known = model.entities.mapTo(mutableSetOf()) { it.id }
     var ignored = 0
     val unknown = mutableSetOf<Int>()
     val restricted = cells.map { id ->
@@ -494,7 +494,7 @@ const val STENCIL_IGNORED_KEY = "Stencil: %0 cell(s) ignored, unknown agent id(s
 /** Journal line reporting a loaded stencil: `%0` its width, `%1` its height. */
 const val STENCIL_LOADED_KEY = "Stencil loaded: %0 x %1 cells, in the clipboard. Click the grid to anchor it, then paste."
 
-/** Journal line of a stencil that designates no grain of the model: nothing was loaded. */
+/** Journal line of a stencil that designates no entity of the model: nothing was loaded. */
 const val STENCIL_ALL_UNKNOWN_KEY =
     "Stencil: every cell designates an unknown agent, nothing was loaded."
 

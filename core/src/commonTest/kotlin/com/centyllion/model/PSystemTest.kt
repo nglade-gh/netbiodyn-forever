@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * P-system à objets **chaîne** : une membrane (un grain), un mot, quatre règles de réécriture.
+ * P-system à objets **chaîne** : une membrane (un entity), un mot, quatre règles de réécriture.
  *
  * Le mot est le compteur en binaire, `pos` le curseur (de droite à gauche), `etat` le témoin de
  * fin d'incrément. Les quatre règles sont mutuellement exclusives, si bien que l'incrément est
@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
  */
 class PSystemTest {
 
-    private fun counter() = Grain(
+    private fun counter() = Entity(
         id = 0,
         name = "Compteur",
         movementProbability = 0.0,
@@ -31,9 +31,9 @@ class PSystemTest {
         formula = formula, actions = actions,
     )
 
-    private fun model() = GrainModel(
+    private fun model() = EntityModel(
         name = "P-system",
-        grains = listOf(counter()),
+        entities = listOf(counter()),
         behaviours = listOf(
             rule(
                 "retenue",

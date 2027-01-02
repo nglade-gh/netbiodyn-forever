@@ -10,7 +10,7 @@ class SimulationTest {
 
     @Test
     fun testUpdatePlanSerialization() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "Fourmis",
             description = "Agent bleus et rouges",
             updatePlan = SEQUENTIAL_UPDATE_PLAN
@@ -37,16 +37,16 @@ class SimulationTest {
     @Test
     fun testBugSimpleOne2OneTransfo() {
         // creates the simulations
-        val one2oneModel = GrainModel(
+        val one2oneModel = EntityModel(
             "one2one", "Test one 2 one behaviour",
-            grains = listOf(Grain(0, "Source", movementProbability = 0.0), Grain(1, "Target")),
+            entities = listOf(Entity(0, "Source", movementProbability = 0.0), Entity(1, "Target")),
             behaviours = listOf(Behaviour("one2one", mainReactiveId = 0, mainProductId = 1))
         )
 
         val one2oneSimulation = createSimulation("Test one 2 one") { if (it % 20 == 0) 0 else -1}
 
         val simulator = Simulator(one2oneModel, one2oneSimulation)
-        simulator.grainsCounts().let { counts ->
+        simulator.entitiesCounts().let { counts ->
             assertEquals(500, counts[0])
             assertEquals(0, counts[1] ?: 0)
         }
@@ -54,7 +54,7 @@ class SimulationTest {
         // runs the simulator
         simulator.oneStep()
 
-        simulator.grainsCounts().let { counts ->
+        simulator.entitiesCounts().let { counts ->
             assertEquals(0, counts[0] ?: 0)
             assertEquals(500, counts[1] ?: 0)
         }
@@ -63,16 +63,16 @@ class SimulationTest {
     @Test
     fun testGenerationBehaviour() {
         // Test: None -> Agent (spontaneous generation)
-        val model = GrainModel(
+        val model = EntityModel(
             "generation", "Test generation behaviour",
-            grains = listOf(Grain(0, "AgentA"), Grain(1, "AgentB")),
+            entities = listOf(Entity(0, "AgentA"), Entity(1, "AgentB")),
             behaviours = listOf(
                 Behaviour(
                     "generate A",
                     mainReactiveId = -1,  // None
                     mainProductId = 0,    // AgentA
                     agentCountPredicates = listOf(
-                        AgentCountPredicate(grainId = 1, op = Operator.GreaterThan, count = 2)
+                        AgentCountPredicate(entityId = 1, op = Operator.GreaterThan, count = 2)
                     )
                 )
             )
@@ -88,7 +88,7 @@ class SimulationTest {
         }
 
         val simulator = Simulator(model, simulation)
-        simulator.grainsCounts().let { counts ->
+        simulator.entitiesCounts().let { counts ->
             assertEquals(0, counts[0] ?: 0)
             assertEquals(3, counts[1] ?: 0)
         }
@@ -96,7 +96,7 @@ class SimulationTest {
         // Run the simulator - AgentA should be generated where there are > 2 AgentB neighbours
         simulator.oneStep()
 
-        simulator.grainsCounts().let { counts ->
+        simulator.entitiesCounts().let { counts ->
             // Some AgentA should have been generated
             val agentACount = counts[0] ?: 0
             assertTrue(agentACount > 0, "Expected some AgentA to be generated, but got $agentACount")
@@ -106,9 +106,9 @@ class SimulationTest {
     @Test
     fun testConditionExpression() {
         // Test: AgentA -> None only when count(1) > 2 AND count(2) == 1
-        val model = GrainModel(
+        val model = EntityModel(
             "condition expression", "Test condition expression",
-            grains = listOf(Grain(0, "AgentA"), Grain(1, "AgentB"), Grain(2, "AgentC")),
+            entities = listOf(Entity(0, "AgentA"), Entity(1, "AgentB"), Entity(2, "AgentC")),
             behaviours = listOf(
                 Behaviour(
                     "A dies near B and C",
@@ -132,7 +132,7 @@ class SimulationTest {
         val simulator = Simulator(model, simulation)
         simulator.oneStep()
 
-        simulator.grainsCounts().let { counts ->
+        simulator.entitiesCounts().let { counts ->
             assertEquals(0, counts[0] ?: 0)  // AgentA should be dead
             assertEquals(3, counts[1] ?: 0)  // AgentB unchanged
             assertEquals(1, counts[2] ?: 0)  // AgentC unchanged
@@ -142,9 +142,9 @@ class SimulationTest {
     @Test
     fun testConditionExpressionFalse() {
         // Same but condition is false: count(2) == 5 (false)
-        val model = GrainModel(
+        val model = EntityModel(
             "condition expression false", "Test condition expression false",
-            grains = listOf(Grain(0, "AgentA"), Grain(1, "AgentB"), Grain(2, "AgentC")),
+            entities = listOf(Entity(0, "AgentA"), Entity(1, "AgentB"), Entity(2, "AgentC")),
             behaviours = listOf(
                 Behaviour(
                     "A dies near many C",
@@ -167,7 +167,7 @@ class SimulationTest {
         val simulator = Simulator(model, simulation)
         simulator.oneStep()
 
-        simulator.grainsCounts().let { counts ->
+        simulator.entitiesCounts().let { counts ->
             assertEquals(1, counts[0] ?: 0)  // AgentA should survive (condition false)
         }
     }
@@ -177,9 +177,9 @@ class SimulationTest {
         // B becomes C unconditionally; A becomes C when at least 1 B neighbour is present.
         // Parallel mode: both are computed from the initial state, so A sees B and becomes C.
         // Sequential mode: if B is transformed first, A no longer sees B and stays A.
-        val model = GrainModel(
+        val model = EntityModel(
             "parallel", "Test parallel update",
-            grains = listOf(Grain(0, "A"), Grain(1, "B"), Grain(2, "C")),
+            entities = listOf(Entity(0, "A"), Entity(1, "B"), Entity(2, "C")),
             behaviours = listOf(
                 Behaviour(
                     "B becomes C",
@@ -191,7 +191,7 @@ class SimulationTest {
                     mainReactiveId = 0,
                     mainProductId = 2,
                     agentCountPredicates = listOf(
-                        AgentCountPredicate(grainId = 1, op = Operator.GreaterThanOrEquals, count = 1)
+                        AgentCountPredicate(entityId = 1, op = Operator.GreaterThanOrEquals, count = 1)
                     )
                 )
             )
@@ -223,16 +223,16 @@ class SimulationTest {
     @Test
     fun testAgentCountPredicate() {
         // Test: AgentA -> None only when AgentB count > 2
-        val model = GrainModel(
+        val model = EntityModel(
             "count predicate", "Test agent count predicate",
-            grains = listOf(Grain(0, "AgentA"), Grain(1, "AgentB")),
+            entities = listOf(Entity(0, "AgentA"), Entity(1, "AgentB")),
             behaviours = listOf(
                 Behaviour(
                     "A dies near many B",
                     mainReactiveId = 0,  // AgentA
                     mainProductId = -1,  // None (dies)
                     agentCountPredicates = listOf(
-                        AgentCountPredicate(grainId = 1, op = Operator.GreaterThan, count = 2)
+                        AgentCountPredicate(entityId = 1, op = Operator.GreaterThan, count = 2)
                     )
                 )
             )
@@ -248,7 +248,7 @@ class SimulationTest {
         }
 
         val simulator = Simulator(model, simulation)
-        simulator.grainsCounts().let { counts ->
+        simulator.entitiesCounts().let { counts ->
             assertEquals(1, counts[0] ?: 0)
             assertEquals(3, counts[1] ?: 0)
         }
@@ -256,7 +256,7 @@ class SimulationTest {
         // Run the simulator - AgentA should die because it has 3 AgentB neighbours (> 2)
         simulator.oneStep()
 
-        simulator.grainsCounts().let { counts ->
+        simulator.entitiesCounts().let { counts ->
             assertEquals(0, counts[0] ?: 0)  // AgentA should be dead
             assertEquals(3, counts[1] ?: 0)  // AgentB unchanged
         }
@@ -264,17 +264,17 @@ class SimulationTest {
 
     @Test
     fun testAnyAgentCountPredicate() {
-        // grainId < 0 counts ANY neighbouring agent (occupied neighbour cells, 8 directions)
-        val model = GrainModel(
+        // entityId < 0 counts ANY neighbouring agent (occupied neighbour cells, 8 directions)
+        val model = EntityModel(
             "any count predicate", "Test any-agent count predicate",
-            grains = listOf(Grain(0, "AgentA"), Grain(1, "AgentB"), Grain(2, "AgentC")),
+            entities = listOf(Entity(0, "AgentA"), Entity(1, "AgentB"), Entity(2, "AgentC")),
             behaviours = listOf(
                 Behaviour(
                     "A dies with at least 3 neighbours",
                     mainReactiveId = 0,  // AgentA
                     mainProductId = -1,  // None (dies)
                     agentCountPredicates = listOf(
-                        AgentCountPredicate(grainId = -1, op = Operator.GreaterThanOrEquals, count = 3)
+                        AgentCountPredicate(entityId = -1, op = Operator.GreaterThanOrEquals, count = 3)
                     )
                 )
             )
@@ -291,7 +291,7 @@ class SimulationTest {
         }
         val busy = Simulator(model, busySimulation)
         busy.oneStep()
-        assertEquals(0, busy.grainsCounts()[0] ?: 0, "A should die with 3 neighbours of any type")
+        assertEquals(0, busy.entitiesCounts()[0] ?: 0, "A should die with 3 neighbours of any type")
 
         // 2 occupied neighbours -> AgentA survives
         val quietSimulation = createSimulation("Test any count quiet", size = 10) { index ->
@@ -303,7 +303,7 @@ class SimulationTest {
         }
         val quiet = Simulator(model, quietSimulation)
         quiet.oneStep()
-        assertEquals(1, quiet.grainsCounts()[0] ?: 0, "A should survive with only 2 neighbours")
+        assertEquals(1, quiet.entitiesCounts()[0] ?: 0, "A should survive with only 2 neighbours")
     }
 
     @Test
@@ -311,10 +311,10 @@ class SimulationTest {
         // Walker at the left edge (0,5) can only move Left, but crossing the
         // left wall is not authorised: the agent must stay at (0,5) and no
         // agent may appear at (9,5).
-        val model = GrainModel(
+        val model = EntityModel(
             "boundary block", "Test boundary conditions block movement",
-            grains = listOf(
-                Grain(
+            entities = listOf(
+                Entity(
                     0, "Walker",
                     movementProbability = 1.0,
                     allowedDirection = setOf(Direction.Left),
@@ -338,10 +338,10 @@ class SimulationTest {
     fun testBoundaryConditionsToricDefault() {
         // Same model but default boundary conditions (toric everywhere):
         // the walker at (0,5) moves Left and wraps to (9,5) — control.
-        val model = GrainModel(
+        val model = EntityModel(
             "boundary toric", "Test boundary conditions default (toric)",
-            grains = listOf(
-                Grain(
+            entities = listOf(
+                Entity(
                     0, "Walker",
                     movementProbability = 1.0,
                     allowedDirection = setOf(Direction.Left)
@@ -364,10 +364,10 @@ class SimulationTest {
     fun testBoundaryConditionsDoNotBlockInnerMovement() {
         // Moving Right from (0,5) does not cross any wall: the closed left
         // wall must not affect a move that stays inside the grid.
-        val model = GrainModel(
+        val model = EntityModel(
             "boundary inner", "Test boundary conditions do not block inner movement",
-            grains = listOf(
-                Grain(
+            entities = listOf(
+                Entity(
                     0, "Walker",
                     movementProbability = 1.0,
                     allowedDirection = setOf(Direction.Right),
@@ -390,7 +390,7 @@ class SimulationTest {
     @Test
     fun testImpermeableFieldNoWrap() {
         // A field with toric = false must not diffuse across the closed walls.
-        fun modelFor(toric: Boolean) = GrainModel(
+        fun modelFor(toric: Boolean) = EntityModel(
             "boundary field", "Test impermeable field",
             fields = listOf(Field(id = 0, name = "F", speed = 1.0f, halfLife = 0, toric = toric))
         )
@@ -420,10 +420,10 @@ class SimulationTest {
         // Walker at the top edge (5,0) can only move Up, but crossing the top
         // wall is not authorised: the agent must stay at (5,0) and no agent
         // may appear at (5,9).
-        val model = GrainModel(
+        val model = EntityModel(
             "boundary top", "Test boundary conditions block top wall",
-            grains = listOf(
-                Grain(
+            entities = listOf(
+                Entity(
                     0, "Walker",
                     movementProbability = 1.0,
                     allowedDirection = setOf(Direction.Up),
@@ -448,10 +448,10 @@ class SimulationTest {
         // Walker at corner (0,0) moving LeftUp crosses BOTH the left and the
         // top wall in one step. With the left wall closed (top open), the
         // move must be blocked: any crossed wall closed blocks the move.
-        val blocked = GrainModel(
+        val blocked = EntityModel(
             "boundary corner blocked", "Test diagonal corner with a closed wall",
-            grains = listOf(
-                Grain(
+            entities = listOf(
+                Entity(
                     0, "Walker",
                     movementProbability = 1.0,
                     allowedDirection = setOf(Direction.LeftUp),
@@ -472,10 +472,10 @@ class SimulationTest {
 
         // Same corner, same direction, default (toric) boundaries: the move
         // wraps to (9,9).
-        val toric = GrainModel(
+        val toric = EntityModel(
             "boundary corner toric", "Test diagonal corner toric",
-            grains = listOf(
-                Grain(
+            entities = listOf(
+                Entity(
                     0, "Walker",
                     movementProbability = 1.0,
                     allowedDirection = setOf(Direction.LeftUp)

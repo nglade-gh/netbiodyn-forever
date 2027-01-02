@@ -29,7 +29,7 @@ data class CellRect(val x: Int, val y: Int, val width: Int, val height: Int) {
 
 /**
  * Presse-papiers de cases, partagé par le monde des agents et celui des capteurs : une case par
- * entrée, `-1` pour une case vide, un identifiant de grain pour un agent, `1` pour un capteur
+ * entrée, `-1` pour une case vide, un identifiant de entity pour un agent, `1` pour un capteur
  * élémentaire (MESURES.md §20). Les cellules sont rangées ligne par ligne.
  */
 class GridClipboard(val width: Int, val height: Int, val cells: IntArray) {
@@ -97,11 +97,11 @@ sealed class GridCommand {
     /** Mirrors the clipboard top/bottom. */
     data object FlipY : GridCommand()
 
-    /** Makes the agents of type [grainId] visible again. */
-    data class Show(val grainId: Int) : GridCommand()
+    /** Makes the agents of type [entityId] visible again. */
+    data class Show(val entityId: Int) : GridCommand()
 
-    /** Hides the agents of type [grainId]. */
-    data class Hide(val grainId: Int) : GridCommand()
+    /** Hides the agents of type [entityId]. */
+    data class Hide(val entityId: Int) : GridCommand()
 
     /**
      * Chooses the property encoded in the saturation of the agents, or `null` for no property

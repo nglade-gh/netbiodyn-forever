@@ -9,7 +9,7 @@ import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.controller.utils.multiLineStringController
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.AGE_PROPERTY
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.Measure
 import com.centyllion.model.MeasureOperation
 import com.centyllion.model.MeasureProperty
@@ -40,12 +40,12 @@ import bulma.Field as BField
  */
 class MeasureEditController(
     initialData: Measure,
-    initialContext: GrainModel,
+    initialContext: EntityModel,
     val page: BulmaPage,
     /** Dimensions de la grille de simulation, lues à chaque rafraîchissement (elles changent). */
     val gridSize: () -> Pair<Int, Int> = { 10 to 10 },
     var onUpdate: (old: Measure, new: Measure, controller: MeasureEditController) -> Unit = { _, _, _ -> }
-) : Controller<Measure, GrainModel, Div> {
+) : Controller<Measure, EntityModel, Div> {
 
     override var data: Measure by observable(initialData) { _, old, new ->
         if (old != new) {
@@ -58,7 +58,7 @@ class MeasureEditController(
         refresh()
     }
 
-    override var context: GrainModel by observable(initialContext) { _, old, new ->
+    override var context: EntityModel by observable(initialContext) { _, old, new ->
         if (old != new) refresh()
     }
 
@@ -406,7 +406,7 @@ class MeasureEditController(
             operation = MeasureOperation.COUNT,
             // un type d'agent est obligatoire pour un compte : on propose le premier, plutôt que
             // de créer une propriété que le diagnostic refuserait aussitôt
-            grain = context.grains.firstOrNull()?.id
+            entity = context.entities.firstOrNull()?.id
         )
         update(data.copy(properties = data.properties + property), renderProperties = true)
     }
@@ -441,17 +441,17 @@ class MeasureEditController(
                 editProperty(index, renderProperties = true) {
                     when (chosen) {
                         MeasureOperation.AREA ->
-                            it.copy(operation = chosen, grain = null, property = null)
+                            it.copy(operation = chosen, entity = null, property = null)
 
                         MeasureOperation.COUNT, MeasureOperation.DENSITY -> it.copy(
                             operation = chosen,
-                            grain = it.grain ?: context.grains.firstOrNull()?.id,
+                            entity = it.entity ?: context.entities.firstOrNull()?.id,
                             property = null
                         )
 
                         else -> it.copy(
                             operation = chosen,
-                            grain = null,
+                            entity = null,
                             property = it.property ?: agentPropertyNames().firstOrNull()
                         )
                     }
@@ -465,8 +465,8 @@ class MeasureEditController(
                 root.classList.add("has-text-grey")
             })
 
-            MeasureOperation.COUNT, MeasureOperation.DENSITY -> grainSelect(property) { grain ->
-                editProperty(index) { it.copy(grain = grain) }
+            MeasureOperation.COUNT, MeasureOperation.DENSITY -> entitySelect(property) { entity ->
+                editProperty(index) { it.copy(entity = entity) }
             }
 
             else -> agentPropertySelect(property) { name ->
@@ -495,13 +495,13 @@ class MeasureEditController(
     }
 
     /** Menu des types d'agents du modèle, pour `count` et `density`. */
-    private fun grainSelect(property: MeasureProperty, onChange: (Int?) -> Unit): FieldElement {
-        val grains = context.grains
-        if (grains.isEmpty()) {
+    private fun entitySelect(property: MeasureProperty, onChange: (Int?) -> Unit): FieldElement {
+        val entities = context.entities
+        if (entities.isEmpty()) {
             return BField(Label(page.i18n("No agent type")).apply { root.classList.add("has-text-danger") })
         }
-        val current = grains.firstOrNull { it.id == property.grain } ?: grains.first()
-        val ordered = listOf(current) + grains.filter { it.id != current.id }
+        val current = entities.firstOrNull { it.id == property.entity } ?: entities.first()
+        val ordered = listOf(current) + entities.filter { it.id != current.id }
         val select = Select(
             ordered.map { Option("${it.label()} (${it.id})", "${it.id}") },
             rounded = true
@@ -537,7 +537,7 @@ class MeasureEditController(
 
     /** Les propriétés d'agent que les agrégats peuvent lire : celles déclarées, plus `age`. */
     private fun agentPropertyNames(): List<String> =
-        (context.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + AGE_PROPERTY).distinct()
+        (context.entities.flatMap { entity -> entity.properties.map { it.name } }.distinct() + AGE_PROPERTY).distinct()
 
     /**
      * Applique [transform] à la propriété [index] **telle qu'elle est dans le modèle**.

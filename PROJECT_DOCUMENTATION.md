@@ -223,7 +223,7 @@ autorisée est occupée, quelle que soit l'espèce de l'agent, et le produit le 
   pour que les deux chemins (applicabilité et application) donnent le même résultat.
 
 **Ambiguïté préexistante de `-1`, conservée telle quelle.** `-1` vaut « case vide » dans une ligne de réaction (et
-« aucun » comme `productId`) **mais** « tous les agents » dans `count(-1)` / `agentCountPredicates.agentId` ; `-2`
+« aucun » comme `productId`) **mais** « tous les agents » dans `count(-1)` / `agentCountPredicates.entityId` ; `-2`
 appartient au seul espace des prédicats de comptage (« cases vides »). C'est donc une valeur déjà chargée de deux sens
 que « n'importe quel agent » évite soigneusement de réutiliser : il prend `-3`, inutilisé partout ailleurs. Corriger
 l'ambiguïté (renommer la sentinelle de comptage) casserait les fichiers `.nbd2` existants et reste hors périmètre de
@@ -232,7 +232,11 @@ cette évolution.
 
 ### 4.4 Modèle et simulation
 
-`GrainModel` contient la liste des agents, comportements et champs, avec des fonctions de création/modification/suppression (`newGrain`, `updateGrain`, `dropGrain`, `newField`, `newBehaviour`, etc.) et des fonctions de réinitialisation des IDs/noms uniques.
+> **Nomenclature** : les classes et identifiants du code sont `Entity` et `EntityModel`.
+> Le format `.nbd2` conserve les clés historiques (`grains`, `grain`, `grainId`, `grainProxy`)
+> via `@SerialName` pour rester compatible avec les fichiers existants et NISMA.
+
+`EntityModel` contient la liste des agents, comportements et champs, avec des fonctions de création/modification/suppression (`newEntity`, `updateEntity`, `dropEntity`, `newField`, `newBehaviour`, etc.) et des fonctions de réinitialisation des IDs/noms uniques.
 
 `Simulation` contient :
 - `name`, `description`
@@ -241,7 +245,7 @@ cette évolution.
 - `assets` : `List<Asset3d>` → position/scale/rotation/opacity d'objets 3D (GLTF)
 - `width`, `height`, `depth` (à préserver ; TODO supprimer de la sérialisation)
 
-`ModelAndSimulation` agit comme un **stateholder cohérent** : il enveloppe `model` + `simulation` et expose des méthodes d'update qui maintiennent la cohérence (ex. `dropGrain` nettoie la simulation des agents supprimés : `simulation.cleaned(model)`).
+`ModelAndSimulation` agit comme un **stateholder cohérent** : il enveloppe `model` + `simulation` et expose des méthodes d'update qui maintiennent la cohérence (ex. `dropEntity` nettoie la simulation des agents supprimés : `simulation.cleaned(model)`).
 
 ### 4.5 Notation mathématique du modèle (invariants de simulation)
 
@@ -318,7 +322,7 @@ Abstraction multiplateforme (`expect/actual`) :
 
 `Simulator.close()` libère le pool de threads quand le simulateur est remplacé.
 
-**Champ `updatePlan`** : le plan est stocké sur le modèle (`GrainModel.updatePlan`),
+**Champ `updatePlan`** : le plan est stocké sur le modèle (`EntityModel.updatePlan`),
 pas sur la simulation. Sérialisé dans `model`, après `description` et avant `agents`,
 uniquement lorsque sa valeur est `"Sequential"` (le défaut `"Parallel"` n'est pas écrits).
 `Simulation.parallelUpdate` est `@Transient` et dérivé du plan (`Simulator` lit
@@ -341,7 +345,7 @@ nom : `ID = ID`.
 
 ### 5.5 Erreurs et validation
 
-La méthode `diagnose(locale)` sur `GrainModel`, `Agent`, `Behaviour`, `Field` retourne une liste de `Problem` (source, propriété, message) pour valider la cohérence du modèle (valeurs hors bornes, IDs inexistants, directions vides, etc.). Les clients s'en servent pour afficher les messages en bas de l'éditeur (`problemsTable`).
+La méthode `diagnose(locale)` sur `EntityModel`, `Agent`, `Behaviour`, `Field` retourne une liste de `Problem` (source, propriété, message) pour valider la cohérence du modèle (valeurs hors bornes, IDs inexistants, directions vides, etc.). Les clients s'en servent pour afficher les messages en bas de l'éditeur (`problemsTable`).
 
 ---
 
@@ -427,7 +431,7 @@ pas dupliquée : c'est la propriété intégrée, d'identifiant 0, dont la valeu
 `Agent.initialAge`. Les identifiants sont ceux de `Agent.indexedProperties` (`0` = age, puis
 l'ordre de déclaration).
 
-Un nom de propriété n'a qu'un type dans tout le modèle (`GrainModel.diagnose`), parce que le
+Un nom de propriété n'a qu'un type dans tout le modèle (`EntityModel.diagnose`), parce que le
 stockage tient une réserve par nom : `PropertyStore` (une valeur par case, deux tampons pour la
 mise à jour parallèle, conversions à l'écriture, bornage des types non signés). Le simulateur
 expose `propertyValue(index, nom)`, `setPropertyValue(index, nom, valeur)` et
@@ -1005,7 +1009,7 @@ modèle est verrouillé (`ShowPage.setNismaLocked`) : bandeau avec **Back to the
 sélecteur de niveau et information du modèle désactivés, Nouveau/Galerie/Import masqués. Côté
 grille, `SimulatorViewController.readOnly` masque la barre d'édition et neutralise
 `pointerdown`/`drawOnSimulation` ; la vue reste déplaçable avec l'outil Move. Le déverrouillage
-passe par une confirmation ; la source reste attachée (`GrainModel.nismaSource`) et toute édition
+passe par une confirmation ; la source reste attachée (`EntityModel.nismaSource`) et toute édition
 ultérieure du modèle ou de la simulation pose `nismaOutdated`, signalé au clic suivant sur
 **NISMA editor**.
 
@@ -1371,7 +1375,7 @@ Les tests couvrent notamment les nouvelles fonctionnalités de l'extension :
 
 - **Lancer le site en local** : `./gradlew :db:run` + ouvrir `webroot/index.html` (avec le serveur cours ou un proxy).
 - **Lancer l'interface bureau** : `./gradlew :compose:shared:jvmExec` (si configuré) ou build jar.  <!-- module compose supprimé : version bureau retirée -->
-- **Structure du modèle** : `Agent` + `Behaviour` + `Field` → `GrainModel` → `Simulation` → `Simulator`.
+- **Structure du modèle** : `Agent` + `Behaviour` + `Field` → `EntityModel` → `Simulation` → `Simulator`.
 - **Simuler** : `simulator.oneStep()` → `step++` → historiques mis à jour.
 - **Exporter** : `db/Export.kt` → JSON `{"model":..., "simulation":...}`.
 - **API** : `/simulation/{id}` (JSON), `/search/{query}`, `/asset/{id}...`.

@@ -13,8 +13,8 @@ interface AppContext {
     val locale: Locale
     val api: Api
 
-    /** Ids of grain types hidden in the simulation view (visibility toggle in the side panel). */
-    val hiddenGrainIds: MutableSet<Int>
+    /** Ids of entity types hidden in the simulation view (visibility toggle in the side panel). */
+    val hiddenEntityIds: MutableSet<Int>
 
     /** Ids of fields hidden in the simulation view (visibility toggle in the side panel). */
     val hiddenFieldIds: MutableSet<Int>

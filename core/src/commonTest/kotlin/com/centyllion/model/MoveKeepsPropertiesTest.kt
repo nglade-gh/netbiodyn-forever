@@ -8,9 +8,9 @@ class MoveKeepsPropertiesTest {
 
     @Test
     fun aMovingAgentKeepsItsPropertyValues() {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(
+        val model = EntityModel(
+            entities = listOf(
+                Entity(
                     id = 0, name = "P",
                     properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "7.5")),
                     movementProbability = 1.0

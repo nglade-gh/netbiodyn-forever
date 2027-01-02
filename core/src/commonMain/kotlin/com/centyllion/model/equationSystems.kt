@@ -9,6 +9,7 @@ import com.centyllion.expression.inferType
 import com.centyllion.expression.parseExpression
 import com.centyllion.i18n.Locale
 import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -29,7 +30,7 @@ const val SYSTEM_METHOD_EULER = "euler"
 data class EquationTarget(
     /** `agent`, `variables` or `field`. */
     val kind: String = SYSTEM_TARGET_AGENT,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val grain: Int = -1,
+    @SerialName("grain") @EncodeDefault(EncodeDefault.Mode.NEVER) val entity: Int = -1,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val properties: List<String> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val variables: List<String> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val fields: List<Int> = emptyList(),
@@ -196,7 +197,7 @@ private val FIELD_BUILTIN_NAMES = setOf("x", "y", "z", "step", "current", "P")
 
 private fun systemRateNames(
     system: EquationSystem,
-    model: GrainModel,
+    model: EntityModel,
 ): Triple<Map<String, String>, Map<String, String>, Map<String, Int>> {
     val properties = mutableMapOf<String, String>()
     val variables = mutableMapOf<String, String>()
@@ -204,8 +205,8 @@ private fun systemRateNames(
     when (system.kind) {
         SYSTEM_KIND_ODE -> {
             if (system.target.kind == SYSTEM_TARGET_AGENT) {
-                val grain = model.grainForId(system.target.grain)
-                grain?.properties?.forEach { properties[it.name] = "get(\"${it.name}\")" }
+                val entity = model.entityForId(system.target.entity)
+                entity?.properties?.forEach { properties[it.name] = "get(\"${it.name}\")" }
                 properties[AGE_PROPERTY] = "get(\"$AGE_PROPERTY\")"
             }
             // Global variables are readable in both ODE target kinds; a property of the same name
@@ -233,15 +234,15 @@ private fun systemRateNames(
 }
 
 /** Field ids of a field/kernel system, resolved by name from the target list. */
-fun EquationSystem.targetFieldIds(model: GrainModel): List<Int> =
+fun EquationSystem.targetFieldIds(model: EntityModel): List<Int> =
     target.fields.mapNotNull { model.fieldForId(it)?.id }
 
 /** Field names of a field/kernel system. */
-fun EquationSystem.targetFieldNames(model: GrainModel): List<String> =
+fun EquationSystem.targetFieldNames(model: EntityModel): List<String> =
     target.fields.mapNotNull { model.fieldForId(it)?.name?.takeIf { name -> name.isNotBlank() } }
 
 /** Transformed rate for one equation of this system. */
-fun EquationSystem.transformedRate(equation: SystemEquation, model: GrainModel): String {
+fun EquationSystem.transformedRate(equation: SystemEquation, model: EntityModel): String {
     val (properties, variables, fields) = systemRateNames(this, model)
     return when (kind) {
         SYSTEM_KIND_ODE -> transformSystemRate(
@@ -269,14 +270,14 @@ fun EquationSystem.transformedRate(equation: SystemEquation, model: GrainModel):
 }
 
 /** Parses all equations of a system; unknown/malformed expressions throw. */
-fun EquationSystem.compiledRates(model: GrainModel): Map<String, Expression> =
+fun EquationSystem.compiledRates(model: EntityModel): Map<String, Expression> =
     equations.associate { it.state to transformedRate(it, model).parseExpression() }
 
 /** Static check of one rate expression. Returns an error message, or null when valid. */
 fun validateSystemRate(
     system: EquationSystem,
     equation: SystemEquation,
-    model: GrainModel,
+    model: EntityModel,
 ): String? {
     val transformed = system.transformedRate(equation, model)
     val parsed = try {
@@ -295,7 +296,7 @@ fun validateSystemRate(
     }
     parsed.onAgentError()?.let { return it }
     parsed.neighbourSetError()?.let { return it }
-    parsed.neighbourSetGrainIds().firstOrNull { id -> model.grains.none { it.id == id } }?.let {
+    parsed.neighbourSetEntityIds().firstOrNull { id -> model.entities.none { it.id == id } }?.let {
         return "Agent with id $it doesn't exist for this agent list"
     }
     if (!cellContext) {
@@ -346,7 +347,7 @@ private fun Expression.containsVariableCall(name: String): Boolean {
 // Diagnostics
 // ---------------------------------------------------------------------------
 
-fun EquationSystem.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun EquationSystem.diagnose(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (kind !in setOf(SYSTEM_KIND_ODE, SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA, SYSTEM_KIND_KERNEL)) {
         result.add(Problem(this, "Kind", locale.i18n("Unknown equation system kind '%0'", kind)))
         return
@@ -373,7 +374,7 @@ fun EquationSystem.diagnose(model: GrainModel, locale: Locale, result: MutableLi
 
 fun diagnoseEquationSystemOverlaps(
     systems: List<EquationSystem>,
-    model: GrainModel,
+    model: EntityModel,
     locale: Locale,
     result: MutableList<Problem>,
 ) {
@@ -382,7 +383,7 @@ fun diagnoseEquationSystemOverlaps(
         val entries = when (system.kind) {
             SYSTEM_KIND_ODE -> when (system.target.kind) {
                 SYSTEM_TARGET_AGENT -> system.target.properties.map { name ->
-                    "agent:${system.target.grain}:$name" to name
+                    "agent:${system.target.entity}:$name" to name
                 }
                 SYSTEM_TARGET_VARIABLES -> system.target.variables.map { name -> "variable:$name" to name }
                 else -> emptyList()
@@ -406,14 +407,14 @@ fun diagnoseEquationSystemOverlaps(
     }
 }
 
-private fun EquationSystem.diagnoseOde(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+private fun EquationSystem.diagnoseOde(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     val target = target
     val expected: List<String>
     when (target.kind) {
         SYSTEM_TARGET_AGENT -> {
-            val grain = model.grainForId(target.grain)
-            if (grain == null) {
-                result.add(Problem(this, "Target", locale.i18n("Unknown agent type %0", target.grain)))
+            val entity = model.entityForId(target.entity)
+            if (entity == null) {
+                result.add(Problem(this, "Target", locale.i18n("Unknown agent type %0", target.entity)))
                 return
             }
             expected = target.properties
@@ -424,9 +425,9 @@ private fun EquationSystem.diagnoseOde(model: GrainModel, locale: Locale, result
                 if (name == AGE_PROPERTY) {
                     result.add(Problem(this, "Target", locale.i18n("The built-in age cannot be an equation state")))
                 }
-                val property = grain.property(name)
+                val property = entity.property(name)
                 if (property == null) {
-                    result.add(Problem(this, "Target", locale.i18n("Agent '%0' has no property '%1'", grain.label(), name)))
+                    result.add(Problem(this, "Target", locale.i18n("Agent '%0' has no property '%1'", entity.label(), name)))
                 } else if (!property.type.numeric) {
                     result.add(Problem(this, "Target", locale.i18n("Property '%0' is not numeric", name)))
                 }
@@ -470,7 +471,7 @@ private fun EquationSystem.diagnoseOde(model: GrainModel, locale: Locale, result
     }
 }
 
-private fun EquationSystem.diagnoseField(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+private fun EquationSystem.diagnoseField(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (target.kind != SYSTEM_TARGET_FIELD) {
         result.add(Problem(this, "Target", locale.i18n("A field system must target fields, got '%0'", target.kind)))
         return
@@ -525,7 +526,7 @@ private fun EquationSystem.diagnoseField(model: GrainModel, locale: Locale, resu
  * équations et les conditions initiales se contrôlent comme pour une EDP, mais la diffusion et
  * la demi-vie du champ restent actives et `laplacian` n'est pas disponible (rôle de l'EDP).
  */
-private fun EquationSystem.diagnoseFieldFormula(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+private fun EquationSystem.diagnoseFieldFormula(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (target.kind != SYSTEM_TARGET_FIELD) {
         result.add(Problem(this, "Target", locale.i18n("A field system must target fields, got '%0'", target.kind)))
         return
@@ -569,7 +570,7 @@ private fun EquationSystem.diagnoseFieldFormula(model: GrainModel, locale: Local
 }
 
 private fun EquationSystem.diagnoseFieldInitial(
-    model: GrainModel,
+    model: EntityModel,
     fieldNames: List<String>,
     locale: Locale,
     result: MutableList<Problem>,
@@ -585,7 +586,7 @@ private fun EquationSystem.diagnoseFieldInitial(
     }
 }
 
-private fun EquationSystem.diagnoseKernel(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+private fun EquationSystem.diagnoseKernel(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (target.kind != SYSTEM_TARGET_FIELD) {
         result.add(Problem(this, "Target", locale.i18n("A kernel system must target a field, got '%0'", target.kind)))
         return

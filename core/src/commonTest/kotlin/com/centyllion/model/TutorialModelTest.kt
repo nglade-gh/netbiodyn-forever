@@ -6,13 +6,13 @@ import kotlin.test.assertEquals
 /** The model built by the modifiers tutorial must be the one of Exemple_Tuto_MetaActions.nbd2. */
 class TutorialModelTest {
 
-    private fun tutorialModel(): GrainModel {
-        val cell = Grain(id = 0, name = "cell", color = "Lime", movementProbability = 0.0)
-        val virus = Grain(id = 1, name = "Virus", color = "Crimson", movementProbability = 1.0)
-        return GrainModel(
+    private fun tutorialModel(): EntityModel {
+        val cell = Entity(id = 0, name = "cell", color = "Lime", movementProbability = 0.0)
+        val virus = Entity(id = 1, name = "Virus", color = "Crimson", movementProbability = 1.0)
+        return EntityModel(
             name = "Modifiers",
             description = "A grain and a behaviour, ready for a modifier",
-            grains = listOf(cell, virus),
+            entities = listOf(cell, virus),
             behaviours = listOf(
                 Behaviour(name = "stay", mainReactiveId = 0, mainProductId = 0, id = 0),
                 Behaviour(
@@ -24,12 +24,12 @@ class TutorialModelTest {
     }
 
     @Test
-    fun testGrains() {
+    fun testEntities() {
         val m = tutorialModel()
-        assertEquals(listOf(0, 1), m.grains.map { it.id })
-        assertEquals(listOf("cell", "Virus"), m.grains.map { it.name })
-        assertEquals(0.0, m.grains[0].movementProbability)
-        assertEquals(1.0, m.grains[1].movementProbability)
+        assertEquals(listOf(0, 1), m.entities.map { it.id })
+        assertEquals(listOf("cell", "Virus"), m.entities.map { it.name })
+        assertEquals(0.0, m.entities[0].movementProbability)
+        assertEquals(1.0, m.entities[1].movementProbability)
     }
 
     @Test

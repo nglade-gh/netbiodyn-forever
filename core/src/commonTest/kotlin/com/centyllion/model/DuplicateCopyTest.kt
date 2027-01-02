@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  */
 class DuplicateCopyTest {
 
-    private fun modelWithThreeBehaviours() = GrainModel(
+    private fun modelWithThreeBehaviours() = EntityModel(
         behaviours = listOf(
             Behaviour(name = "Translation", id = 0),
             Behaviour(name = "Activation comportements", id = 1),
@@ -23,7 +23,7 @@ class DuplicateCopyTest {
         )
     )
 
-    private fun modelWithThreeModifiers() = GrainModel(
+    private fun modelWithThreeModifiers() = EntityModel(
         modifiers = listOf(
             SimulationModifier(name = "NomMod", id = 0),
             SimulationModifier(name = "Autre", id = 1),
@@ -56,7 +56,7 @@ class DuplicateCopyTest {
 
     @Test
     fun testLegacyNamesWithSeveralParenthesesAreCleanedBeforeNumbering() {
-        val model = GrainModel(
+        val model = EntityModel(
             behaviours = listOf(
                 Behaviour(name = "Translation (2) (3)", id = 0),
                 Behaviour(name = "Autre", id = 1)
@@ -108,7 +108,7 @@ class DuplicateCopyTest {
 
     @Test
     fun testMeasureCopyNamesUseUnderscoreAndNextNumber() {
-        val model = GrainModel(
+        val model = EntityModel(
             measures = listOf(
                 Measure(id = 0, name = "Contour", shapes = listOf(MeasureShape.Point(1, 1))),
                 Measure(id = 1, name = "Autre")
@@ -140,9 +140,9 @@ class DuplicateCopyTest {
         val source = Geometry(
             id = 0, name = "Membrane",
             shapes = listOf(MeasureShape.Line(2, 0, 0, 4)),
-            targets = listOf(BoundaryTarget.Agent(grain = 0, open = true)),
+            targets = listOf(BoundaryTarget.Agent(entity = 0, open = true)),
         )
-        val model = GrainModel(geometries = listOf(source, Geometry(id = 1, name = "Autre")))
+        val model = EntityModel(geometries = listOf(source, Geometry(id = 1, name = "Autre")))
 
         val first = model.duplicateGeometry(source)
         assertEquals("Membrane_1", first.name)
@@ -166,7 +166,7 @@ class DuplicateCopyTest {
 
     @Test
     fun testDroppingOneMeasureCopyKeepsTheOther() {
-        val model = GrainModel(
+        val model = EntityModel(
             measures = listOf(Measure(id = 0, name = "Contour"), Measure(id = 1, name = "Autre"))
         )
         val source = model.measures.first()
@@ -183,7 +183,7 @@ class DuplicateCopyTest {
 
     @Test
     fun testDroppingOneGeometryCopyKeepsTheOther() {
-        val model = GrainModel(
+        val model = EntityModel(
             geometries = listOf(Geometry(id = 0, name = "Membrane"), Geometry(id = 1, name = "Autre"))
         )
         val source = model.geometries.first()

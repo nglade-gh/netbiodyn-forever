@@ -24,8 +24,8 @@ class FormulaVariablesTest {
         // With sourceReactive = 0 the agent's read age is k during the k-th
         // call, so under the old step = agent age semantics the conversion
         // would have happened during the 2nd call.
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(name = "A->B at step 2", mainReactiveId = 0, mainProductId = 1,
                     sourceReactive = 0, formula = "step == 2", probability = 1.0)
@@ -44,8 +44,8 @@ class FormulaVariablesTest {
     @Test
     fun testAgeOfMainAgentInPredicate() {
         // A -> B when the main agent's age reaches 3 (age(1)).
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(name = "A->B at age 3", mainReactiveId = 0, mainProductId = 1,
                     sourceReactive = 0, formula = "age(1) == 3", probability = 1.0)
@@ -67,8 +67,8 @@ class FormulaVariablesTest {
         // The main agent A resets its age each step (sourceReactive default
         // -1), so its read age stays 1: if age(2) were mistakenly bound to
         // the main agent's age, the behaviour would never apply.
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(name = "A->B when neighbour B is 3", mainReactiveId = 0, mainProductId = 1,
                     formula = "age(2) == 3", probability = 1.0,
@@ -98,11 +98,11 @@ class FormulaVariablesTest {
         //    if it were 0, at (1, 5))
         //  - call 3 (step 3): B read age 3 -> C at (1, 8)
         //  - call 4 (step 4): B read age 4 -> C at (1, 9)
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", halfLife = 0),
-                Grain(id = 1, name = "B", halfLife = 0),
-                Grain(id = 2, name = "C", halfLife = 0)
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", halfLife = 0),
+                Entity(id = 1, name = "B", halfLife = 0),
+                Entity(id = 2, name = "C", halfLife = 0)
             ),
             behaviours = listOf(
                 Behaviour(name = "generate B at (1,0) on step 1", mainReactiveId = -1, mainProductId = 1,

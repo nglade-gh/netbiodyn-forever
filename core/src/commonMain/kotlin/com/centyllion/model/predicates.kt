@@ -23,7 +23,7 @@ data class GraphicalPredicates(
  * - `count(g) <op> k` — occupied neighbours of agent `g`;
  * - `field(f) <op> v` — value of field `f` at the current cell.
  *
- * A neighbour count over "all agents" (`grainId < 0`) has no formula equivalent: `count()`
+ * A neighbour count over "all agents" (`entityId < 0`) has no formula equivalent: `count()`
  * is per agent type. Such a predicate blocks the conversion instead of changing its meaning.
  */
 object BehaviourPredicates {
@@ -66,10 +66,10 @@ object BehaviourPredicates {
         behaviour.agePredicates.forEach { parts += "$ageVariable ${it.op.token()} ${it.constant}" }
         behaviour.agentCountPredicates.forEach {
             // -1 and -2 are real keys of the counts map: count(-1) every agent, countEmpty() none
-            val call = when (it.grainId) {
+            val call = when (it.entityId) {
                 COUNT_EMPTY_CELLS -> "countEmpty()"
                 COUNT_ALL_AGENTS -> "count(-1)"
-                else -> "count(${it.grainId})"
+                else -> "count(${it.entityId})"
             }
             parts += "$call ${it.op.token()} ${it.count}"
         }
@@ -110,9 +110,9 @@ object BehaviourPredicates {
                 }
 
                 head.startsWith("count(") -> {
-                    val grainId = head.removePrefix("count(").removeSuffix(")").toIntOrNull() ?: return null
+                    val entityId = head.removePrefix("count(").removeSuffix(")").toIntOrNull() ?: return null
                     val constant = number.toIntOrNull() ?: return null
-                    counts += AgentCountPredicate(grainId, op, constant)
+                    counts += AgentCountPredicate(entityId, op, constant)
                 }
 
                 head.startsWith("field(") -> {

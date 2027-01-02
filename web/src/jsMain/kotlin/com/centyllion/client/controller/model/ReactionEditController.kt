@@ -4,7 +4,7 @@ import bulma.*
 import com.centyllion.client.controller.utils.createHr
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.Behaviour
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.Reaction
 import kotlin.properties.Delegates.observable
 
@@ -35,19 +35,19 @@ object ReactionRow {
 }
 
 class ReactionEditController(
-    reaction: Reaction, behaviour: Behaviour, model: GrainModel, page: BulmaPage,
+    reaction: Reaction, behaviour: Behaviour, model: EntityModel, page: BulmaPage,
     var onUpdate: (old: Reaction, new: Reaction, controller: ReactionEditController) -> Unit = { _, _, _ -> },
     var onDelete: (Reaction, controller: ReactionEditController) -> Unit = { _, _ -> }
-) : Controller<Reaction, Pair<Behaviour, GrainModel>, Column> {
+) : Controller<Reaction, Pair<Behaviour, EntityModel>, Column> {
 
     override var data: Reaction by observable(reaction) { _, old, new ->
         if (old != new) {
             reactiveController.data = data.reactiveId
             directionController.data = data.allowedDirection
-            productController.data = context.second.grainForId(data.productId)
+            productController.data = context.second.entityForId(data.productId)
             sourceReactiveController.data = data.sourceReactive
             transferRowsController.update(
-                context.second.grainForId(data.productId)?.indexedProperties ?: emptyList(),
+                context.second.entityForId(data.productId)?.indexedProperties ?: emptyList(),
                 data.transfers,
                 context.first
             )
@@ -56,13 +56,13 @@ class ReactionEditController(
         refresh()
     }
 
-    override var context: Pair<Behaviour, GrainModel> by observable(behaviour to model)
+    override var context: Pair<Behaviour, EntityModel> by observable(behaviour to model)
     { _, old, new ->
         if (old.second != new.second) {
             reactiveController.data = data.reactiveId
-            reactiveController.context = new.second.grains
-            productController.data = context.second.grainForId(data.productId)
-            productController.context = new.second.grains
+            reactiveController.context = new.second.entities
+            productController.data = context.second.entityForId(data.productId)
+            productController.context = new.second.entities
             refresh()
         }
 
@@ -84,14 +84,14 @@ class ReactionEditController(
 
     val separator = HtmlWrapper(createHr()).apply { root.style.margin = "0.2rem" }
 
-    // the reactive column offers "no agent" (empty neighbour), "any agent" and then the grains;
-    // the product column below stays a grain list: "any agent" never applies to a product
+    // the reactive column offers "no agent" (empty neighbour), "any agent" and then the entities;
+    // the product column below stays a entity list: "any agent" never applies to a product
     /** Position de cette ligne : le réactif principal est le 1, la première ligne est le 2. */
     private val reactiveNumber: Int? =
         behaviour.reaction.indexOf(reaction).takeIf { it >= 0 }?.plus(2)
 
     val reactiveController = ReactiveSelectController(
-        data.reactiveId, context.second.grains, page, reactiveNumber = reactiveNumber
+        data.reactiveId, context.second.entities, page, reactiveNumber = reactiveNumber
     )
     { _, new, _ ->
         this.data = this.data.copy(reactiveId = new)
@@ -106,17 +106,17 @@ class ReactionEditController(
 
     // a wildcard reactive has no colour of its own: only the main reactive colours the row
     fun directionColors(): Pair<String?, String?> =
-        context.second.grainForId(data.reactiveId)?.color to
-            context.second.grainForId(context.first.mainReactiveId)?.color
+        context.second.entityForId(data.reactiveId)?.color to
+            context.second.entityForId(context.first.mainReactiveId)?.color
 
     /**
      * Produit de la ligne. Son numéro est le même que celui du réactif — 1 pour l'agent
      * principal, 2, 3… pour les lignes de réaction — parce que c'est lui qu'emploient
      * `product(n)` et la cible d'une copie.
      */
-    val productController = GrainSelectController(
-        grain = context.second.grainForId(data.productId),
-        grains = context.second.grains,
+    val productController = EntitySelectController(
+        entity = context.second.entityForId(data.productId),
+        entities = context.second.entities,
         page = page,
         numberLabel = reactiveNumber ?: 1,
         onUpdate =  { _, new, _ ->
@@ -147,7 +147,7 @@ class ReactionEditController(
         model = model,
         ownProduct = (reactiveNumber ?: 2),
         initial = data.transfers,
-        initialProperties = context.second.grainForId(data.productId)?.indexedProperties ?: emptyList()
+        initialProperties = context.second.entityForId(data.productId)?.indexedProperties ?: emptyList()
     ) { transfers ->
         this.data = this.data.copy(transfers = transfers)
     }

@@ -10,15 +10,15 @@ import org.w3c.dom.events.Event
 import kotlin.properties.Delegates.observable
 
 /**
- * Row of a simulation modifier in the explorer. Same architecture as the grains, the fields
+ * Row of a simulation modifier in the explorer. Same architecture as the entities, the fields
  * and the behaviours: the controller root is a [Column], so the selection mark applied by the
  * editor (`is-selected`) works exactly as it does for the other objects.
  */
 class ModifierDisplayController(
     val page: BulmaPage,
     modifier: SimulationModifier,
-    model: GrainModel
-) : Controller<SimulationModifier, GrainModel, Column> {
+    model: EntityModel
+) : Controller<SimulationModifier, EntityModel, Column> {
 
     var onDelete: () -> Unit = { }
 
@@ -36,7 +36,7 @@ class ModifierDisplayController(
         }
     }
 
-    override var context: GrainModel by observable(model) { _, old, new ->
+    override var context: EntityModel by observable(model) { _, old, new ->
         if (old != new) refresh()
     }
 

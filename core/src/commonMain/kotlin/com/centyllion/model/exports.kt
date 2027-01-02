@@ -96,7 +96,7 @@ data class ExportColumn(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val formula: String = "",
     @EncodeDefault(EncodeDefault.Mode.NEVER) val measure: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val measureProperty: String? = null,
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val grain: Int? = null,
+    @SerialName("grain") @EncodeDefault(EncodeDefault.Mode.NEVER) val entity: Int? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val property: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val aggregate: MeasureOperation? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val field: Int? = null,
@@ -319,8 +319,8 @@ fun evaluateExportColumn(
         ExportSource.STEP -> ExportValue.Number(simulator.step.toDouble())
 
         ExportSource.AGENT_COUNT -> {
-            val grain = column.grain ?: return ExportValue.Number(0.0)
-            ExportValue.Number(simulator.agents.count { it == grain }.toDouble())
+            val entity = column.entity ?: return ExportValue.Number(0.0)
+            ExportValue.Number(simulator.agents.count { it == entity }.toDouble())
         }
 
         ExportSource.TOTAL_AGENTS ->
@@ -328,13 +328,13 @@ fun evaluateExportColumn(
 
         ExportSource.AGENT_POSITION_X, ExportSource.AGENT_POSITION_Y -> {
             val width = simulator.simulation.width.coerceAtLeast(1)
-            val grain = column.grain
+            val entity = column.entity
             var count = 0
             var sum = 0.0
             for (cell in simulator.agents.indices) {
                 val agent = simulator.agents[cell]
                 if (agent < 0) continue
-                if (grain != null && agent != grain) continue
+                if (entity != null && agent != entity) continue
                 val coordinate = if (column.source == ExportSource.AGENT_POSITION_X) cell % width else cell / width
                 sum += coordinate
                 count += 1
@@ -344,13 +344,13 @@ fun evaluateExportColumn(
 
         ExportSource.AGENT_PROPERTY -> {
             val property = column.property ?: return ExportValue.Number(0.0)
-            val grain = column.grain
+            val entity = column.entity
             val values = ArrayList<Double>()
             for (cell in simulator.agents.indices) {
                 val agent = simulator.agents[cell]
                 if (agent < 0) continue
-                if (grain != null && agent != grain) continue
-                val owner = simulator.model.grainForId(agent) ?: continue
+                if (entity != null && agent != entity) continue
+                val owner = simulator.model.entityForId(agent) ?: continue
                 if (owner.property(property) == null) continue
                 propertyNumber(simulator, cell, property)?.let { values.add(it) }
             }
@@ -401,7 +401,7 @@ enum class ExportAtomKind { STEP, POPULATION, TOTAL_AGENTS, MEASURE }
  */
 data class ExportAtom(
     val kind: ExportAtomKind = ExportAtomKind.STEP,
-    val grain: Int? = null,
+    val entity: Int? = null,
     val measure: Int? = null,
     val property: String? = null,
     val op: Operator = Operator.GreaterThan,
@@ -446,7 +446,7 @@ object ExportPredicates {
     fun toFormula(atoms: List<ExportAtom>): String = atoms.joinToString(" && ") { atom ->
         val head = when (atom.kind) {
             ExportAtomKind.STEP -> "step"
-            ExportAtomKind.POPULATION -> "count(${atom.grain ?: -1})"
+            ExportAtomKind.POPULATION -> "count(${atom.entity ?: -1})"
             ExportAtomKind.TOTAL_AGENTS -> "count(-1)"
             ExportAtomKind.MEASURE -> "measure(${atom.measure ?: 0}, \"${atom.property ?: ""}\")"
         }
@@ -473,7 +473,7 @@ object ExportPredicates {
                 atoms += ExportAtom(
                     if (id == -1) ExportAtomKind.TOTAL_AGENTS
                     else ExportAtomKind.POPULATION,
-                    grain = id?.takeIf { it >= 0 },
+                    entity = id?.takeIf { it >= 0 },
                     op = tokenOperator(count.groupValues[2]),
                     constant = count.groupValues[3].toDouble()
                 )
@@ -482,7 +482,7 @@ object ExportPredicates {
             val population = populationAtom.matchEntire(part)
             if (population != null) {
                 atoms += ExportAtom(
-                    ExportAtomKind.POPULATION, grain = population.groupValues[1].toIntOrNull()?.takeIf { it >= 0 },
+                    ExportAtomKind.POPULATION, entity = population.groupValues[1].toIntOrNull()?.takeIf { it >= 0 },
                     op = tokenOperator(population.groupValues[2]), constant = population.groupValues[3].toDouble()
                 )
                 continue
@@ -523,7 +523,7 @@ object ExportPredicates {
  * incomplètes ou citant un élément inexistant, formule vide ou de mauvais type, prédicat
  * invalide.
  */
-fun Export.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun Export.diagnose(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (name.isBlank()) {
         result.add(Problem(this, "Name", locale.i18n("An export has no name")))
     } else if (model.exports.count { it.name == name } > 1) {
@@ -589,10 +589,10 @@ fun Export.diagnose(model: GrainModel, locale: Locale, result: MutableList<Probl
             }
 
             ExportSource.AGENT_COUNT -> {
-                val grain = column.grain
-                if (grain == null) result.add(Problem(this, "Columns", locale.i18n("Column '%0' needs an agent type", label)))
-                else if (model.grainForId(grain) == null) result.add(
-                    Problem(this, "Columns", locale.i18n("Column '%0' cites the agent type %1, which does not exist", label, grain))
+                val entity = column.entity
+                if (entity == null) result.add(Problem(this, "Columns", locale.i18n("Column '%0' needs an agent type", label)))
+                else if (model.entityForId(entity) == null) result.add(
+                    Problem(this, "Columns", locale.i18n("Column '%0' cites the agent type %1, which does not exist", label, entity))
                 )
                 if (column.type != ExportColumnType.NUMBER) result.add(
                     Problem(this, "Columns", locale.i18n("Column '%0' is a number: its type must be Number", label))
@@ -600,9 +600,9 @@ fun Export.diagnose(model: GrainModel, locale: Locale, result: MutableList<Probl
             }
 
             ExportSource.AGENT_POSITION_X, ExportSource.AGENT_POSITION_Y -> {
-                column.grain?.let { grain ->
-                    if (model.grainForId(grain) == null) result.add(
-                        Problem(this, "Columns", locale.i18n("Column '%0' cites the agent type %1, which does not exist", label, grain))
+                column.entity?.let { entity ->
+                    if (model.entityForId(entity) == null) result.add(
+                        Problem(this, "Columns", locale.i18n("Column '%0' cites the agent type %1, which does not exist", label, entity))
                     )
                 }
                 if (column.type != ExportColumnType.NUMBER) result.add(
@@ -611,15 +611,15 @@ fun Export.diagnose(model: GrainModel, locale: Locale, result: MutableList<Probl
             }
 
             ExportSource.AGENT_PROPERTY -> {
-                column.grain?.let { grain ->
-                    if (model.grainForId(grain) == null) result.add(
-                        Problem(this, "Columns", locale.i18n("Column '%0' cites the agent type %1, which does not exist", label, grain))
+                column.entity?.let { entity ->
+                    if (model.entityForId(entity) == null) result.add(
+                        Problem(this, "Columns", locale.i18n("Column '%0' cites the agent type %1, which does not exist", label, entity))
                     )
                 }
                 val property = column.property
                 when {
                     property.isNullOrBlank() -> result.add(Problem(this, "Columns", locale.i18n("Column '%0' needs an agent property name", label)))
-                    property != AGE_PROPERTY && model.grains.none { it.property(property) != null } ->
+                    property != AGE_PROPERTY && model.entities.none { it.property(property) != null } ->
                         result.add(Problem(this, "Columns", locale.i18n("No agent type declares the property '%0', read by column '%1'", property, label)))
                 }
                 if (column.aggregate == null || column.aggregate !in setOf(

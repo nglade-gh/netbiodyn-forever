@@ -28,40 +28,40 @@ class NeighbourSetTest {
 
     private val size = 10
 
-    /** 10x10 grid, empty but for the given (x, y, grain) cells. */
+    /** 10x10 grid, empty but for the given (x, y, entity) cells. */
     private fun simulation(vararg cells: Triple<Int, Int, Int>): Simulation {
         val agents = MutableList(size * size) { -1 }
         for ((x, y, id) in cells) agents[y * size + x] = id
         return createSimulation(size = size) { agents[it] }.copy(seed = 42)
     }
 
-    /** One behaviour: a grain 0 becomes a grain 1 when its formula holds. */
-    private fun model(formula: String, grains: Int = 3) = GrainModel(
+    /** One behaviour: a entity 0 becomes a entity 1 when its formula holds. */
+    private fun model(formula: String, entities: Int = 3) = EntityModel(
         name = "neighbour set",
-        grains = (0 until grains).map {
-            Grain(id = it, name = "g$it", color = "Lime", movementProbability = 0.0)
+        entities = (0 until entities).map {
+            Entity(id = it, name = "g$it", color = "Lime", movementProbability = 0.0)
         },
         behaviours = listOf(
             Behaviour(name = "rule", mainReactiveId = 0, mainProductId = 1, formula = formula)
         ),
     )
 
-    /** Runs one step and returns the grain counts of the resulting grid. */
+    /** Runs one step and returns the entity counts of the resulting grid. */
     private fun step(formula: String, vararg cells: Triple<Int, Int, Int>): Map<Int, Int> {
         val simulator = Simulator(model(formula), simulation(*cells))
         simulator.oneStep()
-        return simulator.grainsCounts()
+        return simulator.entitiesCounts()
     }
 
     /**
-     * Same, with a rule `2 -> 1`: it probes whether a grain 2 sees itself, since a rule `0 -> 1`
-     * can only show what the neighbours of the grain 0 hold.
+     * Same, with a rule `2 -> 1`: it probes whether a entity 2 sees itself, since a rule `0 -> 1`
+     * can only show what the neighbours of the entity 0 hold.
      */
     private fun stepOn2(formula: String, vararg cells: Triple<Int, Int, Int>): Map<Int, Int> {
         val behaviour = Behaviour(name = "rule", mainReactiveId = 2, mainProductId = 1, formula = formula)
         val simulator = Simulator(model(formula).copy(behaviours = listOf(behaviour)), simulation(*cells))
         simulator.oneStep()
-        return simulator.grainsCounts()
+        return simulator.entitiesCounts()
     }
 
     /**
@@ -136,7 +136,7 @@ class NeighbourSetTest {
 
     @Test
     fun thePredicatesFireOnTheNeighboursOfARealSimulation() {
-        // the grain 0 at (1,1) touches a 1 at (2,2): the rule fires for it alone
+        // the entity 0 at (1,1) touches a 1 at (2,2): the rule fires for it alone
         val counts = step("hasAnyOf({1})", Triple(1, 1, 0), Triple(2, 2, 1), Triple(8, 8, 0))
         assertEquals(2, counts[1] ?: 0, "the 0 next to the grain 1 must become a 1: $counts")
         assertEquals(1, counts[0] ?: 0, "the isolated 0 must stay a 0: $counts")
@@ -144,7 +144,7 @@ class NeighbourSetTest {
 
     @Test
     fun theCentralCellIsNotOneOfTheEightNeighbours() {
-        // a lone grain 2 under hasAnyOf({2}): the only type present is the cell itself
+        // a lone entity 2 under hasAnyOf({2}): the only type present is the cell itself
         val lone = stepOn2("hasAnyOf({2})", Triple(5, 5, 2))
         assertEquals(1, lone[2] ?: 0, "the cell itself must not enter the mask: $lone")
         assertEquals(0, lone[1] ?: 0, "nothing may be converted: $lone")
@@ -181,15 +181,15 @@ class NeighbourSetTest {
         )
         assertNull(validatePredicateFormula("hasAnyOf({0}) || count(2) > 3"))
         assertNull(validatePredicateFormula("!hasAllOf({0,1}) ? true : hasExactly({2})"))
-        // and the composition runs: the grain 0 converts only from step 4 on (the first step is 0)
+        // and the composition runs: the entity 0 converts only from step 4 on (the first step is 0)
         val simulator = Simulator(
             model("hasAnyOf({1}) && step > 3"),
             simulation(Triple(1, 1, 0), Triple(2, 1, 1))
         )
         repeat(3) { simulator.oneStep() }
-        assertEquals(1, simulator.grainsCounts()[0] ?: 0, "up to step 3 the rule must not fire")
+        assertEquals(1, simulator.entitiesCounts()[0] ?: 0, "up to step 3 the rule must not fire")
         simulator.oneStep()
-        assertEquals(2, simulator.grainsCounts()[1] ?: 0, "from step 4 on the rule fires")
+        assertEquals(2, simulator.entitiesCounts()[1] ?: 0, "from step 4 on the rule fires")
     }
 
     // --- the list is refused everywhere else ----------------------------------------------
@@ -240,7 +240,7 @@ class NeighbourSetTest {
         assertNotNull(validatePredicateFormula("hasAnyOf({step})"), "a grain list is constant")
         assertNotNull(validatePredicateFormula("hasAnyOf(0)"), "a bare id is not a list")
         assertNotNull(validatePredicateFormula("hasAnyOf({0},{1})"), "one list only")
-        // with the model: an id that no grain carries is refused
+        // with the model: an id that no entity carries is refused
         val error = validatePredicateFormula("hasAnyOf({0,7})", setOf(0, 1, 2))
         assertNotNull(error, "id 7 does not exist in a three-grain model")
         assertTrue(error.contains("doesn't exist"), "the message must say so, got: $error")
@@ -276,12 +276,12 @@ class NeighbourSetTest {
         val formula = "hasAnyOf({0,29})"
         // 30 types: the mask holds every one of them
         assertNull(
-            model(formula, grains = NEIGHBOUR_SET_MAX_TYPES).diagnose(English)
+            model(formula, entities = NEIGHBOUR_SET_MAX_TYPES).diagnose(English)
                 .firstOrNull { it.message.contains("at most") },
             "a 30-type model must not be reported"
         )
         // 31 types: the mask cannot describe them all, and the diagnostic says so
-        val problems = model(formula, grains = NEIGHBOUR_SET_MAX_TYPES + 1).diagnose(English)
+        val problems = model(formula, entities = NEIGHBOUR_SET_MAX_TYPES + 1).diagnose(English)
         val limit = problems.firstOrNull { it.property == "Predicate" && it.message.contains("at most") }
         assertNotNull(limit, "a 31-type model must be reported on the formula: $problems")
         assertTrue(
@@ -294,7 +294,7 @@ class NeighbourSetTest {
     @Test
     fun aThirtyOneTypeModelIsFineWithoutTheSetPredicates() {
         // the limit only concerns the four predicates: a count() formula on 31 types is valid
-        val problems = model("count(0) > 2", grains = NEIGHBOUR_SET_MAX_TYPES + 1).diagnose(English)
+        val problems = model("count(0) > 2", entities = NEIGHBOUR_SET_MAX_TYPES + 1).diagnose(English)
         assertTrue(
             problems.none { it.message.contains("at most") },
             "count() has no mask limit: $problems"
@@ -303,10 +303,10 @@ class NeighbourSetTest {
 
     @Test
     fun theFormulaOfAFieldIsDiagnosedToo() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "field limit",
-            grains = (0..NEIGHBOUR_SET_MAX_TYPES).map {
-                Grain(id = it, name = "g$it", color = "Lime", movementProbability = 0.0)
+            entities = (0..NEIGHBOUR_SET_MAX_TYPES).map {
+                Entity(id = it, name = "g$it", color = "Lime", movementProbability = 0.0)
             },
             fields = listOf(
                 Field(id = 0, name = "F", formula = "hasAnyOf({0}) ? 1 : current")
@@ -339,10 +339,10 @@ class NeighbourSetTest {
 
     @Test
     fun thePredicatesDriveAFieldFormula() {
-        // the field paints the cells that touch a grain 0
-        val model = GrainModel(
+        // the field paints the cells that touch a entity 0
+        val model = EntityModel(
             name = "field set",
-            grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+            entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
             fields = listOf(
                 Field(id = 0, name = "F", speed = 0.0f, halfLife = 0, formula = "hasAnyOf({0}) ? 1 : current")
             ),

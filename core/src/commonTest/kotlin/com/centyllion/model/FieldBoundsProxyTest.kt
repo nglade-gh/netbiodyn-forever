@@ -11,14 +11,14 @@ import kotlin.test.assertTrue
 
 class FieldBoundsProxyTest {
 
-    private fun baseModel(field: Field) = GrainModel(
-        grains = listOf(Grain(id = 0, name = "A")),
+    private fun baseModel(field: Field) = EntityModel(
+        entities = listOf(Entity(id = 0, name = "A")),
         fields = listOf(field),
     )
 
     @Test
     fun newFieldDefaultsAndLegacyFieldDefaults() {
-        val new = GrainModel().newField()
+        val new = EntityModel().newField()
         assertEquals(0f, new.speed)
         assertEquals(0, new.halfLife)
         assertEquals(FieldRange.SYMMETRIC, new.range)

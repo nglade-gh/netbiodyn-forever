@@ -160,7 +160,7 @@ class NumericProgram internal constructor(
 /** Compile [expression] en programme numérique, ou `null` si un nœud n'est pas pris en charge. */
 fun compileNumericProgram(
     expression: Expression,
-    model: GrainModel,
+    model: EntityModel,
     propertyStores: Map<String, PropertyStore>,
 ): NumericProgram? = try {
     NumericCompiler(model, propertyStores).compile(expression)
@@ -169,7 +169,7 @@ fun compileNumericProgram(
 }
 
 private class NumericCompiler(
-    private val model: GrainModel,
+    private val model: EntityModel,
     private val propertyStores: Map<String, PropertyStore>,
 ) {
     private val ops = ArrayList<Int>()
@@ -361,11 +361,11 @@ private class NumericCompiler(
             val store = propertyStores[name] ?: return false
             if (!store.isRealDouble) return false
             val index = propertyIndex.getOrPut(name) {
-                val maxId = model.grains.maxOfOrNull { it.id } ?: -1
+                val maxId = model.entities.maxOfOrNull { it.id } ?: -1
                 val owners = BooleanArray(maxId + 1)
-                for (grain in model.grains) {
-                    if (grain.id in owners.indices && grain.properties.any { it.name == name }) {
-                        owners[grain.id] = true
+                for (entity in model.entities) {
+                    if (entity.id in owners.indices && entity.properties.any { it.name == name }) {
+                        owners[entity.id] = true
                     }
                 }
                 properties.add(NumericProperty(store, owners))

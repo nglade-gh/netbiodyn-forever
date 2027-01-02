@@ -34,7 +34,7 @@ const val GOLDBETER_DIVISION_THRESHOLD = "0.5"
 const val GOLDBETER_DIVISION_RESET = "0.01"
 
 fun oscillatorTutorialModel(): ModelAndSimulation {
-    val cell = Grain(
+    val cell = Entity(
         id = 0,
         name = "Cell",
         color = "Orange",
@@ -86,10 +86,10 @@ fun oscillatorTutorialModel(): ModelAndSimulation {
             "set(\"protease\", created(1), $GOLDBETER_DIVISION_RESET)\n" +
             "set(\"protease\", product(1), $GOLDBETER_DIVISION_RESET)",
     )
-    val model = GrainModel(
+    val model = EntityModel(
         name = "Goldbeter cell rhythms",
         description = "A population of cells with the same mitotic oscillator and different initial phases; contact mixes their state",
-        grains = listOf(cell),
+        entities = listOf(cell),
         behaviours = listOf(init, collision, division),
         equationSystems = listOf(
             EquationSystem(
@@ -101,7 +101,7 @@ fun oscillatorTutorialModel(): ModelAndSimulation {
                 substeps = OSCILLATOR_SUBSTEPS,
                 target = EquationTarget(
                     kind = SYSTEM_TARGET_AGENT,
-                    grain = 0,
+                    entity = 0,
                     properties = listOf("cyclin", "cdk", "protease"),
                 ),
                 equations = listOf(
@@ -124,11 +124,11 @@ const val TURING_SIZE = 40
 const val TURING_DT = 0.02
 
 fun turingTutorialModel(): ModelAndSimulation {
-    val cell = Grain(id = 0, name = "Cell", color = "Lime", movementProbability = 0.0)
-    val model = GrainModel(
+    val cell = Entity(id = 0, name = "Cell", color = "Lime", movementProbability = 0.0)
+    val model = EntityModel(
         name = "Turing patterns",
         description = "A two-field reaction-diffusion system (Schnakenberg) started from random noise",
-        grains = listOf(cell),
+        entities = listOf(cell),
         fields = listOf(
             Field(id = 0, name = "U", color = "DodgerBlue", speed = 0f, halfLife = 0),
             Field(id = 1, name = "V", color = "Crimson", speed = 0f, halfLife = 0),
@@ -155,7 +155,7 @@ fun turingTutorialModel(): ModelAndSimulation {
 const val CHAMP_RATE = "0.5 + 0.5 * sin(0.2 * x + 0.1 * step) - current"
 
 fun fieldEquationTutorialModel(): ModelAndSimulation {
-    val seed = Grain(id = 0, name = "seed", color = "Lime", icon = "square-full", movementProbability = 0.0)
+    val seed = Entity(id = 0, name = "seed", color = "Lime", icon = "square-full", movementProbability = 0.0)
     val wave = Field(id = 0, name = "wave", color = "SkyBlue", speed = 0.2f, halfLife = 10)
     val system = EquationSystem(
         id = 0,
@@ -165,10 +165,10 @@ fun fieldEquationTutorialModel(): ModelAndSimulation {
         equations = listOf(SystemEquation(state = "wave", rate = "")),
         dt = 1.0,
     )
-    val model = GrainModel(
+    val model = EntityModel(
         name = "Moving gradient",
         description = "A field driven by a Champ equation",
-        grains = listOf(seed),
+        entities = listOf(seed),
         fields = listOf(wave),
         equationSystems = listOf(system),
     )

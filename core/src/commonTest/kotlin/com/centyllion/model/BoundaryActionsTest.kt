@@ -45,8 +45,8 @@ class BoundaryActionsTest {
         assertFailsWith<IllegalArgumentException> { "SetBoundary(F, 0, L, T, 0.5)".parseActionFormula() }
     }
 
-    private fun model() = GrainModel(
-        grains = listOf(Grain(id = 0, name = "A")),
+    private fun model() = EntityModel(
+        entities = listOf(Entity(id = 0, name = "A")),
         fields = listOf(Field(id = 0, name = "F", speed = 0.2f, halfLife = 0)),
         modifiers = listOf(
             SimulationModifier(
@@ -98,16 +98,16 @@ class BoundaryActionsTest {
 
     @Test
     fun aToricWallIsReportedAsToricAndAClosedOneAsNeumann() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "F"))
         )
         val simulator = Simulator(model, createSimulation(size = 5))
 
         assertEquals(BoundaryMode.Toric, simulator.boundaryMode(BoundaryKind.Agent, 0, BoundarySide.Left))
 
-        val closed = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", boundaryConditions = BoundaryConditions(left = false))),
+        val closed = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", boundaryConditions = BoundaryConditions(left = false))),
             fields = listOf(Field(id = 0, name = "F"))
         )
         val other = Simulator(closed, createSimulation(size = 5))

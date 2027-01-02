@@ -3,7 +3,7 @@ package com.centyllion.client.controller.model
 import bulma.*
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.EquationSystem
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.SYSTEM_KIND_FIELD
 import com.centyllion.model.SYSTEM_KIND_FORMULA
 import com.centyllion.model.SYSTEM_KIND_KERNEL
@@ -24,8 +24,8 @@ import kotlin.properties.Delegates.observable
 class EquationSystemDisplayController(
     val page: BulmaPage,
     system: EquationSystem,
-    model: GrainModel
-) : Controller<EquationSystem, GrainModel, Column> {
+    model: EntityModel
+) : Controller<EquationSystem, EntityModel, Column> {
 
     var onDelete: () -> Unit = { }
 
@@ -39,7 +39,7 @@ class EquationSystemDisplayController(
         if (old != new) refresh()
     }
 
-    override var context: GrainModel by observable(model) { _, old, new ->
+    override var context: EntityModel by observable(model) { _, old, new ->
         if (old != new) refresh()
     }
 

@@ -16,10 +16,10 @@ import kotlin.properties.Delegates.observable
 import bulma.Field as BField
 
 class BehaviourEditController(
-    initialData: Behaviour, model: GrainModel, val page: BulmaPage, initialMode: ExpertiseMode,
+    initialData: Behaviour, model: EntityModel, val page: BulmaPage, initialMode: ExpertiseMode,
     var onUpdate: (old: Behaviour, new: Behaviour, controller: BehaviourEditController) -> Unit =
         { _, _, _ -> }
-) : Controller<Behaviour, GrainModel, Div> {
+) : Controller<Behaviour, EntityModel, Div> {
 
     override var data: Behaviour by observable(initialData) { _, old, new ->
         if (old != new) {
@@ -30,12 +30,12 @@ class BehaviourEditController(
             formulaController.data = new.formula
             actionsController.data = new.actions
             mainReactiveController.data = new.mainReactiveId
-            mainDirection.context = null to context.grainForId(new.mainReactiveId)?.color
-            mainProductController.data = context.grainForId(new.mainProductId)
+            mainDirection.context = null to context.entityForId(new.mainReactiveId)?.color
+            mainProductController.data = context.entityForId(new.mainProductId)
             // le comportement courant est transmis : une ligne de réaction ajoutée doit
             // apparaître aussitôt dans le menu des réactifs sources des lignes déjà ouvertes
             transferRowsController.update(
-                context.grainForId(data.mainProductId)?.indexedProperties ?: emptyList(),
+                context.entityForId(data.mainProductId)?.indexedProperties ?: emptyList(),
                 data.transfers,
                 data
             )
@@ -50,15 +50,15 @@ class BehaviourEditController(
         }
     }
 
-    override var context: GrainModel by observable(model) { _, old, new ->
+    override var context: EntityModel by observable(model) { _, old, new ->
         if (old != new) {
             mainReactiveController.data = data.mainReactiveId
-            mainReactiveController.context = new.grains
-            mainProductController.data = context.grainForId(data.mainProductId)
-            mainProductController.context = new.grains
+            mainReactiveController.context = new.entities
+            mainProductController.data = context.entityForId(data.mainProductId)
+            mainProductController.context = new.entities
             reactionsController.context = data to context
             fieldPredicatesController.context = context.fields
-            countPredicatesController.context = context.grains
+            countPredicatesController.context = context.entities
             fieldInfluencesController.context = context.fields
             fieldInfluencesController.data = context.fields.map { it.id to (data.fieldInfluences[it.id] ?: 0f) }
             refresh()
@@ -158,7 +158,7 @@ class BehaviourEditController(
     val formulaController = formulaStringController(
         initialData = data.formula,
         placeHolder = page.i18n("Predicate (e.g. count(1) > 2 && count(2) == 1)"),
-        isValid = { value -> if (value.isBlank()) null else validatePredicateFormula(value, context.grains.mapTo(mutableSetOf()) { it.id }, context.variables) },
+        isValid = { value -> if (value.isBlank()) null else validatePredicateFormula(value, context.entities.mapTo(mutableSetOf()) { it.id }, context.variables) },
         onUpdate = { _, new, _ ->
             data = data.copy(formula = new)
         }
@@ -466,12 +466,12 @@ class BehaviourEditController(
     // le réactif principal accepte « Any » comme les lignes de réaction : le comportement
     // s'applique alors à tout agent, quel que soit son type
     val mainReactiveController = ReactiveSelectController(
-        data.mainReactiveId, context.grains, page, reactiveNumber = 1
+        data.mainReactiveId, context.entities, page, reactiveNumber = 1
     ) { _, new, _ -> this.data = this.data.copy(mainReactiveId = new) }
 
     // le produit principal porte le numéro 1 : c'est celui de product(1) et la cible par défaut
-    val mainProductController = GrainSelectController(
-        context.grainForId(data.mainProductId), context.grains, page, numberLabel = 1
+    val mainProductController = EntitySelectController(
+        context.entityForId(data.mainProductId), context.entities, page, numberLabel = 1
     )
     { _, new, _ ->
         this.data = this.data.copy(mainProductId = new?.id ?: -1)
@@ -483,7 +483,7 @@ class BehaviourEditController(
         initialBehaviour = data,
         model = context,
         initial = data.transfers,
-        initialProperties = context.grainForId(data.mainProductId)?.indexedProperties ?: emptyList()
+        initialProperties = context.entityForId(data.mainProductId)?.indexedProperties ?: emptyList()
     ) { transfers ->
         this.data = this.data.copy(transfers = transfers)
     }
@@ -497,7 +497,7 @@ class BehaviourEditController(
 
     val mainDirection = DirectionController(
         initial = emptySet(),
-        initialContext = null to context.grainForId(data.mainReactiveId)?.color,
+        initialContext = null to context.entityForId(data.mainReactiveId)?.color,
         readOnly = true
     )
 
@@ -575,7 +575,7 @@ class BehaviourEditController(
         },
     )
     /*
-    val reactionsController = MultipleController<Reaction, Pair<Behaviour, GrainModel>, TileAncestor, TileParent, ReactionEditController>(
+    val reactionsController = MultipleController<Reaction, Pair<Behaviour, EntityModel>, TileAncestor, TileParent, ReactionEditController>(
         initialList = data.reaction,
         initialContext = data to context,
         header = reactionHeader,
@@ -625,14 +625,14 @@ class BehaviourEditController(
         }
 
     val addCountPredicateButton = iconButton(Icon("plus", Size.Small), ElementColor.Primary, true, size = Size.Small) {
-        val predicate = AgentCountPredicate(grainId = -1, op = Operator.GreaterThan, count = 0)
+        val predicate = AgentCountPredicate(entityId = -1, op = Operator.GreaterThan, count = 0)
         this.data = data.copy(agentCountPredicates = data.agentCountPredicates + predicate)
     }
 
-    val countPredicatesController: MultipleController<AgentCountPredicate, List<Grain>, Columns, Column, CountPredicateController> =
-        columnsController(data.agentCountPredicates, context.grains) { predicate, previous ->
+    val countPredicatesController: MultipleController<AgentCountPredicate, List<Entity>, Columns, Column, CountPredicateController> =
+        columnsController(data.agentCountPredicates, context.entities) { predicate, previous ->
             previous ?: CountPredicateController(
-                page.appContext.locale, predicate, context.grains,
+                page.appContext.locale, predicate, context.entities,
                 { old, new, _ -> if (old != new) this.data = data.updateAgentCountPredicate(old, new) },
                 { delete, _ -> this.data = data.dropAgentCountPredicate(delete) }
             )
@@ -662,7 +662,7 @@ class BehaviourEditController(
         size = ColumnSize.Full
     ).apply { hidden = !showFieldInfluences || context.fields.isEmpty() }
 
-    /** Walls of the neighbourhood this behaviour can see (same control as in the grain editor). */
+    /** Walls of the neighbourhood this behaviour can see (same control as in the entity editor). */
     val boundaryConditionsController = BoundaryConditionsController(
         data.boundaryConditions, page
     ) { _, new -> this.data = this.data.copy(boundaryConditions = new) }

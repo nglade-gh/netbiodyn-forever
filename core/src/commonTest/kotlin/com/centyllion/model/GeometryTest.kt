@@ -17,7 +17,7 @@ class GeometryTest {
         id = 0, name = "cloison",
         shapes = listOf(MeasureShape.Line(3, 0, 0, 4)),
         targets = listOf(
-            BoundaryTarget.Agent(grain = 0, open = true),
+            BoundaryTarget.Agent(entity = 0, open = true),
             BoundaryTarget.Field(field = 1, mode = BoundaryFieldMode.DIRICHLET, value = 0.5),
         ),
     )
@@ -51,8 +51,8 @@ class GeometryTest {
             id = 0, name = "G", shapes = listOf(MeasureShape.Point(2, 2)),
             targets = listOf(
                 // tous ouverts, puis le type 1 fermé : la dernière cible nommée l'emporte
-                BoundaryTarget.Agent(grain = null, open = true),
-                BoundaryTarget.Agent(grain = 1, open = false),
+                BoundaryTarget.Agent(entity = null, open = true),
+                BoundaryTarget.Agent(entity = 1, open = false),
                 // tous les champs en Dirichlet 1.0, sauf le champ 1 transparent
                 BoundaryTarget.Field(field = null, mode = BoundaryFieldMode.DIRICHLET, value = 1.0),
                 BoundaryTarget.Field(field = 1, mode = BoundaryFieldMode.TRANSPARENT),
@@ -63,11 +63,11 @@ class GeometryTest {
         assertEquals(BoundaryFieldMode.DIRICHLET to 1.0, geometry.fieldState(0), "champ 0 : la cible « tous »")
         assertEquals(BoundaryFieldMode.TRANSPARENT to 0.0, geometry.fieldState(1), "champ 1 : sa cible explicite")
 
-        val model = GrainModel(
+        val model = EntityModel(
             name = "g",
-            grains = listOf(
-                Grain(id = 0, name = "Proie", movementProbability = 1.0),
-                Grain(id = 1, name = "Prédateur", movementProbability = 1.0),
+            entities = listOf(
+                Entity(id = 0, name = "Proie", movementProbability = 1.0),
+                Entity(id = 1, name = "Prédateur", movementProbability = 1.0),
             ),
             fields = listOf(Field(id = 0, name = "A"), Field(id = 1, name = "B")),
             geometries = listOf(geometry),
@@ -82,18 +82,18 @@ class GeometryTest {
 
     @Test
     fun aGeometryIsAnOptionalKeyOfTheModel() {
-        val grain = Grain(id = 0, name = "Proie")
-        val bare = GrainModel(name = "vide", grains = listOf(grain))
-        val encodedBare = json.encodeToJsonElement(GrainModel.serializer(), bare).jsonObject
+        val entity = Entity(id = 0, name = "Proie")
+        val bare = EntityModel(name = "vide", entities = listOf(entity))
+        val encodedBare = json.encodeToJsonElement(EntityModel.serializer(), bare).jsonObject
         assertNull(encodedBare["geometries"], "sans géométrie, pas de clé")
 
         val model = bare.copy(geometries = listOf(wall))
-        val element = json.encodeToJsonElement(GrainModel.serializer(), model)
+        val element = json.encodeToJsonElement(EntityModel.serializer(), model)
         val encoded = element.jsonObject["geometries"]!!.jsonArray[0].jsonObject
         assertEquals(1, encoded["shapes"]!!.jsonArray.size)
         assertEquals(2, encoded["targets"]!!.jsonArray.size)
         assertNull(encoded["boundaries"], "l'ancienne clé boundaries n'est jamais écrite")
-        val loaded = json.decodeFromString(GrainModel.serializer(), element.toString())
+        val loaded = json.decodeFromString(EntityModel.serializer(), element.toString())
         assertEquals("cloison", loaded.geometries.single().name)
         assertEquals(wall.shapes, loaded.geometries.single().shapes, "aller-retour des formes")
         assertEquals(wall.targets, loaded.geometries.single().targets, "aller-retour des cibles")
@@ -107,25 +107,25 @@ class GeometryTest {
                 LegacyBoundary(
                     name = "cloison",
                     shapes = listOf(MeasureShape.Rect(0, 0, 4, 4)),
-                    targets = listOf(BoundaryTarget.Agent(grain = 0, open = true)),
+                    targets = listOf(BoundaryTarget.Agent(entity = 0, open = true)),
                 ),
                 LegacyBoundary(
                     name = "trou",
                     shapes = listOf(MeasureShape.Circle(2, 2, 1, mode = MeasureShapeMode.SUB)),
-                    targets = listOf(BoundaryTarget.Agent(grain = 0, open = false)),
+                    targets = listOf(BoundaryTarget.Agent(entity = 0, open = false)),
                 ),
             ),
         )
-        val model = GrainModel(name = "g", grains = listOf(Grain(id = 0, name = "Proie")), geometries = listOf(legacy))
-        val text = json.encodeToString(GrainModel.serializer(), model)
-        val loaded = json.decodeFromString(GrainModel.serializer(), text).migrated()
+        val model = EntityModel(name = "g", entities = listOf(Entity(id = 0, name = "Proie")), geometries = listOf(legacy))
+        val text = json.encodeToString(EntityModel.serializer(), model)
+        val loaded = json.decodeFromString(EntityModel.serializer(), text).migrated()
         val geometry = loaded.geometries.single()
         assertEquals(
             listOf(MeasureShape.Rect(0, 0, 4, 4), MeasureShape.Circle(2, 2, 1, mode = MeasureShapeMode.SUB)),
             geometry.shapes, "formes des boundaries à la suite, dans l'ordre"
         )
         assertEquals(
-            listOf(BoundaryTarget.Agent(grain = 0, open = true), BoundaryTarget.Agent(grain = 0, open = false)),
+            listOf(BoundaryTarget.Agent(entity = 0, open = true), BoundaryTarget.Agent(entity = 0, open = false)),
             geometry.targets, "cibles à la suite : la dernière boundary garde sa priorité"
         )
         assertTrue(geometry.boundaries.isEmpty(), "les boundaries n'ont plus lieu d'être")
@@ -148,8 +148,8 @@ class GeometryTest {
         val mask = geometry.mask(40, 40)
         assertEquals(400 - disc, mask.count { it }, "rectangle moins le disque en retrait")
 
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie", movementProbability = 0.0)),
             geometries = listOf(geometry),
         )
         val simulator = Simulator(model, createSimulation(size = 40) { -1 })
@@ -166,16 +166,16 @@ class GeometryTest {
         measure.designMask(10, 10) // remplit le cache
         val geometry = Geometry(id = 0, name = "G", shapes = listOf(MeasureShape.Rect(0, 0, 4, 4)))
         geometry.mask(10, 10)
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie")),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie")),
             measures = listOf(measure), geometries = listOf(geometry),
         )
-        val text = json.encodeToString(GrainModel.serializer(), model)
+        val text = json.encodeToString(EntityModel.serializer(), model)
         assertTrue(
             "designMaskCache" !in text && "designWidth" !in text && "designCellsCache" !in text,
             "caches de design hors du fichier : ${text.take(200)}"
         )
-        val loaded = json.decodeFromString(GrainModel.serializer(), text)
+        val loaded = json.decodeFromString(EntityModel.serializer(), text)
         assertEquals(25, loaded.measures.single().designMask(10, 10).count { it })
         assertEquals(25, loaded.geometries.single().mask(10, 10).count { it })
     }
@@ -184,8 +184,8 @@ class GeometryTest {
     fun anAgentOnABoundaryCellIsKeptAndStaysPut() {
         // mur : la colonne x = 2 sur toute la hauteur
         val wall = Geometry(id = 0, name = "G", shapes = listOf(MeasureShape.Line(2, 0, 0, 4)))
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 1.0)),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie", movementProbability = 1.0)),
             geometries = listOf(wall),
         )
         // un agent sur la frontière (2,2) et un à côté (1,2)
@@ -210,10 +210,10 @@ class GeometryTest {
         val wall = Geometry(
             id = 0, name = "G",
             shapes = listOf(MeasureShape.Line(2, 0, 0, 4)),
-            targets = listOf(BoundaryTarget.Agent(grain = 0, open = true)),
+            targets = listOf(BoundaryTarget.Agent(entity = 0, open = true)),
         )
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 1.0)),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie", movementProbability = 1.0)),
             geometries = listOf(wall),
         )
         val simulator = Simulator(model, createSimulation(size = 5) { if (it == 11) 0 else -1 })
@@ -228,8 +228,8 @@ class GeometryTest {
 
     @Test
     fun nothingIsBornOnAClosedBoundaryCell() {
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie")),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie")),
             behaviours = listOf(Behaviour(name = "gen", id = 0, mainReactiveId = -1, mainProductId = 0)),
             geometries = listOf(
                 Geometry(id = 0, name = "G", shapes = listOf(MeasureShape.Point(2, 2)))
@@ -244,8 +244,8 @@ class GeometryTest {
     @Test
     fun aScriptedMoveCannotLeaveAClosedBoundary() {
         val wall = Geometry(id = 0, name = "G", shapes = listOf(MeasureShape.Line(2, 0, 0, 4)))
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie", movementProbability = 0.0)),
             behaviours = listOf(
                 Behaviour(
                     name = "move", id = 0, mainReactiveId = 0, mainProductId = 0,
@@ -269,8 +269,8 @@ class GeometryTest {
             id = 0, name = "G",
             shapes = listOf(MeasureShape.Point(2, 1)),
         )
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie", movementProbability = 0.0)),
             modifiers = listOf(
                 SimulationModifier(id = 0, name = "m", formula = "step == 1", actions = "SetBoundary(G, 0, 0, D, 0.5)", probability = 1.0),
                 SimulationModifier(id = 1, name = "off", formula = "step == 2", actions = "Set(G, 0, OFF)", probability = 1.0),
@@ -294,11 +294,11 @@ class GeometryTest {
 
     @Test
     fun theDiagnosticWarnsOnOverlap() {
-        val open = listOf(BoundaryTarget.Agent(grain = 0, open = true))
+        val open = listOf(BoundaryTarget.Agent(entity = 0, open = true))
         val geometry = Geometry(id = 0, name = "G", shapes = listOf(MeasureShape.Rect(0, 0, 1, 0)), targets = open)
         val other = Geometry(id = 1, name = "H", shapes = listOf(MeasureShape.Point(0, 0)))
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie", movementProbability = 0.0)),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie", movementProbability = 0.0)),
             geometries = listOf(geometry, other),
         )
         val problems = model.diagnose(English, width = 5, height = 5)
@@ -309,8 +309,8 @@ class GeometryTest {
         )
         assertTrue(problems.none { it.message.contains("Initial agents") }, "plus d'avertissement de retrait : les agents restent")
         // mêmes conditions : le recouvrement ne mérite pas d'avertissement
-        val twins = GrainModel(
-            name = "t", grains = model.grains,
+        val twins = EntityModel(
+            name = "t", entities = model.entities,
             geometries = listOf(
                 Geometry(id = 0, name = "T", shapes = listOf(MeasureShape.Point(1, 1)), targets = open),
                 Geometry(id = 1, name = "U", shapes = listOf(MeasureShape.Point(1, 1)), targets = open),
@@ -328,12 +328,12 @@ class GeometryTest {
             id = 1, name = "Cassée",
             shapes = listOf(MeasureShape.Circle(2, 2, 0)),
             targets = listOf(
-                BoundaryTarget.Agent(grain = 7),
+                BoundaryTarget.Agent(entity = 7),
                 BoundaryTarget.Field(field = 7, mode = BoundaryFieldMode.DIRICHLET),
             ),
         )
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie")), fields = emptyList(),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie")), fields = emptyList(),
             geometries = listOf(empty, broken),
         )
         val problems = model.diagnose(English)

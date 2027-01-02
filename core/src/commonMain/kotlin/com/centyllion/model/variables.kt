@@ -85,20 +85,20 @@ fun Value.toPropertyValueOrNull(type: PropertyType): PropertyValue? {
 fun Value.isNumericValue(): Boolean = this is IntegerValue || this is FloatValue
 
 /** Nom d'une variable globale libre dans le modèle, préfixé par `v` (v1, v2…). */
-fun GrainModel.availableVariableName(): String {
+fun EntityModel.availableVariableName(): String {
     var index = variables.size + 1
     while (variables.any { it.name == "v$index" }) index += 1
     return "v$index"
 }
 
-fun GrainModel.variableForName(name: String): GlobalVariable? = variables.firstOrNull { it.name == name }
+fun EntityModel.variableForName(name: String): GlobalVariable? = variables.firstOrNull { it.name == name }
 
-fun GrainModel.variableIndex(variable: GlobalVariable): Int = variables.identityFirstIndexOf(variable)
+fun EntityModel.variableIndex(variable: GlobalVariable): Int = variables.identityFirstIndexOf(variable)
 
-fun GrainModel.newVariable(): GlobalVariable =
+fun EntityModel.newVariable(): GlobalVariable =
     GlobalVariable(name = availableVariableName(), type = PropertyType.DOUBLE, value = "0")
 
-fun GrainModel.updateVariable(old: GlobalVariable, new: GlobalVariable): GrainModel {
+fun EntityModel.updateVariable(old: GlobalVariable, new: GlobalVariable): EntityModel {
     val index = variableIndex(old)
     if (index < 0) return this
     val list = variables.toMutableList()
@@ -106,7 +106,7 @@ fun GrainModel.updateVariable(old: GlobalVariable, new: GlobalVariable): GrainMo
     return copy(variables = list)
 }
 
-fun GrainModel.dropVariable(variable: GlobalVariable): GrainModel {
+fun EntityModel.dropVariable(variable: GlobalVariable): EntityModel {
     val index = variables.indexOf(variable)
     if (index < 0) return this
     return copy(variables = variables.filterIndexed { i, _ -> i != index })

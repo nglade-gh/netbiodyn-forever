@@ -19,11 +19,11 @@ class ExpertRecipesTest {
 
     // ---------------------------------------------------------------- actions
 
-    private fun trailModel() = GrainModel(
+    private fun trailModel() = EntityModel(
         name = "Trail", description = "ant trail",
-        grains = listOf(
-            Grain(id = 0, name = "runner", movementProbability = 1.0),
-            Grain(id = 1, name = "crumb", movementProbability = 0.0)
+        entities = listOf(
+            Entity(id = 0, name = "runner", movementProbability = 1.0),
+            Entity(id = 1, name = "crumb", movementProbability = 0.0)
         ),
         behaviours = listOf(
             Behaviour(
@@ -37,7 +37,7 @@ class ExpertRecipesTest {
         )
     )
 
-    private fun counts(simulator: Simulator) = simulator.grainsCounts()
+    private fun counts(simulator: Simulator) = simulator.entitiesCounts()
 
     @Test
     fun testTrailIsCreatedAndFades() {
@@ -70,9 +70,9 @@ class ExpertRecipesTest {
     @Test
     fun testCrumbDisappearsAfterSixSteps() {
         val size = 10
-        val model = GrainModel(
+        val model = EntityModel(
             name = "crumb", description = "fading crumb",
-            grains = listOf(Grain(id = 0, name = "crumb", movementProbability = 0.0)),
+            entities = listOf(Entity(id = 0, name = "crumb", movementProbability = 0.0)),
             behaviours = listOf(
                 Behaviour("fade", mainReactiveId = 0, mainProductId = -1, formula = "age(1) > 5")
             )
@@ -83,17 +83,17 @@ class ExpertRecipesTest {
         val simulator = Simulator(model, simulation)
 
         repeat(5) { simulator.oneStep() }
-        assertEquals(1, simulator.grainsCounts()[0] ?: 0, "the crumb is still there before its sixth step")
+        assertEquals(1, simulator.entitiesCounts()[0] ?: 0, "the crumb is still there before its sixth step")
 
         repeat(3) { simulator.oneStep() }
-        assertEquals(0, simulator.grainsCounts()[0] ?: 0, "the crumb disappears after six steps")
+        assertEquals(0, simulator.entitiesCounts()[0] ?: 0, "the crumb disappears after six steps")
     }
 
     // ----------------------------------------------------------- field formula
 
-    private fun waveModel(formula: String) = GrainModel(
+    private fun waveModel(formula: String) = EntityModel(
         name = "Moving gradient", description = "field formula",
-        grains = listOf(Grain(id = 0, name = "seed", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "seed", movementProbability = 0.0)),
         fields = listOf(Field(id = 0, name = "wave", formula = formula))
     )
 

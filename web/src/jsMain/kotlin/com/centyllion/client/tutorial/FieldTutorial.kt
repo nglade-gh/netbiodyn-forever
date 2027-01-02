@@ -3,11 +3,11 @@ package com.centyllion.client.tutorial
 import bulma.*
 import com.centyllion.client.controller.model.BehaviourEditController
 import com.centyllion.client.controller.model.FieldEditController
-import com.centyllion.client.controller.model.GrainEditController
+import com.centyllion.client.controller.model.EntityEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
-import com.centyllion.model.Grain
-import com.centyllion.model.GrainModel
+import com.centyllion.model.Entity
+import com.centyllion.model.EntityModel
 import com.centyllion.model.createSimulation
 import com.centyllion.model.ModelAndSimulation
 import kotlinx.html.*
@@ -25,9 +25,9 @@ class FieldTutorial(
         // Le tutoriel part d'un modèle NEUF : sur un modèle déjà ouvert (Autopulse2 et ses six
         // agents, ses champs et ses comportements), les étapes ne peuvent pas se suivre. On ne
         // complète donc pas le modèle courant, on le remplace — avec sa simulation.
-        val bacteria = Grain(id = 0, name = "Bacteria", color = "hsv(120.0,0.55,0.75)")
+        val bacteria = Entity(id = 0, name = "Bacteria", color = "hsv(120.0,0.55,0.75)")
         page.model = ModelAndSimulation(
-            model = GrainModel(name = "Sugar", grains = listOf(bacteria)),
+            model = EntityModel(name = "Sugar", entities = listOf(bacteria)),
             simulation = createSimulation("Sugar", size = 100) { if (it % 97 == 0) 0 else -1 }
         )
     }
@@ -35,7 +35,7 @@ class FieldTutorial(
 
     private var originalFieldName: String? = null
 
-    private var sourceGrainId: Int? = null
+    private var sourceEntityId: Int? = null
     val sourceDraw = 5
 
     override val introduction: List<BulmaElement> = listOf(
@@ -77,37 +77,37 @@ class FieldTutorial(
                 Icon("plus", color = TextColor.Primary),
                 span(i18n(" to add another agent to produce the 'sugar' field."))
             ),
-            { page.modelController.addGrainButton.root },
-            { page.model.model.grains.size >= 2 },
-            { sourceGrainId = page.model.model.grains[1].id }
+            { page.modelController.addEntityButton.root },
+            { page.model.model.entities.size >= 2 },
+            { sourceEntityId = page.model.model.entities[1].id }
         ),
         TutorialStep(
             i18n("Produce 'sugar'"), listOf(span(i18n("Set the production of 'sugar' field to 1."))),
             {
                 page.modelController.editorController
-                    .takeInstance<GrainEditController>()
+                    .takeInstance<EntityEditController>()
                     ?.fieldProductionsController?.dataControllers?.firstOrNull()?.root
-                    ?: page.modelController.addGrainButton.root
+                    ?: page.modelController.addEntityButton.root
             },
-            { (page.model.model.grains[1].fieldProductions[0] ?: 0f) >= 1f }
+            { (page.model.model.entities[1].fieldProductions[0] ?: 0f) >= 1f }
         ),
         TutorialStep(
             i18n("Select the bacteria agent"), listOf(span(i18n("Make the bacterias attracted to sugar."))),
-            { page.modelController.grainsController.dataControllers.first().root },
+            { page.modelController.entitiesController.dataControllers.first().root },
             { (page.modelController
                 .editorController
-                .takeInstance<GrainEditController>()
-                ?.data) == page.model.model.grains.first() }
+                .takeInstance<EntityEditController>()
+                ?.data) == page.model.model.entities.first() }
         ),
         TutorialStep(
             i18n("Influenced by 'sugar'"), listOf(span(i18n("Set the influence of 'sugar' above to 0.5."))),
             {
                 page.modelController.editorController
-                    .takeInstance<GrainEditController>()
+                    .takeInstance<EntityEditController>()
                     ?.fieldInfluencesController?.dataControllers?.first()?.root
-                    ?: page.modelController.addGrainButton.root
+                    ?: page.modelController.addEntityButton.root
             },
-            { (page.model.model.grains[0].fieldInfluences[0] ?: 0f) >= 0.5f }
+            { (page.model.model.entities[0].fieldInfluences[0] ?: 0f) >= 0.5f }
         ),
         TutorialStep(
             i18n("Select the behavior"), listOf(span(i18n("Let's constrain the division with the 'sugar' field."))),
@@ -142,16 +142,16 @@ class FieldTutorial(
         TutorialStep(
             i18n("Select the source agent"), listOf(span(i18n("Let's add some sources.", sourceDraw + 5))),
             {
-                page.modelController.grainsController.dataControllers
-                    .find { it.data.id == sourceGrainId }?.root
-                    ?: page.modelController.grainsController.root
+                page.modelController.entitiesController.dataControllers
+                    .find { it.data.id == sourceEntityId }?.root
+                    ?: page.modelController.entitiesController.root
             },
-            { page.modelController.selected?.takeInstance<Grain>()?.id == sourceGrainId }
+            { page.modelController.selected?.takeInstance<Entity>()?.id == sourceEntityId }
         ),
         TutorialStep(
             i18n("Draw some source"), listOf(span(i18n("Draw %0 source with the random spray.", sourceDraw))),
             { page.simulationController.simulationViewController.randomAddButton.root },
-            { (page.simulationController.simulator.grainsCounts()[sourceGrainId ?: 0] ?: 0) >= sourceDraw }
+            { (page.simulationController.simulator.entitiesCounts()[sourceEntityId ?: 0] ?: 0) >= sourceDraw }
         ),
         TutorialStep(
             i18n("Run the simulation"), listOf(span(i18n("Watch the bacteria colony grow around the sugar sources."))),

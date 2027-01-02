@@ -2,11 +2,11 @@ package com.centyllion.client.tutorial
 
 import bulma.*
 import com.centyllion.client.ExpertiseMode
-import com.centyllion.client.controller.model.GrainEditController
+import com.centyllion.client.controller.model.EntityEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
-import com.centyllion.model.Grain
-import com.centyllion.model.GrainModel
+import com.centyllion.model.Entity
+import com.centyllion.model.EntityModel
 import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.createSimulation
 import kotlinx.browser.window
@@ -17,7 +17,7 @@ import org.w3c.dom.HTMLElement
  * Tour of the first connection: what the screen is, by doing one small action per step.
  *
  * The tour opens by itself on the first visit (see [ShowPage]) and is then the first entry of
- * the Tutorial menu. It creates a small one-grain model so that every gesture can be made at
+ * the Tutorial menu. It creates a small one-entity model so that every gesture can be made at
  * once: switch to the simulation tab, draw an agent, undo and redo it, step and rewind the run,
  * open the agent in the explorer, run a few steps, then clear the grid.
  *
@@ -40,14 +40,14 @@ class GettingStartedTour(
 
     /** The tour starts on the Model tab so that the first action is to open the simulation. */
     override fun prepare() {
-        val cell = Grain(id = 0, name = "cell", color = "Lime", icon = "square-full", movementProbability = 0.0)
+        val cell = Entity(id = 0, name = "cell", color = "Lime", icon = "square-full", movementProbability = 0.0)
         page.model = ModelAndSimulation(
-            model = GrainModel(name = "Getting started", grains = listOf(cell)),
+            model = EntityModel(name = "Getting started", entities = listOf(cell)),
             simulation = createSimulation("Getting started", size = 100)
         )
         page.mode = ExpertiseMode.Beginner
         page.modelController.editionTabPages.selectedPage = page.modelController.editionItem
-        page.simulationController.simulationViewController.selectedGrain = page.model.model.grains.firstOrNull()
+        page.simulationController.simulationViewController.selectedEntity = page.model.model.entities.firstOrNull()
     }
 
     // ------------------------------------------------------------------ targets

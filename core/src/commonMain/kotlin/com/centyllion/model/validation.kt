@@ -3,8 +3,8 @@ package com.centyllion.model
 import com.centyllion.expression.parseExpression
 import com.centyllion.i18n.Locale
 
-/** Ids of the agents of this model: a grain list names them explicitly. */
-private fun GrainModel.grainIds(): Set<Int> = grains.mapTo(mutableSetOf()) { it.id }
+/** Ids of the agents of this model: a entity list names them explicitly. */
+private fun EntityModel.entityIds(): Set<Int> = entities.mapTo(mutableSetOf()) { it.id }
 
 /**
  * Reports, on the formula that uses them, the four set predicates over the neighbourhood when the
@@ -18,18 +18,18 @@ private fun addNeighbourSetLimitProblem(
     source: ModelElement,
     property: String,
     formula: String,
-    model: GrainModel,
+    model: EntityModel,
     locale: Locale,
     result: MutableList<Problem>
 ) {
-    if (model.grains.size <= NEIGHBOUR_SET_MAX_TYPES) return
+    if (model.entities.size <= NEIGHBOUR_SET_MAX_TYPES) return
     val used = runCatching { formula.parseExpression().neighbourSetUsed() }.getOrDefault(false)
     if (!used) return
     result.add(
         Problem(
             source, property, locale.i18n(
                 "The neighbourhood set predicates (hasAnyOf, hasAllOf, hasOnly, hasExactly) encode at most %0 agent types, but this model declares %1: the mask cannot represent every type and the test would answer a wrong result. Reduce the model to %0 types or use count() instead.",
-                NEIGHBOUR_SET_MAX_TYPES, model.grains.size
+                NEIGHBOUR_SET_MAX_TYPES, model.entities.size
             )
         )
     )
@@ -64,12 +64,12 @@ private fun addGeometryOverlapProblems(
     }
 }
 
-fun GrainModel.diagnose(
+fun EntityModel.diagnose(
     locale: Locale,
     width: Int = 0,
     height: Int = 0,
 ): List<Problem> = buildList {
-    grains.forEach { it.diagnose(this@diagnose, locale, this) }
+    entities.forEach { it.diagnose(this@diagnose, locale, this) }
     // variables globales : nom, unicité et valeur initiale
     val variableNames = mutableSetOf<String>()
     variables.forEach { variable ->
@@ -91,10 +91,10 @@ fun GrainModel.diagnose(
     }
     // un nom de propriété porte un seul type dans tout le modèle : c'est ce qui permet de le
     // stocker une fois, et de transférer une valeur d'un type d'agent à un autre
-    val types = mutableMapOf<String, MutableList<Pair<Grain, PropertyType>>>()
-    grains.forEach { grain ->
-        grain.properties.forEach { property ->
-            types.getOrPut(property.name) { mutableListOf() }.add(grain to property.type)
+    val types = mutableMapOf<String, MutableList<Pair<Entity, PropertyType>>>()
+    entities.forEach { entity ->
+        entity.properties.forEach { property ->
+            types.getOrPut(property.name) { mutableListOf() }.add(entity to property.type)
         }
     }
     types.forEach { (name, declared) ->
@@ -133,7 +133,7 @@ fun GrainModel.diagnose(
  * l'exécution. C'est justement pourquoi elles doivent être dites ici — une courbe plate passerait
  * sinon pour un résultat.
  */
-fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun Measure.diagnose(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (name.isBlank()) {
         result.add(Problem(this, "Name", locale.i18n("A sensor has no name")))
     }
@@ -204,18 +204,18 @@ fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Prob
                 )
             )
             property.operation == MeasureOperation.COUNT || property.operation == MeasureOperation.DENSITY -> {
-                val grain = property.grain
+                val entity = property.entity
                 when {
-                    grain == null -> result.add(
+                    entity == null -> result.add(
                         Problem(
                             this, "Properties",
                             locale.i18n("The property '%0' needs an agent type", label)
                         )
                     )
-                    model.grainForId(grain) == null -> result.add(
+                    model.entityForId(entity) == null -> result.add(
                         Problem(
                             this, "Properties",
-                            locale.i18n("The property '%0' cites the agent type %1, which does not exist", label, grain)
+                            locale.i18n("The property '%0' cites the agent type %1, which does not exist", label, entity)
                         )
                     )
                 }
@@ -230,7 +230,7 @@ fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Prob
                             locale.i18n("The property '%0' needs an agent property name", label)
                         )
                     )
-                    model.grains.none { it.property(name) != null } -> result.add(
+                    model.entities.none { it.property(name) != null } -> result.add(
                         Problem(
                             this, "Properties",
                             locale.i18n("No agent type declares the property '%0', read by the measure property '%1'", name, label)
@@ -242,14 +242,14 @@ fun Measure.diagnose(model: GrainModel, locale: Locale, result: MutableList<Prob
     }
 }
 
-fun Grain.hasNoError(model: GrainModel, locale: Locale) =
+fun Entity.hasNoError(model: EntityModel, locale: Locale) =
     buildList { diagnose(model,locale, this) }.isEmpty()
 
 /**
  * Ce que le diagnostic dit d'une géométrie : masque vide ou dégénéré, cibles qui citent un
  * agent ou un champ inexistant, mode D sans valeur, valeur sans D (GEOMETRY.md §7).
  */
-fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun Geometry.diagnose(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (name.isBlank()) {
         result.add(Problem(this, "Name", locale.i18n("A geometry has no name")))
     }
@@ -271,8 +271,8 @@ fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pro
     }
     targets.forEach { target ->
         when (target) {
-            is BoundaryTarget.Agent -> if (target.grain != null && model.grainForId(target.grain) == null) result.add(
-                Problem(this, "Targets", locale.i18n("The geometry cites the agent type %0, which does not exist", target.grain))
+            is BoundaryTarget.Agent -> if (target.entity != null && model.entityForId(target.entity) == null) result.add(
+                Problem(this, "Targets", locale.i18n("The geometry cites the agent type %0, which does not exist", target.entity))
             )
             is BoundaryTarget.Field -> {
                 if (target.field != null && model.fields.none { it.id == target.field }) result.add(
@@ -291,14 +291,14 @@ fun Geometry.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pro
             is BoundaryTarget.Field -> target.predicate
         }
         if (predicate.isNotBlank()) {
-            validateBoundaryPredicate(predicate, model.grainIds(), model.variables)?.let { error ->
+            validateBoundaryPredicate(predicate, model.entityIds(), model.variables)?.let { error ->
                 result.add(Problem(this, "Targets", locale.i18n("Invalid predicate: %0", error)))
             }
         }
     }
 }
 
-fun Grain.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun Entity.diagnose(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (halfLife < 0) {
         result.add(Problem(this, "Half-life", locale.i18n("Half-life must be positive or zero")))
     }
@@ -365,10 +365,10 @@ fun Grain.diagnose(model: GrainModel, locale: Locale, result: MutableList<Proble
     }
 }
 
-fun Behaviour.hasNoError(model: GrainModel, locale: Locale) =
+fun Behaviour.hasNoError(model: EntityModel, locale: Locale) =
     buildList { diagnose(model,locale, this) }.isEmpty()
 
-fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun Behaviour.diagnose(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     // ANY_AGENT est accepté pour le réactif principal : le comportement s'applique alors à tout
     // agent, quel que soit son type. Seuls les autres identifiants négatifs sont invalides.
     if (mainReactiveId < -1 && mainReactiveId != ANY_AGENT) {
@@ -397,8 +397,8 @@ fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pr
     }
 
     agentCountPredicates.forEach { predicate ->
-        if (predicate.grainId >= 0 && model.grainForId(predicate.grainId) == null) {
-            result.add(Problem(this, "Agent Count", locale.i18n("Agent with id %0 doesn't exist for agent count predicate", predicate.grainId)))
+        if (predicate.entityId >= 0 && model.entityForId(predicate.entityId) == null) {
+            result.add(Problem(this, "Agent Count", locale.i18n("Agent with id %0 doesn't exist for agent count predicate", predicate.entityId)))
         }
         if (predicate.count < 0) {
             result.add(Problem(this, "Agent Count", locale.i18n("Agent count predicate value must be positive or zero")))
@@ -406,7 +406,7 @@ fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pr
     }
 
     if (formula.isNotBlank()) {
-        val error = validatePredicateFormula(formula, model.grainIds(), model.variables)
+        val error = validatePredicateFormula(formula, model.entityIds(), model.variables)
         if (error != null) {
             result.add(Problem(this, "Predicate", error))
         } else {
@@ -432,7 +432,7 @@ fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pr
                 "Reactive %0 doesn't exist: this behaviour has %1", transfer.sourceReactive, reactiveCount
             )))
         } else {
-            transfer.diagnose(reactiveGrainId(transfer.sourceReactive), mainProductId, this, locale, model, result)
+            transfer.diagnose(reactiveEntityId(transfer.sourceReactive), mainProductId, this, locale, model, result)
         }
     }
 
@@ -446,13 +446,13 @@ fun Behaviour.diagnose(model: GrainModel, locale: Locale, result: MutableList<Pr
     }
 }
 
-fun Reaction.diagnose(model: GrainModel, behaviour: Behaviour, index: Int, locale: Locale, result: MutableList<Problem>) {
-    // the reactive may be a grain id, -1 (an empty neighbour cell) or ANY_AGENT, which names
-    // any occupied neighbour whatever its grain
+fun Reaction.diagnose(model: EntityModel, behaviour: Behaviour, index: Int, locale: Locale, result: MutableList<Problem>) {
+    // the reactive may be a entity id, -1 (an empty neighbour cell) or ANY_AGENT, which names
+    // any occupied neighbour whatever its entity
     when {
         reactiveId == ANY_AGENT -> Unit
         reactiveId == -1 -> Unit
-        reactiveId >= 0 -> if (model.grainForId(reactiveId) == null) {
+        reactiveId >= 0 -> if (model.entityForId(reactiveId) == null) {
             result.add(Problem(behaviour, "Reactive Id", locale.i18n("Agent with id %0 doesn't exist for reactive %1", reactiveId, index)))
         }
         else -> result.add(
@@ -463,7 +463,7 @@ fun Reaction.diagnose(model: GrainModel, behaviour: Behaviour, index: Int, local
         )
     }
 
-    // a product is always a concrete grain (or -1 for no product): "any agent" names a
+    // a product is always a concrete entity (or -1 for no product): "any agent" names a
     // neighbour to replace, so it has no meaning on the product side
     when {
         productId == ANY_AGENT -> result.add(
@@ -471,7 +471,7 @@ fun Reaction.diagnose(model: GrainModel, behaviour: Behaviour, index: Int, local
                 "Any agent can only be a reactive of a reaction, never its product (reactive %0)", index
             ))
         )
-        productId >= 0 -> if (model.grainForId(productId) == null) {
+        productId >= 0 -> if (model.entityForId(productId) == null) {
             result.add(Problem(behaviour, "Product Id", locale.i18n("Agent with id %0 doesn't exist for reactive %1", productId, index)))
         }
         productId == -1 -> Unit
@@ -489,7 +489,7 @@ fun Reaction.diagnose(model: GrainModel, behaviour: Behaviour, index: Int, local
     // lignes « Propriétés » de ce produit : la source est un réactif du comportement
     transfers.forEach { transfer ->
         transfer.diagnose(
-            behaviour.reactiveGrainId(transfer.sourceReactive), productId, behaviour, locale, model, result
+            behaviour.reactiveEntityId(transfer.sourceReactive), productId, behaviour, locale, model, result
         )
     }
 }
@@ -501,11 +501,11 @@ fun Reaction.diagnose(model: GrainModel, behaviour: Behaviour, index: Int, local
  * laissé à l'exécution, qui ignore l'opération si les types ne se correspondent pas.
  */
 fun PropertyTransfer.diagnose(
-    sourceGrainId: Int, destinationGrainId: Int, owner: ModelElement, locale: Locale,
-    model: GrainModel, result: MutableList<Problem>
+    sourceEntityId: Int, destinationEntityId: Int, owner: ModelElement, locale: Locale,
+    model: EntityModel, result: MutableList<Problem>
 ) {
-    val source = model.grainForId(sourceGrainId) ?: return
-    val destination = model.grainForId(destinationGrainId) ?: return
+    val source = model.entityForId(sourceEntityId) ?: return
+    val destination = model.entityForId(destinationEntityId) ?: return
     // « toutes » : il faut au moins une propriété commune, sinon la ligne ne ferait rien
     if (property == ALL_PROPERTIES) {
         val shared = destination.properties.count { candidate ->
@@ -548,7 +548,7 @@ fun PropertyTransfer.diagnose(
     }
 }
 
-fun Field.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun Field.diagnose(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (halfLife < 0) {
         result.add(Problem(this, "Half-life", locale.i18n("Half-life must be positive or zero")))
     }
@@ -574,7 +574,7 @@ fun Field.diagnose(model: GrainModel, locale: Locale, result: MutableList<Proble
     }
 
     if (formula.isNotBlank()) {
-        val error = validateNumericFormula(formula, model.grainIds(), model.variables)
+        val error = validateNumericFormula(formula, model.entityIds(), model.variables)
         if (error != null) {
             result.add(Problem(this, "Formula", error))
         } else {
@@ -588,7 +588,7 @@ fun Field.diagnose(model: GrainModel, locale: Locale, result: MutableList<Proble
  * allowed) and its actions (meta-actions only). Without this, a formula the simulator cannot
  * parse would be silently ignored at run time instead of being reported in the editor.
  */
-fun SimulationModifier.diagnose(model: GrainModel, locale: Locale, result: MutableList<Problem>) {
+fun SimulationModifier.diagnose(model: EntityModel, locale: Locale, result: MutableList<Problem>) {
     if (formula.isNotBlank()) {
         validateModifierCondition(formula, model.variables)?.let { result.add(Problem(this, "Condition", it)) }
     }

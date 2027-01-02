@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * Round-trip contract of the saved file (.netbiodyn).
  *
  * Everything the editor can produce — in normal mode (age predicate, field
- * thresholds, neighbour counts with their grain, field influences, age
+ * thresholds, neighbour counts with their entity, field influences, age
  * inheritance, reactions) or in expert mode (predicate formula, action list) —
  * must survive a save/load cycle unchanged. The serialization is model-based,
  * so the mode used to edit has no influence on what is written.
@@ -28,7 +28,7 @@ class PersistenceTest {
     }
 
     private fun fullSimulation(): ModelAndSimulation {
-        val grainA = Grain(
+        val entityA = Entity(
             id = 0, name = "A", color = "Red", icon = "circle", invisible = true, size = 1.5,
             description = "agent A", halfLife = 4, movementProbability = 0.25,
             allowedDirection = setOf(Direction.Left, Direction.Right),
@@ -37,7 +37,7 @@ class PersistenceTest {
             fieldPermeable = mapOf(0 to 1f),
             boundaryConditions = BoundaryConditions(left = false, bottom = false)
         )
-        val grainB = Grain(id = 1, name = "B", color = "Blue")
+        val entityB = Entity(id = 1, name = "B", color = "Blue")
 
         val physicalField = Field(
             id = 0, name = "f0", color = "Lime", invisible = true, description = "sugar",
@@ -62,8 +62,8 @@ class PersistenceTest {
                 1 to Predicate(Operator.GreaterThanOrEquals, 0f) // all-default predicate: must stay explicit
             ),
             agentCountPredicates = listOf(
-                AgentCountPredicate(grainId = 0, op = Operator.GreaterThanOrEquals, count = 2),
-                AgentCountPredicate(grainId = -1, op = Operator.LessThan, count = 8)
+                AgentCountPredicate(entityId = 0, op = Operator.GreaterThanOrEquals, count = 2),
+                AgentCountPredicate(entityId = -1, op = Operator.LessThan, count = 8)
             ),
             mainReactiveId = 0, mainProductId = 1, sourceReactive = 0,
             fieldInfluences = mapOf(0 to 0.5f),
@@ -77,12 +77,12 @@ class PersistenceTest {
         val generation = Behaviour(
             name = "gen", probability = 0.05,
             mainReactiveId = -1, mainProductId = 0,
-            agentCountPredicates = listOf(AgentCountPredicate(grainId = -1, op = Operator.Equals, count = 0))
+            agentCountPredicates = listOf(AgentCountPredicate(entityId = -1, op = Operator.Equals, count = 0))
         )
 
-        val model = GrainModel(
+        val model = EntityModel(
             name = "full", description = "all features",
-            grains = listOf(grainA, grainB),
+            entities = listOf(entityA, entityB),
             behaviours = listOf(full, generation),
             fields = listOf(physicalField, formulaField),
             updatePlan = SEQUENTIAL_UPDATE_PLAN
@@ -105,7 +105,7 @@ class PersistenceTest {
         val model = loaded.model
         assertEquals(SEQUENTIAL_UPDATE_PLAN, model.updatePlan)
 
-        val a = model.grains.first { it.name == "A" }
+        val a = model.entities.first { it.name == "A" }
         assertTrue(a.invisible)
         assertEquals(1.5, a.size)
         assertEquals("agent A", a.description)
@@ -146,8 +146,8 @@ class PersistenceTest {
         )
         assertEquals(
             listOf(
-                AgentCountPredicate(grainId = 0, op = Operator.GreaterThanOrEquals, count = 2),
-                AgentCountPredicate(grainId = -1, op = Operator.LessThan, count = 8)
+                AgentCountPredicate(entityId = 0, op = Operator.GreaterThanOrEquals, count = 2),
+                AgentCountPredicate(entityId = -1, op = Operator.LessThan, count = 8)
             ),
             b.agentCountPredicates
         )
@@ -163,7 +163,7 @@ class PersistenceTest {
 
         val gen = model.behaviours.first { it.name == "gen" }
         assertEquals(-1, gen.mainReactiveId, "spontaneous generation: main reactive = none")
-        assertEquals(listOf(AgentCountPredicate(grainId = -1, op = Operator.Equals, count = 0)), gen.agentCountPredicates)
+        assertEquals(listOf(AgentCountPredicate(entityId = -1, op = Operator.Equals, count = 0)), gen.agentCountPredicates)
 
         assertEquals(42, loaded.simulation.settings.size)
         assertFalse(loaded.simulation.settings.showGrid)
@@ -191,9 +191,9 @@ class PersistenceTest {
         """.trimIndent()
 
         val loaded = json.decodeFromString(ModelAndSimulation.serializer(), legacy)
-        val grain = loaded.model.grains.first()
-        assertFalse(grain.invisible)
-        assertEquals(BoundaryConditions(), grain.boundaryConditions, "missing boundary conditions means toric everywhere")
+        val entity = loaded.model.entities.first()
+        assertFalse(entity.invisible)
+        assertEquals(BoundaryConditions(), entity.boundaryConditions, "missing boundary conditions means toric everywhere")
 
         val field = loaded.model.fields.first()
         assertTrue(field.toric, "missing toric means toric")

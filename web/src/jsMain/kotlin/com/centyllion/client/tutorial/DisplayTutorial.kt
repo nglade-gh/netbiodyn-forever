@@ -25,13 +25,13 @@ class DisplayTutorial(
     )
 
     override fun prepare() {
-        val grain = Grain(id = 0, name = "cell", color = "Lime", icon = "square-full", movementProbability = 1.0)
+        val entity = Entity(id = 0, name = "cell", color = "Lime", icon = "square-full", movementProbability = 1.0)
         // qualified: bulma.Field is imported by the UI package
         val field = com.centyllion.model.Field(id = 0, name = "signal", color = "SkyBlue")
-        val model = GrainModel(
+        val model = EntityModel(
             name = "Display",
             description = "Settings tour",
-            grains = listOf(grain),
+            entities = listOf(entity),
             fields = listOf(field),
             behaviours = listOf(
                 Behaviour(

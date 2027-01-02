@@ -4,7 +4,7 @@ import bulma.*
 import com.centyllion.client.ExpertiseMode
 import com.centyllion.client.controller.model.BehaviourEditController
 import com.centyllion.client.controller.model.EquationSystemEditController
-import com.centyllion.client.controller.model.GrainEditController
+import com.centyllion.client.controller.model.EntityEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
 import com.centyllion.model.*
@@ -51,7 +51,7 @@ class OdeTutorial(
         val prepared = oscillatorTutorialModel()
         page.model = prepared
         page.mode = ExpertiseMode.Expert
-        page.simulationController.simulationViewController.selectedGrain = prepared.model.grains.firstOrNull()
+        page.simulationController.simulationViewController.selectedEntity = prepared.model.entities.firstOrNull()
         startStep = page.simulationController.simulator.step
     }
 
@@ -80,15 +80,15 @@ class OdeTutorial(
     private fun rateInput(state: String) =
         systemEditor()?.rateController(state)?.root ?: systemRow()
 
-    private fun grainEditor(): GrainEditController? =
-        page.modelController.editorController.takeInstance<GrainEditController>()
+    private fun entityEditor(): EntityEditController? =
+        page.modelController.editorController.takeInstance<EntityEditController>()
 
-    private fun grainRow() =
-        page.modelController.grainsController.dataControllers.firstOrNull()?.root
-            ?: page.modelController.addGrainButton.root
+    private fun entityRow() =
+        page.modelController.entitiesController.dataControllers.firstOrNull()?.root
+            ?: page.modelController.addEntityButton.root
 
     private fun speedInput() =
-        grainEditor()?.speedController?.root ?: grainRow()
+        entityEditor()?.speedController?.root ?: entityRow()
 
     private fun collisionRow() =
         page.modelController.behavioursController.dataControllers
@@ -151,15 +151,15 @@ class OdeTutorial(
             i18n("Open the Cell agent"),
             listOf(p(i18n("Open the Cell agent in the explorer to give it movement. The behaviour " +
                     "'Initialisation' already gives each cell its own initial values from x and y."))),
-            { grainRow() },
-            { grainEditor()?.data?.name == "Cell" }
+            { entityRow() },
+            { entityEditor()?.data?.name == "Cell" }
         ),
         TutorialStep(
             i18n("Give cells a speed"),
             listOf(p(i18n("Write 1 as the movement speed of the Cell agent and press Enter: each " +
                     "cell now moves to a free neighbouring cell at every step."))),
             { speedInput() },
-            { page.model.model.grains.firstOrNull()?.movementProbability?.let { it >= 0.99 } == true }
+            { page.model.model.entities.firstOrNull()?.movementProbability?.let { it >= 0.99 } == true }
         ),
         TutorialStep(
             i18n("Look at the collision behaviour"),
@@ -183,8 +183,8 @@ class OdeTutorial(
             { page.modelController.simulationItem.title.root },
             { onSimulationPage() },
             {
-                page.simulationController.simulationViewController.selectedGrain =
-                    page.model.model.grains.firstOrNull()
+                page.simulationController.simulationViewController.selectedEntity =
+                    page.model.model.entities.firstOrNull()
             }
         ),
         TutorialStep(
@@ -193,7 +193,7 @@ class OdeTutorial(
                     "cells on the grid. Each cell receives its own initial cyclin, cdk and protease " +
                     "from its position."))),
             { page.simulationController.simulationViewController.randomAddButton.root },
-            { (page.simulationController.simulator.grainsCounts()[0] ?: 0) >= 10 }
+            { (page.simulationController.simulator.entitiesCounts()[0] ?: 0) >= 10 }
         ),
         TutorialStep(
             i18n("Run the simulation"),

@@ -6,7 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * `count({0,1,3})`: the number of neighbours whose grain belongs to the list.
+ * `count({0,1,3})`: the number of neighbours whose entity belongs to the list.
  *
  * It completes the `has…` predicates: those answer a truth value over the *set* of types
  * present, while `count({…})` sums the per-type counts, because multiplicity matters —
@@ -16,29 +16,29 @@ class CountSetTest {
 
     private val size = 10
 
-    /** 10x10 grid, empty but for the given (x, y, grain) cells. */
+    /** 10x10 grid, empty but for the given (x, y, entity) cells. */
     private fun simulation(vararg cells: Triple<Int, Int, Int>): Simulation {
         val agents = MutableList(size * size) { -1 }
         for ((x, y, id) in cells) agents[y * size + x] = id
         return createSimulation(size = size) { agents[it] }.copy(seed = 42)
     }
 
-    /** One behaviour: a grain 0 becomes a grain 1 when its formula holds. */
-    private fun model(formula: String, grains: Int = 3) = GrainModel(
+    /** One behaviour: a entity 0 becomes a entity 1 when its formula holds. */
+    private fun model(formula: String, entities: Int = 3) = EntityModel(
         name = "count set",
-        grains = (0 until grains).map {
-            Grain(id = it, name = "g$it", color = "Lime", movementProbability = 0.0)
+        entities = (0 until entities).map {
+            Entity(id = it, name = "g$it", color = "Lime", movementProbability = 0.0)
         },
         behaviours = listOf(
             Behaviour(name = "rule", mainReactiveId = 0, mainProductId = 1, formula = formula)
         ),
     )
 
-    /** Runs one step and returns the grain counts of the resulting grid. */
+    /** Runs one step and returns the entity counts of the resulting grid. */
     private fun step(formula: String, vararg cells: Triple<Int, Int, Int>): Map<Int, Int> {
         val simulator = Simulator(model(formula), simulation(*cells))
         simulator.oneStep()
-        return simulator.grainsCounts()
+        return simulator.entitiesCounts()
     }
 
     @Test

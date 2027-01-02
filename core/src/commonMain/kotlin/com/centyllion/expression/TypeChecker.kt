@@ -44,7 +44,7 @@ fun Expression.inferType(globalTypes: Map<String, ExprType> = emptyMap()): ExprT
     is StringLiteral -> ExprType.String
     is BooleanLiteral -> ExprType.Boolean
     is NumberLiteral -> ExprType.Number
-    // a grain list is an argument, not a value: no context makes it a number or a boolean
+    // a entity list is an argument, not a value: no context makes it a number or a boolean
     is ListLiteral -> throw IllegalStateException(
         "A list {…} is only valid as the argument of hasAnyOf, hasAllOf, hasOnly or hasExactly"
     )

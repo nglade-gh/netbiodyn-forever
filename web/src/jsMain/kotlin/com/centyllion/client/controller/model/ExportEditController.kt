@@ -24,12 +24,12 @@ import bulma.Field as BField
  */
 class ExportEditController(
     initialData: Export,
-    initialContext: GrainModel,
+    initialContext: EntityModel,
     val page: BulmaPage,
     initialMode: ExpertiseMode = ExpertiseMode.Expert,
     val previewHistory: () -> List<ExportHistoryEntry> = { emptyList() },
     var onUpdate: (old: Export, new: Export, controller: ExportEditController) -> Unit = { _, _, _ -> }
-) : Controller<Export, GrainModel, Div> {
+) : Controller<Export, EntityModel, Div> {
 
     /** Niveau d'expertise : prédicat graphique en Avancé, formule en Expert. */
     var mode: ExpertiseMode by observable(initialMode) { _, old, new ->
@@ -49,7 +49,7 @@ class ExportEditController(
         refresh()
     }
 
-    override var context: GrainModel by observable(initialContext) { _, old, new ->
+    override var context: EntityModel by observable(initialContext) { _, old, new ->
         if (old != new) refresh()
     }
 
@@ -199,20 +199,20 @@ class ExportEditController(
         return BField(Control(select))
     }
 
-    private fun grainSelect(current: Int?, includeAll: Boolean, onChange: (Int?) -> Unit): FieldElement {
-        val grains = context.grains
-        if (grains.isEmpty() && !includeAll) {
+    private fun entitySelect(current: Int?, includeAll: Boolean, onChange: (Int?) -> Unit): FieldElement {
+        val entities = context.entities
+        if (entities.isEmpty() && !includeAll) {
             return BField(Label(page.i18n("No agent type")).apply { root.classList.add("has-text-danger") })
         }
         val allOption = Option(page.i18n("All agents"), "")
-        val grainOptions = grains.map { Option("${it.label()} (${it.id})", "${it.id}") }
-        val currentOption = if (current == null) allOption else grainOptions.firstOrNull { it.value == "${current}" } ?: allOption
-        val others = if (current == null) grainOptions else listOf(allOption) + grainOptions.filter { it.value != "${current}" }
+        val entityOptions = entities.map { Option("${it.label()} (${it.id})", "${it.id}") }
+        val currentOption = if (current == null) allOption else entityOptions.firstOrNull { it.value == "${current}" } ?: allOption
+        val others = if (current == null) entityOptions else listOf(allOption) + entityOptions.filter { it.value != "${current}" }
         val options = if (includeAll) listOf(currentOption) + others else {
-            val onlyGrains = grainOptions
-            val currentGrain = if (current == null) onlyGrains.firstOrNull() else onlyGrains.firstOrNull { it.value == "${current}" } ?: onlyGrains.firstOrNull()
-            if (currentGrain == null) return BField(Label(page.i18n("No agent type")).apply { root.classList.add("has-text-danger") })
-            listOf(currentGrain) + onlyGrains.filter { it.value != currentGrain.value }
+            val onlyEntities = entityOptions
+            val currentEntity = if (current == null) onlyEntities.firstOrNull() else onlyEntities.firstOrNull { it.value == "${current}" } ?: onlyEntities.firstOrNull()
+            if (currentEntity == null) return BField(Label(page.i18n("No agent type")).apply { root.classList.add("has-text-danger") })
+            listOf(currentEntity) + onlyEntities.filter { it.value != currentEntity.value }
         }
         val select = Select(options, rounded = true) { _: Event, selected: List<Option> ->
             val value = selected.firstOrNull()?.value ?: return@Select
@@ -223,7 +223,7 @@ class ExportEditController(
     }
 
     private fun propertySelect(current: String?, onChange: (String) -> Unit): FieldElement {
-        val names = (context.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + AGE_PROPERTY).distinct()
+        val names = (context.entities.flatMap { entity -> entity.properties.map { it.name } }.distinct() + AGE_PROPERTY).distinct()
         val chosen = current?.takeIf { it in names } ?: names.firstOrNull()
             ?: return BField(Label(page.i18n("No agent property")).apply { root.classList.add("has-text-danger") })
         val ordered = listOf(chosen) + names.filter { it != chosen }
@@ -285,13 +285,13 @@ class ExportEditController(
         ExportSource.STEP, ExportSource.TOTAL_AGENTS -> column.copy(type = ExportColumnType.NUMBER)
         ExportSource.AGENT_COUNT -> column.copy(
             type = ExportColumnType.NUMBER,
-            grain = column.grain ?: context.grains.firstOrNull()?.id
+            entity = column.entity ?: context.entities.firstOrNull()?.id
         )
         ExportSource.AGENT_POSITION_X, ExportSource.AGENT_POSITION_Y -> column.copy(type = ExportColumnType.NUMBER)
         ExportSource.AGENT_PROPERTY -> column.copy(
             type = ExportColumnType.NUMBER,
             aggregate = column.aggregate ?: MeasureOperation.SUM,
-            property = column.property ?: (context.grains.flatMap { g -> g.properties.map { it.name } }.firstOrNull() ?: AGE_PROPERTY)
+            property = column.property ?: (context.entities.flatMap { g -> g.properties.map { it.name } }.firstOrNull() ?: AGE_PROPERTY)
         )
         ExportSource.MEASURE -> {
             val measure = context.measures.firstOrNull { it.id == column.measure } ?: context.measures.firstOrNull()
@@ -379,15 +379,15 @@ class ExportEditController(
             )
 
             ExportSource.AGENT_COUNT -> listOf(
-                grainSelect(column.grain, includeAll = false) { grain -> editColumn(index) { it.copy(grain = grain) } }
+                entitySelect(column.entity, includeAll = false) { entity -> editColumn(index) { it.copy(entity = entity) } }
             )
 
             ExportSource.AGENT_POSITION_X, ExportSource.AGENT_POSITION_Y -> listOf(
-                grainSelect(column.grain, includeAll = true) { grain -> editColumn(index) { it.copy(grain = grain) } }
+                entitySelect(column.entity, includeAll = true) { entity -> editColumn(index) { it.copy(entity = entity) } }
             )
 
             ExportSource.AGENT_PROPERTY -> listOf(
-                grainSelect(column.grain, includeAll = true) { grain -> editColumn(index) { it.copy(grain = grain) } },
+                entitySelect(column.entity, includeAll = true) { entity -> editColumn(index) { it.copy(entity = entity) } },
                 aggregateSelect(column.aggregate) { op -> editColumn(index) { it.copy(aggregate = op) } },
                 propertySelect(column.property) { property -> editColumn(index) { it.copy(property = property) } },
             )
@@ -483,8 +483,8 @@ class ExportEditController(
         }
         val rows = Div()
         val add = Button(page.i18n("Add predicate"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
-            val grain = context.grains.firstOrNull()?.id
-            val atom = if (grain != null) ExportAtom(ExportAtomKind.POPULATION, grain = grain, op = Operator.GreaterThanOrEquals, constant = 0.0)
+            val entity = context.entities.firstOrNull()?.id
+            val atom = if (entity != null) ExportAtom(ExportAtomKind.POPULATION, entity = entity, op = Operator.GreaterThanOrEquals, constant = 0.0)
             else ExportAtom(ExportAtomKind.STEP, op = Operator.GreaterThanOrEquals, constant = 0.0)
             setPredicate(atoms + atom)
         }
@@ -527,8 +527,8 @@ class ExportEditController(
                 when (chosen) {
                     ExportAtomKind.STEP -> change { ExportAtom(ExportAtomKind.STEP, op = it.op, constant = it.constant) }
                     ExportAtomKind.POPULATION -> {
-                        val grain = context.grains.firstOrNull()?.id ?: 0
-                        change { ExportAtom(ExportAtomKind.POPULATION, grain = grain, op = it.op, constant = it.constant) }
+                        val entity = context.entities.firstOrNull()?.id ?: 0
+                        change { ExportAtom(ExportAtomKind.POPULATION, entity = entity, op = it.op, constant = it.constant) }
                     }
                     ExportAtomKind.TOTAL_AGENTS -> change { ExportAtom(ExportAtomKind.TOTAL_AGENTS, op = it.op, constant = it.constant) }
                     ExportAtomKind.MEASURE -> {
@@ -548,7 +548,7 @@ class ExportEditController(
             val arguments: List<FieldElement> = when (atom.kind) {
                 ExportAtomKind.STEP, ExportAtomKind.TOTAL_AGENTS -> emptyList()
                 ExportAtomKind.POPULATION -> listOf(
-                    grainSelect(atom.grain, includeAll = false) { grain -> change { it.copy(grain = grain) } }
+                    entitySelect(atom.entity, includeAll = false) { entity -> change { it.copy(entity = entity) } }
                 )
                 ExportAtomKind.MEASURE -> listOf(
                     measureSelect(atom.measure) { measureId ->

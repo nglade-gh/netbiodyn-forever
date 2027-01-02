@@ -7,9 +7,9 @@ import kotlin.test.assertTrue
 
 class FormulaTest {
 
-    val model = GrainModel(
-        grains = listOf(
-            Grain(
+    val model = EntityModel(
+        entities = listOf(
+            Entity(
                 id = 0,
                 name = "Grain",
                 movementProbability = 0.0,
@@ -27,8 +27,8 @@ class FormulaTest {
     @Test
     fun testFloatAndIntegerDivision() {
         // « / » divise en flottant (comme Python 3) ; « // » garde la division entière
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(
                 Field(id = 0, name = "F", formula = "1 / 4"),
                 Field(id = 1, name = "G", formula = "1 // 4"),
@@ -132,8 +132,8 @@ class FormulaTest {
     @Test
     fun testCountInFieldFormula() {
         // a field formula using count() sees the neighbour agents
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "F", formula = "count(0) * 0.1"))
         )
         // 10x10 grid: only cell (x=1, y=1) has an agent 0
@@ -153,8 +153,8 @@ class FormulaTest {
     @Test
     fun testPositionInBehaviourFormula() {
         // a behaviour formula can use x, y of the cell position
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A"), Entity(id = 1, name = "B")),
             behaviours = listOf(
                 Behaviour(
                     name = "Transform on even x",
@@ -181,8 +181,8 @@ class FormulaTest {
     fun testAgentFunctionInBehaviourFormula() {
         // agent(x, y) in a behaviour formula: convert to B only when the south
         // neighbour (y+1) holds an agent 0
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(
                     name = "Convert if south neighbour is A",
@@ -209,8 +209,8 @@ class FormulaTest {
     fun testFieldFunctionInBehaviourFormula() {
         // field(id) in a behaviour formula: convert when the field on the cell
         // is above 0.5; the field reaches 1.0 after one step (formula "1.0")
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             fields = listOf(Field(id = 0, name = "F", formula = "1.0")),
             behaviours = listOf(
                 Behaviour(
@@ -235,8 +235,8 @@ class FormulaTest {
     @Test
     fun testFieldOffsetInBehaviourFormula() {
         // field(id, dx, dy) in a behaviour formula: offset from the current cell
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             fields = listOf(
                 Field(id = 0, name = "East", formula = "agent(x+1, y) == 0 ? 1 : 0"),
                 Field(id = 1, name = "West", formula = "agent(x-1, y) == 0 ? 1 : 0")

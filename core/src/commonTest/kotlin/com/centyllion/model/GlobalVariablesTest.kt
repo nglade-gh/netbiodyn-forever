@@ -60,7 +60,7 @@ class GlobalVariablesTest {
 
     @Test
     fun globalVariableIsReadWrittenAndRestoredByRewind() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "vars",
             variables = listOf(
                 GlobalVariable("flag", PropertyType.BOOL, "true"),
@@ -91,9 +91,9 @@ class GlobalVariablesTest {
         val parsed = "set(P, \"x\", 5)".parseActionFormula().single() as Action.SetVariable
         assertEquals("x", parsed.name)
         assertTrue("set(P, x, 5)".parseModifierActions().single() is Action.SetVariable)
-        val model = GrainModel(
+        val model = EntityModel(
             name = "b",
-            grains = listOf(Grain(id = 0, name = "A", movementProbability = 0.0)),
+            entities = listOf(Entity(id = 0, name = "A", movementProbability = 0.0)),
             variables = listOf(GlobalVariable("x", PropertyType.INT, "0")),
             behaviours = listOf(
                 Behaviour(
@@ -109,7 +109,7 @@ class GlobalVariablesTest {
 
     @Test
     fun globalVariablesAreValidatedAndTyped() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "v",
             variables = listOf(
                 GlobalVariable("x", PropertyType.DOUBLE, "1"),
@@ -130,16 +130,16 @@ class GlobalVariablesTest {
 
     @Test
     fun matrixPropertyRoundTripsAndIsReadByEvaluator() {
-        val grain = Grain(
+        val entity = Entity(
             id = 0, name = "A",
             properties = listOf(
                 AgentProperty("M", PropertyType.MATRIX2, "[[1, 2], [3, 4]]"),
                 AgentProperty("V", PropertyType.VECTOR2, "[1, 2]")
             )
         )
-        val model = GrainModel(
+        val model = EntityModel(
             name = "mat",
-            grains = listOf(grain),
+            entities = listOf(entity),
             variables = listOf(
                 GlobalVariable("m", PropertyType.MATRIX2, "[[1, 0], [0, 2]]"),
                 GlobalVariable("p", PropertyType.INT, "4")
@@ -154,10 +154,10 @@ class GlobalVariablesTest {
         assertEquals(MatrixValue(2, 2, listOf(1f, 0f, 0f, 2f)), evaluator.evaluate("get(P, \"m\")".parseExpression()))
         assertEquals(VectorValue(listOf(1f, 4f)), evaluator.evaluate("get(P, \"m\") * get(\"V\")".parseExpression()))
         val json = Json { encodeDefaults = false; ignoreUnknownKeys = true }
-        val encoded = json.encodeToString(GrainModel.serializer(), model)
+        val encoded = json.encodeToString(EntityModel.serializer(), model)
         assertTrue(encoded.contains("\"variables\""), encoded)
-        val decoded = json.decodeFromString(GrainModel.serializer(), encoded)
+        val decoded = json.decodeFromString(EntityModel.serializer(), encoded)
         assertEquals(model.variables, decoded.variables)
-        assertEquals(PropertyType.MATRIX2, decoded.grainForId(0)!!.property("M")!!.type)
+        assertEquals(PropertyType.MATRIX2, decoded.entityForId(0)!!.property("M")!!.type)
     }
 }

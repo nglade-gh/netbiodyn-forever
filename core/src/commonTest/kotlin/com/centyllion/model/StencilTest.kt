@@ -28,15 +28,15 @@ class StencilTest {
         is StencilParse.Parsed -> fail("expected a refusal, got ${result.stencil}")
     }
 
-    /** Rows of a stencil, [grain] for a cell holding a grain and `.` for an empty one. */
-    private fun shapeOf(stencil: Stencil, grain: Char = '#'): List<String> =
+    /** Rows of a stencil, [entity] for a cell holding a entity and `.` for an empty one. */
+    private fun shapeOf(stencil: Stencil, entity: Char = '#'): List<String> =
         (0 until stencil.height).map { row ->
             (0 until stencil.width).map { column ->
-                if (stencil.idAt(column, row) == STENCIL_EMPTY) '.' else grain
+                if (stencil.idAt(column, row) == STENCIL_EMPTY) '.' else entity
             }.joinToString("")
         }
 
-    private fun modelOf(vararg ids: Int) = GrainModel(grains = ids.map { Grain(id = it) })
+    private fun modelOf(vararg ids: Int) = EntityModel(entities = ids.map { Entity(id = it) })
 
     // --------------------------------------------------------------------------- RLE
 
@@ -48,14 +48,14 @@ class StencilTest {
         assertEquals(3, stencil.width)
         assertEquals(3, stencil.height)
         // a body with only b and o is two-state: the state number is not written, so a live
-        // cell designates the first grain of the model
+        // cell designates the first entity of the model
         assertEquals(listOf(".0.", "..0", "000"), shapeOf(stencil, '0'))
     }
 
     /**
      * The two binary formats must read alike: the same glider written as `.cells` and as a
      * two-state RLE has to produce the very same pattern, so that a Game of Life pattern
-     * loads in a model whose only grain is 0.
+     * loads in a model whose only entity is 0.
      */
     @Test
     fun testABinaryRleAndACellsPatternProduceTheSamePattern() {
@@ -63,7 +63,7 @@ class StencilTest {
         val cells = parsed(".O.\n..O\nOOO").stencil
         assertEquals(cells.cells, rle.cells, "o and O designate the same grain, id 0")
         assertEquals(listOf(0, 0, 0, 0, 0), rle.cells.filter { it != STENCIL_EMPTY })
-        // a one-grain model keeps every cell: nothing is dropped as an unknown id
+        // a one-entity model keeps every cell: nothing is dropped as an unknown id
         val filtering = rle.restrictTo(modelOf(0))
         assertEquals(0, filtering.ignoredCells)
         assertTrue(filtering.unknownIds.isEmpty())
@@ -98,31 +98,31 @@ class StencilTest {
     }
 
     @Test
-    fun testRleMultiStateUsesTheStateAsTheGrainId() {
+    fun testRleMultiStateUsesTheStateAsTheEntityId() {
         // "2A" is two cells of state 10, "B" one cell of state 11 and "o" one cell of state 1
         val result = parsed("x = 4, y = 1\n2ABo!")
         assertEquals(StencilFormat.RLE, result.format)
         assertEquals(listOf(10, 10, 11, 1), result.stencil.cells)
         // one uppercase letter is enough: the body leaves the two-state alphabet, so `o` is
-        // grain 1 again, as in Golly
+        // entity 1 again, as in Golly
         assertEquals(listOf(10, 1, 1), parsed("x = 3, y = 1\nAoo!").stencil.cells)
     }
 
     @Test
     fun testRleCountsBeforeUppercaseLettersStayMultiState() {
         // a count before anything other than b, o or $ is a state: "3C" is three cells of
-        // grain 12, and the whole body follows the multi-state rule
+        // entity 12, and the whole body follows the multi-state rule
         assertEquals(listOf(12, 12, 12, 1), parsed("x = 4, y = 1\n3Co!").stencil.cells)
     }
 
     /**
      * A real binary RLE file: 50P92.1 (catereron), from the Conway Life wiki. The reference
      * shape was decoded independently — 32 x 45, 66 live cells — and the pattern must load as
-     * is in a model whose grains are 0: with `o` meaning grain 1 not a single cell would
+     * is in a model whose entities are 0: with `o` meaning entity 1 not a single cell would
      * survive the check against that model.
      */
     @Test
-    fun testALargeBinaryRleLoadsInAOneGrainModel() {
+    fun testALargeBinaryRleLoadsInAOneEntityModel() {
         val text = """
             #N catereron50p92.1.rle
             #C https://conwaylife.com/wiki/50P92.1
@@ -184,7 +184,7 @@ class StencilTest {
         assertEquals("Glider", result.stencil.name)
         assertEquals(3, result.stencil.width)
         assertEquals(3, result.stencil.height)
-        // the two-state format carries no id: a live cell designates the first grain of the model
+        // the two-state format carries no id: a live cell designates the first entity of the model
         assertEquals(listOf(".0.", "..0", "000"), shapeOf(result.stencil, '0'))
     }
 
@@ -224,7 +224,7 @@ class StencilTest {
         val result = parsed("aF0f")
         assertEquals(StencilFormat.MATRIX, result.format)
         assertEquals(listOf(10, 15, 0, 15), result.stencil.cells)
-        // the uppercase and the lowercase spelling of the same id are the same grain
+        // the uppercase and the lowercase spelling of the same id are the same entity
         assertEquals(parsed("AF0F").stencil.cells, result.stencil.cells)
     }
 
@@ -239,8 +239,8 @@ class StencilTest {
     }
 
     @Test
-    fun testUnknownGrainIdsBecomeEmptyCellsAndAreReported() {
-        // the model only knows grains 0 and 1
+    fun testUnknownEntityIdsBecomeEmptyCellsAndAreReported() {
+        // the model only knows entities 0 and 1
         val filtering = parsed("0123\n4567").stencil.restrictTo(modelOf(0, 1))
         assertEquals(6, filtering.ignoredCells, "the six cells out of 0..1 lost their grain")
         assertEquals(listOf(2, 3, 4, 5, 6, 7), filtering.unknownIds, "the ids are listed once, sorted")
@@ -319,7 +319,7 @@ class StencilTest {
 
     @Test
     fun testAProjectIsCroppedOnItsBoundingBox() {
-        // 5 x 5, with a 2 x 3 block of grains at columns 1..2 and rows 1..3
+        // 5 x 5, with a 2 x 3 block of entities at columns 1..2 and rows 1..3
         val agents = MutableList(25) { -1 }
         val block = mapOf(
             (1 to 1) to 0, (2 to 1) to 1,

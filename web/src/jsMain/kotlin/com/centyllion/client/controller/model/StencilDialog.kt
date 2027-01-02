@@ -172,7 +172,7 @@ class StencilDialog(
             )
         )
 
-        val grainIds = Section(
+        val entityIds = Section(
             SubTitle(page.i18n("Agents the model does not have")),
             p(page.i18n("A cell designating an agent the model does not have becomes empty, since there is nothing to paste there. The journal reports the number of cells ignored and the ids in cause, once per load; a pattern that loses every cell is not loaded at all."))
         )
@@ -184,7 +184,7 @@ class StencilDialog(
 
         page.modalDialog(
             page.i18n("Stencil — accepted formats"),
-            listOf<BulmaElement>(formats, grainIds, paste),
+            listOf<BulmaElement>(formats, entityIds, paste),
             Button(page.i18n("Close"), color = ElementColor.Primary) {}
         )
     }

@@ -32,7 +32,7 @@ Voir le [README.md](README.md) pour l'installation et l'exécution.
 ┌──────────────────────┼──────────────────────┐
 │  Composants de vue  │  Cœur métier          │
 │  (ModelTab, etc.)   │  (centyllion/model)   │
-│                     │  - Grain, Field,      │
+│                     │  - Entity, Field,      │
 │                     │    Behaviour, etc.    │
 └──────────────────────┼──────────────────────┘
                        │
@@ -197,13 +197,13 @@ core/src/commonMain/kotlin/com/centyllion/
   - `reaction: List<Reaction>`
   - `uuid: Uuid` (transitoire)
 - **Fonctions membres** :
-  - `reactiveGrainIds`, `productGrainIds`, `fieldInfluenced` (transitoires)
+  - `reactiveEntityIds`, `productEntityIds`, `fieldInfluenced` (transitoires)
   - `reactionIndex`, `fieldPredicateIndex`, `agentCountPredicateIndex` : indexation interne
   - `updateReaction`, `dropReaction`, `updateFieldPredicate`, `dropFieldPredicate`
   - `updateAgentCountPredicate`, `dropAgentCountPredicate`
   - `updateFieldInfluence` : mise à jour
   - `applicable(agent: Agent?, age, fields, neighbours)` : vérifie si un comportement est applicable
-  - `usedGrains(model)` : agents utilisés par ce comportement
+  - `usedEntities(model)` : agents utilisés par ce comportement
 - **Usage** : les comportements définissent les règles logiques (transition) des agents.
 
 #### 3.1.9bis `AgentCountPredicate`
@@ -233,7 +233,7 @@ core/src/commonMain/kotlin/com/centyllion/
 - **Fonctions membres** :
   - `move(direction: Direction, step: Int = 1)` : déplacement
 
-#### 3.1.11 `GrainModel`
+#### 3.1.11 `EntityModel`
 
 - **Rôle** : **modèle de simulation complet** (agents, comportements, champs).
 - **Variables membres** :
@@ -243,12 +243,12 @@ core/src/commonMain/kotlin/com/centyllion/
   - `fields: List<Field>`
   - `uuid: Uuid` (transitoire)
 - **Fonctions membres** :
-  - `label`, `findElement`, `grainForId`, `fieldForId`
-  - `availableGrainName`, `availableGrainId`, `availableColor`
-  - `newGrain`, `updateGrain`, `dropGrain`
+  - `label`, `findElement`, `entityForId`, `fieldForId`
+  - `availableEntityName`, `availableEntityId`, `availableColor`
+  - `newEntity`, `updateEntity`, `dropEntity`
   - `availableFieldId`, `availableFieldName`, `newField`, `updateField`, `dropField`
   - `availableBehaviourName`, `newBehaviour`, `behaviourIndex`, `updateBehaviour`, `dropBehaviour`
-  - `doesGrainCountCanChange(agent)` : détermine si le nombre d'agents peut changer
+  - `doesEntityCountCanChange(agent)` : détermine si le nombre d'agents peut changer
 - **Usage** : le modèle de données principal.
 
 #### 3.1.12 `SimulationSettings`
@@ -287,13 +287,13 @@ core/src/commonMain/kotlin/com/centyllion/
 
 - **Rôle** : paire model + simulation (état complet de travail).
 - **Variables membres** :
-  - `model: GrainModel`
+  - `model: EntityModel`
   - `simulation: Simulation`
   - `thumbnail: String`
 - **Fonctions membres** :
   - `expert` (propriété) : déterminer si le mode expert est nécessaire
   - `updateInfo`, `updateModel`, `updateSimulation`
-  - `updateGrain`, `addGrain`, `dropGrain`
+  - `updateEntity`, `addEntity`, `dropEntity`
   - `addField`, `updateField`, `dropField`
   - `addBehaviour`, `updateBehaviour`, `dropBehaviour`
 - **Usage** : l'état de travail principal de l'application.
@@ -400,24 +400,24 @@ Ce package est un **moteur d'expression** (calculer des formules, prédicats, co
   - `ApplicableBehavior` : comportement applicable à un agent
   - `Simulator` : simulateur principal
 - **Variables membres de `Simulator`** :
-  - `model: GrainModel`
+  - `model: EntityModel`
   - `simulation: Simulation`
   - `random: Random`
   - `initialAgents: IntArray`, `agents: IntArray`, `ages: IntArray`
   - `currentAgents`, `fields`, `nextFields`
-  - `grainCountHistory`, `fieldAmountHistory`
+  - `entityCountHistory`, `fieldAmountHistory`
   - `step: Int`
-  - `speeds`, `reactiveGrains`, `agentIdArray`
+  - `speeds`, `reactiveEntities`, `agentIdArray`
   - `fieldMaxId`
 - **Fonctions membres** :
   - `oneStep()` : exécute une étape (retourne les comportements appliqués et les morts)
   - `reset()`, `resetCount()` : réinitialise la simulation
   - `oneStep()`, `resetCount()`, `reset()`, `resetIdAtIndex()`
-  - `grainForId(id)`, `grainAtIndex(index)`
+  - `entityForId(id)`, `entityAtIndex(index)`
   - `transform(sourceIndex, targetIndex, newId, newAge)` : transforme un agent
-  - `idAtIndex`, `ageAtIndex`, `ageGrain`, `fieldsAtIndex`, `setIdAtIndex`
+  - `idAtIndex`, `ageAtIndex`, `ageEntity`, `fieldsAtIndex`, `setIdAtIndex`
   - `neighbours(index)` : donne tous les voisins
-  - `grainsCounts()`, `fieldAmounts()`, `getSpeed()`, `setSpeed()`
+  - `entitiesCounts()`, `fieldAmounts()`, `getSpeed()`, `setSpeed()`
   - `field(id)`, `fieldsAtIndex()`
   - `expressionEvaluator` et `evaluators` : moteurs d'évaluation
 - **Variables statiques** : `minField`, `minFieldLevel`, `emptyFloatArray`
@@ -459,7 +459,7 @@ La couche UI est réalisée avec **Jetpack Compose** et Kotlin Multiplatform.
   - `locale`, `logs`, `path`
   - `modelAndSimulation`, `model`, `simulation`
   - `expertMode`, `running`, `step`, `speed`
-  - `simulator`, `grainCounts`, `fieldAmounts`
+  - `simulator`, `entityCounts`, `fieldAmounts`
   - `past`, `future`, `canUndo`, `canRedo`
   - `selection`, `toolActive`, `tool`, `toolSize`
   - `problems`, `selectedProblem`
@@ -579,7 +579,7 @@ centyllion-app/
 
 | Catégorie | Fichiers principaux | Rôle |
 |-----------|-------------------|------|
-| **Modèle de données** | `model.kt`, `GrainModel`, `Behaviour`, `Agent`, `Field` | Représentation du modèle de simulation |
+| **Modèle de données** | `model.kt`, `EntityModel`, `Behaviour`, `Agent`, `Field` | Représentation du modèle de simulation |
 | **Moteur d'évaluation** | `Evaluation.kt`, `Expression.kt`, `Ast.kt`, `Lexer.kt`, `Parser.kt`, `Check.kt`, `Input.kt`, `Stdlib.kt` | Analyse, évaluation et vérification d'expressions |
 | **Moteur de simulation** | `simulator.kt` | Exécution de la simulation (étapes, agents, champs) |
 | **Interface utilisateur** | `AppState`, `AppContext`, `App`, `Toolbar`, `rows.kt`, `Plotter`, `tabs/`, `ComponentTree` | Gestion de l'interface et des interactions |
@@ -595,7 +595,7 @@ centyllion-app/
 - **Considérations** :
   - Les classes sont marquées `@Serializable` (pour la persistance JSON)
   - Les attributs `uuid` et `uuid` (transitoires) sont **non sauvegardés** dans le JSON
-  - Les méthodes comme `updateGrain`, `dropGrain`, etc. sont **immutables** (retournent une copie modifiée)
+  - Les méthodes comme `updateEntity`, `dropEntity`, etc. sont **immutables** (retournent une copie modifiée)
 
 ### 9.2 Pour modifier l'évaluation
 - **Fichier** : `core/src/commonMain/kotlin/com/centyllion/expression/`
@@ -681,7 +681,7 @@ class Field {
     +oppositeDirections (transient)
 }
 
-class Grain {
+class Entity {
     +id: Int
     +name: String
     +color: String
@@ -699,9 +699,9 @@ class Grain {
     +canMove (transient)
     +deathProbability (transient)
     +iconString (transient)
-    +updateFieldProduction(id, value): Grain
-    +updateFieldInfluence(id, value): Grain
-    +updateFieldPermeable(id, value): Grain
+    +updateFieldProduction(id, value): Entity
+    +updateFieldInfluence(id, value): Entity
+    +updateFieldPermeable(id, value): Entity
     +moveBehaviour(): Behaviour?
 }
 
@@ -713,7 +713,7 @@ class Reaction {
 }
 
 class AgentCountPredicate {
-    +grainId: Int
+    +entityId: Int
     +op: Operator
     +count: Int
     +check(actualCount): Boolean
@@ -732,11 +732,11 @@ class Behaviour {
     +sourceReactive: Int
     +fieldInfluences: Map<Int, Float>
     +reaction: List<Reaction>
-    +reactiveGrainIds (transient)
-    +productGrainIds (transient)
+    +reactiveEntityIds (transient)
+    +productEntityIds (transient)
     +fieldInfluenced (transient)
-    +applicable(grain, age, fields, neighbours): Boolean
-    +usedGrains(model): Set<Grain>
+    +applicable(entity, age, fields, neighbours): Boolean
+    +usedEntities(model): Set<Entity>
     +updateReaction(old, new): Behaviour
     +dropReaction(reaction): Behaviour
     +updateFieldPredicate(old, new): Behaviour
@@ -758,28 +758,28 @@ class Position {
     +move(direction, step): Position
 }
 
-class GrainModel {
+class EntityModel {
     +name: String
     +description: String
-    +grains: List<Grain>
+    +entities: List<Entity>
     +behaviours: List<Behaviour>
     +fields: List<Field>
     +label: String
     +findElement(uuid): ModelElement?
-    +grainForId(id): Grain?
+    +entityForId(id): Entity?
     +fieldForId(id): Field?
-    +newGrain(prefix): Grain
-    +updateGrain(old, new): GrainModel
-    +dropGrain(grain): GrainModel
+    +newEntity(prefix): Entity
+    +updateEntity(old, new): EntityModel
+    +dropEntity(entity): EntityModel
     +newField(prefix): Field
     +fieldIndex(field): Int
-    +updateField(old, new): GrainModel
-    +dropField(field): GrainModel
+    +updateField(old, new): EntityModel
+    +dropField(field): EntityModel
     +newBehaviour(prefix): Behaviour
     +behaviourIndex(behaviour): Int
-    +updateBehaviour(old, new): GrainModel
-    +dropBehaviour(behaviour): GrainModel
-    +doesGrainCountCanChange(grain): Boolean
+    +updateBehaviour(old, new): EntityModel
+    +dropBehaviour(behaviour): EntityModel
+    +doesEntityCountCanChange(entity): Boolean
 }
 
 class SimulationSettings {
@@ -816,16 +816,16 @@ class Simulation {
 }
 
 class ModelAndSimulation {
-    +model: GrainModel
+    +model: EntityModel
     +simulation: Simulation
     +thumbnail: String
     +expert: Boolean
     +updateInfo(name, description): ModelAndSimulation
     +updateModel(model): ModelAndSimulation
     +updateSimulation(simulation): ModelAndSimulation
-    +updateGrain(old, new): ModelAndSimulation
-    +addGrain(grain): ModelAndSimulation
-    +dropGrain(grain): ModelAndSimulation
+    +updateEntity(old, new): ModelAndSimulation
+    +addEntity(entity): ModelAndSimulation
+    +dropEntity(entity): ModelAndSimulation
     +addField(field): ModelAndSimulation
     +updateField(old, new): ModelAndSimulation
     +dropField(field): ModelAndSimulation
@@ -1005,7 +1005,7 @@ class ApplicableBehavior {
 }
 
 class Simulator {
-    +model: GrainModel
+    +model: EntityModel
     +simulation: Simulation
     +random: Random
     +initialAgents: IntArray
@@ -1017,25 +1017,25 @@ class Simulator {
     +step: Int
     +allBehaviours: List<Behaviour>
     +speeds: Map<Behaviour, Double>
-    +reactiveGrains: Set<Grain>
-    +grainIdArray: Array<Grain?>
+    +reactiveEntities: Set<Entity>
+    +entityIdArray: Array<Entity?>
     +oneStep(): Pair<Collection<ApplicableBehavior>, Collection<Int>>
     +reset(): Unit
     +resetCount(): Unit
     +transform(sourceIndex, targetIndex, newId, newAge): Unit
     +idAtIndex(index): Int
     +ageAtIndex(index): Int
-    +ageGrain(index): Unit
+    +ageEntity(index): Unit
     +fieldsAtIndex(index): Map<Int, Float>
     +setIdAtIndex(index, id): Unit
     +resetIdAtIndex(index): Unit
     +neighbours(index): List<Pair<Direction, Agent>>
-    +grainsCounts(): Map<Int, Int>
+    +entitiesCounts(): Map<Int, Int>
     +fieldAmounts(): Map<Int, Float>
     +getSpeed(behaviour): Double
     +setSpeed(behaviour, speed): Unit
-    +grainForId(id): Grain?
-    +grainAtIndex(index): Grain?
+    +entityForId(id): Entity?
+    +entityAtIndex(index): Entity?
     +field(id): FloatArray
     +expressionEvaluator: Evaluator
     +evaluators: Map<Int, FieldEvaluator>
@@ -1048,14 +1048,14 @@ class AppState {
     +logs: List<AppLog>
     +path: PlatformFile?
     +modelAndSimulation: ModelAndSimulation
-    +model: GrainModel
+    +model: EntityModel
     +simulation: Simulation
     +expertMode: Boolean
     +running: Boolean
     +step: Int
     +speed: Float
     +simulator: Simulator
-    +grainCounts: Map<Grain, Int>
+    +entityCounts: Map<Entity, Int>
     +fieldAmounts: Map<Field, Float>
     +startSimulation(): Unit
     +step(): Unit
@@ -1075,7 +1075,7 @@ class AppContext {
     +eastSelectedTab: Tab
     +path: PlatformFile?
     +modelAndSimulation: ModelAndSimulation
-    +model: GrainModel
+    +model: EntityModel
     +simulation: Simulation
     +expertMode: Boolean
     +running: Boolean
@@ -1129,7 +1129,7 @@ class Problem {
 }
 
 '--- Relations entre les packages ---
-ModelElement <|-- Grain
+ModelElement <|-- Entity
 ModelElement <|-- Field
 ModelElement <|-- Behaviour
 ModelElement <|-- Simulation
@@ -1137,22 +1137,22 @@ ModelElement <|-- SimulationSettings
 ModelElement <|-- Asset3d
 ModelElement <|-- ModelAndSimulation
 
-Grain *-- Reaction
+Entity *-- Reaction
 Behaviour *-- Reaction
 Behaviour *-- AgentCountPredicate
 Behaviour *-- FieldPredicate
 FieldPredicate *-- Predicate
 Field *-- Behaviour
 
-GrainModel *-- Grain
-GrainModel *-- Behaviour
-GrainModel *-- Field
-GrainModel *-- Simulation
+EntityModel *-- Entity
+EntityModel *-- Behaviour
+EntityModel *-- Field
+EntityModel *-- Simulation
 
 Simulation *-- SimulationSettings
 Simulation *-- Asset3d
 
-ModelAndSimulation *-- GrainModel
+ModelAndSimulation *-- EntityModel
 ModelAndSimulation *-- Simulation
 
 Expression <|-- TernaryExpression
@@ -1190,7 +1190,7 @@ Evalutable <-- Expression
 
 ## 12. Points d'attention
 
-- **Immutabilité** : beaucoup de classes (`Agent`, `Behaviour`, `Field`, `GrainModel`) utilisent `copy()` pour la création d'instances modifiées.
+- **Immutabilité** : beaucoup de classes (`Agent`, `Behaviour`, `Field`, `EntityModel`) utilisent `copy()` pour la création d'instances modifiées.
 - **Annotations `@Serializable`** : les classes principales sont sérialisables pour la persistance via `kotlinx.serialization`.
 - **Annotations `@Transient`** : les attributs `uuid` et les propriétés calculées sont ignorés lors de la sérialisation.
 - **Expression** : le système d'expression est séparé (module `expression`) pour être indépendant du modèle.

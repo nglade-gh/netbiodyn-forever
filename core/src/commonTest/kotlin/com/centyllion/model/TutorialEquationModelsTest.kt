@@ -15,7 +15,7 @@ class TutorialEquationModelsTest {
         return system.copy(equations = system.equations.map { it.copy(rate = map[it.state] ?: it.rate) })
     }
 
-    private fun filledOscillator(): GrainModel {
+    private fun filledOscillator(): EntityModel {
         val base = oscillatorTutorialModel()
         return base.model.copy(
             equationSystems = base.model.equationSystems.map {
@@ -66,8 +66,8 @@ class TutorialEquationModelsTest {
     @Test
     fun cellsMoveWhenSpeedIsPositive() {
         val base = filledOscillator()
-        val model = base.copy(grains = base.grains.map { it.copy(movementProbability = 1.0) }).withGeneratedBehaviours()
-        assertTrue(model.behaviours.any { it.grainProxy?.kind == GrainProxyKind.MOVEMENT }, "comportement de mouvement genere")
+        val model = base.copy(entities = base.entities.map { it.copy(movementProbability = 1.0) }).withGeneratedBehaviours()
+        assertTrue(model.behaviours.any { it.entityProxy?.kind == EntityProxyKind.MOVEMENT }, "comportement de mouvement genere")
         val sim = Simulator(model, createSimulation("osc", size = OSCILLATOR_SIZE) { if (it == 0) 0 else -1 })
         sim.oneStep()
         val moved = (0 until OSCILLATOR_SIZE * OSCILLATOR_SIZE).any { sim.idAtIndex(it) == 0 && it != 0 }
@@ -79,7 +79,7 @@ class TutorialEquationModelsTest {
         val base = oscillatorTutorialModel()
         val collision = base.model.behaviours.first { it.name == "Collision" }
         val model = base.model.copy(
-            grains = base.model.grains.map { it.copy(movementProbability = 0.0) },
+            entities = base.model.entities.map { it.copy(movementProbability = 0.0) },
             behaviours = listOf(collision),
             equationSystems = emptyList(),
         )
@@ -112,13 +112,13 @@ class TutorialEquationModelsTest {
         var divisionStep = -1
         for (step in 1..160) {
             sim.oneStep()
-            if ((sim.grainsCounts()[0] ?: 0) > 1) {
+            if ((sim.entitiesCounts()[0] ?: 0) > 1) {
                 divisionStep = step
                 break
             }
         }
         assertTrue(divisionStep > 0, "une cellule doit se diviser au pic de cdk")
-        assertEquals(2, sim.grainsCounts()[0] ?: 0)
+        assertEquals(2, sim.entitiesCounts()[0] ?: 0)
         val cells = (0 until OSCILLATOR_SIZE * OSCILLATOR_SIZE).filter { sim.idAtIndex(it) == 0 }
         assertEquals(2, cells.size)
         cells.forEach { index ->
@@ -129,7 +129,7 @@ class TutorialEquationModelsTest {
             assertTrue(cyclin > 0.0, "cycline positive dans chaque fille")
         }
         sim.oneStep()
-        assertEquals(2, sim.grainsCounts()[0] ?: 0, "pas de nouvelle division immediate")
+        assertEquals(2, sim.entitiesCounts()[0] ?: 0, "pas de nouvelle division immediate")
     }
 
     @Test

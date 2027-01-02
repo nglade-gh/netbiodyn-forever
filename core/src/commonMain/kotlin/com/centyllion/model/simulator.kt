@@ -140,14 +140,14 @@ class ApplicableBehavior(
         productCells: IntArray = IntArray(0)
     ) {
         if (transfers.isEmpty() || productCell < 0) return
-        val productGrain = simulator.model.grainForId(productId) ?: return
+        val productEntity = simulator.model.entityForId(productId) ?: return
         transfers.forEach { transfer ->
             // « toutes » : la ligne s'applique à chaque propriété déclarée par le produit ;
             // les propriétés absentes d'un des deux types sont ignorées plus bas, faute de type
-            val names = if (transfer.property == ALL_PROPERTIES) productGrain.properties.map { it.name }
+            val names = if (transfer.property == ALL_PROPERTIES) productEntity.properties.map { it.name }
             else listOf(transfer.property)
             names.forEach { name ->
-                applyPropertyTransfer(simulator, transfer, name, productCell, productGrain, productCells)
+                applyPropertyTransfer(simulator, transfer, name, productCell, productEntity, productCells)
             }
         }
     }
@@ -160,7 +160,7 @@ class ApplicableBehavior(
      */
     private fun applyPropertyTransfer(
         simulator: Simulator, transfer: PropertyTransfer, property: String, productCell: Int,
-        productGrain: Grain, productCells: IntArray = IntArray(0)
+        productEntity: Entity, productCells: IntArray = IntArray(0)
     ) {
         if (property == AGE_PROPERTY) return
         val reactiveCell = cellOf(transfer.sourceReactive)
@@ -169,14 +169,14 @@ class ApplicableBehavior(
         val destinationCell = if (transfer.targetProduct >= 1)
             productCells.getOrElse(transfer.targetProduct - 1) { -1 } else productCell
         if (destinationCell < 0) return
-        val destinationGrain = if (destinationCell == productCell) productGrain
-        else simulator.model.grainForId(simulator.agents[destinationCell]) ?: return
+        val destinationEntity = if (destinationCell == productCell) productEntity
+        else simulator.model.entityForId(simulator.agents[destinationCell]) ?: return
         // la valeur va toujours du réactif vers le produit
         val sourceCell = reactiveCell
         if (sourceCell < 0 || destinationCell < 0) return
-        val sourceGrain = simulator.model.grainForId(simulator.agents[sourceCell]) ?: return
-        val sourceProperty = sourceGrain.property(property) ?: return
-        val productProperty = destinationGrain.property(property) ?: return
+        val sourceEntity = simulator.model.entityForId(simulator.agents[sourceCell]) ?: return
+        val sourceProperty = sourceEntity.property(property) ?: return
+        val productProperty = destinationEntity.property(property) ?: return
         // deux types différents ne partagent pas la valeur : l'opération est ignorée
         if (sourceProperty.type != productProperty.type) return
         val from = simulator.propertyValue(sourceCell, property) ?: return
@@ -212,10 +212,10 @@ class ApplicableBehavior(
 
         // applies other reaction: each reaction line is paired with the neighbour it selected.
         //
-        // Historical pairing: both lists are sorted on the neighbour grain id. It is only valid
-        // when every reactive names a grain id, which is why a behaviour using ANY_AGENT is
+        // Historical pairing: both lists are sorted on the neighbour entity id. It is only valid
+        // when every reactive names a entity id, which is why a behaviour using ANY_AGENT is
         // paired by reaction index instead: the sentinel is negative, so it would sort before
-        // every grain and shift each pair (the right neighbour would be transformed by the
+        // every entity and shift each pair (the right neighbour would be transformed by the
         // wrong line). The chosen neighbours are already in reaction order, so index pairing
         // is the exact pairing for a wildcard, and the sorted pairing is left untouched for
         // every file that does not use it.
@@ -241,7 +241,7 @@ class ApplicableBehavior(
                 // qui s'y installe hériterait des valeurs de l'occupant précédent
                 if (behaviour.mainProductId == -1) {
                     // le type de la case, et non le sentinel : avec « any agent », l'agent
-                    // principal est le grain présent sur la case
+                    // principal est le entity présent sur la case
                     simulator.resetPropertyValues(index, simulator.idAtIndex(index))
                 }
             }
@@ -260,7 +260,7 @@ class ApplicableBehavior(
 }
 
 class Simulator(
-    val model: GrainModel,
+    val model: EntityModel,
     val simulation: Simulation,
     /**
      * Language of the journal entries the core writes by itself (the meta-actions it executes).
@@ -319,7 +319,7 @@ class Simulator(
      * Valeurs des propriétés déclarées, une réserve par nom : un nom de propriété n'a qu'un type
      * dans tout le modèle (le diagnostic le vérifie), donc une seule réserve suffit.
      */
-    private val propertyStores: Map<String, PropertyStore> = model.grains
+    private val propertyStores: Map<String, PropertyStore> = model.entities
         .flatMap { it.properties }
         .distinctBy { it.name }
         .associate { it.name to PropertyStore(it.type, initialAgents.size) }
@@ -358,24 +358,24 @@ class Simulator(
         predicateEvaluator ?: NetbioDynEvaluator(this).also { predicateEvaluator = it }
 
     /**
-     * Évalue le prédicat de [target] sur la case [cell] (`x`, `y` de la formule). [emptyGrain]
+     * Évalue le prédicat de [target] sur la case [cell] (`x`, `y` de la formule). [emptyEntity]
      * est le type de l'agent créé sur une case vide (ses valeurs par défaut sont lues), `-1`
      * pour un agent existant. Une formule en erreur ne correspond pas.
      */
-    private fun predicateHolds(geometryIndex: Int, target: BoundaryTarget, cell: Int, emptyGrain: Int): Boolean {
+    private fun predicateHolds(geometryIndex: Int, target: BoundaryTarget, cell: Int, emptyEntity: Int): Boolean {
         val expression = geometryPredicates.getOrNull(geometryIndex)?.get(target) ?: return false
         val evaluator = predicateEvaluator()
         val width = simulation.width
         evaluator.x = (if (width > 0) cell % width else 0).v
         evaluator.y = (if (width > 0) cell / width else 0).v
         evaluator.step = step.v
-        evaluator.emptyCellGrain = emptyGrain
+        evaluator.emptyCellEntity = emptyEntity
         return try {
             evaluator.evaluate(expression).boolean
         } catch (_: Exception) {
             false
         } finally {
-            evaluator.emptyCellGrain = -1
+            evaluator.emptyCellEntity = -1
         }
     }
 
@@ -482,23 +482,23 @@ class Simulator(
     }
 
     /**
-     * Vrai quand le type d'agent [grainId] est bloqué sur la case [cell] (case-frontière
+     * Vrai quand le type d'agent [entityId] est bloqué sur la case [cell] (case-frontière
      * seulement). [from] est la case où lire l'agent : sa case pour un déplacement ([cell] par
      * défaut), [emptyCell] = vrai pour une création sur une case vide (les valeurs par défaut du
      * type sont alors lues, GEOMETRY.md §3).
      */
-    fun boundaryBlocked(cell: Int, grainId: Int, from: Int = cell, emptyCell: Boolean = false): Boolean {
+    fun boundaryBlocked(cell: Int, entityId: Int, from: Int = cell, emptyCell: Boolean = false): Boolean {
         if (cell !in cellBoundary.indices) return false
         val index = cellBoundary[cell]
         if (index < 0) return false
         val geometry = activeGeometries[index]
-        if (!hasGeometryPredicates || geometryPredicates[index].isEmpty()) return geometry.agentBlocked(grainId)
+        if (!hasGeometryPredicates || geometryPredicates[index].isEmpty()) return geometry.agentBlocked(entityId)
         var blocked = true
         for (target in geometry.targets) {
             if (target !is BoundaryTarget.Agent) continue
-            if (target.grain != null && target.grain != grainId) continue
+            if (target.entity != null && target.entity != entityId) continue
             val holds = target.predicate.isBlank() ||
-                predicateHolds(index, target, from, if (emptyCell) grainId else -1)
+                predicateHolds(index, target, from, if (emptyCell) entityId else -1)
             // prédicat faux : la ligne s'applique à l'envers (fermé si ouvert, ouvert si fermé) —
             // « fermé si P » est le miroir exact de « ouvert si non P » (GEOMETRY.md §3)
             blocked = if (holds) !target.open else target.open
@@ -553,7 +553,7 @@ class Simulator(
         return CellRect(left, top, right - left + 1, bottom - top + 1)
     }
 
-    /** Copie les agents visibles de [rect] : identifiant de grain, -1 pour une case vide ou masquée. */
+    /** Copie les agents visibles de [rect] : identifiant de entity, -1 pour une case vide ou masquée. */
     private fun copyAgents(rect: CellRect?): GridClipboard? {
         val r = rect ?: return null
         val cells = IntArray(r.width * r.height) { -1 }
@@ -562,7 +562,7 @@ class Simulator(
             val y = r.y + row
             if (x !in 0 until simulation.width || y !in 0 until simulation.height) continue
             val id = agents[y * simulation.width + x]
-            if (id >= 0 && isGrainVisible(id)) cells[row * r.width + column] = id
+            if (id >= 0 && isEntityVisible(id)) cells[row * r.width + column] = id
         }
         return GridClipboard(r.width, r.height, cells)
     }
@@ -574,7 +574,7 @@ class Simulator(
             val y = r.y + row
             if (x !in 0 until simulation.width || y !in 0 until simulation.height) continue
             val slot = y * simulation.width + x
-            if (agents[slot] >= 0 && isGrainVisible(agents[slot])) {
+            if (agents[slot] >= 0 && isEntityVisible(agents[slot])) {
                 agents[slot] = -1
                 ages[slot] = -1
             }
@@ -582,11 +582,11 @@ class Simulator(
     }
 
     /**
-     * Colle [clip] en (x, y) ; [forcedGrain] impose le type des agents collés (AsAgent), sinon
+     * Colle [clip] en (x, y) ; [forcedEntity] impose le type des agents collés (AsAgent), sinon
      * chaque case garde l'identifiant qu'elle porte. `overwrite` efface les cases vides du
      * presse-papiers et remplace les agents en place.
      */
-    private fun pasteAgents(clip: GridClipboard?, x: Int, y: Int, overwrite: Boolean, forcedGrain: Int = -1) {
+    private fun pasteAgents(clip: GridClipboard?, x: Int, y: Int, overwrite: Boolean, forcedEntity: Int = -1) {
         val c = clip ?: return
         for (row in 0 until c.height) for (column in 0 until c.width) {
             val gx = x + column
@@ -602,12 +602,12 @@ class Simulator(
                 continue
             }
             if (agents[slot] >= 0 && !overwrite) continue
-            val grainId = if (forcedGrain >= 0) forcedGrain else id
-            if (grainForId(grainId) == null) continue
-            if (hasGeometry && boundaryBlocked(slot, grainId, emptyCell = true)) continue
-            agents[slot] = grainId
+            val entityId = if (forcedEntity >= 0) forcedEntity else id
+            if (entityForId(entityId) == null) continue
+            if (hasGeometry && boundaryBlocked(slot, entityId, emptyCell = true)) continue
+            agents[slot] = entityId
             ages[slot] = 0
-            resetPropertyValues(slot, grainId)
+            resetPropertyValues(slot, entityId)
         }
     }
 
@@ -634,8 +634,8 @@ class Simulator(
             GridCommand.Unselect -> scriptSelection = null
             is GridCommand.AllowToricSelection -> toricSelectionOn = command.enabled
             is GridCommand.AllowOverwriting -> overwritingOn = command.enabled
-            is GridCommand.Hide -> setGrainHidden(command.grainId, true)
-            is GridCommand.Show -> setGrainHidden(command.grainId, false)
+            is GridCommand.Hide -> setEntityHidden(command.entityId, true)
+            is GridCommand.Show -> setEntityHidden(command.entityId, false)
             else -> Unit // Rotate/FlipX/FlipY : la vue les applique au presse-papiers
         }
         if (command.dropsSelection) scriptSelection = null
@@ -1167,13 +1167,13 @@ class Simulator(
     var overwritingOn: Boolean = false
 
     /**
-     * Ids of the grain types hidden in the simulation view, empty by default: every grain is
-     * visible. It mirrors `page.appContext.hiddenGrainIds` in the web client.
+     * Ids of the entity types hidden in the simulation view, empty by default: every entity is
+     * visible. It mirrors `page.appContext.hiddenEntityIds` in the web client.
      */
-    var hiddenGrains: Set<Int> = emptySet()
+    var hiddenEntities: Set<Int> = emptySet()
 
-    /** True when the agents of type [grainId] are visible in the simulation view. */
-    fun isGrainVisible(grainId: Int): Boolean = grainId !in hiddenGrains
+    /** True when the agents of type [entityId] are visible in the simulation view. */
+    fun isEntityVisible(entityId: Int): Boolean = entityId !in hiddenEntities
 
     /**
      * Ids of the fields turned off at run time by `Set(F, id, OFF)`, empty by default: every
@@ -1186,12 +1186,12 @@ class Simulator(
     /** True when the field [fieldId] is updated at each step (an unknown id counts as active). */
     fun isFieldActive(fieldId: Int): Boolean = fieldId !in inactiveFields
 
-    /** Shows or hides the agents of type [grainId] (the view repaints and updates its switches). */
-    fun setGrainHidden(grainId: Int, hidden: Boolean) {
+    /** Shows or hides the agents of type [entityId] (the view repaints and updates its switches). */
+    fun setEntityHidden(entityId: Int, hidden: Boolean) {
         // unknown id: ignored, like the view does (the model may have changed since the formula).
-        // The model lookup is used on purpose: the fast grain array has no upper bound guard.
-        if (model.grainForId(grainId) == null) return
-        hiddenGrains = if (hidden) hiddenGrains + grainId else hiddenGrains - grainId
+        // The model lookup is used on purpose: the fast entity array has no upper bound guard.
+        if (model.entityForId(entityId) == null) return
+        hiddenEntities = if (hidden) hiddenEntities + entityId else hiddenEntities - entityId
     }
 
     /** Activation state at run time, initialised from the model and changed by Set(B, id, ON|OFF). */
@@ -1333,7 +1333,7 @@ class Simulator(
     private fun isMetaAction(action: Action): Boolean = com.centyllion.model.isMetaAction(action)
 
     /** Draws a line of agents from (x1, y1) to (x2, y2), on the empty cells only. */
-    private fun drawLine(grainId: Int, x1: Int, y1: Int, x2: Int, y2: Int) {
+    private fun drawLine(entityId: Int, x1: Int, y1: Int, x2: Int, y2: Int) {
         val startX = x1.coerceIn(0, simulation.width - 1)
         val startY = y1.coerceIn(0, simulation.height - 1)
         val endX = x2.coerceIn(0, simulation.width - 1)
@@ -1349,7 +1349,7 @@ class Simulator(
         while (true) {
             val slot = y * simulation.width + x
             if (agents[slot] < 0) {
-                agents[slot] = grainId
+                agents[slot] = entityId
                 ages[slot] = 0
             }
             if (x == endX && y == endY) break
@@ -1422,8 +1422,8 @@ class Simulator(
         return current
     }
 
-    val grainCountHistory: Map<Grain, MutableList<Int>> = grainsCounts().let { counts ->
-        model.grains.associateWith { mutableListOf(counts[it.id] ?: 0) }
+    val entityCountHistory: Map<Entity, MutableList<Int>> = entitiesCounts().let { counts ->
+        model.entities.associateWith { mutableListOf(counts[it.id] ?: 0) }
     }
 
     val fieldAmountHistory: Map<Field, MutableList<Float>> = fieldAmounts().let { amounts ->
@@ -1437,10 +1437,10 @@ class Simulator(
      * sont plus ajoutés en douce par le moteur (sans cela, un déplacement ou une demi-vie
      * explicite serait exécuté deux fois).
      */
-    private val explicitProxyBehaviours = model.behaviours.mapNotNull { it.grainProxy }.toSet()
+    private val explicitProxyBehaviours = model.behaviours.mapNotNull { it.entityProxy }.toSet()
 
-    private val allBehaviours = model.behaviours + model.grains
-        .filter { GrainProxyBehaviour(it.id, GrainProxyKind.MOVEMENT) !in explicitProxyBehaviours }
+    private val allBehaviours = model.behaviours + model.entities
+        .filter { EntityProxyBehaviour(it.id, EntityProxyKind.MOVEMENT) !in explicitProxyBehaviours }
         .mapNotNull { it.moveBehaviour() }
 
     private val speeds = allBehaviours.associateWith { it.probability }.toMutableMap()
@@ -1455,24 +1455,24 @@ class Simulator(
         }.getOrNull()
     }
 
-    private val reactiveGrains = allBehaviours.mapNotNull { model.grainForId(it.mainReactiveId) }.toSet()
+    private val reactiveEntities = allBehaviours.mapNotNull { model.entityForId(it.mainReactiveId) }.toSet()
 
-    // Caches an array of Grain placed with their id for fast grain resolution
-    private val grainIdArray = Array((model.grains.maxOfOrNull { it.id } ?: -1) + 1)
-        { id -> model.grains.find { it.id == id } }
+    // Caches an array of Entity placed with their id for fast entity resolution
+    private val entityIdArray = Array((model.entities.maxOfOrNull { it.id } ?: -1) + 1)
+        { id -> model.entities.find { it.id == id } }
 
-    fun grainForId(id: Int): Grain? = if (id < 0) null else grainIdArray[id]
+    fun entityForId(id: Int): Entity? = if (id < 0) null else entityIdArray[id]
 
-    // Flat slots for the per-step counters: grain and field ids are not necessarily
+    // Flat slots for the per-step counters: entity and field ids are not necessarily
     // contiguous, and hashing a data class per cell was a major cost.
-    private val grainSlot: IntArray = IntArray((model.grains.maxOfOrNull { it.id } ?: -1) + 1) { -1 }
+    private val entitySlot: IntArray = IntArray((model.entities.maxOfOrNull { it.id } ?: -1) + 1) { -1 }
     private val fieldSlot: IntArray = IntArray(fieldMaxId + 1) { -1 }
 
     /** Speeds indexed like [allBehaviours], to avoid a hash lookup per cell. */
     private val speedOf: DoubleArray = DoubleArray(allBehaviours.size) { allBehaviours[it].probability }
 
     /** Behaviour indexes per agent type: slot 0 = empty cells (mainReactiveId == -1),
-     *  slot `grainId + 1` = behaviours reacting on that grain. */
+     *  slot `entityId + 1` = behaviours reacting on that entity. */
     /**
      * Diffusion : les trois tables ci-dessous remplacent des calculs refaits à chaque case, à
      * chaque champ et à chaque pas — `moveIndex` (deux divisions et deux modulos par voisin),
@@ -1488,13 +1488,13 @@ class Simulator(
      * absente signifie « la paroi du modèle » : rien n'est copié, rien n'est modifié dans le
      * modèle affiché par l'éditeur, et un rembobinage repart des valeurs du modèle.
      */
-    private val grainWallOverrides = HashMap<Int, BoundaryConditions>()
+    private val entityWallOverrides = HashMap<Int, BoundaryConditions>()
     private val behaviourWallOverrides = HashMap<Int, BoundaryConditions>()
     private val fieldWallOverrides = HashMap<Int, FieldWalls>()
 
     /** Parois effectives d'un agent : celles changées par une méta-action, sinon celles du modèle. */
-    fun boundaryOf(grain: Grain): BoundaryConditions =
-        grainWallOverrides[grain.id] ?: grain.boundaryConditions
+    fun boundaryOf(entity: Entity): BoundaryConditions =
+        entityWallOverrides[entity.id] ?: entity.boundaryConditions
 
     /** Parois effectives d'un comportement (visibilité de son voisinage). */
     fun boundaryOf(behaviour: Behaviour): BoundaryConditions =
@@ -1508,7 +1508,7 @@ class Simulator(
      * ou D (valeur imposée, champs seulement). `null` quand l'élément n'existe pas.
      */
     fun boundaryMode(kind: BoundaryKind, id: Int, side: BoundarySide): BoundaryMode? = when (kind) {
-        BoundaryKind.Agent -> model.grainForId(id)?.let {
+        BoundaryKind.Agent -> model.entityForId(id)?.let {
             if (boundaryOf(it).isOpen(side.index)) BoundaryMode.Toric else BoundaryMode.Neumann
         }
         BoundaryKind.Behaviour -> model.behaviours.firstOrNull { it.id == id }?.let {
@@ -1529,7 +1529,7 @@ class Simulator(
 
     /** Vrai dès qu'une méta-action a changé une paroi : seules ces simulations relisent les bords. */
     val hasBoundaryOverrides: Boolean
-        get() = grainWallOverrides.isNotEmpty() || behaviourWallOverrides.isNotEmpty() ||
+        get() = entityWallOverrides.isNotEmpty() || behaviourWallOverrides.isNotEmpty() ||
                 fieldWallOverrides.isNotEmpty()
 
     /** Vrai dès qu'un champ a une paroi non torique : seules ces simulations paient les bords. */
@@ -1538,29 +1538,29 @@ class Simulator(
     /** Paroi traversée par chacune des huit directions depuis la case courante (-1 = aucune). */
     private val wallOfDirection: IntArray = IntArray(CellContext.DIRECTIONS.size) { -1 }
 
-    /** Identifiants de grains sur une ligne de [permeability]. */
-    private val grainStride: Int = (model.grains.maxOfOrNull { it.id } ?: -1) + 1
+    /** Identifiants de entities sur une ligne de [permeability]. */
+    private val entityStride: Int = (model.entities.maxOfOrNull { it.id } ?: -1) + 1
 
-    /** Perméabilité grain × champ, 1 par défaut : plus d'accès `Map` par voisin et par champ. */
+    /** Perméabilité entity × champ, 1 par défaut : plus d'accès `Map` par voisin et par champ. */
     private val permeability: FloatArray =
-        FloatArray(model.fields.size * grainStride) { 1f }.also { table ->
+        FloatArray(model.fields.size * entityStride) { 1f }.also { table ->
             for (slot in model.fields.indices) {
                 val fieldId = model.fields[slot].id
-                for (grain in model.grains) {
-                    val value = grain.fieldPermeable[fieldId] ?: continue
-                    table[slot * grainStride + grain.id] = value
+                for (entity in model.entities) {
+                    val value = entity.fieldPermeable[fieldId] ?: continue
+                    table[slot * entityStride + entity.id] = value
                 }
             }
         }
 
-    /** Production d'un grain pour un champ, en table dense — 0 par défaut. */
-    private val grainFieldProduction: FloatArray =
-        FloatArray(model.fields.size * grainStride).also { table ->
+    /** Production d'un entity pour un champ, en table dense — 0 par défaut. */
+    private val entityFieldProduction: FloatArray =
+        FloatArray(model.fields.size * entityStride).also { table ->
             for (slot in model.fields.indices) {
                 val fieldId = model.fields[slot].id
-                for (grain in model.grains) {
-                    val value = grain.fieldProductions[fieldId] ?: continue
-                    table[slot * grainStride + grain.id] = value
+                for (entity in model.entities) {
+                    val value = entity.fieldProductions[fieldId] ?: continue
+                    table[slot * entityStride + entity.id] = value
                 }
             }
         }
@@ -1568,7 +1568,7 @@ class Simulator(
     /** Perméabilité du voisin [index] pour le champ du slot [slot] : 1 quand la case est vide. */
     private fun permeabilityAt(slot: Int, index: Int): Float {
         val id = currentAgents[index]
-        return if (id < 0) 1f else permeability[slot * grainStride + id]
+        return if (id < 0) 1f else permeability[slot * entityStride + id]
     }
 
     /** Neighbour table: index of the eight neighbours of each cell, computed once.
@@ -1585,17 +1585,17 @@ class Simulator(
         allBehaviours.indices.filter { allBehaviours[it].mainReactiveId == ANY_AGENT }.toIntArray()
 
     private val behaviourIndexes: Array<IntArray> =
-        Array((model.grains.maxOfOrNull { it.id } ?: -1) + 2) { slot ->
-            val grainId = slot - 1
-            val own = allBehaviours.indices.filter { allBehaviours[it].mainReactiveId == grainId }
+        Array((model.entities.maxOfOrNull { it.id } ?: -1) + 2) { slot ->
+            val entityId = slot - 1
+            val own = allBehaviours.indices.filter { allBehaviours[it].mainReactiveId == entityId }
             // ordre d'indices croissant : deux exécutions du même modèle appliquent les
             // comportements dans le même ordre
-            if (grainId < 0 || wildcardBehaviours.isEmpty()) own.sorted().toIntArray()
+            if (entityId < 0 || wildcardBehaviours.isEmpty()) own.sorted().toIntArray()
             else (own + wildcardBehaviours.toList()).sorted().toIntArray()
         }
 
     init {
-        model.grains.forEachIndexed { slot, grain -> grainSlot[grain.id] = slot }
+        model.entities.forEachIndexed { slot, entity -> entitySlot[entity.id] = slot }
         model.fields.forEachIndexed { slot, field -> fieldSlot[field.id] = slot }
         for (i in 0 until simulation.dataSize) {
             val base = i * CellContext.DIRECTIONS.size
@@ -1605,13 +1605,13 @@ class Simulator(
         }
     }
 
-    fun grainAtIndex(index: Int): Grain? {
+    fun entityAtIndex(index: Int): Entity? {
         val id = idAtIndex(index)
-        return if (id < 0) null else grainIdArray[id]
+        return if (id < 0) null else entityIdArray[id]
     }
 
-    fun lastGrainsCount(): Map<Grain, Int> =
-        grainCountHistory.map { it.key to it.value.last() }.toMap()
+    fun lastEntitiesCount(): Map<Entity, Int> =
+        entityCountHistory.map { it.key to it.value.last() }.toMap()
 
     fun lastFieldAmount(): Map<Field, Float> =
         fieldAmountHistory.map { it.key to it.value.last() }.toMap()
@@ -1793,7 +1793,7 @@ class Simulator(
         metaActionsDone.clear()
 
         // applies agents dying process (flat counters, indexed by slot)
-        val currentCount = IntArray(model.grains.size)
+        val currentCount = IntArray(model.entities.size)
         val currentFieldAmounts = FloatArray(model.fields.size)
 
         // fields indexed by slot, to avoid a map lookup per cell
@@ -1823,12 +1823,12 @@ class Simulator(
         }
         toExecute.forEach { it.apply(this) }
 
-        // stores count for each grain
+        // stores count for each entity
         for (slot in currentCount.indices) {
-            val grain = model.grains[slot]
+            val entity = model.entities[slot]
             val value = currentCount[slot]
-            grainCountHistory[grain]?.add(value)
-            maxGrainCount[grain.id] = max(maxGrainCount[grain.id] ?: 0, value)
+            entityCountHistory[entity]?.add(value)
+            maxEntityCount[entity.id] = max(maxEntityCount[entity.id] ?: 0, value)
         }
 
         // stores field amounts
@@ -1886,7 +1886,7 @@ class Simulator(
         val results = executor.mapBlocks(blocks) { block ->
             val context = threadContexts[block.index]
             val localAll = mutableMapOf<Int, MutableList<ApplicableBehavior>>()
-            val localCount = IntArray(model.grains.size)
+            val localCount = IntArray(model.entities.size)
             val localFieldAmounts = FloatArray(model.fields.size)
             val localDead = mutableListOf<Int>()
             // cells are disjoint between blocks: each cell draws from its own stream, so the
@@ -1972,7 +1972,7 @@ class Simulator(
         // géométries : une naissance (case vide → produit) n'a pas lieu sur une case-frontière
         // fermée pour le produit
         if (hasGeometry && behaviour.mainReactiveId == -1 && behaviour.mainProductId >= 0) {
-            val born = model.grainForId(behaviour.mainProductId)
+            val born = model.entityForId(behaviour.mainProductId)
             if (born != null && boundaryBlocked(i, born.id, emptyCell = true)) return
         }
         // a behaviour with a closed wall only sees the neighbours that are not hidden by it
@@ -1983,26 +1983,26 @@ class Simulator(
 
         // géométries : un déplacement (l'agent principal quitte sa case pour une case vide
         // voisine) ne traverse pas une frontière fermée pour lui, d'un côté comme de l'autre
-        val mainGrain = if (behaviour.mainReactiveId >= 0) behaviour.mainReactiveId else idAtIndex(i)
+        val mainEntity = if (behaviour.mainReactiveId >= 0) behaviour.mainReactiveId else idAtIndex(i)
         // for each reaction, find all possible reactives
         val possibleReactions = behaviour.reaction
             .map { reaction ->
                 // only an empty-cell reactive places its product across a wall: the product
-                // grain's walls then decide whether the crossing is allowed. A reactive naming a
-                // grain, or ANY_AGENT, transforms an occupied neighbour in place.
-                val productGrain = if (reaction.reactiveId == -1) model.grainForId(reaction.productId) else null
-                val bc = productGrain?.let { boundaryOf(it) }
+                // entity's walls then decide whether the crossing is allowed. A reactive naming a
+                // entity, or ANY_AGENT, transforms an occupied neighbour in place.
+                val productEntity = if (reaction.reactiveId == -1) model.entityForId(reaction.productId) else null
+                val bc = productEntity?.let { boundaryOf(it) }
                 val sourceBlocked = hasGeometry && reaction.reactiveId == -1 && behaviour.mainProductId == -1 &&
-                        mainGrain >= 0 && boundaryBlocked(i, mainGrain)
+                        mainEntity >= 0 && boundaryBlocked(i, mainEntity)
                 // l'agent qui arrive dans la case vide voisine : le même agent s'il garde son type
                 // (un déplacement — ses propriétés se lisent sur sa case), sinon un nouvel agent
                 // (les valeurs par défaut du type, GEOMETRY.md §3)
-                val movingAgent = productGrain != null && mainGrain >= 0 && productGrain.id == mainGrain
+                val movingAgent = productEntity != null && mainEntity >= 0 && productEntity.id == mainEntity
                 neighbours.filter { (d, a) ->
                     !sourceBlocked && reaction.acceptsNeighbour(a.reactiveId) && reaction.allowedDirection.contains(d) &&
                             (bc == null || !bc.crossed(position, d, simulation.width, simulation.height)) &&
-                            (!hasGeometry || productGrain == null ||
-                                    !boundaryBlocked(a.index, productGrain.id,
+                            (!hasGeometry || productEntity == null ||
+                                    !boundaryBlocked(a.index, productEntity.id,
                                         from = if (movingAgent) i else a.index, emptyCell = !movingAgent))
                 }
             }
@@ -2129,21 +2129,21 @@ class Simulator(
         cell.counts[COUNT_ALL_AGENTS] = cell.occupiedCount
         cell.counts[COUNT_EMPTY_CELLS] = empty
 
-        val grain = grainAtIndex(i)
-        cell.grain = grain
-        if (grain != null) {
-            // does the grain dies ?
-            val explicitHalfLife = GrainProxyBehaviour(grain.id, GrainProxyKind.HALF_LIFE) in explicitProxyBehaviours
-            if (!explicitHalfLife && grain.halfLife > 0.0 && random.nextDouble(i) <= grain.deathProbability) {
+        val entity = entityAtIndex(i)
+        cell.entity = entity
+        if (entity != null) {
+            // does the entity dies ?
+            val explicitHalfLife = EntityProxyBehaviour(entity.id, EntityProxyKind.HALF_LIFE) in explicitProxyBehaviours
+            if (!explicitHalfLife && entity.halfLife > 0.0 && random.nextDouble(i) <= entity.deathProbability) {
                 // it dies, doesn't count
                 transform(i, i, null)
                 dead.add(i)
             } else {
-                currentCount[grainSlot[grain.id]] += 1
-                ageGrain(i)
+                currentCount[entitySlot[entity.id]] += 1
+                ageEntity(i)
                 cell.age = ageAtIndex(i)
 
-                val candidates = behaviourIndexes[grain.id + 1]
+                val candidates = behaviourIndexes[entity.id + 1]
                 if (candidates.isNotEmpty()) {
                     // searches for applicable behaviours and filters by probability
                     val applicable = ArrayList<Int>(4)
@@ -2263,7 +2263,7 @@ class Simulator(
                     // current value cut down
                     current[i] * (1.0f - field.speed * permeableSum / count) +
                             // adding or removing from current agent if any
-                            (if (grain == null) 0f else grainFieldProduction[slot * grainStride + grain.id]) +
+                            (if (entity == null) 0f else entityFieldProduction[slot * entityStride + entity.id]) +
                             // diffusion from agent around using opposite directions
                             diffusionSum / count
 
@@ -2312,10 +2312,10 @@ class Simulator(
         val side = action.side.index
         when (action.kind) {
             BoundaryKind.Agent -> {
-                val ids = if (target == null) model.grains.map { it.id } else listOf(target)
+                val ids = if (target == null) model.entities.map { it.id } else listOf(target)
                 for (id in ids) {
-                    val grain = model.grainForId(id) ?: continue
-                    grainWallOverrides[id] = boundaryOf(grain).withOpen(side, action.mode != BoundaryMode.Neumann)
+                    val entity = model.entityForId(id) ?: continue
+                    entityWallOverrides[id] = boundaryOf(entity).withOpen(side, action.mode != BoundaryMode.Neumann)
                 }
             }
             BoundaryKind.Behaviour -> {
@@ -2437,15 +2437,15 @@ class Simulator(
         dtValue: com.centyllion.expression.FloatValue,
     ) {
         val system = compiled.system
-        val grainId = system.target.grain
-        val grain = model.grainForId(grainId) ?: return
+        val entityId = system.target.entity
+        val entity = model.entityForId(entityId) ?: return
         val names = system.target.properties
         val buffered = parallelUpdate && inStep
 
         val states = ArrayList<OdeDoubleState>(compiled.rates.size)
         var fast = true
         for ((state, _) in compiled.rates) {
-            val type = grain.property(state)?.type ?: continue
+            val type = entity.property(state)?.type ?: continue
             val store = propertyStores[state]
             val program = compiled.numericRates[state]
             if (program == null || store == null || !store.isRealDouble ||
@@ -2457,7 +2457,7 @@ class Simulator(
             states.add(OdeDoubleState(program, store, type == PropertyType.POSITIVE_DOUBLE, state in names))
         }
         if (!fast) {
-            applyOdeAgentGeneric(compiled, evaluator, grainId, names, dtValue)
+            applyOdeAgentGeneric(compiled, evaluator, entityId, names, dtValue)
             return
         }
         if (states.isEmpty()) return
@@ -2470,7 +2470,7 @@ class Simulator(
         val dtFloat = system.dt.toFloat()
         repeat(system.substeps) {
             for (index in 0 until dataSize) {
-                if (agents[index] != grainId) continue
+                if (agents[index] != entityId) continue
                 ctx.cellIndex = index
                 ctx.x = cellXs[index].toFloat()
                 ctx.y = cellYs[index].toFloat()
@@ -2499,7 +2499,7 @@ class Simulator(
                 val values = scratch[slot]
                 val ok = valid[slot]
                 for (index in 0 until dataSize) {
-                    if (agents[index] != grainId) continue
+                    if (agents[index] != entityId) continue
                     if (ok[index]) state.store.setDoubleAt(index, values[index], buffered)
                 }
             }
@@ -2510,19 +2510,19 @@ class Simulator(
     private fun applyOdeAgentGeneric(
         compiled: CompiledEquationSystem,
         evaluator: NetbioDynEvaluator,
-        grainId: Int,
+        entityId: Int,
         names: List<String>,
         dtValue: com.centyllion.expression.FloatValue,
     ) {
-        val grain = model.grainForId(grainId) ?: return
+        val entity = model.entityForId(entityId) ?: return
         val system = compiled.system
         repeat(system.substeps) {
             val results = names.associateWith { arrayOfNulls<PropertyValue>(simulation.dataSize) }
             for (index in 0 until simulation.dataSize) {
-                if (agents[index] != grainId) continue
+                if (agents[index] != entityId) continue
                 setEvaluatorCell(evaluator, index)
                 for ((state, expression) in compiled.rates) {
-                    val type = grain.property(state)?.type ?: continue
+                    val type = entity.property(state)?.type ?: continue
                     val current = propertyValue(index, state) ?: continue
                     evaluator.current = current.toExpressionValue()
                     val rate = evaluator.evaluate(expression)
@@ -2532,7 +2532,7 @@ class Simulator(
                 }
             }
             for (index in 0 until simulation.dataSize) {
-                if (agents[index] != grainId) continue
+                if (agents[index] != entityId) continue
                 for (state in names) {
                     results[state]?.get(index)?.let { setPropertyValue(index, state, it) }
                 }
@@ -3030,7 +3030,7 @@ class Simulator(
 
     fun reset() {
         // rewind: the walls changed by a meta-action come back to the model values
-        grainWallOverrides.clear()
+        entityWallOverrides.clear()
         behaviourWallOverrides.clear()
         fieldWallOverrides.clear()
         // the activation state comes back to what it was at the start of the run
@@ -3100,14 +3100,14 @@ class Simulator(
     }
 
     fun resetCount() {
-        val counts = grainsCounts()
-        grainCountHistory.forEach {
+        val counts = entitiesCounts()
+        entityCountHistory.forEach {
             it.value.clear()
             it.value.add(counts.getOrElse(it.key.id) { 0 })
         }
 
-        maxGrainCount.clear()
-        grainsCounts().forEach { (k, v) -> maxGrainCount[k] = v }
+        maxEntityCount.clear()
+        entitiesCounts().forEach { (k, v) -> maxEntityCount[k] = v }
 
         fieldAmountHistory.forEach {
             it.value.clear()
@@ -3121,7 +3121,7 @@ class Simulator(
 
     fun ageAtIndex(index: Int): Int = readAges[index]
 
-    fun ageGrain(index: Int) {
+    fun ageEntity(index: Int) {
         // In parallel mode, ages are pre-incremented at the start of the step.
         if (!parallelUpdate) {
             ages[index] += 1
@@ -3210,24 +3210,24 @@ class Simulator(
             )
             is Action.AddMany -> shape(
                 "AddAgent",
-                listOf("world", worldId(action.worldId, evaluator), int(action.grain), int(action.count)),
+                listOf("world", worldId(action.worldId, evaluator), int(action.entity), int(action.count)),
                 action.fill
             )
             is Action.AddRect -> shape(
                 "AddAgent",
-                listOf("rect", worldId(action.worldId, evaluator), int(action.grain), int(action.count),
+                listOf("rect", worldId(action.worldId, evaluator), int(action.entity), int(action.count),
                     int(action.x1), int(action.y1), int(action.x2), int(action.y2)),
                 action.fill
             )
             is Action.AddCircle -> shape(
                 "AddAgent",
-                listOf("circle", worldId(action.worldId, evaluator), int(action.grain), int(action.count),
+                listOf("circle", worldId(action.worldId, evaluator), int(action.entity), int(action.count),
                     int(action.x), int(action.y), int(action.radius)),
                 action.fill
             )
             is Action.AddPoint -> metaActionCall(
                 "AddAgent",
-                listOf("point", worldId(action.worldId, evaluator), int(action.grain), int(action.x), int(action.y))
+                listOf("point", worldId(action.worldId, evaluator), int(action.entity), int(action.x), int(action.y))
             )
             is Action.EraseRectAll -> shape(
                 "EraseAgent",
@@ -3241,22 +3241,22 @@ class Simulator(
             )
             is Action.EraseRect -> shape(
                 "EraseAgent",
-                listOf("rect", worldId(action.worldId, evaluator), int(action.grain),
+                listOf("rect", worldId(action.worldId, evaluator), int(action.entity),
                     int(action.x1), int(action.y1), int(action.x2), int(action.y2)),
                 action.fill
             )
             is Action.EraseCircle -> shape(
                 "EraseAgent",
-                listOf("circle", worldId(action.worldId, evaluator), int(action.grain),
+                listOf("circle", worldId(action.worldId, evaluator), int(action.entity),
                     int(action.x), int(action.y), int(action.radius)), action.fill
             )
-            is Action.EraseGrain -> shape(
+            is Action.EraseEntity -> shape(
                 "EraseAgent",
-                listOf("world", worldId(action.worldId, evaluator), int(action.grain)), action.fill
+                listOf("world", worldId(action.worldId, evaluator), int(action.entity)), action.fill
             )
             is Action.DrawLine -> metaActionCall(
                 "AddAgent",
-                listOf("line", worldId(action.worldId, evaluator), int(action.grain), int(action.count),
+                listOf("line", worldId(action.worldId, evaluator), int(action.entity), int(action.count),
                     int(action.x1), int(action.y1), int(action.x2), int(action.y2))
             )
             is Action.EraseLineAll -> metaActionCall(
@@ -3266,7 +3266,7 @@ class Simulator(
             )
             is Action.EraseLine -> metaActionCall(
                 "EraseAgent",
-                listOf("line", worldId(action.worldId, evaluator), int(action.grain),
+                listOf("line", worldId(action.worldId, evaluator), int(action.entity),
                     int(action.x1), int(action.y1), int(action.x2), int(action.y2))
             )
             is Action.ErasePointAll -> metaActionCall(
@@ -3275,7 +3275,7 @@ class Simulator(
             )
             is Action.ErasePoint -> metaActionCall(
                 "EraseAgent",
-                listOf("point", worldId(action.worldId, evaluator), int(action.grain), int(action.x), int(action.y))
+                listOf("point", worldId(action.worldId, evaluator), int(action.entity), int(action.x), int(action.y))
             )
             is Action.SetActivation -> metaActionCall(
                 "Set", listOf(action.target.code, int(action.targetId), if (action.on) "ON" else "OFF")
@@ -3321,7 +3321,7 @@ class Simulator(
                     arguments.add("fill=" + action.fill)
                 }
                 if (action.excludeAll) arguments.add("exclude=All")
-                else action.excludeGrain?.let { arguments.add("exclude=" + int(it)) }
+                else action.excludeEntity?.let { arguments.add("exclude=" + int(it)) }
                 metaActionCall(name, arguments)
             }
             is Action.FieldFill -> {
@@ -3331,7 +3331,7 @@ class Simulator(
                 arguments.add("force=" + action.force.evalDouble(evaluator))
                 arguments.add("effect=" + if (action.add) "Add" else "Replace")
                 if (action.excludeAll) arguments.add("exclude=All")
-                else action.excludeGrain?.let { arguments.add("exclude=" + int(it)) }
+                else action.excludeEntity?.let { arguments.add("exclude=" + int(it)) }
                 metaActionCall("FillField", arguments)
             }
             else -> ""
@@ -3342,10 +3342,10 @@ class Simulator(
     private fun targetFieldIds(field: Expression?, evaluator: NetbioDynEvaluator): List<Int> =
         if (field == null) model.fields.map { it.id } else listOf(field.evalInt(evaluator))
 
-    private fun fieldExcludedAt(index: Int, excludeAll: Boolean, excludeGrain: Int?): Boolean {
+    private fun fieldExcludedAt(index: Int, excludeAll: Boolean, excludeEntity: Int?): Boolean {
         val agentId = agents[index]
         if (agentId < 0) return false
-        return excludeAll || (excludeGrain != null && agentId == excludeGrain)
+        return excludeAll || (excludeEntity != null && agentId == excludeEntity)
     }
 
     /** Peinture géométrique d'un champ par une méta-action, avec dureté, force et exclusion. */
@@ -3364,7 +3364,7 @@ class Simulator(
             x1, y1, x2, y2, size, hardness, action.fill
         )
         if (weights.isEmpty()) return false
-        val excludeGrain = action.excludeGrain?.evalInt(evaluator)
+        val excludeEntity = action.excludeEntity?.evalInt(evaluator)
         val erasing = action.mode == FieldPaintMode.Erase
         val effect = if (action.mode == FieldPaintMode.Add) FieldPaintEffect.Add else FieldPaintEffect.Replace
         var applied = false
@@ -3373,7 +3373,7 @@ class Simulator(
             val field = model.fields.firstOrNull { it.id == fieldId }
             for ((index, weight) in weights) {
                 if (index !in array.indices) continue
-                if (fieldExcludedAt(index, action.excludeAll, excludeGrain)) continue
+                if (fieldExcludedAt(index, action.excludeAll, excludeEntity)) continue
                 array[index] = paintedFieldValue(
                     array[index], force, weight, effect, erasing,
                     baseValue = field?.baseValue() ?: minField,
@@ -3392,10 +3392,10 @@ class Simulator(
         val x = action.x.evalInt(evaluator)
         val y = action.y.evalInt(evaluator)
         if (x !in 0 until simulation.width || y !in 0 until simulation.height) return false
-        val excludeGrain = action.excludeGrain?.evalInt(evaluator)
+        val excludeEntity = action.excludeEntity?.evalInt(evaluator)
         val start = y * simulation.width + x
         val cells = floodFillCells(simulation.width, simulation.height, start) { index ->
-            fieldExcludedAt(index, action.excludeAll, excludeGrain)
+            fieldExcludedAt(index, action.excludeAll, excludeEntity)
         }
         if (cells.isEmpty()) return false
         val force = action.force.evalDouble(evaluator).coerceIn(0.0, 1.0)
@@ -3424,7 +3424,7 @@ class Simulator(
         if (actions.any {
                 it is Action.AddMany || it is Action.AddRect || it is Action.AddCircle ||
                     it is Action.EraseRectAll || it is Action.EraseCircleAll ||
-                    it is Action.EraseRect || it is Action.EraseCircle || it is Action.EraseGrain ||
+                    it is Action.EraseRect || it is Action.EraseCircle || it is Action.EraseEntity ||
                     it is Action.DrawLine || it is Action.SetBoundary || it is Action.AddPoint ||
                     it is Action.EraseLineAll || it is Action.EraseLine ||
                     it is Action.ErasePointAll || it is Action.ErasePoint ||
@@ -3440,7 +3440,7 @@ class Simulator(
         ) modifiersChanged = true
         for (action in actions) {
             // a meta-action that really runs leaves one line in the journal; the ones that are
-            // ignored (unknown grain, non-positive count…) skip it with a `continue`
+            // ignored (unknown entity, non-positive count…) skip it with a `continue`
             var executed: String? = null
             try {
                 val call = describeMetaAction(action, evaluator)
@@ -3481,8 +3481,8 @@ class Simulator(
 
                     is Action.AddMany -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         val candidates = ArrayList<Int>()
                         forEachShapeCell(worldRows(action.fill)) { slot ->
                             if (agents[slot] < 0 && !(hasGeometry && boundaryBlocked(slot, id, emptyCell = true))) candidates.add(slot)
@@ -3496,8 +3496,8 @@ class Simulator(
 
                     is Action.AddRect -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         val candidates = ArrayList<Int>()
                         forEachShapeCell(
                             rectangleRows(
@@ -3514,8 +3514,8 @@ class Simulator(
 
                     is Action.AddCircle -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         val candidates = ArrayList<Int>()
                         forEachShapeCell(
                             circleRows(
@@ -3532,8 +3532,8 @@ class Simulator(
 
                     is Action.AddPoint -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         val x = action.x.evalInt(evaluator)
                         val y = action.y.evalInt(evaluator)
                         if (x !in 0 until simulation.width || y !in 0 until simulation.height) continue
@@ -3566,7 +3566,7 @@ class Simulator(
 
                     is Action.EraseRect -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         forEachShapeCell(
                             rectangleRows(
                                 action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
@@ -3577,7 +3577,7 @@ class Simulator(
 
                     is Action.EraseCircle -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         forEachShapeCell(
                             circleRows(
                                 action.x.evalInt(evaluator), action.y.evalInt(evaluator),
@@ -3599,7 +3599,7 @@ class Simulator(
 
                     is Action.EraseLine -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         MeasureShape.Line(
                             action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
                             action.x2.evalInt(evaluator) - action.x1.evalInt(evaluator),
@@ -3620,7 +3620,7 @@ class Simulator(
 
                     is Action.ErasePoint -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         val x = action.x.evalInt(evaluator); val y = action.y.evalInt(evaluator)
                         if (x in 0 until simulation.width && y in 0 until simulation.height) {
                             val slot = y * simulation.width + x
@@ -3631,8 +3631,8 @@ class Simulator(
                     is Action.DrawLine -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
                         modifiersChanged = true
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         val candidates = ArrayList<Int>()
                         MeasureShape.Line(
                             action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
@@ -3648,9 +3648,9 @@ class Simulator(
                         }
                     }
 
-                    is Action.EraseGrain -> {
+                    is Action.EraseEntity -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         forEachShapeCell(worldRows(action.fill)) { slot ->
                             if (agents[slot] == id) { agents[slot] = -1; ages[slot] = -1 }
                         }
@@ -3800,17 +3800,17 @@ class Simulator(
                     }
 
                     is Action.AsAgent -> {
-                        val grain = action.grain.evalInt(evaluator)
-                        if (grainForId(grain) == null) continue
+                        val entity = action.entity.evalInt(evaluator)
+                        if (entityForId(entity) == null) continue
                         for (inner in action.actions) {
                             if (inner !is Action.Grid) continue
                             val command = inner.call.resolve(evaluator)
                             when (command) {
                                 is GridCommand.Paste -> pasteAgents(
-                                    scriptClipboard, command.x, command.y, command.overwrite, forcedGrain = grain
+                                    scriptClipboard, command.x, command.y, command.overwrite, forcedEntity = entity
                                 )
                                 is GridCommand.PasteAndFlush -> {
-                                    pasteAgents(scriptClipboard, command.x, command.y, command.overwrite, forcedGrain = grain)
+                                    pasteAgents(scriptClipboard, command.x, command.y, command.overwrite, forcedEntity = entity)
                                     scriptClipboard = null
                                     scriptSelection = null
                                 }
@@ -3996,8 +3996,8 @@ class Simulator(
             try {
                 when (action) {
                     is Action.Add -> {
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         val dx = action.dx.evalInt(evaluator)
                         val dy = action.dy.evalInt(evaluator)
                         val walls = boundaryOf(behaviour)
@@ -4012,8 +4012,8 @@ class Simulator(
                     }
 
                     is Action.AddNearby -> {
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         val count = action.count.evalInt(evaluator)
                         if (count <= 0) continue
                         val candidates = nearbyTargets(behaviour, index) { cell ->
@@ -4029,7 +4029,7 @@ class Simulator(
                     }
 
                     is Action.Remove -> {
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         val dx = action.dx.evalInt(evaluator)
                         val dy = action.dy.evalInt(evaluator)
                         val walls = boundaryOf(behaviour)
@@ -4080,7 +4080,7 @@ class Simulator(
                     }
 
                     is Action.Move -> {
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         val source = offsetIndexFor(behaviour, index, action.dx1.evalInt(evaluator), action.dy1.evalInt(evaluator)) ?: continue
                         val target = offsetIndexFor(behaviour, index, action.dx2.evalInt(evaluator), action.dy2.evalInt(evaluator)) ?: continue
                         // géométries : une case-frontière fermée pour ce type refuse le mouvement,
@@ -4152,8 +4152,8 @@ class Simulator(
 
                     is Action.AddMany -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         val candidates = ArrayList<Int>()
                         forEachShapeCell(worldRows(action.fill)) { slot ->
                             if (targetAgents[slot] < 0) candidates.add(slot)
@@ -4167,8 +4167,8 @@ class Simulator(
 
                     is Action.AddRect -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         // N positions drawn among the empty cells of the zone (selection sampling)
                         val candidates = ArrayList<Int>()
                         forEachShapeCell(
@@ -4186,8 +4186,8 @@ class Simulator(
 
                     is Action.AddCircle -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
-                        if (grainForId(id) == null) continue
+                        val id = action.entity.evalInt(evaluator)
+                        if (entityForId(id) == null) continue
                         // N positions drawn among the empty cells of the disc (selection sampling)
                         val candidates = ArrayList<Int>()
                         forEachShapeCell(
@@ -4231,7 +4231,7 @@ class Simulator(
 
                     is Action.EraseRect -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         forEachShapeCell(
                             rectangleRows(
                                 action.x1.evalInt(evaluator), action.y1.evalInt(evaluator),
@@ -4247,7 +4247,7 @@ class Simulator(
 
                     is Action.EraseCircle -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         forEachShapeCell(
                             circleRows(
                                 action.x.evalInt(evaluator), action.y.evalInt(evaluator),
@@ -4261,9 +4261,9 @@ class Simulator(
                         }
                     }
 
-                    is Action.EraseGrain -> {
+                    is Action.EraseEntity -> {
                         if (!worldMatches(action.worldId, evaluator)) continue
-                        val id = action.grain.evalInt(evaluator)
+                        val id = action.entity.evalInt(evaluator)
                         forEachShapeCell(worldRows(action.fill)) { slot ->
                             if (targetAgents[slot] == id) {
                                 targetAgents[slot] = -1
@@ -4323,9 +4323,9 @@ class Simulator(
         propertyStores[name]?.set(index, value, parallelUpdate && inStep)
     }
 
-    /** Valeur par défaut de [name] pour un agent de type [grainId]. */
-    fun defaultPropertyValue(grainId: Int, name: String): PropertyValue? =
-        model.grainForId(grainId)?.property(name)?.defaultValue
+    /** Valeur par défaut de [name] pour un agent de type [entityId]. */
+    fun defaultPropertyValue(entityId: Int, name: String): PropertyValue? =
+        model.entityForId(entityId)?.property(name)?.defaultValue
 
     /** Case désignée par une adresse de propriété, -1 quand elle n'existe pas. */
     private fun propertyCell(
@@ -4347,10 +4347,10 @@ class Simulator(
         // pendant un pas, un produit vient de naître : il n'existe que dans le tampon d'écriture,
         // et c'est SON type qui déclare les propriétés qu'on veut écrire (product(2), created(1))
         val agentsNow = if (parallelUpdate && inStep) nextAgents else currentAgents
-        val grain = model.grainForId(agentsNow[cell]) ?: return null
+        val entity = model.entityForId(agentsNow[cell]) ?: return null
         return when (property) {
-            is PropertyRef.Named -> grain.property(property.name)
-            is PropertyRef.Identified -> grain.propertyById(property.id)
+            is PropertyRef.Named -> entity.property(property.name)
+            is PropertyRef.Identified -> entity.propertyById(property.id)
         }
     }
 
@@ -4385,11 +4385,11 @@ class Simulator(
      * Un agent apparaît sur la case [index] : ses propriétés prennent la valeur par défaut de son
      * type. `age` n'est pas concernée (elle vit dans [ages]).
      */
-    /** Remet les propriétés de [index] à leurs valeurs par défaut pour un agent de [grainId]. */
-    fun resetPropertyValues(index: Int, grainId: Int) {
-        val grain = model.grainForId(grainId) ?: return
+    /** Remet les propriétés de [index] à leurs valeurs par défaut pour un agent de [entityId]. */
+    fun resetPropertyValues(index: Int, entityId: Int) {
+        val entity = model.entityForId(entityId) ?: return
         val next = parallelUpdate && inStep
-        grain.properties.forEach { property ->
+        entity.properties.forEach { property ->
             val store = propertyStores[property.name] ?: return@forEach
             val value = property.defaultValue ?: return@forEach
             store.set(index, value, next)
@@ -4438,7 +4438,7 @@ class Simulator(
         }
     }
 
-    fun grainsCounts(): MutableMap<Int, Int> {
+    fun entitiesCounts(): MutableMap<Int, Int> {
         val result = mutableMapOf<Int, Int>()
         for (i in currentAgents) {
             if (i >= 0) {
@@ -4451,7 +4451,7 @@ class Simulator(
     fun fieldAmounts(): Map<Int, Float> =
         fields.map { it.key to it.value.sum() }.toMap()
 
-    val maxGrainCount: MutableMap<Int, Int> = grainsCounts()
+    val maxEntityCount: MutableMap<Int, Int> = entitiesCounts()
 
     var maxFieldAmount: MutableMap<Int, Float> = fields.map { it.key to 0f }.toMap().toMutableMap()
 

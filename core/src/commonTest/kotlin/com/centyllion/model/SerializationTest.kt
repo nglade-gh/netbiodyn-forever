@@ -13,9 +13,9 @@ import kotlin.test.assertNull
 /**
  * Verifies the .netbiodyn serialization contract for the fields whose values
  * must always be explicit in the saved file:
- * - boundary conditions: written with ALL four walls when a grain is not
+ * - boundary conditions: written with ALL four walls when a entity is not
  *   toric, omitted entirely when toric everywhere;
- * - count predicates: every present predicate writes grainId, op and count.
+ * - count predicates: every present predicate writes entityId, op and count.
  *
  * The Json configuration mirrors the web app serializer (encodeDefaults =
  * false is the kotlinx default).
@@ -30,15 +30,15 @@ class SerializationTest {
 
     @Test
     fun toricBoundaryConditionsAreOmitted() {
-        val grain = Grain(id = 0, name = "W", boundaryConditions = BoundaryConditions())
-        val obj = json.encodeToJsonElement(Grain.serializer(), grain).jsonObject
+        val entity = Entity(id = 0, name = "W", boundaryConditions = BoundaryConditions())
+        val obj = json.encodeToJsonElement(Entity.serializer(), entity).jsonObject
         assertNull(obj["boundaryConditions"], "an all-toric grain must not write boundaryConditions")
     }
 
     @Test
     fun nonToricBoundaryConditionsWriteAllWalls() {
-        val grain = Grain(id = 0, name = "W", boundaryConditions = BoundaryConditions(left = false))
-        val obj = json.encodeToJsonElement(Grain.serializer(), grain).jsonObject
+        val entity = Entity(id = 0, name = "W", boundaryConditions = BoundaryConditions(left = false))
+        val obj = json.encodeToJsonElement(Entity.serializer(), entity).jsonObject
         val bc = obj["boundaryConditions"]!!.jsonObject
         assertEquals(false, bc["left"]!!.jsonPrimitive.boolean)
         assertEquals(true, bc["right"]!!.jsonPrimitive.boolean, "right must be written explicitly")
@@ -46,7 +46,7 @@ class SerializationTest {
         assertEquals(true, bc["bottom"]!!.jsonPrimitive.boolean, "bottom must be written explicitly")
 
         // round trip
-        val loaded = json.decodeFromString(Grain.serializer(), obj.toString())
+        val loaded = json.decodeFromString(Entity.serializer(), obj.toString())
         assertEquals(BoundaryConditions(left = false), loaded.boundaryConditions)
     }
 
@@ -55,18 +55,18 @@ class SerializationTest {
         // A file written before the ALWAYS-encode change (only the closed
         // walls present) must still load with the other walls defaulting to true.
         val s = """{"id":0,"name":"W","boundaryConditions":{"left":false}}"""
-        val grain = json.decodeFromString(Grain.serializer(), s)
-        assertEquals(BoundaryConditions(left = false), grain.boundaryConditions)
+        val entity = json.decodeFromString(Entity.serializer(), s)
+        assertEquals(BoundaryConditions(left = false), entity.boundaryConditions)
     }
 
     @Test
     fun legacyPartialCountPredicatesStillLoad() {
-        // A file written before the ALWAYS-encode change (grainId missing)
-        // must still load with the "any agent" default (grainId = -1).
+        // A file written before the ALWAYS-encode change (entityId missing)
+        // must still load with the "any agent" default (entityId = -1).
         val s = """{"name":"B1","mainReactiveId":0,"agentCountPredicates":[{"op":"GreaterThan","count":3}]}"""
         val behaviour = json.decodeFromString(Behaviour.serializer(), s)
         assertEquals(
-            listOf(AgentCountPredicate(grainId = -1, op = Operator.GreaterThan, count = 3)),
+            listOf(AgentCountPredicate(entityId = -1, op = Operator.GreaterThan, count = 3)),
             behaviour.agentCountPredicates
         )
     }

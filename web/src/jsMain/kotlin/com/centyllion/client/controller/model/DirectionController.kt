@@ -69,7 +69,7 @@ class DirectionController(
             }
         }
 
-        fun PathNode.drawOuterGrain(x: Int, y: Int, color: Color) {
+        fun PathNode.drawOuterEntity(x: Int, y: Int, color: Color) {
             val delta = 2
             strokeColor = color
             fill = Colors.Web.darkgray
@@ -80,7 +80,7 @@ class DirectionController(
             lineTo(x * stepX + delta, y * stepY + delta)
         }
 
-        fun PathNode.drawInnerGrain(x: Int, y: Int, color: Color) {
+        fun PathNode.drawInnerEntity(x: Int, y: Int, color: Color) {
             val delta = 2
             fill = color
             moveTo(x * stepX + delta, y * stepY + delta)
@@ -96,18 +96,18 @@ class DirectionController(
             path { drawGrid() }
         }
 
-        // grains
+        // entities
         group {
             val outerColor = context.first?.toRGB() ?: Colors.Web.darkgray
             val innerColor = context.second?.toRGB()
             // presents source of the behaviour
-            innerColor?.let { path { drawInnerGrain(1, 1, it) } }
+            innerColor?.let { path { drawInnerEntity(1, 1, it) } }
 
-            // presents all grains from simulation for context
+            // presents all entities from simulation for context
             Direction.values().forEach { direction ->
                 if (data.contains(direction)) {
                     path {
-                        drawOuterGrain(1 + direction.deltaX, 1 + direction.deltaY, outerColor)
+                        drawOuterEntity(1 + direction.deltaX, 1 + direction.deltaY, outerColor)
                     }
                 }
             }

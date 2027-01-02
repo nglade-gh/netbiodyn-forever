@@ -47,9 +47,9 @@ class ActivationTargetsTest {
 
     @Test
     fun testAFieldTurnedOffIsFrozenAndComesBackAfterARewind() {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", halfLife = 0, movementProbability = 0.0, fieldProductions = mapOf(0 to 1f))
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", halfLife = 0, movementProbability = 0.0, fieldProductions = mapOf(0 to 1f))
             ),
             fields = listOf(Field(id = 0, name = "F")),
             modifiers = listOf(
@@ -81,8 +81,8 @@ class ActivationTargetsTest {
         assertTrue((actions[1] as Action.SetActivation).on)
         assertEquals(ActivationTarget.Export, ("IsActive(X, 2)" as String).let { ActivationTarget.fromCode("X") }, "lettre X")
 
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", movementProbability = 0.0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", movementProbability = 0.0)),
             exports = listOf(Export(id = 2, name = "E", fileName = "e.csv")),
             modifiers = listOf(
                 SimulationModifier(name = "coupe", id = 0, formula = "step == 1", actions = "Set(X, 2, OFF)"),
@@ -101,8 +101,8 @@ class ActivationTargetsTest {
     fun testIsActiveReadsTheStateWithTheTypeFirst() {
         // "sonde" pauses the run when IsActive(F, 0) holds, and the journal dates the pause. It
         // runs after "gel" in the same step, so it sees the switch as soon as it is thrown.
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0, movementProbability = 0.0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0, movementProbability = 0.0)),
             fields = listOf(Field(id = 0, name = "F")),
             modifiers = listOf(
                 SimulationModifier(name = "gel", id = 0, formula = "step == 1", actions = "Set(F, 0, OFF)"),

@@ -9,7 +9,7 @@ import com.centyllion.client.controller.utils.editorBox
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.EquationSystem
 import com.centyllion.model.EquationTarget
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.SYSTEM_KIND_FIELD
 import com.centyllion.model.SYSTEM_KIND_FORMULA
 import com.centyllion.model.SYSTEM_KIND_KERNEL
@@ -48,10 +48,10 @@ import org.w3c.dom.events.Event
  */
 class EquationSystemEditController(
     initialData: EquationSystem,
-    initialContext: GrainModel,
+    initialContext: EntityModel,
     val page: BulmaPage,
     var onUpdate: (old: EquationSystem, new: EquationSystem, controller: EquationSystemEditController) -> Unit = { _, _, _ -> }
-) : Controller<EquationSystem, GrainModel, Div> {
+) : Controller<EquationSystem, EntityModel, Div> {
 
     override var data: EquationSystem by observable(initialData) { _, old, new ->
         if (old != new) {
@@ -65,7 +65,7 @@ class EquationSystemEditController(
         refresh()
     }
 
-    override var context: GrainModel by observable(initialContext) { _, old, new ->
+    override var context: EntityModel by observable(initialContext) { _, old, new ->
         if (old != new) refresh()
     }
 
@@ -412,19 +412,19 @@ class EquationSystemEditController(
         if (current in entries) listOf(current) + entries.filter { it != current } else entries
 
     private fun agentSelect(): BField {
-        val grains = context.grains
-        if (grains.isEmpty()) {
+        val entities = context.entities
+        if (entities.isEmpty()) {
             return BField(Label(page.i18n("No agent type")).apply { root.classList.add("has-text-danger") })
         }
-        val current = grains.firstOrNull { it.id == data.target.grain } ?: grains.first()
-        val ordered = listOf(current) + grains.filter { it.id != current.id }
+        val current = entities.firstOrNull { it.id == data.target.entity } ?: entities.first()
+        val ordered = listOf(current) + entities.filter { it.id != current.id }
         val select = Select(
             ordered.map { Option("${it.label()} (${it.id})", "${it.id}") }, rounded = true
         ) { _: Event, selected: List<Option> ->
             val id = selected.firstOrNull()?.value?.toIntOrNull() ?: return@Select
-            if (id != data.target.grain) {
+            if (id != data.target.entity) {
                 this.data = data.copy(
-                    target = EquationTarget(kind = SYSTEM_TARGET_AGENT, grain = id),
+                    target = EquationTarget(kind = SYSTEM_TARGET_AGENT, entity = id),
                     equations = emptyList()
                 )
                 renderKind()
@@ -435,8 +435,8 @@ class EquationSystemEditController(
     }
 
     private fun numericProperties(): List<String> {
-        val grain = context.grainForId(data.target.grain) ?: return emptyList()
-        return grain.properties
+        val entity = context.entityForId(data.target.entity) ?: return emptyList()
+        return entity.properties
             .filter { it.type.numeric && it.type.arity == 1 }
             .map { it.name }
             .distinct()
@@ -516,10 +516,10 @@ class EquationSystemEditController(
     /** Change de nature : la cible et les équations repartent sur ce qui convient à la nouvelle. */
     private fun withKind(system: EquationSystem, kind: String): EquationSystem = when (kind) {
         SYSTEM_KIND_ODE -> {
-            val grain = context.grainForId(system.target.grain)?.id ?: context.grains.firstOrNull()?.id ?: -1
+            val entity = context.entityForId(system.target.entity)?.id ?: context.entities.firstOrNull()?.id ?: -1
             system.copy(
                 kind = kind,
-                target = EquationTarget(kind = SYSTEM_TARGET_AGENT, grain = grain),
+                target = EquationTarget(kind = SYSTEM_TARGET_AGENT, entity = entity),
                 equations = emptyList(),
                 initial = emptyMap(),
                 kernel = null
@@ -564,9 +564,9 @@ class EquationSystemEditController(
         )
 
         else -> {
-            val grain = context.grainForId(system.target.grain)?.id ?: context.grains.firstOrNull()?.id ?: -1
+            val entity = context.entityForId(system.target.entity)?.id ?: context.entities.firstOrNull()?.id ?: -1
             system.copy(
-                target = EquationTarget(kind = SYSTEM_TARGET_AGENT, grain = grain),
+                target = EquationTarget(kind = SYSTEM_TARGET_AGENT, entity = entity),
                 equations = emptyList(),
                 initial = emptyMap()
             )

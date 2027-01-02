@@ -36,7 +36,7 @@ class BehaviourPredicatesTest {
     fun testAgeCountAndFieldAreWrittenAsAtoms() {
         val model = behaviour(
             age = listOf(Predicate(Operator.GreaterThan, 4)),
-            counts = listOf(AgentCountPredicate(grainId = 0, op = Operator.Equals, count = 3)),
+            counts = listOf(AgentCountPredicate(entityId = 0, op = Operator.Equals, count = 3)),
             fields = listOf(7 to Predicate(Operator.GreaterThanOrEquals, 0.5f)),
         )
         assertEquals("age(1) > 4 && count(0) == 3 && field(7) >= 0.5", BehaviourPredicates.toFormula(model))
@@ -59,8 +59,8 @@ class BehaviourPredicatesTest {
         val model = behaviour(
             age = listOf(Predicate(Operator.GreaterThan, 4), Predicate(Operator.LessThan, 12)),
             counts = listOf(
-                AgentCountPredicate(grainId = 0, op = Operator.GreaterThanOrEquals, count = 2),
-                AgentCountPredicate(grainId = 3, op = Operator.NotEquals, count = 1),
+                AgentCountPredicate(entityId = 0, op = Operator.GreaterThanOrEquals, count = 2),
+                AgentCountPredicate(entityId = 3, op = Operator.NotEquals, count = 1),
             ),
             fields = listOf(7 to Predicate(Operator.LessThan, 0.25f)),
         )
@@ -80,15 +80,15 @@ class BehaviourPredicatesTest {
     @Test
     fun testAllAgentCountIsConverted() {
         // the counts map exposes -1 (every agent) and -2 (empty cells): both are expressible
-        val model = behaviour(counts = listOf(AgentCountPredicate(grainId = -1, op = Operator.Equals, count = 2)))
+        val model = behaviour(counts = listOf(AgentCountPredicate(entityId = -1, op = Operator.Equals, count = 2)))
         assertTrue(BehaviourPredicates.convertible(model), "count over every agent is expressible as count(-1)")
         assertEquals("count(-1) == 2", BehaviourPredicates.toFormula(model))
     }
 
     @Test
-    fun testPerGrainCountCanBeConverted() {
+    fun testPerEntityCountCanBeConverted() {
         assertTrue(BehaviourPredicates.convertible(
-            behaviour(counts = listOf(AgentCountPredicate(grainId = 2, op = Operator.Equals, count = 2)))
+            behaviour(counts = listOf(AgentCountPredicate(entityId = 2, op = Operator.Equals, count = 2)))
         ))
     }
 

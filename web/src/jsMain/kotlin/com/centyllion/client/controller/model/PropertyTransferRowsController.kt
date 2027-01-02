@@ -19,7 +19,7 @@ import com.centyllion.model.PropertyTransfer
 class PropertyTransferRowsController(
     private val page: BulmaPage,
     initialBehaviour: com.centyllion.model.Behaviour,
-    private val model: com.centyllion.model.GrainModel,
+    private val model: com.centyllion.model.EntityModel,
     /** Numéro du produit de cette ligne, pour que chaque ligne sache sa cible par défaut. */
     private val ownProduct: Int = 1,
     initial: List<PropertyTransfer>,

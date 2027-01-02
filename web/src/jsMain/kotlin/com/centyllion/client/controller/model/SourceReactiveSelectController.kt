@@ -4,14 +4,14 @@ import bulma.*
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.ANY_AGENT
 import com.centyllion.model.Behaviour
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.colorToCss
 import kotlin.properties.Delegates.observable
 
 class SourceReactiveSelectController(
-    index: Int, behaviour: Behaviour, model: GrainModel, val page: BulmaPage,
+    index: Int, behaviour: Behaviour, model: EntityModel, val page: BulmaPage,
     var onUpdate: (old: Int, new: Int, controller: SourceReactiveSelectController) -> Unit = { _, _, _ -> }
-) : Controller<Int, Pair<Behaviour, GrainModel>, Field> {
+) : Controller<Int, Pair<Behaviour, EntityModel>, Field> {
 
     override var data: Int by observable(index) { _, old, new ->
         if (old != new) {
@@ -20,7 +20,7 @@ class SourceReactiveSelectController(
         }
     }
 
-    override var context: Pair<Behaviour, GrainModel> by observable(behaviour to model) { _, old, new ->
+    override var context: Pair<Behaviour, EntityModel> by observable(behaviour to model) { _, old, new ->
         if (old != new) {
             dropdown.items = items()
             this@SourceReactiveSelectController.refresh()
@@ -42,9 +42,9 @@ class SourceReactiveSelectController(
     override val container: Field = Field(Control(dropdown))
 
     private fun item(index: Int): DropdownSimpleItem {
-        val grainIcon = Icon(indexIcon(index))
-        grainIcon.root.style.color = colorToCss(indexColor(index))
-        return DropdownSimpleItem(indexLabel(index), grainIcon) {
+        val entityIcon = Icon(indexIcon(index))
+        entityIcon.root.style.color = colorToCss(indexColor(index))
+        return DropdownSimpleItem(indexLabel(index), entityIcon) {
             this.data = index
             this.dropdown.toggleDropdown()
         }
@@ -61,34 +61,34 @@ class SourceReactiveSelectController(
      */
     private fun indexLabel(index: Int): String {
         if (index < 0) return page.i18n("none")
-        val grainId = grainIdOf(index)
+        val entityId = entityIdOf(index)
         // un agent « quelconque » n'a pas de type : il se nomme, au lieu de s'appeler « aucun »
-        if (grainId == ANY_AGENT) return page.i18n("Any") + " [${index + 1}]"
-        val grain = context.second.grainForId(grainId)
-        val name = grain?.let { it.label() } ?: page.i18n("none")
+        if (entityId == ANY_AGENT) return page.i18n("Any") + " [${index + 1}]"
+        val entity = context.second.entityForId(entityId)
+        val name = entity?.let { it.label() } ?: page.i18n("none")
         return "$name [${index + 1}]"
     }
 
-    /** Grain designated by reactive [index] (0 = main reactive), or [ANY_AGENT] / -1. */
-    private fun grainIdOf(index: Int) = if (index == 0)
+    /** Entity designated by reactive [index] (0 = main reactive), or [ANY_AGENT] / -1. */
+    private fun entityIdOf(index: Int) = if (index == 0)
         context.first.mainReactiveId else
         // un comportement sans réaction rendait tout éditeur impossible : index hors liste = -1
         context.first.reaction.getOrNull(index - 1)?.reactiveId ?: -1
 
-    /** A wildcard reactive has no grain: show it distinctly from an empty cell. */
+    /** A wildcard reactive has no entity: show it distinctly from an empty cell. */
     private fun indexIcon(index: Int) = when {
         index < 0 -> "times-circle"
-        grainIdOf(index) == ANY_AGENT -> "asterisk"
+        entityIdOf(index) == ANY_AGENT -> "asterisk"
         else -> {
-            val grain = context.second.grainForId(grainIdOf(index))
-            if (grain != null) grain.icon else "times-circle"
+            val entity = context.second.entityForId(entityIdOf(index))
+            if (entity != null) entity.icon else "times-circle"
         }
     }
 
     private fun indexColor(index: Int) = when {
         index < 0 -> ""
-        grainIdOf(index) == ANY_AGENT -> "#7a7a7a"
-        else -> context.second.grainForId(grainIdOf(index))?.color ?: ""
+        entityIdOf(index) == ANY_AGENT -> "#7a7a7a"
+        else -> context.second.entityForId(entityIdOf(index))?.color ?: ""
     }
 
     /**
@@ -99,9 +99,9 @@ class SourceReactiveSelectController(
      * « aucun ».
      */
     private fun items(): List<DropdownItem> = buildList {
-        if (grainIdOf(0) != -1) add(item(0))
+        if (entityIdOf(0) != -1) add(item(0))
         context.first.reaction.forEachIndexed { index, _ ->
-            if (grainIdOf(index + 1) != -1) add(item(index + 1))
+            if (entityIdOf(index + 1) != -1) add(item(index + 1))
         }
     }
 

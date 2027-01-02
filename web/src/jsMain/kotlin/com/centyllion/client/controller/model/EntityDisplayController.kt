@@ -5,21 +5,21 @@ import bulma.*
 import bulma.extension.Switch
 import com.centyllion.client.controller.utils.DeleteCallbackProperty
 import com.centyllion.client.page.BulmaPage
-import com.centyllion.model.Grain
-import com.centyllion.model.GrainModel
+import com.centyllion.model.Entity
+import com.centyllion.model.EntityModel
 import com.centyllion.model.hasNoError
 import kotlin.properties.Delegates.observable
 
-class GrainDisplayController(val page: BulmaPage, grain: Grain, model: GrainModel): Controller<Grain, GrainModel, Box> {
+class EntityDisplayController(val page: BulmaPage, entity: Entity, model: EntityModel): Controller<Entity, EntityModel, Box> {
 
-    override var data: Grain by observable(grain) { _, old, new ->
+    override var data: Entity by observable(entity) { _, old, new ->
         if (old != new) {
             errorIcon.hidden = data.hasNoError(context, page.appContext.locale)
             refresh()
         }
     }
 
-    override var context: GrainModel by observable(model) { _, old, new ->
+    override var context: EntityModel by observable(model) { _, old, new ->
         if (old != new) {
             errorIcon.hidden = data.hasNoError(context, page.appContext.locale)
             refresh()
@@ -37,14 +37,14 @@ class GrainDisplayController(val page: BulmaPage, grain: Grain, model: GrainMode
     /** Visibility toggle callback (wired by the ModelController to the 3D view). */
     var onVisibilityChange: ((Boolean) -> Unit)? = null
 
-    /** True when the app context does not hide this grain type. */
-    private fun isVisible(): Boolean = data.id !in page.appContext.hiddenGrainIds
+    /** True when the app context does not hide this entity type. */
+    private fun isVisible(): Boolean = data.id !in page.appContext.hiddenEntityIds
 
     /**
-     * Switch left of the grain icon: off hides this grain type in the simulation view.
+     * Switch left of the entity icon: off hides this entity type in the simulation view.
      *
      * Its state is re-read in [refresh], because the hidden ids also change outside this
-     * widget: a Show(id) / Hide(id) meta-action writes page.appContext.hiddenGrainIds directly.
+     * widget: a Show(id) / Hide(id) meta-action writes page.appContext.hiddenEntityIds directly.
      */
     val visibilitySwitch = Switch(
         text = "", checked = isVisible(), size = Size.Small
@@ -67,11 +67,11 @@ class GrainDisplayController(val page: BulmaPage, grain: Grain, model: GrainMode
         }
     }
 
-    val icon = Icon(grain.icon).apply {
+    val icon = Icon(entity.icon).apply {
         root.style.color = colorToCss(data.color)
     }
 
-    val titleLabel = Label("${grain.name} (A,${grain.id})")
+    val titleLabel = Label("${entity.name} (A,${entity.id})")
     val invisibleIcon = Icon("eye-slash", color = TextColor.Primary)
     val movingIcon = Icon("walking", color = TextColor.Primary)
     val deathIcon = Icon("skull-crossbones", color = TextColor.Primary)

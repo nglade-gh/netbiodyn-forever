@@ -501,7 +501,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
             journal(JournalLevel.INFO, "NISMA model received.")
         }
         val current = model
-        val hasContent = current.model.grains.isNotEmpty() || current.model.behaviours.isNotEmpty() ||
+        val hasContent = current.model.entities.isNotEmpty() || current.model.behaviours.isNotEmpty() ||
             current.model.name.isNotBlank() || current.model.fields.isNotEmpty() ||
             current.model.modifiers.isNotEmpty() || current.model.measures.isNotEmpty() ||
             current.simulation.agents.any { it >= 0 }

@@ -20,10 +20,10 @@ class MassModelTest {
     private fun simulator(
         actions: String, reaction: List<Reaction>, formula: String, transfers: List<PropertyTransfer>
     ): Simulator {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
-                Grain(id = 2, name = "C", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "5")))
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
+                Entity(id = 2, name = "C", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "5")))
             ),
             behaviours = listOf(
                 Behaviour(
@@ -80,10 +80,10 @@ class MassModelTest {
     /** Le comportement « Prédation » du fichier MASS, à l'identique : Proie -> Proie en produit. */
     @Test
     fun theUserModelPredation() {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
-                Grain(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0)
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
+                Entity(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0)
             ),
             behaviours = listOf(
                 Behaviour(
@@ -105,10 +105,10 @@ class MassModelTest {
     @Test
     fun theDeathConditionReadsTheNeighbourMass() {
         fun sim(neighbourMass: String): Simulator {
-            val model = GrainModel(
-                grains = listOf(
-                    Grain(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, neighbourMass)), movementProbability = 0.0),
-                    Grain(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0)
+            val model = EntityModel(
+                entities = listOf(
+                    Entity(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, neighbourMass)), movementProbability = 0.0),
+                    Entity(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0)
                 ),
                 behaviours = listOf(
                     Behaviour(
@@ -138,10 +138,10 @@ class MassModelTest {
     /** Division du fichier MASS : à 40, un prédateur naît sur une case libre et partage. */
     @Test
     fun theDivisionFiresAtThirty() {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
-                Grain(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "40.0")), movementProbability = 0.0)
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
+                Entity(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "40.0")), movementProbability = 0.0)
             ),
             behaviours = listOf(
                 Behaviour(
@@ -167,10 +167,10 @@ class MassModelTest {
     @Test
     fun aConditionOnReactiveOneFires() {
         fun sim(predatorMass: String): Simulator {
-            val model = GrainModel(
-                grains = listOf(
-                    Grain(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
-                    Grain(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, predatorMass)), movementProbability = 0.0)
+            val model = EntityModel(
+                entities = listOf(
+                    Entity(id = 0, name = "Proie", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")), movementProbability = 0.0),
+                    Entity(id = 1, name = "Prédateur", properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, predatorMass)), movementProbability = 0.0)
                 ),
                 behaviours = listOf(
                     Behaviour(

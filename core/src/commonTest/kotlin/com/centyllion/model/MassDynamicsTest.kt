@@ -13,13 +13,13 @@ import kotlin.test.assertTrue
  */
 class MassDynamicsTest {
 
-    private fun model(): GrainModel {
-        val prey = Grain(
+    private fun model(): EntityModel {
+        val prey = Entity(
             id = 0, name = "Proie", color = "hsv(120.0,0.6,0.8)",
             properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")),
             movementProbability = 0.8
         )
-        val predator = Grain(
+        val predator = Entity(
             id = 1, name = "Prédateur", color = "hsv(0.0,0.7,0.8)",
             properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "20.0")),
             movementProbability = 1.0, allowedDirection = Direction.entries.toSet()
@@ -44,10 +44,10 @@ class MassDynamicsTest {
             reaction = listOf(Reaction(reactiveId = 0, productId = -1)),
             actions = """set("masse", product(1), get("masse", reactive(1)) + get("masse", reactive(2)))"""
         )
-        return GrainModel(grains = listOf(prey, predator), behaviours = listOf(predation, division, death))
+        return EntityModel(entities = listOf(prey, predator), behaviours = listOf(predation, division, death))
     }
 
-    private fun count(simulator: Simulator, grain: Int) = simulator.agents.count { it == grain }
+    private fun count(simulator: Simulator, entity: Int) = simulator.agents.count { it == entity }
 
     @Test
     fun theModelFeedsAndDivides() {

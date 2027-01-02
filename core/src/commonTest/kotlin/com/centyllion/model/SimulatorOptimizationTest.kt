@@ -13,10 +13,10 @@ import kotlin.test.assertTrue
  */
 class SimulatorOptimizationTest {
 
-    private fun model() = GrainModel(
+    private fun model() = EntityModel(
         name = "optimization",
-        grains = listOf(
-            Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.2),
+        entities = listOf(
+            Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.2),
         ),
         behaviours = listOf(
             Behaviour(
@@ -24,7 +24,7 @@ class SimulatorOptimizationTest {
                 mainReactiveId = -1,
                 mainProductId = 0,
                 agentCountPredicates = listOf(
-                    AgentCountPredicate(grainId = COUNT_ALL_AGENTS, op = Operator.Equals, count = 3)
+                    AgentCountPredicate(entityId = COUNT_ALL_AGENTS, op = Operator.Equals, count = 3)
                 ),
             ),
         ),
@@ -38,7 +38,7 @@ class SimulatorOptimizationTest {
         repeat(20) {
             simulator.oneStep()
             val agents = simulator.agents.count { it >= 0 }
-            val counted = simulator.grainsCounts().values.sum()
+            val counted = simulator.entitiesCounts().values.sum()
             assertEquals(agents, counted, "the grain counts must match the agents present (step ${simulator.step})")
         }
     }

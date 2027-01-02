@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 class VectorTest {
 
     private fun setup(): Pair<Simulator, com.centyllion.model.NetbioDynEvaluator> {
-        val grain = Grain(
+        val entity = Entity(
             id = 0, name = "V", movementProbability = 0.0,
             properties = listOf(
                 AgentProperty("u", PropertyType.VECTOR3, "1, 0, 0"),
@@ -24,7 +24,7 @@ class VectorTest {
                 AgentProperty("v", PropertyType.VECTOR2, "1, 2"),
             ),
         )
-        val model = GrainModel(name = "vecteurs", grains = listOf(grain), behaviours = emptyList())
+        val model = EntityModel(name = "vecteurs", entities = listOf(entity), behaviours = emptyList())
         val simulation = createSimulation(size = 10) { if (it == 55) 0 else -1 }
         val simulator = Simulator(model, simulation)
         simulator.setPropertyValue(55, "u", PropertyValue.Vector(listOf(1.0, 0.0, 0.0)))

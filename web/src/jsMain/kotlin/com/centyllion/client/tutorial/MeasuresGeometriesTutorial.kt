@@ -11,8 +11,8 @@ import com.centyllion.model.Behaviour
 import com.centyllion.model.BoundaryTarget
 import com.centyllion.model.Direction
 import com.centyllion.model.Geometry
-import com.centyllion.model.Grain
-import com.centyllion.model.GrainModel
+import com.centyllion.model.Entity
+import com.centyllion.model.EntityModel
 import com.centyllion.model.Measure
 import com.centyllion.model.MeasureOperation
 import com.centyllion.model.MeasureProperty
@@ -60,11 +60,11 @@ class MeasuresGeometriesTutorial(
     override fun prepare() {
         val mass20 = AgentProperty("masse", PropertyType.DOUBLE, "20")
         val mass20d = AgentProperty("masse", PropertyType.DOUBLE, "20.0")
-        val prey = Grain(
+        val prey = Entity(
             id = 0, name = "Proie", color = "hsv(120.0,0.6,0.8)",
             properties = listOf(mass20), movementProbability = 0.8
         )
-        val predator = Grain(
+        val predator = Entity(
             id = 1, name = "Prédateur", color = "hsv(0.0,0.7,0.8)",
             properties = listOf(mass20d), movementProbability = 1.0,
             allowedDirection = Direction.entries.toSet()
@@ -103,7 +103,7 @@ class MeasuresGeometriesTutorial(
         val predatorSensor = Measure(
             id = 1, name = "Mesure predateurs",
             shapes = listOf(circle, removedRect),
-            properties = listOf(MeasureProperty("mesure_predateurs", operation = MeasureOperation.COUNT, grain = 1))
+            properties = listOf(MeasureProperty("mesure_predateurs", operation = MeasureOperation.COUNT, entity = 1))
         )
         val ageSensor = Measure(
             id = 2, name = "Mesure Age moyen",
@@ -118,24 +118,24 @@ class MeasuresGeometriesTutorial(
                 MeasureShape.Circle(49, 53, 19, mode = MeasureShapeMode.SUB)
             ),
             targets = listOf(
-                BoundaryTarget.Agent(grain = 0, predicate = "get(\"masse\")>=15"),
-                BoundaryTarget.Agent(grain = 1)
+                BoundaryTarget.Agent(entity = 0, predicate = "get(\"masse\")>=15"),
+                BoundaryTarget.Agent(entity = 1)
             )
         )
         val membraneGeometry = Geometry(
             id = 1, name = "Géométrie_Mb",
             shapes = listOf(MeasureShape.Line(38, 70, 22, 0)),
             targets = listOf(
-                BoundaryTarget.Agent(grain = 0, predicate = "get(\"masse\")>=20"),
-                BoundaryTarget.Agent(grain = 1)
+                BoundaryTarget.Agent(entity = 0, predicate = "get(\"masse\")>=20"),
+                BoundaryTarget.Agent(entity = 1)
             )
         )
 
         page.model = ModelAndSimulation(
-            model = GrainModel(
+            model = EntityModel(
                 name = "Mass",
                 description = "Preys and predators with mass, measures and geometries",
-                grains = listOf(prey, predator),
+                entities = listOf(prey, predator),
                 behaviours = listOf(predation, dividePredator, death),
                 measures = listOf(massSensor, predatorSensor, ageSensor),
                 geometries = listOf(cellGeometry, membraneGeometry)

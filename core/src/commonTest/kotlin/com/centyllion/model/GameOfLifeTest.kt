@@ -9,8 +9,8 @@ import kotlin.test.assertTrue
  * Conway's Game of Life expressed with the model primitives that the expert
  * tutorial asks the user to write:
  *
- * - a "cell" grain that does not move,
- * - three behaviours on that grain, all driven by `count(0)`:
+ * - a "cell" entity that does not move,
+ * - three behaviours on that entity, all driven by `count(0)`:
  *   survival `count(0) == 2 || count(0) == 3` (main product: the cell itself),
  *   death    `count(0) < 2 || count(0) > 3`  (main product: none, i.e. -1),
  *   birth    `count(0) == 3` on an empty cell (main reactive: none), main product: the cell.
@@ -22,9 +22,9 @@ import kotlin.test.assertTrue
  */
 class GameOfLifeTest {
 
-    private fun model() = GrainModel(
+    private fun model() = EntityModel(
         name = "game of life", description = "Conway's Game of Life",
-        grains = listOf(Grain(id = 0, name = "cell", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "cell", color = "Lime", movementProbability = 0.0)),
         behaviours = listOf(
             Behaviour("survive", mainReactiveId = 0, mainProductId = 0, formula = "count(0) == 2 || count(0) == 3"),
             Behaviour("die", mainReactiveId = 0, mainProductId = -1, formula = "count(0) < 2 || count(0) > 3"),

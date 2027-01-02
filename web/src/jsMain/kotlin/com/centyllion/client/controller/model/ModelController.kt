@@ -30,10 +30,10 @@ import org.w3c.dom.events.Event
 import kotlin.properties.Delegates.observable
 
 /** True when [element] (by uuid) is part of this model. */
-private fun GrainModel.holds(element: ModelElement): Boolean = when (element) {
+private fun EntityModel.holds(element: ModelElement): Boolean = when (element) {
     // the modifiers were forgotten here: any edit closed their editor
     is SimulationModifier -> modifiers.any { it.uuid == element.uuid }
-    is Grain -> grains.any { it.uuid == element.uuid }
+    is Entity -> entities.any { it.uuid == element.uuid }
     is Behaviour -> behaviours.any { it.uuid == element.uuid }
     is Field -> fields.any { it.uuid == element.uuid }
     is Measure -> measures.any { it.uuid == element.uuid }
@@ -58,8 +58,8 @@ class ModelController(
                 fieldsController.data = data.model.fields.filtered(searchController.data)
                 modifiersController.context = data.model
                 modifiersController.data = data.model.modifiers
-                grainsController.context = data.model
-                grainsController.data = data.model.grains.filtered(searchController.data)
+                entitiesController.context = data.model
+                entitiesController.data = data.model.entities.filtered(searchController.data)
                 behavioursController.context = data.model
                 behavioursController.data = data.model.behaviours.filtered(searchController.data)
                 measuresController.context = data.model
@@ -74,7 +74,7 @@ class ModelController(
                 variablesController.update(data.model.variables, rerender = true)
 
                 updateTextEncodingVisibility()
-                grainChart.data = createGrainPlots()
+                entityChart.data = createEntityPlots()
                 fieldChart.data = createFieldPlots()
                 refreshPropertyPlots()
                 syncMeasureSeries()
@@ -110,7 +110,7 @@ class ModelController(
     private var showWarnings = true
 
     /** Fills the problems table, warnings included only when asked. */
-    private fun refreshProblems(model: GrainModel, simulation: Simulation) {
+    private fun refreshProblems(model: EntityModel, simulation: Simulation) {
         // la taille de la grille : le diagnostic y voit les recouvrements de boundaries (GEOMETRY.md §7)
         val problems = model
             .diagnose(page.appContext.locale, simulation.width, simulation.height)
@@ -157,7 +157,7 @@ class ModelController(
         showEquationSystems(value.showsEquationSystems)
         when (val c = editorController) {
             is BehaviourEditController -> c.mode = value
-            is GrainEditController -> c.mode = value
+            is EntityEditController -> c.mode = value
             is GeometryEditController -> c.expertMode = value == ExpertiseMode.Expert
             is ExportEditController -> c.mode = value
             else -> {}
@@ -203,7 +203,7 @@ class ModelController(
 
     /**
      * Field chart and field CSV export are available in both modes: they only
-     * depend on the model having fields. The grain chart keeps the remaining
+     * depend on the model having fields. The entity chart keeps the remaining
      * height when the field chart is shown.
      */
     private fun refreshFieldPanels() {
@@ -229,7 +229,7 @@ class ModelController(
     private fun applyLock() {
         val readOnly = locked
         listOf(
-            addFieldButton, addGrainButton, addBehaviourButton, addModifierButton,
+            addFieldButton, addEntityButton, addBehaviourButton, addModifierButton,
             addMeasureButton, addGeometryButton, addExportButton, addEquationSystemButton
         ).forEach { it.disabled = readOnly }
         variablesController.readOnly = readOnly
@@ -298,22 +298,22 @@ class ModelController(
         controller: BehaviourEditController, current: Behaviour, proposed: Behaviour
     ) {
         if (proposed == current) return
-        val proxy = current.grainProxy
-        if (proxy != null && current.editsOutsideGrainProxy(proposed)) {
+        val proxy = current.entityProxy
+        if (proxy != null && current.editsOutsideEntityProxy(proposed)) {
             if (proxyBreakPending) return
             proxyBreakPending = true
-            val grainName = data.model.grainForId(proxy.grainId)?.label() ?: proxy.grainId.toString()
-            val proxyLabel = page.i18n(if (proxy.kind == GrainProxyKind.MOVEMENT) "Movement" else "Half-life")
-            val keep = if (proxy.kind == GrainProxyKind.MOVEMENT)
+            val entityName = data.model.entityForId(proxy.entityId)?.label() ?: proxy.entityId.toString()
+            val proxyLabel = page.i18n(if (proxy.kind == EntityProxyKind.MOVEMENT) "Movement" else "Half-life")
+            val keep = if (proxy.kind == EntityProxyKind.MOVEMENT)
                 "Only the name, description, activation, probability, directions and field influences stay linked to the agent."
             else
                 "Only the name, description, activation and probability stay linked to the agent."
             val body = listOf(
-                p(page.i18n("This behaviour is generated by the %0 proxy of agent %1.", proxyLabel, grainName)),
+                p(page.i18n("This behaviour is generated by the %0 proxy of agent %1.", proxyLabel, entityName)),
                 p(page.i18n(keep)),
                 p(page.i18n(
                     "Changing anything else breaks the link: the behaviour becomes an ordinary behaviour and the %0 proxy of agent %1 is set to 0. Continue?",
-                    proxyLabel, grainName
+                    proxyLabel, entityName
                 ))
             )
             page.modalDialog(
@@ -324,10 +324,10 @@ class ModelController(
                 },
                 Button(page.i18n("Continue"), color = ElementColor.Warning) {
                     proxyBreakPending = false
-                    val detachedModel = data.model.detachGrainProxy(current, proposed)
+                    val detachedModel = data.model.detachEntityProxy(current, proposed)
                     data = data.updateModel(detachedModel)
                     controller.data = detachedModel.behaviours.firstOrNull { it.uuid == current.uuid }
-                        ?: proposed.copy(grainProxy = null, name = proposed.name.withoutGrainProxyMarker())
+                        ?: proposed.copy(entityProxy = null, name = proposed.name.withoutEntityProxyMarker())
                 }
             )
             return
@@ -344,7 +344,7 @@ class ModelController(
                 selectedFieldIds = emptySet()
             }
             // quitter l'édition d'un comportement engendré à probabilité nulle le supprime
-            if (oldSelection is Behaviour && oldSelection.grainProxy != null) {
+            if (oldSelection is Behaviour && oldSelection.entityProxy != null) {
                 val finished = data.model.finalizeGeneratedBehaviours()
                 if (finished != data.model) data = data.updateModel(finished)
             }
@@ -363,9 +363,9 @@ class ModelController(
                     if (current != null) data = data.updateField(current, new.copy(id = current.id), page.appContext.locale)
                 }
 
-                is Grain -> GrainEditController(newSelection, data.model, page, mode) { _, new, _ ->
-                    val current = data.model.grains.firstOrNull { it.uuid == new.uuid }
-                    if (current != null) data = data.updateGrain(current, new.copy(id = current.id), page.appContext.locale)
+                is Entity -> EntityEditController(newSelection, data.model, page, mode) { _, new, _ ->
+                    val current = data.model.entities.firstOrNull { it.uuid == new.uuid }
+                    if (current != null) data = data.updateEntity(current, new.copy(id = current.id), page.appContext.locale)
                 }
 
                 is Behaviour -> BehaviourEditController(newSelection, data.model, page, mode) { _, new, controller ->
@@ -374,7 +374,7 @@ class ModelController(
                     val current = data.model.behaviours.firstOrNull { it.uuid == new.uuid }
                     if (current != null) {
                         val proposed = new.copy(
-                            id = current.id, enabled = current.enabled, grainProxy = current.grainProxy
+                            id = current.id, enabled = current.enabled, entityProxy = current.entityProxy
                         )
                         applyBehaviourEdit(controller, current, proposed)
                     }
@@ -448,7 +448,7 @@ class ModelController(
             editorColumn.body = listOf(editorController ?: emptyEditor)
             updateFieldSelectionUI()
             notifyDrawingFieldSelection()
-            grainsController.updateSelection(newSelection)
+            entitiesController.updateSelection(newSelection)
             behavioursController.updateSelection(newSelection)
             modifiersController.updateSelection(newSelection)
             measuresController.updateSelection(newSelection)
@@ -456,11 +456,11 @@ class ModelController(
             exportsController.updateSelection(newSelection)
             equationSystemsController.updateSelection(newSelection)
 
-            // update simulation selected grain
-            if (newSelection is Grain) {
-                simulationController.simulationViewController.selectedGrain = newSelection
+            // update simulation selected entity
+            if (newSelection is Entity) {
+                simulationController.simulationViewController.selectedEntity = newSelection
             } else {
-                simulationController.simulationViewController.selectedGrain = null
+                simulationController.simulationViewController.selectedEntity = null
             }
 
         }
@@ -491,7 +491,7 @@ class ModelController(
 
     private val ModelElement.icon get() = when (this) {
         is Field -> fieldIcon
-        is Grain -> grainIcon
+        is Entity -> entityIcon
         is Behaviour -> behaviourIcon
         is SimulationModifier -> "sliders-h"
         is Measure -> "crosshairs"
@@ -511,7 +511,7 @@ class ModelController(
 
     val searchController: SearchController = SearchController(page) { _, filter ->
         fieldsController.data = data.model.fields.filtered(filter)
-        grainsController.data = data.model.grains.filtered(filter)
+        entitiesController.data = data.model.entities.filtered(filter)
         behavioursController.data = data.model.behaviours.filtered(filter)
         measuresController.data = data.model.measures.filtered(filter)
         exportsController.data = data.model.exports.filtered(filter)
@@ -525,10 +525,10 @@ class ModelController(
         editionTabPages.selectedPage = editionItem
     }
 
-    val addGrainButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
-        val grain = data.model.newGrain(page.i18n("Agent"))
-        this.data = data.addGrain(grain)
-        selected = grain
+    val addEntityButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
+        val entity = data.model.newEntity(page.i18n("Agent"))
+        this.data = data.addEntity(entity)
+        selected = entity
         editionTabPages.selectedPage = editionItem
     }
 
@@ -539,19 +539,19 @@ class ModelController(
         editionTabPages.selectedPage = editionItem
     }
 
-    val grainsController: MultipleController<Grain, GrainModel, Columns, Column, Controller<Grain, GrainModel, Column>> =
+    val entitiesController: MultipleController<Entity, EntityModel, Columns, Column, Controller<Entity, EntityModel, Column>> =
         columnsController(
-            initialList = data.model.grains,
+            initialList = data.model.entities,
             initialContext = data.model,
-            onClick = { grain, _ -> selected = grain }
-        ) { grain, previous ->
-            previous ?: GrainDisplayController(page, grain, data.model).wrap { controller ->
+            onClick = { entity, _ -> selected = entity }
+        ) { entity, previous ->
+            previous ?: EntityDisplayController(page, entity, data.model).wrap { controller ->
                 controller.onDelete = {
-                    data = data.dropGrain(controller.data)
+                    data = data.dropEntity(controller.data)
                     selected = null
                 }
                 controller.onVisibilityChange = { visible ->
-                    val hidden = page.appContext.hiddenGrainIds
+                    val hidden = page.appContext.hiddenEntityIds
                     if (visible) hidden.remove(controller.data.id) else hidden.add(controller.data.id)
                     simulationController.simulationViewController.refreshVisibility()
                 }
@@ -559,7 +559,7 @@ class ModelController(
             }
         }
 
-    val behavioursController: MultipleController<Behaviour, GrainModel, Columns, Column, Controller<Behaviour, GrainModel, Column>> =
+    val behavioursController: MultipleController<Behaviour, EntityModel, Columns, Column, Controller<Behaviour, EntityModel, Column>> =
         columnsController(data.model.behaviours, data.model, onClick = { behaviour, _ -> selected = behaviour })
         { behaviour, previous ->
             previous ?: BehaviourDisplayController(page, behaviour, data.model).wrap { controller ->
@@ -666,7 +666,7 @@ class ModelController(
     }
 
     val modifiersController:
-        MultipleController<SimulationModifier, GrainModel, Columns, Column, Controller<SimulationModifier, GrainModel, Column>> =
+        MultipleController<SimulationModifier, EntityModel, Columns, Column, Controller<SimulationModifier, EntityModel, Column>> =
         columnsController(
             initialList = data.model.modifiers,
             initialContext = data.model,
@@ -694,7 +694,7 @@ class ModelController(
             }
         }
 
-    // same section header as the grains, the fields and the behaviours (collapsible chevron)
+    // same section header as the entities, the fields and the behaviours (collapsible chevron)
     val modifiersHeader = sectionHeader("sliders-h", "Simulation modifiers", modifiersController, addModifierButton)
 
     val addMeasureButton = iconButton(Icon("plus"), ElementColor.Primary, true, size = Size.Small) {
@@ -709,7 +709,7 @@ class ModelController(
      * section pliable, ligne sélectionnable, éditeur à droite.
      */
     val measuresController:
-        MultipleController<Measure, GrainModel, Columns, Column, Controller<Measure, GrainModel, Column>> =
+        MultipleController<Measure, EntityModel, Columns, Column, Controller<Measure, EntityModel, Column>> =
         columnsController(
             initialList = data.model.measures,
             initialContext = data.model,
@@ -753,7 +753,7 @@ class ModelController(
 
     /** Géométries : visibles en mode normal comme en mode expert (GEOMETRY.md §6). */
     val geometriesController:
-        MultipleController<Geometry, GrainModel, Columns, Column, Controller<Geometry, GrainModel, Column>> =
+        MultipleController<Geometry, EntityModel, Columns, Column, Controller<Geometry, EntityModel, Column>> =
         columnsController(
             initialList = data.model.geometries,
             initialContext = data.model,
@@ -826,7 +826,7 @@ class ModelController(
     }
 
     val exportsController:
-        MultipleController<Export, GrainModel, Columns, Column, Controller<Export, GrainModel, Column>> =
+        MultipleController<Export, EntityModel, Columns, Column, Controller<Export, EntityModel, Column>> =
         columnsController(
             initialList = data.model.exports,
             initialContext = data.model,
@@ -880,7 +880,7 @@ class ModelController(
      * ligne sélectionnable, éditeur à droite. Masqués en mode Débutant.
      */
     val equationSystemsController:
-        MultipleController<EquationSystem, GrainModel, Columns, Column, Controller<EquationSystem, GrainModel, Column>> =
+        MultipleController<EquationSystem, EntityModel, Columns, Column, Controller<EquationSystem, EntityModel, Column>> =
         columnsController(
             initialList = data.model.equationSystems,
             initialContext = data.model,
@@ -927,7 +927,7 @@ class ModelController(
         equationSystemsController.hidden = !visible
     }
 
-    val grainsHeader = sectionHeader(grainIcon, "Agents", grainsController, addGrainButton)
+    val entitiesHeader = sectionHeader(entityIcon, "Agents", entitiesController, addEntityButton)
     val behavioursHeader = sectionHeader(behaviourIcon, "Behaviours", behavioursController, addBehaviourButton)
     val fieldsHeader = sectionHeader(fieldIcon, "Fields", fieldsController, addFieldButton)
 
@@ -942,8 +942,8 @@ class ModelController(
 
     val leftColumn = Column(
         searchController,
-        grainsHeader,
-        grainsController,
+        entitiesHeader,
+        entitiesController,
         fieldsHeader,
         fieldsController,
         behavioursHeader,
@@ -966,12 +966,12 @@ class ModelController(
     val simulationController = SimulationRunController(
         model.simulation, model.model, page, false,
         onStep = { simulator: Simulator ->
-            val grainCounts = simulator.lastGrainsCount()
-            grainChart.push(
+            val entityCounts = simulator.lastEntitiesCount()
+            entityChart.push(
                 simulator.step,
-                grainCounts.values.map { it.toDouble() },
+                entityCounts.values.map { it.toDouble() },
             )
-            grainChart.renderRequest()
+            entityChart.renderRequest()
 
             fieldChart.push(
                 simulator.step,
@@ -985,11 +985,11 @@ class ModelController(
             refreshCounts()
         },
         onReset = {  simulator: Simulator ->
-            // resets grain chart
-            grainChart.reset()
-            val grainCounts = simulator.lastGrainsCount()
-            grainChart.push(0, grainCounts.values.map { it.toDouble() })
-            grainChart.renderRequest()
+            // resets entity chart
+            entityChart.reset()
+            val entityCounts = simulator.lastEntitiesCount()
+            entityChart.push(0, entityCounts.values.map { it.toDouble() })
+            entityChart.renderRequest()
 
             // resets field chart
             fieldChart.reset()
@@ -1011,13 +1011,13 @@ class ModelController(
     )
 
     /**
-     * A Show(id) / Hide(id) meta-action changes page.appContext.hiddenGrainIds (or
+     * A Show(id) / Hide(id) meta-action changes page.appContext.hiddenEntityIds (or
      * hiddenFieldIds) from the simulation loop: the explorer switches did not see the event
      * that changed them, so they are told to re-read the sets, otherwise they keep a stale state.
      */
     init {
         simulationController.simulationViewController.onVisibilityChanged = {
-            grainsController.dataControllers.forEach { it.refresh() }
+            entitiesController.dataControllers.forEach { it.refresh() }
             fieldsController.dataControllers.forEach { it.refresh() }
         }
     }
@@ -1115,7 +1115,7 @@ class ModelController(
             // sortir de l'onglet Modèle ferme aussi l'édition d'un comportement engendré
             if (selected != editionItem) {
                 val current = this@ModelController.selected
-                if (current is Behaviour && current.grainProxy != null) {
+                if (current is Behaviour && current.entityProxy != null) {
                     val finished = data.model.finalizeGeneratedBehaviours()
                     if (finished != data.model) data = data.updateModel(finished)
                 }
@@ -1164,14 +1164,14 @@ class ModelController(
     private var currentChart: ChartKind = ChartKind.AGENTS
 
     private fun pageOf(kind: ChartKind): TabPage = when (kind) {
-        ChartKind.AGENTS -> grainChartItem
+        ChartKind.AGENTS -> entityChartItem
         ChartKind.FIELDS -> fieldChartItem
         ChartKind.PROPERTIES -> propertyChartItem
         ChartKind.MEASURES -> measureChartItem
     }
 
     private fun plotterOf(kind: ChartKind): PlotterController = when (kind) {
-        ChartKind.AGENTS -> grainChart
+        ChartKind.AGENTS -> entityChart
         ChartKind.FIELDS -> fieldChart
         ChartKind.PROPERTIES -> propertyChart
         ChartKind.MEASURES -> measureChart
@@ -1224,10 +1224,10 @@ class ModelController(
         // the separator chosen in the Records tab is written between the columns, and a name that
         // holds it is quoted, so the header always has one column per agent type
         val header = csvLine(
-            listOf("step") + data.model.grains.map { it.name.ifBlank { "${it.id}" } }, separator
+            listOf("step") + data.model.entities.map { it.name.ifBlank { "${it.id}" } }, separator
         )
         val content = (0 until simulationController.simulator.step).joinToString("\n") { step ->
-            val counts = data.model.grains.map { simulationController.simulator.grainCountHistory[it]?.get(step) ?: 0 }
+            val counts = data.model.entities.map { simulationController.simulator.entityCountHistory[it]?.get(step) ?: 0 }
             csvLine(listOf("$step") + counts.map { "$it" }, separator)
         }
         download("agents.csv", stringHref("$header\n$content"))
@@ -1399,11 +1399,11 @@ class ModelController(
         root.style.setProperty("margin-bottom", "0.35rem")
     }
 
-    private fun createGrainPlots(): List<Plot> = data.model.grains.map {
+    private fun createEntityPlots(): List<Plot> = data.model.entities.map {
         Plot(
             label = it.label(true),
             stroke = it.color.toRGB(),
-            startHidden = !data.model.doesGrainCountCanChange(it)
+            startHidden = !data.model.doesEntityCountCanChange(it)
         )
     }
 
@@ -1417,7 +1417,7 @@ class ModelController(
      * légende permet de l'afficher comme les autres.
      */
     private var propertyNames: List<String> =
-        data.model.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + "age"
+        data.model.entities.flatMap { entity -> entity.properties.map { it.name } }.distinct() + "age"
 
     private val propertyPalette = listOf(
         "#3273dc", "#c92a2a", "#2f9e44", "#b8860b", "#7957d5",
@@ -1441,7 +1441,7 @@ class ModelController(
         // la liste des séries vient d'être relue : c'est le bon moment pour décider si le choix
         // de conversion des textes a lieu d'être affiché
         updateTextEncodingVisibility()
-        propertyNames = data.model.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + "age"
+        propertyNames = data.model.entities.flatMap { entity -> entity.properties.map { it.name } }.distinct() + "age"
         propertySumsHistory.clear()
         propertyChart.data = createPropertyPlots()
         propertyChart.hidden = propertyNames.isEmpty()
@@ -1494,7 +1494,7 @@ class ModelController(
     private fun pushPropertySums(step: Int) {
         // la liste suit le modèle réellement chargé : un chargement remplit le modèle sur place,
         // l'observateur ne voit donc pas toujours de nouveau modèle
-        val names = data.model.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct() + "age"
+        val names = data.model.entities.flatMap { entity -> entity.properties.map { it.name } }.distinct() + "age"
         if (names != propertyNames) {
             propertyNames = names
             propertyChart.data = createPropertyPlots()
@@ -1578,12 +1578,12 @@ class ModelController(
         measureChart.renderRequest()
     }
 
-    val grainChart: PlotterController = PlotterController(
+    val entityChart: PlotterController = PlotterController(
         page.i18n("Agents"), page.i18n("Step"),
-        createGrainPlots(), size(window.innerWidth/4.0, window.innerHeight * if (data.model.fields.isEmpty()) 0.8 else 0.4),
+        createEntityPlots(), size(window.innerWidth/4.0, window.innerHeight * if (data.model.fields.isEmpty()) 0.8 else 0.4),
         roundPoints = true,
     ).apply {
-        push(0, simulationController.simulator.grainsCounts().values.map { it.toDouble() })
+        push(0, simulationController.simulator.entitiesCounts().values.map { it.toDouble() })
     }
 
     val fieldChart: PlotterController = PlotterController(
@@ -1625,11 +1625,11 @@ class ModelController(
         plotWindowMode = checked
         plotWindowSize = sizeValue
         val w = if (checked) sizeValue else 0
-        grainChart.window = w
+        entityChart.window = w
         fieldChart.window = w
         propertyChart.window = w
         measureChart.window = w
-        grainChart.renderRequest()
+        entityChart.renderRequest()
         fieldChart.renderRequest()
         propertyChart.renderRequest()
         measureChart.renderRequest()
@@ -1652,12 +1652,12 @@ class ModelController(
      * encore pour porter les pages, mais elle est masquée — à quatre onglets elle débordait de la
      * colonne et poussait la légende hors du cadre.
      */
-    val grainChartItem = TabPage(TabItem(page.i18n("Agents"), "users"), grainChart.container)
+    val entityChartItem = TabPage(TabItem(page.i18n("Agents"), "users"), entityChart.container)
     val fieldChartItem = TabPage(TabItem(page.i18n("Fields"), "seedling"), Div(fieldChart.container, noFieldMessage))
     val propertyChartItem = TabPage(TabItem(page.i18n("Properties"), "chart-area"), propertyChart.container)
     val measureChartItem = TabPage(TabItem(page.i18n("Sensors"), "crosshairs"), Div(measureChart.container, noMeasureMessage))
     val chartsTabs = TabPages(
-        grainChartItem, fieldChartItem, propertyChartItem, measureChartItem,
+        entityChartItem, fieldChartItem, propertyChartItem, measureChartItem,
         tabs = chartsTabBar
     )
 
@@ -1755,12 +1755,12 @@ class ModelController(
     }
 
     fun refreshCounts() {
-        // refreshes grain counts
+        // refreshes entity counts
         /* TODO
-        val counts = simulationController.simulator.lastGrainsCount().values
-        grainsController.dataControllers.zip(counts) { controller, count ->
+        val counts = simulationController.simulator.lastEntitiesCount().values
+        entitiesController.dataControllers.zip(counts) { controller, count ->
             val source = controller.source
-            if (source is GrainRunController) source.count = count
+            if (source is EntityRunController) source.count = count
         }
 
         // refreshes field amounts

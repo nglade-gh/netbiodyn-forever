@@ -2,14 +2,14 @@ package com.centyllion.client.tutorial
 
 import bulma.*
 import com.centyllion.client.controller.model.BehaviourEditController
-import com.centyllion.client.controller.model.GrainEditController
+import com.centyllion.client.controller.model.EntityEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
 import com.centyllion.model.AgentProperty
 import com.centyllion.model.Behaviour
 import com.centyllion.model.Direction
-import com.centyllion.model.Grain
-import com.centyllion.model.GrainModel
+import com.centyllion.model.Entity
+import com.centyllion.model.EntityModel
 import com.centyllion.model.createSimulation
 import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.PropertyType
@@ -43,11 +43,11 @@ class PropertiesTutorial(
     override fun prepare() {
         val mass = { AgentProperty("masse", PropertyType.DOUBLE, "20.0") }
 
-        val prey = Grain(
+        val prey = Entity(
             id = 0, name = "Proie", color = "hsv(120.0,0.6,0.8)",
             properties = listOf(mass()), movementProbability = 0.8
         )
-        val predator = Grain(
+        val predator = Entity(
             id = 1, name = "Prédateur", color = "hsv(0.0,0.7,0.8)",
             properties = listOf(mass()), movementProbability = 1.0,
             allowedDirection = Direction.entries.toSet()
@@ -90,9 +90,9 @@ class PropertiesTutorial(
         // modèle ET simulation neufs : garder la simulation du modèle ouvert laissait les agents
         // de l'ancien modèle dans la grille, avec des identifiants qui ne veulent plus rien dire
         page.model = ModelAndSimulation(
-            model = GrainModel(
+            model = EntityModel(
                 name = "Mass",
-                grains = listOf(prey, predator),
+                entities = listOf(prey, predator),
                 behaviours = listOf(predation, dividePredator, death)
             ),
             simulation = createSimulation("Mass", size = 100) {
@@ -117,8 +117,8 @@ class PropertiesTutorial(
     )
 
     /** Éditeur de l'agent sélectionné, ou la liste des agents à défaut. */
-    private fun grainEditor() = page.modelController.editorController
-        .takeInstance<GrainEditController>()?.container?.root
+    private fun entityEditor() = page.modelController.editorController
+        .takeInstance<EntityEditController>()?.container?.root
         ?: page.modelController.leftColumn.root
 
     private fun behaviourEditor() = page.modelController.editorController
@@ -138,7 +138,7 @@ class PropertiesTutorial(
                 span(i18n(" in the list to open it."))
             ),
             { page.modelController.leftColumn.root },
-            { page.modelController.editorController.takeInstance<GrainEditController>()?.data?.id == 0 }
+            { page.modelController.editorController.takeInstance<EntityEditController>()?.data?.id == 0 }
         ),
         TutorialStep(
             i18n("The property"),
@@ -149,8 +149,8 @@ class PropertiesTutorial(
                 span(i18n("Prédateur")),
                 span(i18n(": it carries the same property, with the same starting value."))
             ),
-            { grainEditor() },
-            { page.modelController.editorController.takeInstance<GrainEditController>()?.data?.id == 1 }
+            { entityEditor() },
+            { page.modelController.editorController.takeInstance<EntityEditController>()?.data?.id == 1 }
         ),
         TutorialStep(
             i18n("Predation"),

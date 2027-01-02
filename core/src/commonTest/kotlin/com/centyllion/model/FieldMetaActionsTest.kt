@@ -29,7 +29,7 @@ class FieldMetaActionsTest {
         assertEquals(0.25, rect.hardness.constantNumberOrNull())
         assertEquals(0.5, rect.force.constantNumberOrNull())
         assertTrue(rect.excludeAll)
-        assertNull(rect.excludeGrain)
+        assertNull(rect.excludeEntity)
 
         val circle = "AddField(circle, 1, 10, 12, 5, fill=true, exclude=2)"
             .parseModifierActions().single() as Action.FieldPaint
@@ -40,7 +40,7 @@ class FieldMetaActionsTest {
         assertEquals(12.0, circle.y1.constantNumberOrNull())
         assertEquals(5.0, circle.x2.constantNumberOrNull())
         assertFalse(circle.excludeAll)
-        assertEquals(2.0, circle.excludeGrain?.constantNumberOrNull())
+        assertEquals(2.0, circle.excludeEntity?.constantNumberOrNull())
 
         val line = "EraseField(line, All, 0, 0, 12, 6, size=3, hardness=0.75, exclude=None)"
             .parseModifierActions().single() as Action.FieldPaint
@@ -196,11 +196,11 @@ class FieldMetaActionsTest {
 
     private fun twoFields(agents: (Int, Int) -> Int = { _, _ -> -1 }, actions: String = ""): Simulator {
         val size = 10
-        val model = GrainModel(
+        val model = EntityModel(
             name = "field-meta",
-            grains = listOf(
-                Grain(id = 0, name = "Wall", color = "Violet", movementProbability = 0.0),
-                Grain(id = 1, name = "Other", color = "SkyBlue", movementProbability = 0.0)
+            entities = listOf(
+                Entity(id = 0, name = "Wall", color = "Violet", movementProbability = 0.0),
+                Entity(id = 1, name = "Other", color = "SkyBlue", movementProbability = 0.0)
             ),
             fields = listOf(
                 Field(id = 0, name = "Champ", color = "Orange", speed = 0f, halfLife = 0),

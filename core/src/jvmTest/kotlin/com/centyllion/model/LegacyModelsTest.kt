@@ -68,7 +68,7 @@ class LegacyModelsTest {
                     failures.add("${file.name}: the behaviours were altered")
                     continue
                 }
-                report.add("${file.name}: ${model.grains.size} grains, ${model.behaviours.size} behaviours, ${model.fields.size} fields")
+                report.add("${file.name}: ${model.entities.size} grains, ${model.behaviours.size} behaviours, ${model.fields.size} fields")
             } catch (e: Exception) {
                 failures.add("${file.name}: ${e::class.simpleName}: ${e.message?.take(160)}")
             }

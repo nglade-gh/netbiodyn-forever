@@ -15,7 +15,7 @@ import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** Update plan values for [GrainModel.updatePlan]. */
+/** Update plan values for [EntityModel.updatePlan]. */
 const val PARALLEL_UPDATE_PLAN = "Parallel"
 const val SEQUENTIAL_UPDATE_PLAN = "Sequential"
 
@@ -229,7 +229,7 @@ data class Field(
 }
 
 @Serializable
-data class Grain(
+data class Entity(
     val id: Int = 0,
     override val name: String = "",
     val color: String = "red",
@@ -247,7 +247,7 @@ data class Grain(
     val fieldProductions: Map<Int, Float> = emptyMap(),
     val fieldInfluences: Map<Int, Float> = emptyMap(),
     val fieldPermeable: Map<Int, Float> = emptyMap(),
-    /** Per-wall authorisation for agents of this grain to cross the grid walls
+    /** Per-wall authorisation for agents of this entity to cross the grid walls
      *  (toric wrap-around). Default (all true) is toric everywhere. */
     val boundaryConditions: BoundaryConditions = BoundaryConditions(),
     @Transient override val uuid: Uuid = uuid4(),
@@ -256,7 +256,7 @@ data class Grain(
     @Transient
     val iconName = icon.replace("-", "").lowercase()
 
-    /** Label for grain */
+    /** Label for entity */
     fun label(long: Boolean = false) = when {
         long && description.isNotEmpty() -> description
         name.isNotEmpty() -> name
@@ -289,7 +289,7 @@ data class Grain(
     /** La propriété d'identifiant [id], ou null hors bornes. */
     fun propertyById(id: Int): AgentProperty? = indexedProperties.firstOrNull { it.first == id }?.second
 
-    /** True if an agent of this Grain can move */
+    /** True if an agent of this Entity can move */
     @Transient
     val canMove = movementProbability > 0.0 && allowedDirection.isNotEmpty()
 
@@ -299,19 +299,19 @@ data class Grain(
     @Transient
     val iconString = solidIconNames[icon] ?: "\uf45c"
 
-    fun updateFieldProduction(id: Int, value: Float): Grain {
+    fun updateFieldProduction(id: Int, value: Float): Entity {
         val newFields = fieldProductions.toMutableMap()
         newFields[id] = value
         return copy(fieldProductions = newFields)
     }
 
-    fun updateFieldInfluence(id: Int, value: Float): Grain {
+    fun updateFieldInfluence(id: Int, value: Float): Entity {
         val newFields = fieldInfluences.toMutableMap()
         newFields[id] = value
         return copy(fieldInfluences = newFields)
     }
 
-    fun updateFieldPermeable(id: Int, value: Float): Grain {
+    fun updateFieldPermeable(id: Int, value: Float): Entity {
         val newFields = fieldPermeable.toMutableMap()
         newFields[id] = value
         return copy(fieldPermeable = newFields)
@@ -343,7 +343,7 @@ data class Grain(
                 reaction = listOf(Reaction(productId = id, sourceReactive = 0, allowedDirection = allowedDirection)),
                 fieldInfluences = fieldInfluences,
                 enabled = enabled,
-                grainProxy = GrainProxyBehaviour(id, GrainProxyKind.MOVEMENT)
+                entityProxy = EntityProxyBehaviour(id, EntityProxyKind.MOVEMENT)
             )
             if (behaviourId != null || uuid != null) behaviour.copy(id = behaviourId ?: behaviour.id, uuid = uuid ?: behaviour.uuid)
             else behaviour
@@ -362,7 +362,7 @@ data class Grain(
                 mainProductId = -1,
                 sourceReactive = -1,
                 enabled = enabled,
-                grainProxy = GrainProxyBehaviour(id, GrainProxyKind.HALF_LIFE)
+                entityProxy = EntityProxyBehaviour(id, EntityProxyKind.HALF_LIFE)
             )
             if (behaviourId != null || uuid != null) behaviour.copy(id = behaviourId ?: behaviour.id, uuid = uuid ?: behaviour.uuid)
             else behaviour
@@ -378,52 +378,52 @@ fun halfLifeFromDeathProbability(probability: Double): Int {
 }
 
 /** Préfixe anglais des comportements et systèmes engendrés, retiré si le lien est coupé. */
-const val GRAIN_PROXY_PREFIX = "[From"
+const val ENTITY_PROXY_PREFIX = "[From"
 
 /** Ancien préfixe conservé pour relire et migrer les fichiers existants. */
-const val GRAIN_PROXY_LEGACY_PREFIX = "[From proxy"
+const val ENTITY_PROXY_LEGACY_PREFIX = "[From proxy"
 
 /** Préfixe français des comportements et systèmes engendrés. */
-const val GRAIN_PROXY_FRENCH_PREFIX = "[De"
+const val ENTITY_PROXY_FRENCH_PREFIX = "[De"
 
 /** Préfixe localisé des comportements et systèmes engendrés. */
 fun proxyPrefix(locale: Locale): String =
-    if (locale.name.lowercase().startsWith("fr")) GRAIN_PROXY_FRENCH_PREFIX else GRAIN_PROXY_PREFIX
+    if (locale.name.lowercase().startsWith("fr")) ENTITY_PROXY_FRENCH_PREFIX else ENTITY_PROXY_PREFIX
 
 /** Ancien suffixe (avant le passage au préfixe), retiré aussi pour un modèle déjà enregistré. */
-const val GRAIN_PROXY_SUFFIX = " - from proxy"
+const val ENTITY_PROXY_SUFFIX = " - from proxy"
 
-private val GRAIN_PROXY_MARKERS = listOf(
-    GRAIN_PROXY_LEGACY_PREFIX, GRAIN_PROXY_PREFIX, GRAIN_PROXY_FRENCH_PREFIX
+private val ENTITY_PROXY_MARKERS = listOf(
+    ENTITY_PROXY_LEGACY_PREFIX, ENTITY_PROXY_PREFIX, ENTITY_PROXY_FRENCH_PREFIX
 )
 
 /** Retire le préfixe (ou l'ancien suffixe) des comportements engendrés. */
-fun String.withoutGrainProxyMarker(): String {
-    val withoutSuffix = removeSuffix(GRAIN_PROXY_SUFFIX)
-    val marker = GRAIN_PROXY_MARKERS.firstOrNull { withoutSuffix.startsWith(it) } ?: return withoutSuffix
+fun String.withoutEntityProxyMarker(): String {
+    val withoutSuffix = removeSuffix(ENTITY_PROXY_SUFFIX)
+    val marker = ENTITY_PROXY_MARKERS.firstOrNull { withoutSuffix.startsWith(it) } ?: return withoutSuffix
     val close = withoutSuffix.indexOf("] ")
     return if (close >= 0) withoutSuffix.substring(close + 2) else withoutSuffix.removePrefix(marker).trimStart()
 }
 
 /** Retire le préfixe d'un système d'équation engendré par un champ. */
 fun String.withoutFieldProxyMarker(): String {
-    val marker = GRAIN_PROXY_MARKERS.firstOrNull { startsWith(it) } ?: return this
+    val marker = ENTITY_PROXY_MARKERS.firstOrNull { startsWith(it) } ?: return this
     val close = indexOf("] ")
     return if (close >= 0) substring(close + 2) else removePrefix(marker).trimStart()
 }
 
 /** Type de comportement engendré par un proxy d'agent (déplacement ou demi-vie). */
 @Serializable
-enum class GrainProxyKind {
+enum class EntityProxyKind {
     @SerialName("movement") MOVEMENT,
     @SerialName("half_life") HALF_LIFE,
 }
 
 /** Lien d'un comportement engendré vers le proxy de l'agent qui l'a produit. */
 @Serializable
-data class GrainProxyBehaviour(
-    val grainId: Int,
-    val kind: GrainProxyKind,
+data class EntityProxyBehaviour(
+    @SerialName("grainId") val entityId: Int,
+    val kind: EntityProxyKind,
 )
 
 /**
@@ -432,9 +432,9 @@ data class GrainProxyBehaviour(
  * directions autorisées et influences de champs restent liés au proxy ; tout le reste
  * (prédicats, formule, actions, réactions, produits, propriétés, parois) coupe le lien.
  */
-fun Behaviour.editsOutsideGrainProxy(proposed: Behaviour): Boolean {
-    val proxy = grainProxy ?: return false
-    if (proposed.grainProxy != proxy) return true
+fun Behaviour.editsOutsideEntityProxy(proposed: Behaviour): Boolean {
+    val proxy = entityProxy ?: return false
+    if (proposed.entityProxy != proxy) return true
     if (proposed.formula != formula || proposed.actions != actions ||
         proposed.agePredicate != agePredicate || proposed.agePredicates != agePredicates ||
         proposed.fieldPredicates != fieldPredicates || proposed.agentCountPredicates != agentCountPredicates ||
@@ -443,7 +443,7 @@ fun Behaviour.editsOutsideGrainProxy(proposed: Behaviour): Boolean {
         proposed.boundaryConditions != boundaryConditions
     ) return true
     return when (proxy.kind) {
-        GrainProxyKind.MOVEMENT -> {
+        EntityProxyKind.MOVEMENT -> {
             if (reaction.size != proposed.reaction.size) return true
             if (reaction.size != 1) return true
             val before = reaction[0]
@@ -451,18 +451,18 @@ fun Behaviour.editsOutsideGrainProxy(proposed: Behaviour): Boolean {
             before.reactiveId != after.reactiveId || before.productId != after.productId ||
                     before.sourceReactive != after.sourceReactive || before.transfers != after.transfers
         }
-        GrainProxyKind.HALF_LIFE ->
+        EntityProxyKind.HALF_LIFE ->
             fieldInfluences != proposed.fieldInfluences || reaction != proposed.reaction
     }
 }
 
 /**
- * Reactive of a [Reaction] line that accepts **any occupied neighbour cell**, whatever its grain:
- * the product replaces that neighbour in place, exactly as a reactive naming a grain does.
+ * Reactive of a [Reaction] line that accepts **any occupied neighbour cell**, whatever its entity:
+ * the product replaces that neighbour in place, exactly as a reactive naming a entity does.
  *
  * The value is -3 on purpose. Three id spaces coexist in this model and a new negative number
  * must not be readable as one of the existing ones:
- * - grain ids are >= 0;
+ * - entity ids are >= 0;
  * - in a reaction line, -1 means an empty neighbour cell (and -1 as a product means "no product");
  * - in a count predicate, -1 means "all agents" ([COUNT_ALL_AGENTS]) and -2 means "empty cells"
  *   ([COUNT_EMPTY_CELLS]).
@@ -484,8 +484,8 @@ data class Reaction(
 
 /**
  * True when the neighbour cell holding agent [neighbourId] (-1 for an empty cell) satisfies this
- * reaction line: [ANY_AGENT] accepts any occupied cell, -1 matches an empty cell, and a grain id
- * matches that grain only.
+ * reaction line: [ANY_AGENT] accepts any occupied cell, -1 matches an empty cell, and a entity id
+ * matches that entity only.
  */
 fun Reaction.acceptsNeighbour(neighbourId: Int): Boolean = when (reactiveId) {
     ANY_AGENT -> neighbourId >= 0
@@ -496,12 +496,12 @@ fun Reaction.acceptsNeighbour(neighbourId: Int): Boolean = when (reactiveId) {
 /**
  * Predicate on the number of neighbours.
  * Used to express conditions like "number of Agent_B > 3".
- * If [grainId] is negative, the predicate counts any neighbouring agent
- * (occupied neighbour cells, 8 directions) instead of a specific grain.
+ * If [entityId] is negative, the predicate counts any neighbouring agent
+ * (occupied neighbour cells, 8 directions) instead of a specific entity.
  */
 @Serializable
 data class AgentCountPredicate(
-    @EncodeDefault(EncodeDefault.Mode.ALWAYS) val grainId: Int = -1,
+    @SerialName("grainId") @EncodeDefault(EncodeDefault.Mode.ALWAYS) val entityId: Int = -1,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val op: Operator = Operator.GreaterThanOrEquals,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS) val count: Int = 0
 ) {
@@ -527,9 +527,9 @@ data class AgentCountPredicate(
  * an agent at the left edge cannot wrap to the right edge when moving left,
  * but an agent at the right edge can wrap to the left edge when moving right.
  *
- * Serialization: when a grain is not toric (any wall closed) the whole
+ * Serialization: when a entity is not toric (any wall closed) the whole
  * boundary-conditions object is written with ALL four walls explicit
- * ([EncodeDefault.Mode.ALWAYS]); when the grain is toric everywhere the
+ * ([EncodeDefault.Mode.ALWAYS]); when the entity is toric everywhere the
  * object is omitted entirely (default value).
  *
  * The same class is used by [Behaviour]: a behaviour carries the walls of its
@@ -634,17 +634,17 @@ data class Behaviour(
     val transfers: List<PropertyTransfer> = emptyList(),
     val fieldInfluences: Map<Int, Float> = emptyMap(),
     val reaction: List<Reaction> = emptyList(),
-    /** Identifier of the behaviour, like those of the grains and the fields. */
+    /** Identifier of the behaviour, like those of the entities and the fields. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val id: Int = 0,
     /** False when the behaviour is deactivated: it is never applied. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val enabled: Boolean = true,
     /**
      * Walls of the neighbourhood this behaviour can see, with the same meaning and the same
-     * JSON shape as [Grain.boundaryConditions]: all four true (the default, key omitted) is
+     * JSON shape as [Entity.boundaryConditions]: all four true (the default, key omitted) is
      * toric everywhere, and a false wall makes the neighbours lying beyond it invisible.
      *
      * This is not the authorisation to move across a wall (that one belongs to the product
-     * grain): it restricts the neighbour view used by the count predicates, the condition
+     * entity): it restricts the neighbour view used by the count predicates, the condition
      * formula, the reactions and the field influences of the behaviour.
      */
     val boundaryConditions: BoundaryConditions = BoundaryConditions(),
@@ -653,7 +653,7 @@ data class Behaviour(
      * Absent pour un comportement ordinaire ; jamais écrit quand il n'y a pas de lien, les
      * anciens fichiers restent inchangés.
      */
-    @EncodeDefault(EncodeDefault.Mode.NEVER) val grainProxy: GrainProxyBehaviour? = null,
+    @SerialName("grainProxy") @EncodeDefault(EncodeDefault.Mode.NEVER) val entityProxy: EntityProxyBehaviour? = null,
     @Transient override val uuid: Uuid = uuid4(),
 ) : ModelElement {
 
@@ -670,13 +670,13 @@ data class Behaviour(
         private set
 
     @Transient
-    val reactiveGrainIds = buildList {
+    val reactiveEntityIds = buildList {
         add(mainReactiveId)
         reaction.forEach { add(it.reactiveId) }
     }
 
     @Transient
-    val productGrainIds = buildList {
+    val productEntityIds = buildList {
         add(mainProductId)
         reaction.forEach { add(it.productId) }
     }
@@ -688,8 +688,8 @@ data class Behaviour(
      * True when a [reaction] line accepts [ANY_AGENT] as its reactive.
      *
      * The reaction engine used to pair each reaction with a chosen neighbour by sorting both
-     * lists on the grain id, which a wildcard breaks (a negative sentinel sorts outside the
-     * grain id range and shifts every pair). Such a behaviour is paired by reaction index
+     * lists on the entity id, which a wildcard breaks (a negative sentinel sorts outside the
+     * entity id range and shifts every pair). Such a behaviour is paired by reaction index
      * instead; every other behaviour keeps the historical sorted pairing.
      */
     val hasAnyReactive: Boolean = reaction.any { it.reactiveId == ANY_AGENT }
@@ -803,11 +803,11 @@ data class Behaviour(
     )
 
     /**
-     * Is behavior applicable for given [grain], [age] and [neighbours] ?
+     * Is behavior applicable for given [entity], [age] and [neighbours] ?
      *
      * [simulator] provides the grid state so the condition formula can use
      * `field(id)`, `field(id, dx, dy)` and `agent(x, y)` at any position, in
-     * addition to `count(grainId)`, `age(n)`, `step` (the current simulation
+     * addition to `count(entityId)`, `age(n)`, `step` (the current simulation
      * step) and `x`/`y`/`z` (the [position] of the cell).
      */
     /**
@@ -817,17 +817,17 @@ data class Behaviour(
      * cell: no neighbour list, no per-behaviour map and no evaluator allocation.
      */
     fun applicable(c: CellContext): Boolean {
-        val grain = c.grain
+        val entity = c.entity
         val age = c.age
         // checks main reactive and age
         // mainReactiveId == -1 means the cell must be empty (None -> something)
         if (mainReactiveId == -1) {
-            if (grain != null) return false
+            if (entity != null) return false
         } else if (mainReactiveId == ANY_AGENT) {
             // « Any » : tout agent, quel que soit son type — mais pas une case vide
-            if (grain == null) return false
+            if (entity == null) return false
         } else {
-            if (grain == null || mainReactiveId != grain.id) return false
+            if (entity == null || mainReactiveId != entity.id) return false
         }
         if (!agePredicate.check(age)) return false
         // additional "simulation age" predicates: all of them must hold (AND)
@@ -847,10 +847,10 @@ data class Behaviour(
         // checks agent count predicates (counts are computed once per cell)
         for (p in agentCountPredicates) {
             val actualCount = when {
-                // counting empty cells, then every agent, then one grain type
-                p.grainId == COUNT_EMPTY_CELLS -> if (hidden > 0) c.visibleEmptyCount else c.emptyCount
-                p.grainId == COUNT_ALL_AGENTS -> if (hidden > 0) c.visibleOccupiedCount else c.occupiedCount
-                else -> (if (hidden > 0) c.visibleCounts else c.counts)[p.grainId] ?: 0
+                // counting empty cells, then every agent, then one entity type
+                p.entityId == COUNT_EMPTY_CELLS -> if (hidden > 0) c.visibleEmptyCount else c.emptyCount
+                p.entityId == COUNT_ALL_AGENTS -> if (hidden > 0) c.visibleOccupiedCount else c.occupiedCount
+                else -> (if (hidden > 0) c.visibleCounts else c.counts)[p.entityId] ?: 0
             }
             if (!p.check(actualCount)) return false
         }
@@ -885,7 +885,7 @@ data class Behaviour(
                     // field influence); no match (or out of range) -> 0.
                     val agesList = c.agesBuffer
                     agesList.clear()
-                    agesList.add(if (grain != null) age else 0)
+                    agesList.add(if (entity != null) age else 0)
                     for (r in reaction) {
                         var found = 0
                         for (k in c.neighbourIds.indices) {
@@ -948,13 +948,13 @@ data class Behaviour(
         // checks reactions
         // a reaction with reactiveId == -1 places the product agent into an
         // EMPTY neighbour cell: when that cell lies across a wall, the move is
-        // only allowed if the product grain authorises crossing that wall
-        // (missing product grain -> no restriction). Reactions whose reactive is
-        // a grain id, or ANY_AGENT, transform an agent in place: never restricted.
+        // only allowed if the product entity authorises crossing that wall
+        // (missing product entity -> no restriction). Reactions whose reactive is
+        // a entity id, or ANY_AGENT, transform an agent in place: never restricted.
         // In both cases a neighbour hidden by a closed wall of this behaviour is
         // invisible: it can be neither a reactive nor the target of a product.
         for (r in reaction) {
-            val bc = if (r.reactiveId == -1) c.simulator.model.grainForId(r.productId)?.let { c.simulator.boundaryOf(it) } else null
+            val bc = if (r.reactiveId == -1) c.simulator.model.entityForId(r.productId)?.let { c.simulator.boundaryOf(it) } else null
             if (r.allowedDirection.none { d ->
                     val k = CellContext.DIRECTIONS.indexOf(d)
                     k >= 0 && r.acceptsNeighbour(c.neighbourIds[k]) &&
@@ -965,10 +965,10 @@ data class Behaviour(
         return true
     }
 
-    fun usedGrains(model: GrainModel) =
+    fun usedEntities(model: EntityModel) =
         (reaction.flatMap { listOf(it.reactiveId, it.productId) } + mainReactiveId + mainProductId +
-                agentCountPredicates.map { it.grainId })
-            .filter { it >= 0 }.mapNotNull { model.grainForId(it) }.toSet()
+                agentCountPredicates.map { it.entityId })
+            .filter { it >= 0 }.mapNotNull { model.entityForId(it) }.toSet()
 
 }
 
@@ -1010,7 +1010,7 @@ data class ExecutionBlock(
      * True when this block carries no information of its own: unnamed, enabled, probability
      * 1 and no predicate. Such a block, when it holds every behaviour of the model, is the
      * implicit block of a file written before execution blocks existed, so it does not need
-     * to appear in the saved file (see [GrainModel.forSerialization]).
+     * to appear in the saved file (see [EntityModel.forSerialization]).
      */
     val isTrivial: Boolean
         get() = name.isBlank() && description.isBlank() && enabled && probability == 1.0 &&
@@ -1056,13 +1056,13 @@ data class SimulationModifier(
 ) : ModelElement
 
 @Serializable
-data class GrainModel(
+data class EntityModel(
     override val name: String = "",
     override val description: String = "",
     /** Update plan for simulations using this model: "Parallel" (default) or "Sequential".
      *  Serialized only when it differs from the default. */
     val updatePlan: String = "Parallel",
-    val grains: List<Grain> = emptyList(),
+    @SerialName("grains") val entities: List<Entity> = emptyList(),
     val behaviours: List<Behaviour> = emptyList(),
     /** Execution blocks, in execution order. Absent in files written before blocks existed. */
     val executionBlocks: List<ExecutionBlock> = emptyList(),
@@ -1119,17 +1119,17 @@ data class GrainModel(
      * [behaviours]. A model without any behaviour still gets one empty block, which is the
      * state of a freshly created model. Idempotent: calling it twice changes nothing.
      */
-    fun migrated(locale: Locale = Locales.default): GrainModel {
+    fun migrated(locale: Locale = Locales.default): EntityModel {
         val renamed = behaviours.map { behaviour ->
-            val proxy = behaviour.grainProxy ?: return@map behaviour
-            val grain = grains.firstOrNull { it.id == proxy.grainId } ?: return@map behaviour
-            val oldMarker = behaviour.name.startsWith(GRAIN_PROXY_LEGACY_PREFIX) ||
-                behaviour.name.startsWith(GRAIN_PROXY_PREFIX) ||
-                behaviour.name.startsWith(GRAIN_PROXY_FRENCH_PREFIX)
+            val proxy = behaviour.entityProxy ?: return@map behaviour
+            val entity = entities.firstOrNull { it.id == proxy.entityId } ?: return@map behaviour
+            val oldMarker = behaviour.name.startsWith(ENTITY_PROXY_LEGACY_PREFIX) ||
+                behaviour.name.startsWith(ENTITY_PROXY_PREFIX) ||
+                behaviour.name.startsWith(ENTITY_PROXY_FRENCH_PREFIX)
             if (!oldMarker) return@map behaviour
             val desired = when (proxy.kind) {
-                GrainProxyKind.MOVEMENT -> grain.movementBehaviourName(locale)
-                GrainProxyKind.HALF_LIFE -> grain.halfLifeBehaviourName(locale)
+                EntityProxyKind.MOVEMENT -> entity.movementBehaviourName(locale)
+                EntityProxyKind.HALF_LIFE -> entity.halfLifeBehaviourName(locale)
             }
             if (desired == behaviour.name) behaviour else behaviour.copy(name = desired)
         }
@@ -1174,7 +1174,7 @@ data class GrainModel(
      * traduction en taux est `(formule) - current`, avec dt = 1, pour retrouver exactement la
      * valeur d'origine au pas suivant. Migration idempotente.
      */
-    private fun migratedFieldFormulas(): GrainModel {
+    private fun migratedFieldFormulas(): EntityModel {
         if (fields.none { it.formula.isNotBlank() }) return this
         val owned = equationSystems
             .filter { it.enabled && it.kind in setOf(SYSTEM_KIND_FIELD, SYSTEM_KIND_FORMULA, SYSTEM_KIND_KERNEL) }
@@ -1215,10 +1215,10 @@ data class GrainModel(
     private fun nextBehaviourId(list: List<Behaviour> = behaviours): Int =
         (list.maxOfOrNull { it.id } ?: -1) + 1
 
-    /** Comportement engendré par le proxy [kind] de l'agent [grainId], ou null. */
-    fun generatedBehaviourFor(grainId: Int, kind: GrainProxyKind): Behaviour? =
+    /** Comportement engendré par le proxy [kind] de l'agent [entityId], ou null. */
+    fun generatedBehaviourFor(entityId: Int, kind: EntityProxyKind): Behaviour? =
         behaviours.firstOrNull {
-            it.grainProxy?.grainId == grainId && it.grainProxy.kind == kind
+            it.entityProxy?.entityId == entityId && it.entityProxy.kind == kind
         }
 
     /**
@@ -1231,7 +1231,7 @@ data class GrainModel(
         added: List<Behaviour> = emptyList(),
         removed: Set<Uuid> = emptySet(),
         updated: Map<Uuid, Behaviour> = emptyMap()
-    ): GrainModel {
+    ): EntityModel {
         if (executionBlocks.isEmpty()) return copy(behaviours = newBehaviours)
         var first = true
         val blocks = executionBlocks.map { block ->
@@ -1255,18 +1255,18 @@ data class GrainModel(
      * garde sa ligne jusqu'à la fermeture de l'éditeur. Les nouveaux comportements sont
      * instanciés dans le premier bloc d'exécution.
      */
-    fun withGeneratedBehaviours(locale: Locale = Locales.default): GrainModel {
+    fun withGeneratedBehaviours(locale: Locale = Locales.default): EntityModel {
         val newBehaviours = behaviours.toMutableList()
         val added = mutableListOf<Behaviour>()
-        for (grain in grains) {
-            for (kind in GrainProxyKind.entries) {
+        for (entity in entities) {
+            for (kind in EntityProxyKind.entries) {
                 val exists = newBehaviours.any {
-                    it.grainProxy?.grainId == grain.id && it.grainProxy.kind == kind
+                    it.entityProxy?.entityId == entity.id && it.entityProxy.kind == kind
                 }
                 if (exists) continue
                 val created = when (kind) {
-                    GrainProxyKind.MOVEMENT -> grain.moveBehaviour(nextBehaviourId(newBehaviours), locale = locale)
-                    GrainProxyKind.HALF_LIFE -> grain.halfLifeBehaviour(nextBehaviourId(newBehaviours), locale = locale)
+                    EntityProxyKind.MOVEMENT -> entity.moveBehaviour(nextBehaviourId(newBehaviours), locale = locale)
+                    EntityProxyKind.HALF_LIFE -> entity.halfLifeBehaviour(nextBehaviourId(newBehaviours), locale = locale)
                 } ?: continue
                 newBehaviours.add(created)
                 added.add(created)
@@ -1276,7 +1276,7 @@ data class GrainModel(
         else withBehaviourBlocks(newBehaviours, added = added)
         if (result.executionBlocks.isNotEmpty()) {
             val inBlocks = result.executionBlocks.flatMap { it.behaviours }.mapTo(HashSet()) { it.uuid }
-            val missing = result.behaviours.filter { it.grainProxy != null && it.uuid !in inBlocks }
+            val missing = result.behaviours.filter { it.entityProxy != null && it.uuid !in inBlocks }
             if (missing.isNotEmpty()) {
                 val blocks = result.executionBlocks.toMutableList()
                 blocks[0] = blocks[0].copy(behaviours = blocks[0].behaviours + missing)
@@ -1287,29 +1287,29 @@ data class GrainModel(
     }
 
     /** Recopie les paramètres du proxy de l'agent dans un comportement engendré existant. */
-    private fun Behaviour.updatedFromGrain(
-        grain: Grain, kind: GrainProxyKind, previousGrain: Grain?, locale: Locale
+    private fun Behaviour.updatedFromEntity(
+        entity: Entity, kind: EntityProxyKind, previousEntity: Entity?, locale: Locale
     ): Behaviour {
-        val rename = previousGrain == null || previousGrain.label() != grain.label()
+        val rename = previousEntity == null || previousEntity.label() != entity.label()
         return when (kind) {
-            GrainProxyKind.MOVEMENT -> copy(
-                name = if (rename) grain.movementBehaviourName(locale) else name,
-                probability = grain.movementProbability,
-                mainReactiveId = grain.id,
+            EntityProxyKind.MOVEMENT -> copy(
+                name = if (rename) entity.movementBehaviourName(locale) else name,
+                probability = entity.movementProbability,
+                mainReactiveId = entity.id,
                 mainProductId = -1,
                 sourceReactive = -1,
-                reaction = listOf(Reaction(productId = grain.id, sourceReactive = 0, allowedDirection = grain.allowedDirection)),
-                fieldInfluences = grain.fieldInfluences,
-                grainProxy = GrainProxyBehaviour(grain.id, kind)
+                reaction = listOf(Reaction(productId = entity.id, sourceReactive = 0, allowedDirection = entity.allowedDirection)),
+                fieldInfluences = entity.fieldInfluences,
+                entityProxy = EntityProxyBehaviour(entity.id, kind)
             )
-            GrainProxyKind.HALF_LIFE -> copy(
-                name = if (rename) grain.halfLifeBehaviourName(locale) else name,
-                probability = grain.deathProbability,
-                mainReactiveId = grain.id,
+            EntityProxyKind.HALF_LIFE -> copy(
+                name = if (rename) entity.halfLifeBehaviourName(locale) else name,
+                probability = entity.deathProbability,
+                mainReactiveId = entity.id,
                 mainProductId = -1,
                 sourceReactive = -1,
                 reaction = emptyList(),
-                grainProxy = GrainProxyBehaviour(grain.id, kind)
+                entityProxy = EntityProxyBehaviour(entity.id, kind)
             )
         }
     }
@@ -1320,63 +1320,63 @@ data class GrainModel(
      * l'utilisateur quitte l'édition d'un comportement et à l'ouverture d'un modèle ; pas à
      * chaque frappe, pour ne pas supprimer la ligne pendant qu'on tape 0.
      */
-    fun finalizeGeneratedBehaviours(): GrainModel {
-        if (behaviours.none { it.grainProxy != null }) return this
-        val newGrains = grains.toMutableList()
+    fun finalizeGeneratedBehaviours(): EntityModel {
+        if (behaviours.none { it.entityProxy != null }) return this
+        val newEntities = entities.toMutableList()
         val kept = mutableListOf<Behaviour>()
         val removed = mutableSetOf<Uuid>()
         for (behaviour in behaviours) {
-            val proxy = behaviour.grainProxy
+            val proxy = behaviour.entityProxy
             if (proxy == null) {
                 kept.add(behaviour)
                 continue
             }
-            val index = newGrains.indexOfFirst { it.id == proxy.grainId }
-            val grain = if (index >= 0) newGrains[index] else null
-            val invalid = grain == null || when (proxy.kind) {
-                GrainProxyKind.MOVEMENT -> grain.movementProbability <= 0.0 || behaviour.probability <= 0.0
-                GrainProxyKind.HALF_LIFE -> grain.halfLife <= 0 || behaviour.probability <= 0.0
+            val index = newEntities.indexOfFirst { it.id == proxy.entityId }
+            val entity = if (index >= 0) newEntities[index] else null
+            val invalid = entity == null || when (proxy.kind) {
+                EntityProxyKind.MOVEMENT -> entity.movementProbability <= 0.0 || behaviour.probability <= 0.0
+                EntityProxyKind.HALF_LIFE -> entity.halfLife <= 0 || behaviour.probability <= 0.0
             }
             if (!invalid) {
                 kept.add(behaviour)
                 continue
             }
             removed += behaviour.uuid
-            if (grain != null) {
+            if (entity != null) {
                 val cleared = when (proxy.kind) {
-                    GrainProxyKind.MOVEMENT -> if (grain.movementProbability <= 0.0) grain else grain.copy(movementProbability = 0.0)
-                    GrainProxyKind.HALF_LIFE -> if (grain.halfLife <= 0) grain else grain.copy(halfLife = 0)
+                    EntityProxyKind.MOVEMENT -> if (entity.movementProbability <= 0.0) entity else entity.copy(movementProbability = 0.0)
+                    EntityProxyKind.HALF_LIFE -> if (entity.halfLife <= 0) entity else entity.copy(halfLife = 0)
                 }
-                if (cleared != grain) newGrains[index] = cleared
+                if (cleared != entity) newEntities[index] = cleared
             }
         }
-        if (removed.isEmpty() && newGrains == grains) return this
-        return withBehaviourBlocks(kept, removed = removed).copy(grains = newGrains)
+        if (removed.isEmpty() && newEntities == entities) return this
+        return withBehaviourBlocks(kept, removed = removed).copy(entities = newEntities)
     }
 
     /**
      * Détache un comportement engendré de son proxy : le comportement devient ordinaire
-     * (sans [grainProxy]) et le proxy correspondant de l'agent est remis à zéro. La mise à
+     * (sans [entityProxy]) et le proxy correspondant de l'agent est remis à zéro. La mise à
      * jour du comportement (les champs modifiés par l'utilisateur) est atomique avec la
      * rupture du lien ; les blocs d'exécution suivent le comportement.
      */
-    fun detachGrainProxy(old: Behaviour, edited: Behaviour = old): GrainModel {
+    fun detachEntityProxy(old: Behaviour, edited: Behaviour = old): EntityModel {
         val current = behaviours.firstOrNull { it.uuid == old.uuid } ?: return this
-        val proxy = current.grainProxy ?: return updateBehaviour(current, edited)
+        val proxy = current.entityProxy ?: return updateBehaviour(current, edited)
         val detached = edited.copy(
-            grainProxy = null, id = current.id, name = edited.name.withoutGrainProxyMarker()
+            entityProxy = null, id = current.id, name = edited.name.withoutEntityProxyMarker()
         )
         val updated = updateBehaviour(current, detached)
-        val cleared = updated.grains.map { grain ->
-            if (grain.id != proxy.grainId) grain
+        val cleared = updated.entities.map { entity ->
+            if (entity.id != proxy.entityId) entity
             else when (proxy.kind) {
-                GrainProxyKind.MOVEMENT ->
-                    if (grain.movementProbability == 0.0) grain else grain.copy(movementProbability = 0.0)
-                GrainProxyKind.HALF_LIFE ->
-                    if (grain.halfLife == 0) grain else grain.copy(halfLife = 0)
+                EntityProxyKind.MOVEMENT ->
+                    if (entity.movementProbability == 0.0) entity else entity.copy(movementProbability = 0.0)
+                EntityProxyKind.HALF_LIFE ->
+                    if (entity.halfLife == 0) entity else entity.copy(halfLife = 0)
             }
         }
-        return updated.copy(grains = cleared)
+        return updated.copy(entities = cleared)
     }
 
     /**
@@ -1395,7 +1395,7 @@ data class GrainModel(
      * execution blocks, and stays readable by the previous readers. Loading it back
      * re-creates the same block through [migrated], so the round trip is stable.
      */
-    fun forSerialization(): GrainModel =
+    fun forSerialization(): EntityModel =
         if (hasImplicitBlock) copy(executionBlocks = emptyList()) else this
 
     val label: String
@@ -1407,48 +1407,48 @@ data class GrainModel(
 
     fun findElement(uuid: Uuid): ModelElement? =
         if (uuid == this.uuid) this
-        else grains.find { it.uuid == uuid }
+        else entities.find { it.uuid == uuid }
             ?: behaviours.find { it.uuid == uuid }
             ?: fields.find { it.uuid == uuid }
             ?: measures.find { it.uuid == uuid }
             ?: geometries.find { it.uuid == uuid }
             ?: exports.find { it.uuid == uuid }
 
-    fun grainForId(id: Int) = grains.find { it.id == id }
+    fun entityForId(id: Int) = entities.find { it.id == id }
 
     fun fieldForId(id: Int) = fields.find { it.id == id }
 
-    fun availableGrainName(prefix: String = "Agent"): String = availableName(grains.map(Grain::name), prefix)
+    fun availableEntityName(prefix: String = "Agent"): String = availableName(entities.map(Entity::name), prefix)
 
-    fun availableGrainId(): Int = availableId(grains.map(Grain::id))
+    fun availableEntityId(): Int = availableId(entities.map(Entity::id))
 
     fun availableColor() = availableColor(
-        grains.map(Grain::color) + fields.map(Field::color)
+        entities.map(Entity::color) + fields.map(Field::color)
     )
 
-    fun grainIndex(grain: Grain) = grains.identityFirstIndexOf(grain)
+    fun entityIndex(entity: Entity) = entities.identityFirstIndexOf(entity)
 
-    fun newGrain(prefix: String = "Agent") =
-        Grain(id = availableGrainId(), name = availableGrainName(prefix), color = availableColor())
+    fun newEntity(prefix: String = "Agent") =
+        Entity(id = availableEntityId(), name = availableEntityName(prefix), color = availableColor())
 
-    fun updateGrain(old: Grain, new: Grain, locale: Locale = Locales.default): GrainModel {
-        val grainIndex = grainIndex(old)
-        if (grainIndex < 0) return this
+    fun updateEntity(old: Entity, new: Entity, locale: Locale = Locales.default): EntityModel {
+        val entityIndex = entityIndex(old)
+        if (entityIndex < 0) return this
 
-        val newGrains = grains.toMutableList()
-        newGrains[grainIndex] = new
+        val newEntities = entities.toMutableList()
+        newEntities[entityIndex] = new
         val newBehaviours = behaviours.toMutableList()
         val added = mutableListOf<Behaviour>()
         val removed = mutableSetOf<Uuid>()
         val updated = mutableMapOf<Uuid, Behaviour>()
-        for (kind in GrainProxyKind.entries) {
+        for (kind in EntityProxyKind.entries) {
             val indices = newBehaviours.indices.filter {
-                val proxy = newBehaviours[it].grainProxy
-                proxy != null && (proxy.grainId == old.id || proxy.grainId == new.id) && proxy.kind == kind
+                val proxy = newBehaviours[it].entityProxy
+                proxy != null && (proxy.entityId == old.id || proxy.entityId == new.id) && proxy.kind == kind
             }
             val desired = when (kind) {
-                GrainProxyKind.MOVEMENT -> new.movementProbability > 0.0
-                GrainProxyKind.HALF_LIFE -> new.halfLife > 0
+                EntityProxyKind.MOVEMENT -> new.movementProbability > 0.0
+                EntityProxyKind.HALF_LIFE -> new.halfLife > 0
             }
             if (!desired) {
                 indices.sortedDescending().forEach {
@@ -1457,8 +1457,8 @@ data class GrainModel(
                 }
             } else if (indices.isEmpty()) {
                 val created = when (kind) {
-                    GrainProxyKind.MOVEMENT -> new.moveBehaviour(nextBehaviourId(newBehaviours), locale = locale)
-                    GrainProxyKind.HALF_LIFE -> new.halfLifeBehaviour(nextBehaviourId(newBehaviours), locale = locale)
+                    EntityProxyKind.MOVEMENT -> new.moveBehaviour(nextBehaviourId(newBehaviours), locale = locale)
+                    EntityProxyKind.HALF_LIFE -> new.halfLifeBehaviour(nextBehaviourId(newBehaviours), locale = locale)
                 }
                 if (created != null) {
                     newBehaviours.add(created)
@@ -1466,7 +1466,7 @@ data class GrainModel(
                 }
             } else {
                 val first = indices.first()
-                val replacement = newBehaviours[first].updatedFromGrain(new, kind, old, locale)
+                val replacement = newBehaviours[first].updatedFromEntity(new, kind, old, locale)
                 updated[replacement.uuid] = replacement
                 newBehaviours[first] = replacement
                 indices.drop(1).sortedDescending().forEach {
@@ -1476,38 +1476,38 @@ data class GrainModel(
             }
         }
         return withBehaviourBlocks(newBehaviours, added = added, removed = removed, updated = updated)
-            .copy(grains = newGrains)
+            .copy(entities = newEntities)
     }
 
-    fun dropGrain(grain: Grain): GrainModel {
-        val index = grainIndex(grain)
+    fun dropEntity(entity: Entity): EntityModel {
+        val index = entityIndex(entity)
         if (index < 0) return this
 
-        val newGrains = grains.toMutableList()
-        // removes the grain
-        newGrains.removeAt(index)
+        val newEntities = entities.toMutableList()
+        // removes the entity
+        newEntities.removeAt(index)
 
-        // clears reference to this grain in behaviours; les comportements engendrés par ce grain disparaissent
-        val removed = behaviours.filter { it.grainProxy?.grainId == grain.id }.mapTo(HashSet()) { it.uuid }
-        val newBehaviours = behaviours.filter { it.grainProxy?.grainId != grain.id }.map { behaviour ->
+        // clears reference to this entity in behaviours; les comportements engendrés par ce entity disparaissent
+        val removed = behaviours.filter { it.entityProxy?.entityId == entity.id }.mapTo(HashSet()) { it.uuid }
+        val newBehaviours = behaviours.filter { it.entityProxy?.entityId != entity.id }.map { behaviour ->
             val new = behaviour.copy(
-                mainReactiveId = if (grain.id == behaviour.mainReactiveId) -1 else behaviour.mainReactiveId,
-                mainProductId = if (grain.id == behaviour.mainProductId) -1 else behaviour.mainProductId,
+                mainReactiveId = if (entity.id == behaviour.mainReactiveId) -1 else behaviour.mainReactiveId,
+                mainProductId = if (entity.id == behaviour.mainProductId) -1 else behaviour.mainProductId,
                 reaction = behaviour.reaction.map {
                     val newReaction = it.copy(
-                        reactiveId = if (grain.id == it.reactiveId) -1 else it.reactiveId,
-                        productId = if (grain.id == it.productId) -1 else it.productId
+                        reactiveId = if (entity.id == it.reactiveId) -1 else it.reactiveId,
+                        productId = if (entity.id == it.productId) -1 else it.productId
                     )
                     if (newReaction == it) it else newReaction
                 },
                 agentCountPredicates = behaviour.agentCountPredicates.map {
-                    if (it.grainId == grain.id) it.copy(grainId = -1) else it
+                    if (it.entityId == entity.id) it.copy(entityId = -1) else it
                 }
             )
             if (new == behaviour) behaviour else new
         }
 
-        return withBehaviourBlocks(newBehaviours, removed = removed).copy(grains = newGrains)
+        return withBehaviourBlocks(newBehaviours, removed = removed).copy(entities = newEntities)
     }
 
     fun availableFieldId(): Int = availableId(fields.map(Field::id))
@@ -1523,7 +1523,7 @@ data class GrainModel(
 
     fun fieldIndex(field: Field) = fields.identityFirstIndexOf(field)
 
-    fun updateField(old: Field, new: Field, locale: Locale = Locales.default): GrainModel {
+    fun updateField(old: Field, new: Field, locale: Locale = Locales.default): EntityModel {
         val index = fieldIndex(old)
         if (index < 0) return this
         val newFields = fields.toMutableList()
@@ -1579,9 +1579,9 @@ data class GrainModel(
         if (field.name.isBlank()) return false
         if (field.allowedDirection != Direction.default) return false
         if (field.hasCustomWalls || field.formula.isNotBlank()) return false
-        if (grains.any { grain ->
-                (grain.fieldProductions[field.id] ?: 0f) != 0f ||
-                    (grain.fieldPermeable[field.id] ?: 1f) != 1f
+        if (entities.any { entity ->
+                (entity.fieldProductions[field.id] ?: 0f) != 0f ||
+                    (entity.fieldPermeable[field.id] ?: 1f) != 1f
             }) return false
         if (geometries.any { geometry ->
                 geometry.enabled && geometry.targets.any { target ->
@@ -1613,7 +1613,7 @@ data class GrainModel(
     fun fieldProxySystemName(field: Field, locale: Locale = Locales.default): String =
         "${proxyPrefix(locale)} ${field.label()} (F,${field.id})] ${locale.i18n("Diffusion and half-life")}"
 
-    fun dropField(field: Field): GrainModel {
+    fun dropField(field: Field): EntityModel {
         val index = fieldIndex(field)
         if (index < 0) return this
 
@@ -1621,14 +1621,14 @@ data class GrainModel(
         // removes the field
         fields.removeAt(index)
 
-        // clears reference to this field in grains
-        val newGrains = grains.map { grain ->
-            val new = grain.copy(
-                fieldProductions = grain.fieldProductions.filter { it.key != field.id },
-                fieldInfluences = grain.fieldInfluences.filter { it.key != field.id },
-                fieldPermeable = grain.fieldPermeable.filter { it.key != field.id }
+        // clears reference to this field in entities
+        val newEntities = entities.map { entity ->
+            val new = entity.copy(
+                fieldProductions = entity.fieldProductions.filter { it.key != field.id },
+                fieldInfluences = entity.fieldInfluences.filter { it.key != field.id },
+                fieldPermeable = entity.fieldPermeable.filter { it.key != field.id }
             )
-            if (new == grain) grain else new
+            if (new == entity) entity else new
         }
 
         val newBehaviours = behaviours.map { behaviour ->
@@ -1637,7 +1637,7 @@ data class GrainModel(
         }
 
         return copy(
-            fields = fields, grains = newGrains, behaviours = newBehaviours,
+            fields = fields, entities = newEntities, behaviours = newBehaviours,
             equationSystems = equationSystems.filterNot { it.fieldProxy?.fieldId == field.id },
         )
     }
@@ -1661,13 +1661,13 @@ data class GrainModel(
         )
     }
 
-    fun updateModifier(old: SimulationModifier, new: SimulationModifier): GrainModel =
+    fun updateModifier(old: SimulationModifier, new: SimulationModifier): EntityModel =
         copy(modifiers = modifiers.map { if (it.uuid == old.uuid) new else it })
 
-    fun dropModifier(modifier: SimulationModifier): GrainModel =
+    fun dropModifier(modifier: SimulationModifier): EntityModel =
         copy(modifiers = modifiers.filter { it.uuid != modifier.uuid })
 
-    fun updateEquationSystem(old: EquationSystem, new: EquationSystem): GrainModel {
+    fun updateEquationSystem(old: EquationSystem, new: EquationSystem): EntityModel {
         val current = equationSystems.firstOrNull { it.uuid == old.uuid } ?: return this
         val proxy = current.fieldProxy
         if (proxy != null) {
@@ -1684,7 +1684,7 @@ data class GrainModel(
         return copy(equationSystems = equationSystems.map { if (it.uuid == old.uuid) new else it })
     }
 
-    fun dropEquationSystem(system: EquationSystem): GrainModel {
+    fun dropEquationSystem(system: EquationSystem): EntityModel {
         val current = equationSystems.firstOrNull { it.uuid == system.uuid } ?: return this
         val proxy = current.fieldProxy
         val newFields = if (proxy != null) fields.map { field ->
@@ -1697,7 +1697,7 @@ data class GrainModel(
     }
 
     /** Détache les systèmes engendrés des champs visés par un nouveau système utilisateur. */
-    fun detachFieldProxiesFor(system: EquationSystem): GrainModel {
+    fun detachFieldProxiesFor(system: EquationSystem): EntityModel {
         val targetIds = system.targetFieldIds(this).toSet()
         if (targetIds.isEmpty()) return this
         val proxies = equationSystems.filter { it.fieldProxy?.fieldId in targetIds }
@@ -1717,11 +1717,11 @@ data class GrainModel(
             id = (equationSystems.maxOfOrNull { it.id } ?: -1) + 1,
             target = EquationTarget(
                 kind = SYSTEM_TARGET_AGENT,
-                grain = grains.firstOrNull()?.id ?: -1
+                entity = entities.firstOrNull()?.id ?: -1
             ),
         )
 
-    fun newBehaviour(prefix: String = "Behaviour") = (grains.firstOrNull()?.id ?: -1).let {
+    fun newBehaviour(prefix: String = "Behaviour") = (entities.firstOrNull()?.id ?: -1).let {
         Behaviour(name = availableBehaviourName(prefix), mainReactiveId = it, mainProductId = it, sourceReactive = 0, id = (behaviours.maxOfOrNull { b -> b.id } ?: -1) + 1)
     }
 
@@ -1729,78 +1729,78 @@ data class GrainModel(
     fun duplicateBehaviour(source: Behaviour): Behaviour {
         val newId = (behaviours.maxOfOrNull { it.id } ?: -1) + 1
         return source.copy(
-            name = copyName(source.name.withoutGrainProxyMarker(), behaviours.map { it.name }),
+            name = copyName(source.name.withoutEntityProxyMarker(), behaviours.map { it.name }),
             id = newId,
             uuid = uuid4(),
             // une copie est un comportement ordinaire : elle ne pilote pas le proxy de l'agent
-            grainProxy = null
+            entityProxy = null
         )
     }
 
     fun behaviourIndex(behaviour: Behaviour) = behaviours.identityFirstIndexOf(behaviour)
 
-    fun updateBehaviour(old: Behaviour, new: Behaviour): GrainModel {
+    fun updateBehaviour(old: Behaviour, new: Behaviour): EntityModel {
         val behaviourIndex = behaviourIndex(old)
         if (behaviourIndex < 0) return this
 
         val newBehaviours = behaviours.toMutableList()
         newBehaviours[behaviourIndex] = new
-        var newGrains = grains
-        val proxy = new.grainProxy
+        var newEntities = entities
+        val proxy = new.entityProxy
         if (proxy != null) {
-            val index = grains.indexOfFirst { it.id == proxy.grainId }
+            val index = entities.indexOfFirst { it.id == proxy.entityId }
             if (index >= 0) {
-                val grain = grains[index]
-                val updatedGrain = when (proxy.kind) {
-                    GrainProxyKind.MOVEMENT -> {
-                        val directions = new.reaction.firstOrNull()?.allowedDirection ?: grain.allowedDirection
-                        grain.copy(
+                val entity = entities[index]
+                val updatedEntity = when (proxy.kind) {
+                    EntityProxyKind.MOVEMENT -> {
+                        val directions = new.reaction.firstOrNull()?.allowedDirection ?: entity.allowedDirection
+                        entity.copy(
                             movementProbability = new.probability.coerceIn(0.0, 1.0),
                             allowedDirection = directions,
                             fieldInfluences = new.fieldInfluences
                         )
                     }
-                    GrainProxyKind.HALF_LIFE -> {
+                    EntityProxyKind.HALF_LIFE -> {
                         val p = new.probability.coerceIn(0.0, 1.0)
                         val newHalfLife = when {
                             p <= 0.0 -> 0
-                            abs(p - grain.deathProbability) < 1e-9 -> grain.halfLife
+                            abs(p - entity.deathProbability) < 1e-9 -> entity.halfLife
                             else -> halfLifeFromDeathProbability(p)
                         }
-                        grain.copy(halfLife = newHalfLife)
+                        entity.copy(halfLife = newHalfLife)
                     }
                 }
-                if (updatedGrain != grain) {
-                    newGrains = grains.toMutableList().also { it[index] = updatedGrain }
+                if (updatedEntity != entity) {
+                    newEntities = entities.toMutableList().also { it[index] = updatedEntity }
                 }
             }
         }
         return withBehaviourBlocks(newBehaviours, updated = mapOf(new.uuid to new))
-            .copy(grains = newGrains)
+            .copy(entities = newEntities)
     }
 
-    fun dropBehaviour(behaviour: Behaviour): GrainModel {
+    fun dropBehaviour(behaviour: Behaviour): EntityModel {
         val index = behaviourIndex(behaviour)
         if (index < 0) return this
 
         val newBehaviours = behaviours.toMutableList()
         // removes the field
         newBehaviours.removeAt(index)
-        var newGrains = grains
-        val proxy = behaviour.grainProxy
+        var newEntities = entities
+        val proxy = behaviour.entityProxy
         if (proxy != null) {
-            val grainIndex = grains.indexOfFirst { it.id == proxy.grainId }
-            if (grainIndex >= 0) {
-                val grain = grains[grainIndex]
+            val entityIndex = entities.indexOfFirst { it.id == proxy.entityId }
+            if (entityIndex >= 0) {
+                val entity = entities[entityIndex]
                 val cleared = when (proxy.kind) {
-                    GrainProxyKind.MOVEMENT -> grain.copy(movementProbability = 0.0)
-                    GrainProxyKind.HALF_LIFE -> grain.copy(halfLife = 0)
+                    EntityProxyKind.MOVEMENT -> entity.copy(movementProbability = 0.0)
+                    EntityProxyKind.HALF_LIFE -> entity.copy(halfLife = 0)
                 }
-                if (cleared != grain) newGrains = grains.toMutableList().also { it[grainIndex] = cleared }
+                if (cleared != entity) newEntities = entities.toMutableList().also { it[entityIndex] = cleared }
             }
         }
         return withBehaviourBlocks(newBehaviours, removed = setOf(behaviour.uuid))
-            .copy(grains = newGrains)
+            .copy(entities = newEntities)
     }
 
     fun measureForId(id: Int) = measures.find { it.id == id }
@@ -1822,7 +1822,7 @@ data class GrainModel(
 
     fun measureIndex(measure: Measure) = measures.identityFirstIndexOf(measure)
 
-    fun updateMeasure(old: Measure, new: Measure): GrainModel {
+    fun updateMeasure(old: Measure, new: Measure): EntityModel {
         val index = measureIndex(old)
         if (index < 0) return this
 
@@ -1831,7 +1831,7 @@ data class GrainModel(
         return copy(measures = newMeasures)
     }
 
-    fun dropMeasure(measure: Measure): GrainModel =
+    fun dropMeasure(measure: Measure): EntityModel =
         copy(measures = measures.filter { it.uuid != measure.uuid })
 
     fun geometryForId(id: Int) = geometries.find { it.id == id }
@@ -1853,7 +1853,7 @@ data class GrainModel(
 
     fun geometryIndex(geometry: Geometry) = geometries.identityFirstIndexOf(geometry)
 
-    fun updateGeometry(old: Geometry, new: Geometry): GrainModel {
+    fun updateGeometry(old: Geometry, new: Geometry): EntityModel {
         val index = geometryIndex(old)
         if (index < 0) return this
         val newGeometries = geometries.toMutableList()
@@ -1861,7 +1861,7 @@ data class GrainModel(
         return copy(geometries = newGeometries)
     }
 
-    fun dropGeometry(geometry: Geometry): GrainModel =
+    fun dropGeometry(geometry: Geometry): EntityModel =
         copy(geometries = geometries.filter { it.uuid != geometry.uuid })
 
     fun exportForId(id: Int) = exports.find { it.id == id }
@@ -1897,7 +1897,7 @@ data class GrainModel(
 
     fun exportIndex(export: Export) = exports.identityFirstIndexOf(export)
 
-    fun updateExport(old: Export, new: Export): GrainModel {
+    fun updateExport(old: Export, new: Export): EntityModel {
         val index = exportIndex(old)
         if (index < 0) return this
 
@@ -1906,32 +1906,32 @@ data class GrainModel(
         return copy(exports = newExports)
     }
 
-    fun dropExport(export: Export): GrainModel =
+    fun dropExport(export: Export): EntityModel =
         copy(exports = exports.filter { it.uuid != export.uuid })
 
     /**
-     * Does the given [grain] may change count over the course of a simulation ?
+     * Does the given [entity] may change count over the course of a simulation ?
      */
-    fun doesGrainCountCanChange(grain: Grain): Boolean {
-        return grain.halfLife > 0 || behaviours.map {
+    fun doesEntityCountCanChange(entity: Entity): Boolean {
+        return entity.halfLife > 0 || behaviours.map {
             val reactiveCount =
-                it.reaction.count { it.reactiveId == grain.id } + (if (it.mainReactiveId == grain.id) 1 else 0)
+                it.reaction.count { it.reactiveId == entity.id } + (if (it.mainReactiveId == entity.id) 1 else 0)
             val productCount =
-                it.reaction.count { it.productId == grain.id } + (if (it.mainProductId == grain.id) 1 else 0)
+                it.reaction.count { it.productId == entity.id } + (if (it.mainProductId == entity.id) 1 else 0)
             reactiveCount != productCount
         }.fold(false) { a, p -> a || p }
     }
 
     companion object {
-        val empty = GrainModel()
+        val empty = EntityModel()
 
-        fun new(name: String) = GrainModel(name = name)
+        fun new(name: String) = EntityModel(name = name)
     }
 }
 
 private fun emptyList(size: Int): List<Int> = ArrayList<Int>(size).apply { repeat(size) { add(-1) } }
 
-/** [AgentCountPredicate.grainId] counting every occupied neighbour cell. */
+/** [AgentCountPredicate.entityId] counting every occupied neighbour cell. */
 /**
  * Mutable, reusable description of one cell, filled once per cell per step and shared by
  * every candidate behaviour of that cell. It replaces the former per-cell allocations
@@ -1939,7 +1939,7 @@ private fun emptyList(size: Int): List<Int> = ArrayList<Int>(size).apply { repea
  * one `NetbioDynEvaluator` and two counting maps per formula evaluation).
  */
 /**
- * Comptes de voisins d'une case : un tableau dense indexé par identifiant de grain.
+ * Comptes de voisins d'une case : un tableau dense indexé par identifiant de entity.
  *
  * Remplace le `HashMap<Int, Int>` qui était vidé, rempli puis relu pour chaque case et chaque
  * pas — huit `get`/`put` avec clé et valeur encadrées (`Integer`) et un nœud alloué par type
@@ -1948,7 +1948,7 @@ private fun emptyList(size: Int): List<Int> = ArrayList<Int>(size).apply { repea
  * avant. Un identifiant inconnu rend 0, comme le faisait `map[id] ?: 0`, sans lever.
  */
 class NeighbourCounts(initialSize: Int = DEFAULT_SIZE) {
-    /** Les sentinelles occupent les indices 0 et 1 ; [DEFAULT_SIZE] couvre six grains sans agrandir. */
+    /** Les sentinelles occupent les indices 0 et 1 ; [DEFAULT_SIZE] couvre six entities sans agrandir. */
     private var values: IntArray = IntArray(maxOf(initialSize, OFFSET))
 
     fun clear() {
@@ -1997,7 +1997,7 @@ fun countsOf(vararg pairs: Pair<Int, Int>): NeighbourCounts =
     NeighbourCounts().apply { pairs.forEach { (id, count) -> this[id] = count } }
 
 class CellContext(val simulator: Simulator) {
-    var grain: Grain? = null
+    var entity: Entity? = null
     var age: Int = 0
     var step: Int = 0
     var x: Int = 0
@@ -2019,13 +2019,13 @@ class CellContext(val simulator: Simulator) {
     /** Field id -> slot (or -1 when the field is unknown). */
     var fieldSlot: IntArray = IntArray(0)
 
-    /** Grain id -> number of neighbours of that grain (occupied and empty aggregates included). */
+    /** Entity id -> number of neighbours of that entity (occupied and empty aggregates included). */
     val counts: NeighbourCounts = NeighbourCounts()
 
     var emptyCount: Int = 0
     var occupiedCount: Int = 0
 
-    /** Neighbour grain ids, indexed like [DIRECTIONS]. */
+    /** Neighbour entity ids, indexed like [DIRECTIONS]. */
     val neighbourIds: IntArray = IntArray(DIRECTIONS.size)
 
     /** Neighbour ages, indexed like [DIRECTIONS]. */
@@ -2050,7 +2050,7 @@ class CellContext(val simulator: Simulator) {
     /** Number of directions hidden by [hiddenDirections] (0 for a toric behaviour). */
     var hiddenCount: Int = 0
 
-    /** Grain counts over the neighbours that are not hidden (non-toric behaviours only). */
+    /** Entity counts over the neighbours that are not hidden (non-toric behaviours only). */
     val visibleCounts: NeighbourCounts = NeighbourCounts()
 
     var visibleEmptyCount: Int = 0
@@ -2127,8 +2127,8 @@ class CellContext(val simulator: Simulator) {
 }
 
 /**
- * [AgentCountPredicate.grainId] (and `count(grainId)` in a formula) counting every occupied
- * neighbour cell, whatever its grain.
+ * [AgentCountPredicate.entityId] (and `count(entityId)` in a formula) counting every occupied
+ * neighbour cell, whatever its entity.
  *
  * Do not confuse it with [ANY_AGENT] (-3): both mean "any agent", but this one is a *count*
  * sentinel and [ANY_AGENT] is a *reaction line* sentinel naming a single neighbour. They live in
@@ -2137,7 +2137,7 @@ class CellContext(val simulator: Simulator) {
  */
 const val COUNT_ALL_AGENTS: Int = -1
 
-/** [AgentCountPredicate.grainId] counting the empty neighbour cells. */
+/** [AgentCountPredicate.entityId] counting the empty neighbour cells. */
 const val COUNT_EMPTY_CELLS: Int = -2
 
 /** Seed used by every new simulation, and by the files that do not carry one. */
@@ -2247,7 +2247,7 @@ data class Simulation(
     val seed: Long = DEFAULT_SIMULATION_SEED,
     /** If true, all behaviours are computed from the state at the start of the step (parallel update).
      *  If false, behaviours are applied immediately, so later behaviours see earlier changes.
-     *  Derived from [GrainModel.updatePlan]; not serialized (the plan is stored on the model). */
+     *  Derived from [EntityModel.updatePlan]; not serialized (the plan is stored on the model). */
     @Transient
     val parallelUpdate: Boolean = true,
     /**
@@ -2361,12 +2361,12 @@ data class Simulation(
     val valid
         get() = width > 0 && height > 0 && depth > 0
 
-    /** Cleans the simulation to remove non existing grains */
-    fun cleaned(model: GrainModel): Simulation {
+    /** Cleans the simulation to remove non existing entities */
+    fun cleaned(model: EntityModel): Simulation {
         val newAgents = agents.map {
             val new = when {
                 it < 0 -> -1
-                model.grainForId(it) == null -> -1
+                model.entityForId(it) == null -> -1
                 else -> it
             }
             new
@@ -2421,12 +2421,12 @@ data class Simulation(
 
 @Serializable
 data class ModelAndSimulation(
-    val model: GrainModel,
+    val model: EntityModel,
     val simulation: Simulation,
     val thumbnail: String = ""
 ) {
 
-    /** Returns a copy where [Simulation.parallelUpdate] reflects [GrainModel.updatePlan].
+    /** Returns a copy where [Simulation.parallelUpdate] reflects [EntityModel.updatePlan].
      *  Call after loading a file. */
     fun applyUpdatePlan(): ModelAndSimulation {
         val parallel = !model.isSequentialUpdate
@@ -2452,7 +2452,7 @@ data class ModelAndSimulation(
      * list of actions: these are only editable in expert mode.
      *
      * Fields (creation, field thresholds predicate, field influences), the age
-     * predicate, the neighbour count predicates (with their grain) and the age
+     * predicate, the neighbour count predicates (with their entity) and the age
      * inheritance are editable in normal mode too, so they do not force expert mode.
      */
     val expert: Boolean
@@ -2462,23 +2462,23 @@ data class ModelAndSimulation(
         model = model.copy(name = name, description = description)
     )
 
-    fun updateModel(model: GrainModel): ModelAndSimulation = copy(
+    fun updateModel(model: EntityModel): ModelAndSimulation = copy(
         model = model,
         simulation = simulation.cleaned(model)
     )
 
     fun updateSimulation(simulation: Simulation): ModelAndSimulation = copy(simulation = simulation)
 
-    fun updateGrain(old: Grain, new: Grain, locale: Locale = Locales.default): ModelAndSimulation =
-        updateModel(model.updateGrain(old, new, locale))
+    fun updateEntity(old: Entity, new: Entity, locale: Locale = Locales.default): ModelAndSimulation =
+        updateModel(model.updateEntity(old, new, locale))
 
-    fun addGrain(grain: Grain): ModelAndSimulation =
-        updateModel(model.copy(grains = model.grains + grain))
+    fun addEntity(entity: Entity): ModelAndSimulation =
+        updateModel(model.copy(entities = model.entities + entity))
 
-    fun dropGrain(grain: Grain): ModelAndSimulation =
+    fun dropEntity(entity: Entity): ModelAndSimulation =
         copy(
-            model = model.dropGrain(grain),
-            simulation = simulation.cleaned(model.dropGrain(grain))
+            model = model.dropEntity(entity),
+            simulation = simulation.cleaned(model.dropEntity(entity))
         )
 
     fun addField(field: Field): ModelAndSimulation =
@@ -2538,6 +2538,6 @@ data class ModelAndSimulation(
         updateModel(model.dropEquationSystem(system))
 
     companion object {
-        val empty = ModelAndSimulation(GrainModel.empty, Simulation.empty)
+        val empty = ModelAndSimulation(EntityModel.empty, Simulation.empty)
     }
 }

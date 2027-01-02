@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * must place exactly the same agents as before the wildcard was introduced.
  *
  * The reaction engine pairs each line with a chosen neighbour; the historical pairing sorts both
- * lists on the grain id, and it is kept as is for every behaviour without a wildcard. The
+ * lists on the entity id, and it is kept as is for every behaviour without a wildcard. The
  * signatures below were recorded on the code **before** the wildcard was added (FNV-1a 64 over
  * the agent ids, after 3, 10 and 25 steps) and must never move.
  *

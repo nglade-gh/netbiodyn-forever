@@ -104,7 +104,7 @@ class ActionTest {
     @Test
     fun testActionDiagnose() {
         // invalid actions formula produces a model problem on the "Actions" property
-        val model = GrainModel(grains = listOf(Grain(id = 0, name = "A")))
+        val model = EntityModel(entities = listOf(Entity(id = 0, name = "A")))
         val behaviour = Behaviour(name = "B", mainReactiveId = 0, actions = "AddProduct(0)")
         val problems = buildList { behaviour.diagnose(model, Locales.default, this) }
         assertTrue(problems.any { it.property == "Actions" })
@@ -113,7 +113,7 @@ class ActionTest {
     @Test
     fun testPredicateProblemProperty() {
         // invalid condition formula produces a model problem on the "Predicate" property
-        val model = GrainModel(grains = listOf(Grain(id = 0, name = "A")))
+        val model = EntityModel(entities = listOf(Entity(id = 0, name = "A")))
         val behaviour = Behaviour(name = "B", mainReactiveId = 0, formula = "sin(step)")
         val problems = buildList { behaviour.diagnose(model, Locales.default, this) }
         assertTrue(problems.any { it.property == "Predicate" })
@@ -123,8 +123,8 @@ class ActionTest {
 
     @Test
     fun testAddAction() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(
                     name = "Add B east",
@@ -142,8 +142,8 @@ class ActionTest {
         assertEquals(0, simulator.agents[0])
         assertEquals(1, simulator.agents[1])
         // an occupied target cell is not overwritten
-        val model2 = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model2 = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(
                     name = "Add B east",
@@ -163,8 +163,8 @@ class ActionTest {
 
     @Test
     fun testAddActionToroidal() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(
                     name = "Add B east",
@@ -185,8 +185,8 @@ class ActionTest {
 
     @Test
     fun testRemoveAction() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(
                     name = "Remove east neighbour",
@@ -208,8 +208,8 @@ class ActionTest {
 
     @Test
     fun testMoveAction() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(
                     name = "Move east",
@@ -231,8 +231,8 @@ class ActionTest {
 
     @Test
     fun testMoveActionToEmptyCell() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(
                     name = "Move east",
@@ -254,8 +254,8 @@ class ActionTest {
 
     @Test
     fun testFieldActions() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0)),
             fields = listOf(Field(id = 0, name = "F")),
             behaviours = listOf(
                 Behaviour(
@@ -279,8 +279,8 @@ class ActionTest {
 
     @Test
     fun testClearFieldAction() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0)),
             fields = listOf(Field(id = 0, name = "F", formula = "1.0")),
             behaviours = listOf(
                 Behaviour(
@@ -303,11 +303,11 @@ class ActionTest {
 
     @Test
     fun testCountInActionArguments() {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", halfLife = 0),
-                Grain(id = 1, name = "B", halfLife = 0),
-                Grain(id = 2, name = "C", halfLife = 0)
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", halfLife = 0),
+                Entity(id = 1, name = "B", halfLife = 0),
+                Entity(id = 2, name = "C", halfLife = 0)
             ),
             behaviours = listOf(
                 Behaviour(
@@ -332,8 +332,8 @@ class ActionTest {
 
     @Test
     fun testFieldActionToroidal() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0)),
             fields = listOf(Field(id = 0, name = "F")),
             behaviours = listOf(
                 Behaviour(
@@ -357,9 +357,9 @@ class ActionTest {
 
     @Test
     fun testActionsSerializationRoundTrip() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "T",
-            grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+            entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
             behaviours = listOf(
                 Behaviour(name = "B1", mainReactiveId = 0, mainProductId = 1,
                     actions = "AddProduct(1, 1, 0); Move(0, 0, 0, 0, 1)"),
@@ -395,9 +395,9 @@ class ActionTest {
  */
 class BehaviourActivationTest {
 
-    private fun model() = GrainModel(
+    private fun model() = EntityModel(
         name = "activation",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         behaviours = listOf(
             Behaviour(
                 name = "switch off", mainReactiveId = 0, mainProductId = 0,
@@ -440,9 +440,9 @@ class BehaviourActivationTest {
  */
 class MetaActionOncePerStepTest {
 
-    private fun model(actions: String) = GrainModel(
+    private fun model(actions: String) = EntityModel(
         name = "zones",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         behaviours = listOf(
             Behaviour(
                 name = "seed", mainReactiveId = 0, mainProductId = 0,
@@ -503,9 +503,9 @@ class SimulationModifierTest {
         actions: String = "AddAgent(rect, 0, 0, 5, 2, 2, 4, 4)",
         probability: Double = 1.0,
         enabled: Boolean = true
-    ) = GrainModel(
+    ) = EntityModel(
         name = "modifiers",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
             SimulationModifier(name = "seed", id = 0, formula = formula, actions = actions,
                 probability = probability, enabled = enabled)
@@ -659,9 +659,9 @@ class SimulationModifierTest {
 /** Set(M, id, ON) and Set(M, id, OFF) switch the simulation modifiers on and off at run time. */
 class ModifierUseTest {
 
-    private fun model() = GrainModel(
+    private fun model() = EntityModel(
         name = "use",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
             SimulationModifier(name = "switcher", id = 0, actions = "Set(M, 1, OFF)"),
             SimulationModifier(name = "seeder", id = 1, actions = "AddAgent(rect, 0, 0, 4, 1, 1, 4, 4)"),
@@ -709,9 +709,9 @@ class ModifierUseTest {
 /** DrawLine traces a line of agents between two cells. */
 class DrawLineTest {
 
-    private fun model(actions: String) = GrainModel(
+    private fun model(actions: String) = EntityModel(
         name = "line",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(SimulationModifier(name = "line", id = 0, actions = actions)),
     )
 
@@ -759,9 +759,9 @@ class ActivationTestFunctionsTest {
     @Test
     fun testAModifierSeesItsOwnState() {
         // the modifier switches itself off at the first step: IsModifierActive(0) is true, then false
-        val model = GrainModel(
+        val model = EntityModel(
             name = "tests",
-            grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+            entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
             modifiers = listOf(
                 SimulationModifier(name = "self", id = 0, formula = "IsModifierActive(0)", actions = "Set(M, 0, OFF)"),
                 SimulationModifier(name = "seed", id = 1, formula = "!IsModifierActive(0)", actions = "AddAgent(line, 0, 0, 1000, 0, 0, 3, 0)"),
@@ -781,9 +781,9 @@ class ActivationTestFunctionsTest {
  */
 class ModifierProbabilityTest {
 
-    private fun model(first: Double, second: Double) = GrainModel(
+    private fun model(first: Double, second: Double) = EntityModel(
         name = "probas",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
             SimulationModifier(name = "top", id = 0, probability = first, actions = "AddAgent(line, 0, 0, 1000, 0, 0, 3, 0)"),
             SimulationModifier(name = "bottom", id = 1, probability = second, actions = "AddAgent(line, 0, 0, 1000, 0, 7, 3, 7)"),

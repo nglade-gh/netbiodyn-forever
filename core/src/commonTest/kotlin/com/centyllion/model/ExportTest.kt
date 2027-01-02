@@ -24,19 +24,19 @@ class ExportTest {
         coerceInputValues = true
     }
 
-    private fun modelWithExport(export: Export): GrainModel {
-        val grain = Grain(
+    private fun modelWithExport(export: Export): EntityModel {
+        val entity = Entity(
             id = 0, name = "Proie", movementProbability = 0.0,
             properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "10")),
         )
         val measure = Measure(
             id = 0, name = "Bordure",
             shapes = listOf(MeasureShape.Rect(0, 0, 3, 3)),
-            properties = listOf(MeasureProperty("proies", MeasureOperation.COUNT, grain = 0)),
+            properties = listOf(MeasureProperty("proies", MeasureOperation.COUNT, entity = 0)),
         )
-        return GrainModel(
+        return EntityModel(
             name = "exports",
-            grains = listOf(grain),
+            entities = listOf(entity),
             fields = listOf(Field(id = 0, name = "signal")),
             measures = listOf(measure),
             exports = listOf(export),
@@ -62,7 +62,7 @@ class ExportTest {
     @Test
     fun anOldFileWithoutExportsLoadsWithNoExport() {
         val raw = """{"name":"ancien","grains":[]}"""
-        val model = json.decodeFromString(GrainModel.serializer(), raw)
+        val model = json.decodeFromString(EntityModel.serializer(), raw)
         assertTrue(model.exports.isEmpty(), "clé exports absente = aucun export")
     }
 
@@ -78,12 +78,12 @@ class ExportTest {
                 ExportColumn("vivant", ExportColumnType.BOOLEAN, ExportSource.FORMULA, formula = "count(0) > 0"),
             )
         )
-        val model = GrainModel(exports = listOf(export))
-        val text = json.encodeToString(GrainModel.serializer(), model)
+        val model = EntityModel(exports = listOf(export))
+        val text = json.encodeToString(EntityModel.serializer(), model)
         val obj = Json.parseToJsonElement(text).jsonObject
         val encoded = obj["exports"]!!.toString()
         assertFalse(encoded.contains("\"uuid\""), "uuid transient")
-        val loaded = json.decodeFromString(GrainModel.serializer(), text)
+        val loaded = json.decodeFromString(EntityModel.serializer(), text)
         val back = loaded.exports.single()
         assertEquals(export.copy(uuid = back.uuid), back)
         assertEquals(ExportDecimalSeparator.Comma, back.decimalSeparator)
@@ -125,7 +125,7 @@ class ExportTest {
                 ExportColumn("a", ExportColumnType.NUMBER, ExportSource.MEASURE, measure = 99),
             )
         )
-        val model = GrainModel(exports = listOf(bad))
+        val model = EntityModel(exports = listOf(bad))
         val problems = model.diagnose(English)
         val messages = problems.joinToString("\n") { it.message }
         assertTrue(messages.contains("no name"), messages)
@@ -159,7 +159,7 @@ class ExportTest {
             predicate = "step >= 2",
             columns = listOf(
                 ExportColumn("pas", ExportColumnType.NUMBER, ExportSource.STEP),
-                ExportColumn("proies", ExportColumnType.NUMBER, ExportSource.AGENT_COUNT, grain = 0),
+                ExportColumn("proies", ExportColumnType.NUMBER, ExportSource.AGENT_COUNT, entity = 0),
                 ExportColumn("total", ExportColumnType.NUMBER, ExportSource.TOTAL_AGENTS),
                 ExportColumn("x_moy", ExportColumnType.NUMBER, ExportSource.AGENT_POSITION_X),
                 ExportColumn("y_moy", ExportColumnType.NUMBER, ExportSource.AGENT_POSITION_Y),
@@ -241,7 +241,7 @@ class ExportTest {
                 ExportColumn("b", ExportColumnType.STRING, ExportSource.FORMULA, formula = "\"population(0)\""),
             ),
         )
-        val model = GrainModel(exports = listOf(export)).migrated()
+        val model = EntityModel(exports = listOf(export)).migrated()
         val migrated = model.exports.single()
         assertEquals("count(0) > 1 && count(-1) >= 2 && step > 0", migrated.predicate)
         assertEquals("count(0) + count(-1)", migrated.columns[0].formula)
@@ -253,7 +253,7 @@ class ExportTest {
     @Test
     fun exportGraphicalPredicatesUseCount() {
         val atoms = listOf(
-            ExportAtom(ExportAtomKind.POPULATION, grain = 0, op = Operator.GreaterThan, constant = 3.0),
+            ExportAtom(ExportAtomKind.POPULATION, entity = 0, op = Operator.GreaterThan, constant = 3.0),
             ExportAtom(ExportAtomKind.TOTAL_AGENTS, op = Operator.GreaterThanOrEquals, constant = 5.0),
         )
         val formula = ExportPredicates.toFormula(atoms)
@@ -310,7 +310,7 @@ class ExportTest {
     fun graphicalPredicateRoundTripsOnConjunctionsAndRefusesTheRest() {
         val atoms = listOf(
             ExportAtom(ExportAtomKind.STEP, op = Operator.GreaterThanOrEquals, constant = 2.0),
-            ExportAtom(ExportAtomKind.POPULATION, grain = 0, op = Operator.LessThan, constant = 10.0),
+            ExportAtom(ExportAtomKind.POPULATION, entity = 0, op = Operator.LessThan, constant = 10.0),
             ExportAtom(ExportAtomKind.TOTAL_AGENTS, op = Operator.NotEquals, constant = 0.0),
             ExportAtom(ExportAtomKind.MEASURE, measure = 0, property = "proies", op = Operator.GreaterThan, constant = 1.5),
         )
@@ -323,7 +323,7 @@ class ExportTest {
     @Test
     fun duplicateExportGetsANewIdUuidNameAndFileName() {
         val source = Export(id = 0, name = "Bilan", fileName = "bilan.csv")
-        val model = GrainModel(exports = listOf(source, Export(id = 1, name = "Autre", fileName = "autre.csv")))
+        val model = EntityModel(exports = listOf(source, Export(id = 1, name = "Autre", fileName = "autre.csv")))
         val copy = model.duplicateExport(source)
         assertEquals("Bilan_1", copy.name)
         assertEquals("bilan_1.csv", copy.fileName)

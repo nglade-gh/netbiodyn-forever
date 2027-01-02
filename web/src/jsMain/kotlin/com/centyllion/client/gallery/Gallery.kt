@@ -1,6 +1,6 @@
 package com.centyllion.client.gallery
 
-import com.centyllion.model.Grain
+import com.centyllion.model.Entity
 import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.colorNames
 import com.centyllion.model.colorToRgb
@@ -425,7 +425,7 @@ private val galleryDatabase: dynamic = js("""
 
 /**
  * Thumbnails generated from a model (used when the user adds a model without
- * an image): one pixel per cell, painted with the colour of the grain.
+ * an image): one pixel per cell, painted with the colour of the entity.
  */
 object GalleryThumbnails {
 
@@ -459,19 +459,19 @@ object GalleryThumbnails {
             for (x in 0 until width) {
                 val id = agents.getOrNull(y * width + x) ?: -1
                 if (id < 0) continue
-                val grain = project.model.grainForId(id) ?: continue
-                context.fillStyle = cssColor(grain.color)
+                val entity = project.model.entityForId(id) ?: continue
+                context.fillStyle = cssColor(entity.color)
                 context.fillRect(x.toDouble(), y.toDouble(), 1.0, 1.0)
                 painted++
             }
         }
 
-        val grains = project.model.grains.filter { !it.invisible }
-        if (painted == 0 && grains.isNotEmpty()) {
+        val entities = project.model.entities.filter { !it.invisible }
+        if (painted == 0 && entities.isNotEmpty()) {
             // A project saved before any cell was painted carries no initial
             // grid: a blank card would say nothing about the model, so show a
-            // deterministic preview of its grains instead.
-            paintPreview(context, grains, width, height, project.simulation.seed)
+            // deterministic preview of its entities instead.
+            paintPreview(context, entities, width, height, project.simulation.seed)
         }
 
         return canvas.toDataURL("image/jpeg", QUALITY)
@@ -479,7 +479,7 @@ object GalleryThumbnails {
 
     private fun paintPreview(
         context: CanvasRenderingContext2D,
-        grains: List<Grain>,
+        entities: List<Entity>,
         width: Int, height: Int, seed: Long
     ) {
         // seeded: the same model always gets the same preview
@@ -487,14 +487,14 @@ object GalleryThumbnails {
         for (y in 0 until height) {
             for (x in 0 until width) {
                 if (random.nextDouble() >= PREVIEW_DENSITY) continue
-                val grain = grains[random.nextInt(grains.size)]
-                context.fillStyle = cssColor(grain.color)
+                val entity = entities[random.nextInt(entities.size)]
+                context.fillStyle = cssColor(entity.color)
                 context.fillRect(x.toDouble(), y.toDouble(), 1.0, 1.0)
             }
         }
     }
 
-    /** CSS colour of a grain: the named colours of the model, or the value as is. */
+    /** CSS colour of a entity: the named colours of the model, or the value as is. */
     fun cssColor(name: String): String {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return "#000000"

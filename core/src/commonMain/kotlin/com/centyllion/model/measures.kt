@@ -132,7 +132,7 @@ sealed class MeasureShape {
 
     /**
      * Un motif (stencil) posé en (x, y) : son texte est analysé par [parseStencil], ses cases
-     * pleines — quel que soit le type de grain qui y figure — deviennent des capteurs
+     * pleines — quel que soit le type de entity qui y figure — deviennent des capteurs
      * élémentaires. Un texte illisible ne couvre aucune case ; le diagnostic le signale.
      */
     @Serializable
@@ -171,7 +171,7 @@ enum class MeasureOperation {
 }
 
 /**
- * Une propriété de mesure : un nom, une opération, et l'argument de l'opération — un type de grain
+ * Une propriété de mesure : un nom, une opération, et l'argument de l'opération — un type de entity
  * pour `count`/`density`, un nom de propriété d'agent pour `sum`/`mean`/`min`/`max`.
  *
  * `area` ne prend aucun argument et rend la surface du capteur en cases.
@@ -180,8 +180,8 @@ enum class MeasureOperation {
 data class MeasureProperty(
     val name: String = "",
     val operation: MeasureOperation = MeasureOperation.COUNT,
-    /** Identifiant de grain pour `count`/`density`. */
-    val grain: Int? = null,
+    /** Identifiant de entity pour `count`/`density`. */
+    @SerialName("grain") val entity: Int? = null,
     /** Nom de la propriété d'agent pour `sum`/`mean`/`min`/`max`. */
     val property: String? = null,
 )
@@ -336,22 +336,22 @@ data class Measure(
             MeasureOperation.AREA -> cells.size.toDouble()
 
             MeasureOperation.COUNT -> {
-                val grain = measure.grain ?: return null
-                cells.count { simulator.agents[it] == grain }.toDouble()
+                val entity = measure.entity ?: return null
+                cells.count { simulator.agents[it] == entity }.toDouble()
             }
 
             MeasureOperation.DENSITY -> {
-                val grain = measure.grain ?: return null
+                val entity = measure.entity ?: return null
                 if (cells.isEmpty()) 0.0
-                else cells.count { simulator.agents[it] == grain }.toDouble() / cells.size
+                else cells.count { simulator.agents[it] == entity }.toDouble() / cells.size
             }
 
             else -> {
                 val name = measure.property ?: return null
                 val values = ArrayList<Double>(cells.size)
                 for (cell in cells) {
-                    val grain = simulator.model.grainForId(simulator.agents[cell]) ?: continue
-                    if (grain.property(name) == null) continue
+                    val entity = simulator.model.entityForId(simulator.agents[cell]) ?: continue
+                    if (entity.property(name) == null) continue
                     // l'âge n'a pas de magasin de propriétés : il se lit par ageAt, comme partout
                     if (name == AGE_PROPERTY) {
                         values.add(simulator.ageAt(cell).toDouble())

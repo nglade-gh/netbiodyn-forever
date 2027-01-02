@@ -10,10 +10,10 @@ import kotlin.test.assertTrue
  */
 class SimulationRandomTest {
 
-    /** Two grains on a 30x30 grid; grain 0 moves randomly, so the trajectory depends on draws. */
-    private fun movingModel() = GrainModel(
+    /** Two entities on a 30x30 grid; entity 0 moves randomly, so the trajectory depends on draws. */
+    private fun movingModel() = EntityModel(
         name = "moves",
-        grains = listOf(Grain(id = 0, name = "walker", movementProbability = 1.0)),
+        entities = listOf(Entity(id = 0, name = "walker", movementProbability = 1.0)),
         behaviours = listOf(Behaviour(name = "noop", mainReactiveId = 0, mainProductId = 0))
     )
 

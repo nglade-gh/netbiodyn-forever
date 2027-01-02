@@ -3,7 +3,7 @@ package com.centyllion.client.controller.model
 import bulma.*
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.Geometry
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import kotlinx.browser.document
 import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.HTMLLabelElement
@@ -21,8 +21,8 @@ import kotlin.properties.Delegates.observable
 class GeometryDisplayController(
     val page: BulmaPage,
     geometry: Geometry,
-    model: GrainModel
-) : Controller<Geometry, GrainModel, Column> {
+    model: EntityModel
+) : Controller<Geometry, EntityModel, Column> {
 
     var onDelete: () -> Unit = { }
 
@@ -36,7 +36,7 @@ class GeometryDisplayController(
         if (old != new) refresh()
     }
 
-    override var context: GrainModel by observable(model) { _, old, new ->
+    override var context: EntityModel by observable(model) { _, old, new ->
         if (old != new) refresh()
     }
 

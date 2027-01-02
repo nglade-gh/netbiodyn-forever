@@ -13,10 +13,10 @@ class FieldPermeabilityTest {
         for (y in 1..5) for (x in 1..5) {
             if (x == 1 || x == 5 || y == 1 || y == 5) agents[y * size + x] = 0
         }
-        val model = GrainModel(
+        val model = EntityModel(
             name = "permeability",
-            grains = listOf(
-                Grain(
+            entities = listOf(
+                Entity(
                     id = 0, name = "Wall", color = "Violet",
                     movementProbability = 0.0, fieldPermeable = mapOf(0 to 0f)
                 )
@@ -49,7 +49,7 @@ class FieldPermeabilityTest {
 
     @Test
     fun uniformFieldWithoutHalfLifeIsConservedAcrossAWholeStep() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "conservation",
             fields = listOf(Field(id = 0, name = "Champ", color = "Orange", speed = 0.8f, halfLife = 0))
         )

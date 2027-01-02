@@ -9,9 +9,9 @@ import kotlin.test.assertTrue
 /** Harmonisation du langage : formes explicites, id du monde, AddProduct, capteurs sans Within. */
 class LanguageHarmonisationTest {
 
-    private fun metaModel(actions: String, grains: Int = 1) = GrainModel(
+    private fun metaModel(actions: String, entities: Int = 1) = EntityModel(
         name = "lang",
-        grains = (0 until grains).map { Grain(id = it, name = "G$it", movementProbability = 0.0) },
+        entities = (0 until entities).map { Entity(id = it, name = "G$it", movementProbability = 0.0) },
         modifiers = listOf(SimulationModifier(name = "m", id = 0, actions = actions, probability = 1.0)),
     )
 
@@ -49,11 +49,11 @@ class LanguageHarmonisationTest {
 
     @Test
     fun addProductNeighbourhoodAddsUpToN() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "near",
-            grains = listOf(
-                Grain(id = 0, name = "A", movementProbability = 0.0),
-                Grain(id = 1, name = "B", movementProbability = 0.0),
+            entities = listOf(
+                Entity(id = 0, name = "A", movementProbability = 0.0),
+                Entity(id = 1, name = "B", movementProbability = 0.0),
             ),
             behaviours = listOf(
                 Behaviour(
@@ -72,11 +72,11 @@ class LanguageHarmonisationTest {
     @Test
     fun addProductFollowsBehaviourWalls() {
         fun run(walls: BoundaryConditions): Int {
-            val model = GrainModel(
+            val model = EntityModel(
                 name = "wall",
-                grains = listOf(
-                    Grain(id = 0, name = "A", movementProbability = 0.0),
-                    Grain(id = 1, name = "B", movementProbability = 0.0),
+                entities = listOf(
+                    Entity(id = 0, name = "A", movementProbability = 0.0),
+                    Entity(id = 1, name = "B", movementProbability = 0.0),
                 ),
                 behaviours = listOf(
                     Behaviour(

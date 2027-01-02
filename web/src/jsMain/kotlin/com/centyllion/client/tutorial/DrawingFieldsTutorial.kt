@@ -3,11 +3,11 @@ package com.centyllion.client.tutorial
 import bulma.*
 import com.centyllion.client.ExpertiseMode
 import com.centyllion.client.controller.model.FieldEditController
-import com.centyllion.client.controller.model.GrainEditController
+import com.centyllion.client.controller.model.EntityEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
 import com.centyllion.model.EditTool
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.createSimulation
 import org.w3c.dom.HTMLElement
@@ -43,13 +43,13 @@ class DrawingFieldsTutorial(
 
     override fun prepare() {
         page.model = ModelAndSimulation(
-            model = GrainModel(name = "Frames and fields", grains = emptyList(), fields = emptyList()),
+            model = EntityModel(name = "Frames and fields", entities = emptyList(), fields = emptyList()),
             simulation = createSimulation("Frames and fields", size = 100) { -1 }
         )
         page.mode = ExpertiseMode.Advanced
         page.modelController.editionTabPages.selectedPage = page.modelController.editionItem
         page.simulationController.showDrawingMode()
-        view.selectedGrain = null
+        view.selectedEntity = null
         view.fillShapes = true
         startStep = simulator.step
         rectangleCount = 0
@@ -62,9 +62,9 @@ class DrawingFieldsTutorial(
         targetOr(view.simulationCanvas.root, page.modelController.editionTabs.root)
     }
 
-    private fun grainRow(): HTMLElement {
-        val root = page.modelController.grainsController.dataControllers.firstOrNull()?.root
-            ?: page.modelController.grainsController.root
+    private fun entityRow(): HTMLElement {
+        val root = page.modelController.entitiesController.dataControllers.firstOrNull()?.root
+            ?: page.modelController.entitiesController.root
         return (root.querySelector(".box") as? HTMLElement) ?: root
     }
 
@@ -120,8 +120,8 @@ class DrawingFieldsTutorial(
             content = listOf(
                 p(i18n("The model is empty. Click the + button of the Agents section to create an agent type."))
             ),
-            selector = { page.modelController.addGrainButton.root },
-            validated = { page.model.model.grains.isNotEmpty() }
+            selector = { page.modelController.addEntityButton.root },
+            validated = { page.model.model.entities.isNotEmpty() }
         ),
         TutorialStep(
             title = i18n("Create the first field"),
@@ -149,10 +149,10 @@ class DrawingFieldsTutorial(
             content = listOf(
                 p(i18n("Click the agent row in the explorer to open its editor and make its permeability visible."))
             ),
-            selector = { grainRow() },
+            selector = { entityRow() },
             validated = {
                 page.modelController.selected
-                    ?.takeInstance<com.centyllion.model.Grain>()?.id == 0
+                    ?.takeInstance<com.centyllion.model.Entity>()?.id == 0
             }
         ),
         TutorialStep(
@@ -162,11 +162,11 @@ class DrawingFieldsTutorial(
             ),
             selector = {
                 page.modelController.editorController
-                    .takeInstance<GrainEditController>()
+                    .takeInstance<EntityEditController>()
                     ?.fieldPermeableController?.dataControllers?.firstOrNull()?.root
-                    ?: page.modelController.addGrainButton.root
+                    ?: page.modelController.addEntityButton.root
             },
-            validated = { (page.model.model.grains.firstOrNull()?.fieldPermeable?.get(0) ?: 1f) <= 0f }
+            validated = { (page.model.model.entities.firstOrNull()?.fieldPermeable?.get(0) ?: 1f) <= 0f }
         ),
         TutorialStep(
             title = i18n("Open the simulation"),

@@ -49,7 +49,7 @@ import kotlin.random.Random
  * (agents + field overlay), scaled to the display canvas with nearest-neighbour
  * interpolation, then the grid and the tool preview are drawn on top. There is
  * no 3D scene, no lighting and no perspective: an agent always has exactly the
- * colour of its grain.
+ * colour of its entity.
  *
  * Interactions are the same as before (pen, line, square, spray, eraser, move
  * to pan, zoom with the wheel, fullscreen, thumbnails), plus a rectangle
@@ -72,7 +72,7 @@ private enum class DrawingMode { None, Agent, Field }
 
 class SimulatorViewController(
     simulator: Simulator, val page: BulmaPage, readOnly: Boolean = true,
-    initialSelectedGrain: Grain? = null,
+    initialSelectedEntity: Entity? = null,
     val onPointerMove: (x: Int, y: Int) -> Unit = { _, _ -> },
     var onUpdate: (ended: Boolean, new: Simulator, SimulatorViewController) -> Unit = { _, _, _ -> }
 ) : NoContextController<Simulator, BulmaElement>() {
@@ -117,7 +117,7 @@ class SimulatorViewController(
             render()
         }
 
-    var selectedGrain: Grain? by observable(initialSelectedGrain) { _, old, new ->
+    var selectedEntity: Entity? by observable(initialSelectedEntity) { _, old, new ->
         if (old != new) {
             refreshDrawingFieldSelection()
             render()
@@ -130,7 +130,7 @@ class SimulatorViewController(
             // mirrors for the state tests (IsToricSelectionOn, IsVisible...)
             pushEditionState()
             onUpdate(true, new, this)
-            if (old.model.grains != new.model.grains || old.model.fields != new.model.fields) {
+            if (old.model.entities != new.model.entities || old.model.fields != new.model.fields) {
                 invalidateColors()
             }
             // the drawing area depends on the grid: a new simulation (other project, other
@@ -211,12 +211,12 @@ class SimulatorViewController(
         "function() { return window.getSelection ? window.getSelection().toString() : ''; }"
     )
 
-    /** grain id -> packed RGBA (little endian: r, g, b, a in memory order). */
-    private var grainColors: IntArray = IntArray(0)
+    /** entity id -> packed RGBA (little endian: r, g, b, a in memory order). */
+    private var entityColors: IntArray = IntArray(0)
 
-    /** grain id -> CSS colour of the grain, "" when the id is unknown: used by the preview. */
-    private var grainColorCss: Array<String> = emptyArray()
-    private var grainVisible: BooleanArray = BooleanArray(0)
+    /** entity id -> CSS colour of the entity, "" when the id is unknown: used by the preview. */
+    private var entityColorCss: Array<String> = emptyArray()
+    private var entityVisible: BooleanArray = BooleanArray(0)
 
     /**
      * Propriété encodée dans la saturation des agents (`null` : aucune, chaque agent garde sa
@@ -348,20 +348,20 @@ class SimulatorViewController(
 
     private fun rebuildColors() {
         val model = data.model
-        val maxId = model.grains.maxOfOrNull { it.id } ?: -1
+        val maxId = model.entities.maxOfOrNull { it.id } ?: -1
         val colors = IntArray(maxId + 1) { -1 }
-        model.grains.forEach { grain ->
-            if (grain.id in colors.indices) colors[grain.id] = packed(grain.color, Triple(0, 128, 0))
+        model.entities.forEach { entity ->
+            if (entity.id in colors.indices) colors[entity.id] = packed(entity.color, Triple(0, 128, 0))
         }
-        grainColors = colors
-        // CSS colour of each grain, for the translucent cells of the paste preview: the packed
+        entityColors = colors
+        // CSS colour of each entity, for the translucent cells of the paste preview: the packed
         // int is not usable directly (its alpha byte makes it negative)
         val css = Array(colors.size) { "" }
-        model.grains.forEach { grain -> if (grain.id in css.indices) css[grain.id] = colorHex(grain.color) }
-        grainColorCss = css
-        val hidden = page.appContext.hiddenGrainIds
-        grainVisible = BooleanArray(colors.size) { index ->
-            model.grains.any { it.id == index && !it.invisible && index !in hidden }
+        model.entities.forEach { entity -> if (entity.id in css.indices) css[entity.id] = colorHex(entity.color) }
+        entityColorCss = css
+        val hidden = page.appContext.hiddenEntityIds
+        entityVisible = BooleanArray(colors.size) { index ->
+            model.entities.any { it.id == index && !it.invisible && index !in hidden }
         }
         background = packed(data.displaySettings.backgroundColor ?: "Grey", Triple(128, 128, 128))
         colorsValid = true
@@ -546,7 +546,7 @@ class SimulatorViewController(
         val overlay = overlayPixels
         for (i in 0 until count) {
             val id = agents[i]
-            val visible = id >= 0 && id < grainColors.size && grainVisible[id]
+            val visible = id >= 0 && id < entityColors.size && entityVisible[id]
             val chosen = if (visible) encodedColor(i, id, encoded) else null
             val color = chosen ?: background
             val p = i * 4
@@ -632,9 +632,9 @@ class SimulatorViewController(
         saturationPalette = IntArray(0)
     }
 
-    /** Valeur numérique de [property] pour l'agent [grainId] de la case [index], null s'il ne l'a pas. */
-    private fun numericProperty(index: Int, grainId: Int, property: String): Double? {
-        if (data.model.grainForId(grainId)?.property(property) == null) return null
+    /** Valeur numérique de [property] pour l'agent [entityId] de la case [index], null s'il ne l'a pas. */
+    private fun numericProperty(index: Int, entityId: Int, property: String): Double? {
+        if (data.model.entityForId(entityId)?.property(property) == null) return null
         return when (val value = data.propertyValue(index, property)) {
             is PropertyValue.Integer -> value.value.toDouble()
             is PropertyValue.Real -> value.value
@@ -661,31 +661,31 @@ class SimulatorViewController(
      * Couleur d'un agent, saturée selon la propriété encodée. `null` quand l'agent n'a pas la
      * propriété et que « Display others » est décoché : il n'est alors pas dessiné.
      */
-    private fun encodedColor(index: Int, grainId: Int, property: String?): Int? {
-        if (property == null) return grainColors[grainId]
-        val value = numericProperty(index, grainId, property)
+    private fun encodedColor(index: Int, entityId: Int, property: String?): Int? {
+        if (property == null) return entityColors[entityId]
+        val value = numericProperty(index, entityId, property)
         if (value == null) {
-            return if (displayOthers) saturateColor(grainColors[grainId], 1.0) else null
+            return if (displayOthers) saturateColor(entityColors[entityId], 1.0) else null
         }
         val range = saturationMaxValue - saturationMinValue
         // un booléen garde son échelle 0/1 même quand toutes les cases ont la même valeur :
         // sinon une bande entièrement FALSE (plage nulle) serait peinte à saturation 1.0,
         // exactement comme une case TRUE, et « tout est vrai » se lirait à tort
-        val boolean = data.model.grainForId(grainId)?.property(property)?.type == PropertyType.BOOL
+        val boolean = data.model.entityForId(entityId)?.property(property)?.type == PropertyType.BOOL
         val ratio = if (boolean) value.coerceIn(0.0, 1.0)
         else if (range <= 0.0) 1.0
         else ((value - saturationMinValue) / range).coerceIn(0.0, 1.0)
         val bins = SATURATION_BINS
         val bin = (ratio * (bins - 1)).toInt().coerceIn(0, bins - 1)
-        if (saturationPalette.size != grainColors.size * bins) {
-            saturationPalette = IntArray(grainColors.size * bins)
+        if (saturationPalette.size != entityColors.size * bins) {
+            saturationPalette = IntArray(entityColors.size * bins)
         }
-        val slot = grainId * bins + bin
+        val slot = entityId * bins + bin
         var color = saturationPalette[slot]
         if (color == 0) {
             val low = data.displaySettings.saturationMin.coerceIn(0.0, 1.0)
             val saturation = low + (1.0 - low) * (bin.toDouble() / (bins - 1))
-            color = saturateColor(grainColors[grainId], saturation)
+            color = saturateColor(entityColors[entityId], saturation)
             saturationPalette[slot] = color
         }
         return color
@@ -1025,7 +1025,7 @@ class SimulatorViewController(
         }
         ctx.fillStyle = when (selectedTool) {
             EditTool.Eraser -> "rgba(0, 0, 0, 0.9)"
-            else -> selectedGrain?.color?.let { colorHex(it) } ?: "#338033"
+            else -> selectedEntity?.color?.let { colorHex(it) } ?: "#338033"
         }
         if (half <= 1) {
             ctx.fillRect(offsetX + hoverX * cellPx, offsetY + hoverY * cellPx, cellPx, cellPx)
@@ -1232,7 +1232,7 @@ class SimulatorViewController(
         })
     }
 
-    fun writeGrain(i: Int, j: Int, id: Int) = data.simulation.toIndex(i, j).let { index ->
+    fun writeEntity(i: Int, j: Int, id: Int) = data.simulation.toIndex(i, j).let { index ->
         if (data.idAtIndex(index) < 0) data.setIdAtIndex(index, id)
     }
 
@@ -1496,34 +1496,34 @@ class SimulatorViewController(
         }
         when (selectedTool) {
             EditTool.Pen -> if (drawStep >= 0) {
-                selectedGrain?.id?.let { id -> circle(simulationX, simulationY) { i, j -> writeGrain(i, j, id) } }
+                selectedEntity?.id?.let { id -> circle(simulationX, simulationY) { i, j -> writeEntity(i, j, id) } }
             }
 
-            EditTool.Line -> selectedGrain?.id?.let { id ->
+            EditTool.Line -> selectedEntity?.id?.let { id ->
                 if (drawStep == -1) {
-                    line(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j -> writeGrain(i, j, id) }
+                    line(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j -> writeEntity(i, j, id) }
                 }
             }
 
-            EditTool.Square -> selectedGrain?.id?.let { id ->
+            EditTool.Square -> selectedEntity?.id?.let { id ->
                 if (drawStep == -1) {
-                    square(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j -> writeGrain(i, j, id) }
+                    square(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j -> writeEntity(i, j, id) }
                 }
             }
 
-            EditTool.Circle -> selectedGrain?.id?.let { id ->
+            EditTool.Circle -> selectedEntity?.id?.let { id ->
                 if (drawStep == -1) {
                     circleShape(simulationSourceX, simulationSourceY, simulationX, simulationY) { i, j ->
-                        writeGrain(i, j, id)
+                        writeEntity(i, j, id)
                     }
                 }
             }
 
             EditTool.Spray -> if (drawStep >= 0) {
-                selectedGrain?.id?.let { id ->
+                selectedEntity?.id?.let { id ->
                     val sprayDensity = 0.005
                     circle(simulationX, simulationY) { i, j ->
-                        if (Random.nextDouble() < sprayDensity) writeGrain(i, j, id)
+                        if (Random.nextDouble() < sprayDensity) writeEntity(i, j, id)
                     }
                 }
             }
@@ -1561,7 +1561,7 @@ class SimulatorViewController(
     private var selectCurrentX = 0
     private var selectCurrentY = 0
 
-    /** Last extraction: a visible grain id per cell, or -1 for an empty (or masked) cell. */
+    /** Last extraction: a visible entity id per cell, or -1 for an empty (or masked) cell. */
     private var clipboard: IntArray? = null
     private var clipboardWidth = 0
     private var clipboardHeight = 0
@@ -1691,14 +1691,14 @@ class SimulatorViewController(
 
     /**
      * Copies the edition state owned by the view into the simulator: the two switches and the
-     * hidden grain ids. The core needs it for the state tests of a modifier condition
+     * hidden entity ids. The core needs it for the state tests of a modifier condition
      * (IsToricSelectionOn, IsOverwritingOn, IsVisible), which is why the mirror is refreshed at
      * start-up, on every widget change and after each applied grid command.
      */
     private fun pushEditionState() {
         data.toricSelectionOn = toricPaste
         data.overwritingOn = overwriteOnPaste
-        data.hiddenGrains = page.appContext.hiddenGrainIds.toSet()
+        data.hiddenEntities = page.appContext.hiddenEntityIds.toSet()
     }
 
     /**
@@ -1722,7 +1722,7 @@ class SimulatorViewController(
         val agents = data.currentAgents
         if (index < 0 || index >= agents.size) return -1
         val id = agents[index]
-        return if (id >= 0 && id < grainVisible.size && grainVisible[id]) id else -1
+        return if (id >= 0 && id < entityVisible.size && entityVisible[id]) id else -1
     }
 
     /** Rectangle spanned by two cells, both included. */
@@ -1844,7 +1844,7 @@ class SimulatorViewController(
         ctx.save()
         ctx.fillStyle = "rgba(0, 0, 0, 0.30)"
         ctx.fillRect(left, top, width, height)
-        // dark then light outline: the frame stays readable on any grain colour
+        // dark then light outline: the frame stays readable on any entity colour
         ctx.strokeStyle = "rgba(0, 0, 0, 0.85)"
         ctx.lineWidth = 3.0
         ctx.strokeRect(left, top, width, height)
@@ -1858,7 +1858,7 @@ class SimulatorViewController(
      * Frame of the paste under the mouse: same top-left cell, same size in cells and same
      * pixel -> cell mapping as [pasteSelection], so it shows exactly what a paste would write.
      * Its style follows the paste mode, and it is not the selection frame (no dark veil).
-     * The memorised cells are also painted in their grain colour (translucent), so the shape
+     * The memorised cells are also painted in their entity colour (translucent), so the shape
      * of the extraction - especially after a rotation or a flip - is visible before pasting.
      * It is drawn by [render], so it follows the mouse, never flickers and adds no listener.
      * It only exists while a copy or a cut waits for its paste: see [clipboardPasted].
@@ -1906,8 +1906,8 @@ class SimulatorViewController(
                 val x = if (toricPaste) wrapCoordinate(pastedX, simulation.width) else pastedX
                 if (!simulation.positionInside(x, y)) continue
                 val id = cells[row * clipboardWidth + column]
-                if (id < 0 || id >= grainVisible.size || !grainVisible[id]) continue
-                val color = grainColorCss.getOrNull(id) ?: ""
+                if (id < 0 || id >= entityVisible.size || !entityVisible[id]) continue
+                val color = entityColorCss.getOrNull(id) ?: ""
                 if (color.isEmpty()) continue
                 ctx.fillStyle = color
                 ctx.fillRect(offsetX + x * cellScale, offsetY + y * cellScale, cellScale, cellScale)
@@ -1998,7 +1998,7 @@ class SimulatorViewController(
      * paste shortcuts, and writes with the current "Écraser" and "Torique ?" rules — the stencil
      * brings no rule of its own.
      *
-     * The cells designating a grain the model does not have become empty (the paste then leaves
+     * The cells designating a entity the model does not have become empty (the paste then leaves
      * them alone, unless "Écraser" is on) and are reported once in the journal, with the number
      * of cells and the ids in cause. A pattern that loses every cell is not loaded at all: an
      * extraction that is entirely transparent would erase what it covers under "Écraser".
@@ -2333,14 +2333,14 @@ class SimulatorViewController(
     }
 
     val randomAddButton = iconButton(Icon("spray-can"), ElementColor.Primary, rounded = true) {
-        val grainId = selectedGrain?.id
+        val entityId = selectedEntity?.id
         val count = randomAddCountInput.value.toIntOrNull()
-        if (count != null && count > 0 && grainId != null) {
+        if (count != null && count > 0 && entityId != null) {
             repeat(count) {
                 for (i in 0 until 5) {
                     val index = Random.nextInt(data.simulation.dataSize)
                     if (data.idAtIndex(index) < 0) {
-                        data.setIdAtIndex(index, grainId)
+                        data.setIdAtIndex(index, entityId)
                         break
                     }
                 }
@@ -2361,10 +2361,10 @@ class SimulatorViewController(
         if (target.isEmpty() || target == "*") {
             (0 until data.simulation.dataSize).forEach { data.resetIdAtIndex(it) }
         } else {
-            val grainId = target.toIntOrNull()
-            if (grainId != null) {
+            val entityId = target.toIntOrNull()
+            if (entityId != null) {
                 for (index in 0 until data.simulation.dataSize) {
-                    if (data.idAtIndex(index) == grainId) data.resetIdAtIndex(index)
+                    if (data.idAtIndex(index) == entityId) data.resetIdAtIndex(index)
                 }
             }
         }
@@ -2726,7 +2726,7 @@ class SimulatorViewController(
     fun refreshDrawingFieldSelection() {
         val ids = (page as? ShowPage)?.modelController?.selectedFieldIds ?: emptySet()
         val next = when {
-            selectedGrain != null -> DrawingMode.Agent
+            selectedEntity != null -> DrawingMode.Agent
             ids.isNotEmpty() -> DrawingMode.Field
             else -> DrawingMode.None
         }
@@ -2812,12 +2812,12 @@ class SimulatorViewController(
         val excludeOptions = listOf(
             "" to page.i18n("No exclusion"),
             "*" to page.i18n("All agents")
-        ) + data.model.grains.map { it.id.toString() to "${it.name} (A,${it.id})" }
+        ) + data.model.entities.map { it.id.toString() to "${it.name} (A,${it.id})" }
         if (excludeOptions.none { it.first == fieldExcludeTarget }) fieldExcludeTarget = ""
         fillDrawingSelect(fieldExcludeSelect, excludeOptions, fieldExcludeTarget)
 
         val clearOptions = listOf("*" to page.i18n("All agents")) +
-            data.model.grains.map { it.id.toString() to "${it.name} (A,${it.id})" }
+            data.model.entities.map { it.id.toString() to "${it.name} (A,${it.id})" }
         if (clearOptions.none { it.first == agentClearTarget }) agentClearTarget = "*"
         fillDrawingSelect(clearTargetSelect, clearOptions, agentClearTarget)
 
@@ -3161,15 +3161,15 @@ class SimulatorViewController(
         // doit lire la même grille, sinon elle annonce « aucun agent » sur une case colorée
         val agentId = data.currentAgents.getOrNull(index) ?: -1
         // le type de l'agent, son âge, puis chaque propriété déclarée avec sa valeur sur la case
-        val grain = if (agentId < 0) null else
-            data.model.grains.getOrNull(agentId) ?: data.model.grainForId(agentId)
+        val entity = if (agentId < 0) null else
+            data.model.entities.getOrNull(agentId) ?: data.model.entityForId(agentId)
         lines.add(
-            if (grain == null) page.i18n("No agent")
-            else "${page.i18n("Agent")} : ${grain.name} ($agentId)"
+            if (entity == null) page.i18n("No agent")
+            else "${page.i18n("Agent")} : ${entity.name} ($agentId)"
         )
-        if (grain != null) {
+        if (entity != null) {
             lines.add("${page.i18n("Age")} : ${data.ageAt(index)}")
-            grain.properties.forEach { property ->
+            entity.properties.forEach { property ->
                 val value = data.propertyValue(index, property.name)
                 lines.add("${property.name} : ${value?.readableText() ?: "—"}")
             }
@@ -3305,8 +3305,8 @@ class SimulatorViewController(
                 is GridCommand.Rotate -> repeat(command.quarterTurns) { rotateClipboard() }
                 GridCommand.FlipX -> flipClipboardHorizontal()
                 GridCommand.FlipY -> flipClipboardVertical()
-                is GridCommand.Show -> setGrainVisible(command.grainId, true)
-                is GridCommand.Hide -> setGrainVisible(command.grainId, false)
+                is GridCommand.Show -> setEntityVisible(command.entityId, true)
+                is GridCommand.Hide -> setEntityVisible(command.entityId, false)
                 is GridCommand.DisplayProperty -> setDisplayPropertyFromCommand(command.name)
                 is GridCommand.DisplayMask -> setDisplayMaskFromCommand(command.measureId, command.all)
                 is GridCommand.DisplayGeometry -> setDisplayGeometryFromCommand(command.geometryId, command.all)
@@ -3328,7 +3328,7 @@ class SimulatorViewController(
     /** Property chosen by `DisplayProperty(name)`; None clears it, an unknown name is ignored. */
     private fun setDisplayPropertyFromCommand(name: String?) {
         displayProperty = if (name == null) null else {
-            if (data.model.grains.none { grain -> grain.properties.any { it.name == name } }) return
+            if (data.model.entities.none { entity -> entity.properties.any { it.name == name } }) return
             name
         }
         onDisplayChanged?.invoke()
@@ -3377,12 +3377,12 @@ class SimulatorViewController(
         render()
     }
 
-    /** Shows or hides the agents of type [grainId], like the "Show ?" switch of the explorer. */
-    private fun setGrainVisible(grainId: Int, visible: Boolean) {
+    /** Shows or hides the agents of type [entityId], like the "Show ?" switch of the explorer. */
+    private fun setEntityVisible(entityId: Int, visible: Boolean) {
         // unknown id: silently ignored (the model may have changed since the formula was written)
-        if (data.model.grains.none { it.id == grainId }) return
-        val hidden = page.appContext.hiddenGrainIds
-        val changed = if (visible) hidden.remove(grainId) else hidden.add(grainId)
+        if (data.model.entities.none { it.id == entityId }) return
+        val hidden = page.appContext.hiddenEntityIds
+        val changed = if (visible) hidden.remove(entityId) else hidden.add(entityId)
         if (!changed) return
         // the colour table and the visibility flags are cached: rebuild them before repainting;
         // refreshVisibility also tells the explorer switches to re-read the hidden ids
@@ -3391,15 +3391,15 @@ class SimulatorViewController(
 
     /**
      * Called whenever the hidden agent/field ids may have changed, so the explorer switches can
-     * re-read them (see [refreshVisibility] and [setGrainVisible]). Wired by the ModelController.
+     * re-read them (see [refreshVisibility] and [setEntityVisible]). Wired by the ModelController.
      */
     var onVisibilityChanged: (() -> Unit)? = null
 
-    /** Re-applies the visibility toggles from the side panel (hidden grain types and fields). */
+    /** Re-applies the visibility toggles from the side panel (hidden entity types and fields). */
     fun refreshVisibility() {
         invalidateColors()
         // the hidden ids changed in the view: the core mirror used by IsVisible(id) follows
-        data.hiddenGrains = page.appContext.hiddenGrainIds.toSet()
+        data.hiddenEntities = page.appContext.hiddenEntityIds.toSet()
         render()
         // the switches own the ids they hide, but a meta-action can change them out of their
         // own event: they must then be told to re-read the set, otherwise they keep a stale state

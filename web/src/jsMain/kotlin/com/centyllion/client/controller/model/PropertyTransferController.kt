@@ -22,7 +22,7 @@ class PropertyTransferController(
     val page: BulmaPage,
     /** Comportement et modèle : le menu du réactif source y lit la liste des réactifs. */
     private val behaviour: com.centyllion.model.Behaviour,
-    private val model: com.centyllion.model.GrainModel,
+    private val model: com.centyllion.model.EntityModel,
     /** Numéro du produit de cette ligne (1 = produit principal, 2.. = lignes de réaction). */
     private val ownProduct: Int = 1,
     var onUpdate: (PropertyTransfer?) -> Unit = { }

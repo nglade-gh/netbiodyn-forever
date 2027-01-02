@@ -7,7 +7,7 @@ import com.centyllion.client.page.BulmaPage
 import com.centyllion.client.toFixed
 import com.centyllion.model.ANY_AGENT
 import com.centyllion.model.Behaviour
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.diagnose
 import com.centyllion.model.hasNoError
 import kotlinx.browser.document
@@ -16,7 +16,7 @@ import org.w3c.dom.HTMLLabelElement
 import org.w3c.dom.events.Event
 import kotlin.properties.Delegates.observable
 
-class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, model: GrainModel) : Controller<Behaviour, GrainModel, Box> {
+class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, model: EntityModel) : Controller<Behaviour, EntityModel, Box> {
 
     override var data: Behaviour by observable(behaviour) { _, old, new ->
         if (old != new) {
@@ -25,7 +25,7 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
         }
     }
 
-    override var context: GrainModel by observable(model) { _, old, new ->
+    override var context: EntityModel by observable(model) { _, old, new ->
         if (old != new) {
             updateErrorIcon()
             refresh()
@@ -111,7 +111,7 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
         duplicateButton.root.addEventListener("click", { event: Event -> event.stopPropagation() })
     }
 
-    val grains = Level(center = grains(), mobile = true)
+    val entities = Level(center = entities(), mobile = true)
 
     val speedValue: Button = textButton(
         data.probability.toString(), rounded = true,
@@ -125,27 +125,27 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
         mobile = true
      )
 
-    override val container = Box(header, grains)
+    override val container = Box(header, entities)
 
-    fun grainIcon(id: Int) = when {
-        // a wildcard reactive has no grain: show it distinctly from an empty cell
+    fun entityIcon(id: Int) = when {
+        // a wildcard reactive has no entity: show it distinctly from an empty cell
         id == ANY_AGENT -> Icon("asterisk").apply {
             root.style.color = "#7a7a7a"
             root.title = page.i18n("Any agent")
         }
-        else -> context.grainForId(id).let {
+        else -> context.entityForId(id).let {
             if (it != null) Icon(it.icon).apply { root.style.color = colorToCss(it.color) } else Icon("times-circle")
         }
     }
 
-    fun grainIcons(mainId: Int, reactionIds: List<Int>) = (listOf(mainId) + reactionIds)
-        .map { grainIcon(it) }.fold(emptyList<Icon>()) { a, e ->
+    fun entityIcons(mainId: Int, reactionIds: List<Int>) = (listOf(mainId) + reactionIds)
+        .map { entityIcon(it) }.fold(emptyList<Icon>()) { a, e ->
             if (a.isNotEmpty()) a + Icon("plus", color = TextColor.GreyLight) + e else a + e
         }
 
-    private fun grains(): List<BulmaElement> {
-        val reactives = grainIcons(data.mainReactiveId, data.reaction.map { it.reactiveId }).toTypedArray()
-        val products = grainIcons(data.mainProductId, data.reaction.map { it.productId }).toTypedArray()
+    private fun entities(): List<BulmaElement> {
+        val reactives = entityIcons(data.mainReactiveId, data.reaction.map { it.reactiveId }).toTypedArray()
+        val products = entityIcons(data.mainProductId, data.reaction.map { it.productId }).toTypedArray()
         return listOf(Div(*reactives)) + Icon("arrow-right", color = TextColor.Primary) + Div(*products)
     }
 
@@ -156,7 +156,7 @@ class BehaviourDisplayController(val page: BulmaPage, behaviour: Behaviour, mode
         speedValue.text = speed.toFixed()
         speedValue.disabled = speed == data.probability
         speedValue.color = if (speed == data.probability) ElementColor.Success else ElementColor.Warning
-        grains.center = grains()
+        entities.center = entities()
     }
 
 }

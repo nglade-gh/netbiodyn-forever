@@ -14,9 +14,9 @@ import kotlinx.browser.window
 import bulma.Field as BField
 
 class FieldEditController (
-    initialData: Field, initialContext: GrainModel, val page: BulmaPage,
+    initialData: Field, initialContext: EntityModel, val page: BulmaPage,
     var onUpdate: (old: Field, new: Field, controller: FieldEditController) -> Unit = { _, _, _ -> }
-) : Controller<Field, GrainModel, Div> {
+) : Controller<Field, EntityModel, Div> {
 
     override var data: Field by observable(initialData) { _, old, new ->
         if (old != new) {
@@ -36,7 +36,7 @@ class FieldEditController (
         refresh()
     }
 
-    override var context: GrainModel by observable(initialContext) { _, old, new ->
+    override var context: EntityModel by observable(initialContext) { _, old, new ->
         if (old != new) {
             refresh()
         }

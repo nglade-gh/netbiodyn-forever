@@ -6,31 +6,31 @@ import com.centyllion.i18n.Locale
 import com.centyllion.model.AgentCountPredicate
 import com.centyllion.model.COUNT_ALL_AGENTS
 import com.centyllion.model.COUNT_EMPTY_CELLS
-import com.centyllion.model.Grain
+import com.centyllion.model.Entity
 import com.centyllion.model.Operator
 import kotlinx.browser.window
 import org.w3c.dom.events.Event
 import kotlin.properties.Delegates.observable
 
 /**
- * One "number of neighbours" predicate line: [Nb] [grain] [relation] [value 0..8] [delete].
+ * One "number of neighbours" predicate line: [Nb] [entity] [relation] [value 0..8] [delete].
  *
- * The predicate counts neighbour cells (8 directions). The grain drop-down selects
- * which agents are counted: "all agents" ([AgentCountPredicate.grainId] < 0) or one
- * grain only (the equivalent of `count(grainId)` in a predicate formula).
+ * The predicate counts neighbour cells (8 directions). The entity drop-down selects
+ * which agents are counted: "all agents" ([AgentCountPredicate.entityId] < 0) or one
+ * entity only (the equivalent of `count(entityId)` in a predicate formula).
  * The value is bounded between 0 and 8.
  */
 class CountPredicateController(
-    private val locale: Locale, value: AgentCountPredicate, grains: List<Grain>,
+    private val locale: Locale, value: AgentCountPredicate, entities: List<Entity>,
     var onUpdate: (old: AgentCountPredicate, new: AgentCountPredicate, controller: CountPredicateController) -> Unit =
         { _, _, _ -> },
     var onDelete: (AgentCountPredicate, controller: CountPredicateController) -> Unit = { _, _ -> }
-) : Controller<AgentCountPredicate, List<Grain>, Column> {
+) : Controller<AgentCountPredicate, List<Entity>, Column> {
 
-    /** label used when every grain is counted (grainId = -1) */
+    /** label used when every entity is counted (entityId = -1) */
     private val allAgentsLabel: String = locale.i18n("All agents")
 
-    /** label used when the empty neighbour cells are counted (grainId = -2) */
+    /** label used when the empty neighbour cells are counted (entityId = -2) */
     private val noAgentLabel: String = locale.i18n("None")
 
     override var data: AgentCountPredicate by observable(value) { _, old, new ->
@@ -40,16 +40,16 @@ class CountPredicateController(
         }
     }
 
-    override var context: List<Grain> by observable(grains) { _, old, new ->
+    override var context: List<Entity> by observable(entities) { _, old, new ->
         if (old != new) {
-            grainDropdown.items = grainItems()
+            entityDropdown.items = entityItems()
             refresh()
         }
     }
 
     override var readOnly: Boolean by observable(false) { _, old, new ->
         if (old != new) {
-            grainDropdown.disabled = new
+            entityDropdown.disabled = new
             opSelect.disabled = new
             valueSelect.disabled = new
             delete.invisible = new
@@ -58,13 +58,13 @@ class CountPredicateController(
 
     val label = Label(locale.i18n("Nb"))
 
-    val grainIcon = Icon(grainIconName(data.grainId)).apply {
-        root.style.color = colorToCss(grainColor(data.grainId))
+    val entityIcon = Icon(entityIconName(data.entityId)).apply {
+        root.style.color = colorToCss(entityColor(data.entityId))
     }
 
-    val grainDropdown: Dropdown = Dropdown(
-        text = grainLabel(data.grainId), icon = grainIcon, rounded = true
-    ).apply { items = grainItems() }
+    val entityDropdown: Dropdown = Dropdown(
+        text = entityLabel(data.entityId), icon = entityIcon, rounded = true
+    ).apply { items = entityItems() }
 
     val opSelect = Select(Operator.entries.map { Option(it.label, it.name) }, rounded = true) { _: Event, value: List<Option> ->
         value.firstOrNull()?.value?.let {
@@ -86,39 +86,39 @@ class CountPredicateController(
     override val container = Column(
         Level(
             left = listOf(label),
-            center = listOf(Field(Control(grainDropdown), Control(opSelect), Control(valueSelect), addons = true)),
+            center = listOf(Field(Control(entityDropdown), Control(opSelect), Control(valueSelect), addons = true)),
             right = listOf(delete)
         ),
         size = ColumnSize.Full
     )
 
-    private fun grainFor(grainId: Int): Grain? = context.find { it.id == grainId }
+    private fun entityFor(entityId: Int): Entity? = context.find { it.id == entityId }
 
-    private fun grainLabel(grainId: Int): String = when {
-        grainId == COUNT_EMPTY_CELLS -> noAgentLabel
-        grainId < 0 -> allAgentsLabel
-        else -> grainFor(grainId)?.label() ?: allAgentsLabel
+    private fun entityLabel(entityId: Int): String = when {
+        entityId == COUNT_EMPTY_CELLS -> noAgentLabel
+        entityId < 0 -> allAgentsLabel
+        else -> entityFor(entityId)?.label() ?: allAgentsLabel
     }
 
-    private fun grainIconName(grainId: Int): String = when {
-        grainId == COUNT_EMPTY_CELLS -> "times-circle"
-        grainId < 0 -> "users"
-        else -> grainFor(grainId)?.icon ?: "users"
+    private fun entityIconName(entityId: Int): String = when {
+        entityId == COUNT_EMPTY_CELLS -> "times-circle"
+        entityId < 0 -> "users"
+        else -> entityFor(entityId)?.icon ?: "users"
     }
 
-    private fun grainColor(grainId: Int): String =
-        if (grainId < 0) "" else grainFor(grainId)?.color ?: ""
+    private fun entityColor(entityId: Int): String =
+        if (entityId < 0) "" else entityFor(entityId)?.color ?: ""
 
-    private fun item(grainId: Int, label: String, icon: String, color: String): DropdownSimpleItem {
+    private fun item(entityId: Int, label: String, icon: String, color: String): DropdownSimpleItem {
         val dropdownIcon = Icon(icon)
         dropdownIcon.root.style.color = colorToCss(color)
         return DropdownSimpleItem(label, dropdownIcon) {
-            this.data = data.copy(grainId = grainId)
-            this.grainDropdown.toggleDropdown()
+            this.data = data.copy(entityId = entityId)
+            this.entityDropdown.toggleDropdown()
         }
     }
 
-    private fun grainItems(): List<DropdownSimpleItem> =
+    private fun entityItems(): List<DropdownSimpleItem> =
         listOf(
             item(COUNT_ALL_AGENTS, allAgentsLabel, "users", ""),
             item(COUNT_EMPTY_CELLS, noAgentLabel, "times-circle", ""),
@@ -129,9 +129,9 @@ class CountPredicateController(
     }
 
     override fun refresh() {
-        grainDropdown.text = grainLabel(data.grainId)
-        grainIcon.icon = grainIconName(data.grainId)
-        grainIcon.root.style.color = colorToCss(grainColor(data.grainId))
+        entityDropdown.text = entityLabel(data.entityId)
+        entityIcon.icon = entityIconName(data.entityId)
+        entityIcon.root.style.color = colorToCss(entityColor(data.entityId))
         window.setTimeout({
             opSelect.selectedIndex = Operator.entries.indexOf(data.op)
             valueSelect.selectedIndex = data.count.coerceIn(0, 8)

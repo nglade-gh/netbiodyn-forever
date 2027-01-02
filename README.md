@@ -375,6 +375,10 @@ d'un champ optionnel `updatePlan` (après `description`, avant `agents`) :
 - Le champ n'est écrits que lorsque le plan est `"Sequential"`.
 - Au chargement, `ModelAndSimulation.applyUpdatePlan()` applique le plan à la simulation.
 
+> **Nomenclature** : le code utilise `Entity` / `EntityModel` (et `entities`, `entity`,
+> `entityId`, `entityProxy`) ; les clés JSON historiques `grains`, `grain`, `grainId`,
+> `grainProxy` sont conservées pour la compatibilité des fichiers `.nbd2` et de NISMA.
+
 ### 4.5 Actions de comportement (`actions`)
 
 Un comportement peut définir des actions exécutées **après** les réactions, dans la
@@ -914,7 +918,7 @@ fixe : *mesure* = l'élément, *capteur* = la cible. Conception et décisions da
   `area`) et argument contextuel (type d'agent, ou propriété d'agent plus `age`) ; diagnostic du
   modèle en bas, calculé par la même fonction que le tableau des problèmes ; aide contextuelle
   complète.
-- **Noyau** : `Measure` est un `ModelElement` (identité stable par `uuid`) ; `GrainModel` gagne
+- **Noyau** : `Measure` est un `ModelElement` (identité stable par `uuid`) ; `EntityModel` gagne
   `newMeasure/updateMeasure/dropMeasure/measureForId` ; le diagnostic couvre les mesures (forme
   dégénérée, cadence nulle, argument manquant ou inexistant, nom en double).
 - **Échantillonnage** : en fin de pas, un pas de retard assumé ; la **cadence** est réellement
@@ -1554,7 +1558,7 @@ liée fonctionne par `postMessage` seulement (le jeton `/api/handoff` n'existe p
 La section **Systèmes d'équations** de l'explorateur (modes **Avancé** et **Expert** ; masquée en
 Débutant) édite les `equationSystems` du modèle. Chaque ligne porte un témoin radio d'activité, le
 nom et l'identifiant, un résumé (nature et nombre d'équations, ou noyau et préréglage), la
-duplication et la suppression ; le bouton **+** crée un système par `GrainModel.newEquationSystem`.
+duplication et la suppression ; le bouton **+** crée un système par `EntityModel.newEquationSystem`.
 Les modifications passent par `ModelAndSimulation.addEquationSystem`,
 `updateEquationSystem` et `dropEquationSystem` : le modèle est marqué modifié et persisté comme
 pour les autres éléments.
@@ -1615,7 +1619,7 @@ seulement le champ, sans appliquer la dynamique ; un champ laissé vide reste in
 indispensable pour Lenia/SmoothLife, dont le champ part à sa valeur minimale. Une EDO ne prend pas
 de condition initiale (diagnostic). Deux systèmes actifs ne peuvent pas piloter le même état.
 
-L'éditeur du champ n'a plus de ligne Formule : à l'ouverture d'un modèle, `GrainModel.migrated()`
+L'éditeur du champ n'a plus de ligne Formule : à l'ouverture d'un modèle, `EntityModel.migrated()`
 déplace les formules historiques de champ dans des systèmes de nature Champ et vide le champ (un
 champ déjà ciblé par une EDP ou un noyau actif perd sa formule ignorée). La formule vide reste
 valide pour un champ sans système. L'éditeur du champ remplace la ligne Formule par une note qui

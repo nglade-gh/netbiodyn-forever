@@ -19,7 +19,7 @@ import com.centyllion.model.FieldPalette
 import com.centyllion.model.Geometry
 import com.centyllion.model.Measure
 import com.centyllion.model.PropertyType
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.JournalLevel
 import com.centyllion.model.PARALLEL_UPDATE_PLAN
 import com.centyllion.model.SEQUENTIAL_UPDATE_PLAN
@@ -39,12 +39,12 @@ import kotlin.properties.Delegates.observable
 import bulma.Field as BField
 
 class SimulationRunController(
-    simulation: Simulation, model: GrainModel,
+    simulation: Simulation, model: EntityModel,
     val page: BulmaPage, readOnly: Boolean = false,
     val onStep: (simulator: Simulator) -> Unit = {},
     val onReset: (simulator: Simulator) -> Unit = {},
     val onUpdate: (old: Simulation, new: Simulation, controller: SimulationRunController) -> Unit = { _, _, _ -> }
-) : Controller<Simulation, GrainModel, BulmaElement> {
+) : Controller<Simulation, EntityModel, BulmaElement> {
 
     override var data: Simulation by observable(simulation) { _, old, new ->
         if (old != new) {
@@ -81,7 +81,7 @@ class SimulationRunController(
         }
     }
 
-    override var context: GrainModel by observable(model) { _, old, new ->
+    override var context: EntityModel by observable(model) { _, old, new ->
         if (old != new) {
             data = data.cleaned(new)
             currentSimulator = Simulator(new, data, page.appContext.locale)
@@ -385,17 +385,17 @@ class SimulationRunController(
 
     /** Vrai dès qu'un type d'agent déclare une propriété de type chaîne. */
     val hasTextProperty: Boolean
-        get() = context.grains.any { grain -> grain.properties.any { it.type == PropertyType.STRING } }
+        get() = context.entities.any { entity -> entity.properties.any { it.type == PropertyType.STRING } }
 
     /** Propriétés déclarées par au moins un type d'agent, pour l'encodage d'affichage. */
     private fun displayProperties(): List<String> =
-        context.grains.flatMap { grain -> grain.properties.map { it.name } }.distinct().sorted()
+        context.entities.flatMap { entity -> entity.properties.map { it.name } }.distinct().sorted()
 
     /** Type déclaré de [property], null si aucun type d'agent ne la déclare. */
     private fun displayPropertyType(property: String?): PropertyType? {
         if (property == null) return null
-        return context.grains.firstNotNullOfOrNull { grain ->
-            grain.properties.firstOrNull { it.name == property }?.type
+        return context.entities.firstNotNullOfOrNull { entity ->
+            entity.properties.firstOrNull { it.name == property }?.type
         }
     }
 

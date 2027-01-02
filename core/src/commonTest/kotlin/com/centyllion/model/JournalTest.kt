@@ -114,9 +114,9 @@ class JournalTest {
         assertEquals("erreur", journalLevelToken(JournalLevel.ERROR))
     }
 
-    private fun modifierModel(actions: String) = GrainModel(
+    private fun modifierModel(actions: String) = EntityModel(
         name = "journal",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(SimulationModifier(name = "m", id = 0, formula = "step == 1", actions = actions))
     )
 

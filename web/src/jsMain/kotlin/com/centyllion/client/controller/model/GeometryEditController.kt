@@ -12,7 +12,7 @@ import com.centyllion.model.BoundaryFieldMode
 import com.centyllion.model.BoundaryPredicates
 import com.centyllion.model.BoundaryTarget
 import com.centyllion.model.Geometry
-import com.centyllion.model.GrainModel
+import com.centyllion.model.EntityModel
 import com.centyllion.model.MeasureShape
 import com.centyllion.model.MeasureShapeMode
 import com.centyllion.model.Operator
@@ -35,12 +35,12 @@ import bulma.Field as BField
  */
 class GeometryEditController(
     initialData: Geometry,
-    initialContext: GrainModel,
+    initialContext: EntityModel,
     val page: BulmaPage,
     expertMode: Boolean = false,
     val gridSize: () -> Pair<Int, Int> = { 10 to 10 },
     var onUpdate: (old: Geometry, new: Geometry, controller: GeometryEditController) -> Unit = { _, _, _ -> }
-) : Controller<Geometry, GrainModel, Div> {
+) : Controller<Geometry, EntityModel, Div> {
 
     /** Mode normal : lignes graphiques ; mode expert : formule (GEOMETRY.md §3). */
     var expertMode: Boolean by observable(expertMode) { _, old, new ->
@@ -57,7 +57,7 @@ class GeometryEditController(
         refresh()
     }
 
-    override var context: GrainModel by observable(initialContext) { _, old, new -> if (old != new) refresh() }
+    override var context: EntityModel by observable(initialContext) { _, old, new -> if (old != new) refresh() }
     override var readOnly: Boolean by observable(false) { _, _, new ->
         nameController.readOnly = new
         descriptionController.readOnly = new
@@ -267,16 +267,16 @@ class GeometryEditController(
         val down = iconButton(Icon("arrow-down", Size.Small), ElementColor.Info, true, size = Size.Small) { moveTarget(tIndex, 1) }
         up.disabled = readOnly || tIndex == 0
         down.disabled = readOnly || tIndex == data.targets.lastIndex
-        val grains = context.grains
+        val entities = context.entities
         val fields = context.fields
         return when (target) {
             is BoundaryTarget.Agent -> {
-                val options = listOf(Option(page.i18n("All"), "")) + grains.map { Option("${it.label()} (${it.id})", "${it.id}") }
-                val current = target.grain?.toString() ?: ""
+                val options = listOf(Option(page.i18n("All"), "")) + entities.map { Option("${it.label()} (${it.id})", "${it.id}") }
+                val current = target.entity?.toString() ?: ""
                 val ordered = listOf(options.first { it.value == current }) + options.filter { it.value != current }
-                val grainSelect = Select(ordered, rounded = true) { _: Event, sel: List<Option> ->
+                val entitySelect = Select(ordered, rounded = true) { _: Event, sel: List<Option> ->
                     val v = sel.firstOrNull()?.value ?: return@Select
-                    setTarget { BoundaryTarget.Agent(grain = v.toIntOrNull(), open = (it as BoundaryTarget.Agent).open, predicate = (it as BoundaryTarget.Agent).predicate) }
+                    setTarget { BoundaryTarget.Agent(entity = v.toIntOrNull(), open = (it as BoundaryTarget.Agent).open, predicate = (it as BoundaryTarget.Agent).predicate) }
                 }
                 val openSelect = Select(
                     listOf(Option(page.i18n("Opened"), "open"), Option(page.i18n("Closed"), "closed")).let {
@@ -284,10 +284,10 @@ class GeometryEditController(
                     }, rounded = true
                 ) { _: Event, sel: List<Option> ->
                     val open = sel.firstOrNull()?.value == "open"
-                    setTarget { BoundaryTarget.Agent(grain = (it as BoundaryTarget.Agent).grain, open = open, predicate = (it as BoundaryTarget.Agent).predicate) }
+                    setTarget { BoundaryTarget.Agent(entity = (it as BoundaryTarget.Agent).entity, open = open, predicate = (it as BoundaryTarget.Agent).predicate) }
                 }
                 Column(
-                    Level(left = listOf(Label("agent")), center = listOf(BField(Control(grainSelect), Control(openSelect), grouped = true)), right = listOf(up, down, remove), mobile = true),
+                    Level(left = listOf(Label("agent")), center = listOf(BField(Control(entitySelect), Control(openSelect), grouped = true)), right = listOf(up, down, remove), mobile = true),
                     predicateEditor(target) { text ->
                         update(data.copy(targets = data.targets.toMutableList().also { list ->
                             list[tIndex] = (list[tIndex] as BoundaryTarget.Agent).copy(predicate = text)
@@ -375,7 +375,7 @@ class GeometryEditController(
                 text, page.i18n("Predicate"),
                 isValid = { value ->
                     if (value.isBlank()) null
-                    else validateBoundaryPredicate(value, context.grains.map { it.id }.toSet(), context.variables)
+                    else validateBoundaryPredicate(value, context.entities.map { it.id }.toSet(), context.variables)
                 }
             ) { _, new, _ -> onPredicate(new) }
             formula.readOnly = readOnly
@@ -393,7 +393,7 @@ class GeometryEditController(
         val rows = Div()
         val add = Button(page.i18n("Add predicate"), Icon("plus"), color = ElementColor.Info, rounded = true, size = Size.Small) {
             val atom = if (target is BoundaryTarget.Agent) {
-                val name = context.grains.flatMap { grain -> grain.properties.map { it.name } }.firstOrNull() ?: "age"
+                val name = context.entities.flatMap { entity -> entity.properties.map { it.name } }.firstOrNull() ?: "age"
                 BoundaryAtom(property = name, op = Operator.LessThan, constant = 0.0)
             } else {
                 BoundaryAtom(field = context.fields.firstOrNull()?.id ?: 0, op = Operator.GreaterThan, constant = 0.0)
@@ -408,7 +408,7 @@ class GeometryEditController(
                 onPredicate(BoundaryPredicates.toFormula(list))
             }
             val head: Select = if (atom.property != null) {
-                val names = (context.grains.flatMap { grain -> grain.properties.map { it.name } } + "age").distinct()
+                val names = (context.entities.flatMap { entity -> entity.properties.map { it.name } } + "age").distinct()
                 val options = names.map { Option(it, it) }
                 val current = atom.property ?: ""
                 val complete = if (current in names) options else listOf(Option(current, current)) + options

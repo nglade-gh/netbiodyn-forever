@@ -70,9 +70,9 @@ class StateTestFunctionsTest {
 
     // ---- resolution of the switches in the simulator ----
 
-    private fun model(condition: String, actions: String) = GrainModel(
+    private fun model(condition: String, actions: String) = EntityModel(
         name = "state",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
             SimulationModifier(name = "m", id = 0, formula = condition, actions = actions)
         ),
@@ -98,9 +98,9 @@ class StateTestFunctionsTest {
 
     @Test
     fun testTheSwitchesAreReadBackByTheNextModifierOfTheSameStep() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "state",
-            grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+            entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
             modifiers = listOf(
                 // first modifier turns the switch on...
                 SimulationModifier(name = "on", id = 0, formula = "", actions = "AllowOverwriting(true)"),
@@ -118,40 +118,40 @@ class StateTestFunctionsTest {
     @Test
     fun testEverythingIsVisibleByDefaultAndHiddenByHide() {
         val simulator = Simulator(model("", "Hide(0)"), simulation())
-        assertTrue(simulator.isGrainVisible(0), "nothing is hidden by default")
-        assertTrue(simulator.hiddenGrains.isEmpty())
+        assertTrue(simulator.isEntityVisible(0), "nothing is hidden by default")
+        assertTrue(simulator.hiddenEntities.isEmpty())
         simulator.oneStep()
-        assertFalse(simulator.isGrainVisible(0), "Hide(0) hid the grain")
-        assertEquals(setOf(0), simulator.hiddenGrains)
+        assertFalse(simulator.isEntityVisible(0), "Hide(0) hid the grain")
+        assertEquals(setOf(0), simulator.hiddenEntities)
     }
 
     @Test
-    fun testShowMakesTheGrainVisibleAgain() {
+    fun testShowMakesTheEntityVisibleAgain() {
         val simulator = Simulator(model("", "Hide(0); Show(0)"), simulation())
         simulator.oneStep()
-        assertTrue(simulator.isGrainVisible(0), "the last command wins")
+        assertTrue(simulator.isEntityVisible(0), "the last command wins")
         assertTrue(simulator.pendingGridCommands.contains(GridCommand.Hide(0)))
         assertTrue(simulator.pendingGridCommands.contains(GridCommand.Show(0)))
     }
 
     @Test
-    fun testHidingAnUnknownGrainIsIgnored() {
+    fun testHidingAnUnknownEntityIsIgnored() {
         // the view silently ignores an id the model does not have: the core mirror does the same
         val simulator = Simulator(model("", "Hide(7)"), simulation())
         simulator.oneStep()
-        assertTrue(simulator.isGrainVisible(7))
-        assertTrue(simulator.hiddenGrains.isEmpty())
+        assertTrue(simulator.isEntityVisible(7))
+        assertTrue(simulator.hiddenEntities.isEmpty())
         // the command is still queued for the view, which decides
         assertEquals(listOf<GridCommand>(GridCommand.Hide(7)), simulator.pendingGridCommands)
     }
 
     @Test
     fun testIsVisibleAnswersInACondition() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "state",
-            grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+            entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
             modifiers = listOf(
-                // the first modifier hides the grain...
+                // the first modifier hides the entity...
                 SimulationModifier(name = "hide", id = 0, formula = "", actions = "Hide(0)"),
                 // ...so the second one, evaluated later in the same step, does not draw
                 SimulationModifier(name = "draw", id = 1, formula = "IsVisible(0)", actions = "AddAgent(line, 0, 0, 1000, 0, 0, 3, 0)"),
@@ -175,9 +175,9 @@ class StateTestFunctionsTest {
         val simulator = Simulator(model("", ""), simulation())
         val evaluator = createEvaluator(simulator).also { it.stateTestsAllowed = true }
         assertTrue(evaluator.evaluate("IsVisible(0)".parseExpression()).boolean)
-        simulator.setGrainHidden(0, true)
+        simulator.setEntityHidden(0, true)
         assertFalse(evaluator.evaluate("IsVisible(0)".parseExpression()).boolean)
-        simulator.setGrainHidden(0, false)
+        simulator.setEntityHidden(0, false)
         assertTrue(evaluator.evaluate("IsVisible(0)".parseExpression()).boolean)
     }
 
@@ -260,9 +260,9 @@ class StateTestFunctionsTest {
 
     @Test
     fun testTheModifierIsDiagnosed() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "state",
-            grains = listOf(Grain(id = 0, name = "a", color = "Lime")),
+            entities = listOf(Entity(id = 0, name = "a", color = "Lime")),
             modifiers = listOf(
                 SimulationModifier(name = "bad", id = 0, formula = "", actions = "IsBehaviourActive(0)"),
                 SimulationModifier(name = "good", id = 1, formula = "IsVisible(0)", actions = "Hide(0)"),

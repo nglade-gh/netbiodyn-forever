@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * file of a temporary directory and read back, so the check is not limited to an in-memory
  * round trip.
  *
- * Contract, identical to the grains: a behaviour whose four walls are toric does not write
+ * Contract, identical to the entities: a behaviour whose four walls are toric does not write
  * the key at all, and a behaviour with at least one closed wall writes all four walls
  * explicitly, so the value read back is the value written.
  */
@@ -33,9 +33,9 @@ class BehaviourBoundaryFilePersistenceTest {
     private val closed = BoundaryConditions(left = false, right = true, top = true, bottom = false)
 
     private fun project() = ModelAndSimulation(
-        GrainModel(
+        EntityModel(
             name = "walls",
-            grains = listOf(Grain(id = 0, name = "A", color = "Red")),
+            entities = listOf(Entity(id = 0, name = "A", color = "Red")),
             behaviours = listOf(
                 Behaviour(name = "toric", mainReactiveId = 0, mainProductId = 0, id = 0),
                 Behaviour(name = "closed", mainReactiveId = 0, mainProductId = 0, id = 1, boundaryConditions = closed),

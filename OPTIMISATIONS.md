@@ -63,7 +63,7 @@ cases). Au profileur : **`moveIndex` 25,3 %** du temps.
 // une fois, à l'init
 private val directionSlot = IntArray(Direction.entries.size) { CellContext.DIRECTIONS.indexOf(Direction.entries[it]) }
 private val hasNonToricField = model.fields.any { !it.toric }
-private val permeability = FloatArray(model.fields.size * grainStride) { 1f }   // grain × champ
+private val permeability = FloatArray(model.fields.size * entityStride) { 1f }   // entity × champ
 
 // une fois par case
 val neighbourBase = i * CellContext.DIRECTIONS.size
@@ -139,7 +139,7 @@ GoL_Engine 13,57 → **12,53**, GoL_Modifiers 3,67 → **3,49**.
 Deux accès `Map` restaient **par case et par champ** :
 
 ```kotlin
-(grain?.fieldProductions?.get(field.id) ?: 0f) + …
+(entity?.fieldProductions?.get(field.id) ?: 0f) + …
 val evaluated = context.evaluators[field.id]?.evaluateField(diffused) ?: diffused
 ```
 
@@ -148,8 +148,8 @@ val evaluated = context.evaluators[field.id]?.evaluateField(diffused) ?: diffuse
 ### Solution
 
 ```kotlin
-// production d'un grain pour un champ : table dense, 0 par défaut, remplie à l'init
-private val grainFieldProduction = FloatArray(model.fields.size * grainStride)
+// production d'un entity pour un champ : table dense, 0 par défaut, remplie à l'init
+private val grainFieldProduction = FloatArray(model.fields.size * entityStride)
 
 // évaluateur de champ par slot — DANS ThreadContext, pas au niveau du simulateur
 private inner class ThreadContext(…) {

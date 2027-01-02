@@ -258,9 +258,9 @@ class GridCommandTest {
 
     // ---- queueing in the simulator ----
 
-    private fun model(actions: String) = GrainModel(
+    private fun model(actions: String) = EntityModel(
         name = "grid",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(SimulationModifier(name = "grid", id = 0, actions = actions)),
     )
 

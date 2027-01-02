@@ -14,8 +14,8 @@ import kotlin.test.assertTrue
  */
 class AgePredicatesTest {
 
-    private fun conversionModel(behaviour: Behaviour) = GrainModel(
-        grains = listOf(Grain(id = 0, name = "A", halfLife = 0), Grain(id = 1, name = "B", halfLife = 0)),
+    private fun conversionModel(behaviour: Behaviour) = EntityModel(
+        entities = listOf(Entity(id = 0, name = "A", halfLife = 0), Entity(id = 1, name = "B", halfLife = 0)),
         behaviours = listOf(behaviour)
     )
 

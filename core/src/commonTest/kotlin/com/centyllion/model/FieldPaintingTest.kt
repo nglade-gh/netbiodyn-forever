@@ -67,8 +67,8 @@ class FieldPaintingTest {
 
     @Test
     fun initialRasterSurvivesStepAndResetAndCurrentPaintDoesNotChangeIt() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "F", speed = 0f, halfLife = 0))
         )
         val sim = Simulator(model, createSimulation(size = 5))
@@ -106,8 +106,8 @@ class FieldPaintingTest {
 
     @Test
     fun initialRasterIsRestoredFromSimulationData() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "F", speed = 0f, halfLife = 0))
         )
         val simulation = createSimulation(size = 5).copy(

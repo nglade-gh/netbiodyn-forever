@@ -17,10 +17,10 @@ import bulma.Field as BField
  */
 class ModifierEditController(
     initialData: SimulationModifier,
-    initialContext: GrainModel,
+    initialContext: EntityModel,
     val page: BulmaPage,
     var onUpdate: (old: SimulationModifier, new: SimulationModifier, controller: ModifierEditController) -> Unit = { _, _, _ -> }
-) : Controller<SimulationModifier, GrainModel, Div> {
+) : Controller<SimulationModifier, EntityModel, Div> {
 
     override var data: SimulationModifier by observable(initialData) { _, old, new ->
         if (old != new) {
@@ -35,7 +35,7 @@ class ModifierEditController(
         refresh()
     }
 
-    override var context: GrainModel by observable(initialContext) { _, old, new ->
+    override var context: EntityModel by observable(initialContext) { _, old, new ->
         if (old != new) refresh()
     }
 

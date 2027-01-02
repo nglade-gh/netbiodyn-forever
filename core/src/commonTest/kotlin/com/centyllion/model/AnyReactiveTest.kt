@@ -9,9 +9,9 @@ import kotlin.test.assertTrue
 
 /**
  * "Any agent" reactive: a reaction line whose reactive is [ANY_AGENT] accepts any occupied
- * neighbour cell, whatever its grain. The sentinel is available on the reactive side only.
+ * neighbour cell, whatever its entity. The sentinel is available on the reactive side only.
  *
- * The three id spaces are locked here as well: grain ids are >= 0, the count predicates own -1
+ * The three id spaces are locked here as well: entity ids are >= 0, the count predicates own -1
  * ("all agents") and -2 ("empty cells"), a reaction line uses -1 for an empty neighbour cell, so
  * the wildcard takes -3 and nothing else.
  */
@@ -22,13 +22,13 @@ class AnyReactiveTest {
     private val left = 54
     private val right = 56
 
-    private fun model(reaction: Reaction, mainReactiveId: Int = 0, mainProductId: Int = 0) = GrainModel(
+    private fun model(reaction: Reaction, mainReactiveId: Int = 0, mainProductId: Int = 0) = EntityModel(
         name = "any",
-        grains = listOf(
-            Grain(id = 0, name = "A", movementProbability = 0.0),
-            Grain(id = 1, name = "B", movementProbability = 0.0),
-            Grain(id = 2, name = "C", movementProbability = 0.0),
-            Grain(id = 3, name = "D", movementProbability = 0.0),
+        entities = listOf(
+            Entity(id = 0, name = "A", movementProbability = 0.0),
+            Entity(id = 1, name = "B", movementProbability = 0.0),
+            Entity(id = 2, name = "C", movementProbability = 0.0),
+            Entity(id = 3, name = "D", movementProbability = 0.0),
         ),
         behaviours = listOf(
             Behaviour(
@@ -40,7 +40,7 @@ class AnyReactiveTest {
         ),
     )
 
-    private fun messages(behaviour: Behaviour, model: GrainModel): List<String> =
+    private fun messages(behaviour: Behaviour, model: EntityModel): List<String> =
         buildList { behaviour.diagnose(model, English, this) }.map { it.message }
 
     // ---- the sentinel itself ----
@@ -110,12 +110,12 @@ class AnyReactiveTest {
                 else -> -1
             }
         }
-        val generic = GrainModel(
+        val generic = EntityModel(
             name = "generic",
-            grains = listOf(
-                Grain(id = 0, name = "A", movementProbability = 0.0),
-                Grain(id = 2, name = "C", movementProbability = 0.0),
-                Grain(id = 3, name = "D", movementProbability = 0.0),
+            entities = listOf(
+                Entity(id = 0, name = "A", movementProbability = 0.0),
+                Entity(id = 2, name = "C", movementProbability = 0.0),
+                Entity(id = 3, name = "D", movementProbability = 0.0),
             ),
             behaviours = listOf(Behaviour(name = "grow", mainReactiveId = ANY_AGENT, mainProductId = 3)),
         )
@@ -217,11 +217,11 @@ class AnyReactiveTest {
             mainProductId = 0,
             reaction = listOf(Reaction(reactiveId = reactiveId, productId = 3, sourceReactive = sourceReactive)),
         )
-        val project = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", movementProbability = 0.0),
-                Grain(id = 1, name = "B", movementProbability = 0.0),
-                Grain(id = 3, name = "D", movementProbability = 0.0),
+        val project = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", movementProbability = 0.0),
+                Entity(id = 1, name = "B", movementProbability = 0.0),
+                Entity(id = 3, name = "D", movementProbability = 0.0),
             ),
             behaviours = listOf(birth, meet),
         )

@@ -137,9 +137,9 @@ class ShapeActionsTest {
 
     // ---- runtime ----
 
-    private fun model(actions: String) = GrainModel(
+    private fun model(actions: String) = EntityModel(
         name = "shapes",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
             SimulationModifier(name = "shapes", id = 0, formula = "", actions = actions, probability = 1.0)
         ),
@@ -173,7 +173,7 @@ class ShapeActionsTest {
     }
 
     @Test
-    fun testTheTypedRectangleOutlineErasesOnlyThatGrain() {
+    fun testTheTypedRectangleOutlineErasesOnlyThatEntity() {
         val simulator = Simulator(model("EraseAgent(rect, 0, 0, 2, 2, 6, 6, false)"), fullGrid())
         simulator.oneStep()
         assertEquals(100 - 16, simulator.agents.count { it >= 0 })

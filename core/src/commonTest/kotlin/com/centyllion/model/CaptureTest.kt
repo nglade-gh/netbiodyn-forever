@@ -153,9 +153,9 @@ class CaptureTest {
 
     // -------------------------------------------------------- the counter
 
-    private fun model(formula: String, actions: String) = GrainModel(
+    private fun model(formula: String, actions: String) = EntityModel(
         name = "capture",
-        grains = listOf(Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
+        entities = listOf(Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.0)),
         modifiers = listOf(
             SimulationModifier(name = "shots", id = 0, formula = formula, actions = actions)
         )

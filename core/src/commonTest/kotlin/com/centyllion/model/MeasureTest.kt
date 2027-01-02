@@ -23,22 +23,22 @@ class MeasureTest {
         name = "Bordure",
         shapes = listOf(MeasureShape.Rect(0, 0, 4, 4)),
         properties = listOf(
-            MeasureProperty("proies", MeasureOperation.COUNT, grain = 0),
+            MeasureProperty("proies", MeasureOperation.COUNT, entity = 0),
             MeasureProperty("masse", MeasureOperation.SUM, property = "masse"),
             MeasureProperty("masse_moy", MeasureOperation.MEAN, property = "masse"),
-            MeasureProperty("densite", MeasureOperation.DENSITY, grain = 0),
+            MeasureProperty("densite", MeasureOperation.DENSITY, entity = 0),
             MeasureProperty("surface", MeasureOperation.AREA),
             MeasureProperty("age_somme", MeasureOperation.SUM, property = "age"),
         ),
     )
 
     private fun simulator(): Simulator {
-        val grain = Grain(
+        val entity = Entity(
             id = 0, name = "Proie", movementProbability = 0.0,
             properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "10")),
         )
-        val model = GrainModel(
-            name = "mesures", grains = listOf(grain), behaviours = emptyList(), measures = listOf(zone())
+        val model = EntityModel(
+            name = "mesures", entities = listOf(entity), behaviours = emptyList(), measures = listOf(zone())
         )
         // deux proies dans le rectangle, une dehors (en (8, 8))
         val simulation = createSimulation(size = 10) { index ->
@@ -124,11 +124,11 @@ class MeasureTest {
     @Test
     fun aCadenceKeepsTheLastSampleBetweenTwoObservations() {
         val slow = zone().copy(cadence = 2)
-        val grain = Grain(
+        val entity = Entity(
             id = 0, name = "Proie", movementProbability = 0.0,
             properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "10")),
         )
-        val model = GrainModel(name = "cadence", grains = listOf(grain), measures = listOf(slow))
+        val model = EntityModel(name = "cadence", entities = listOf(entity), measures = listOf(slow))
         val simulation = createSimulation(size = 10) { index -> if (index == 11) 0 else -1 }
         val simulator = Simulator(model, simulation)
         simulator.setPropertyValue(11, "masse", PropertyValue.Real(10.0))
@@ -155,7 +155,7 @@ class MeasureTest {
     /** Les mesures sont des éléments de modèle : identité stable, ajout, mise à jour, retrait. */
     @Test
     fun aMeasureIsAnElementOfTheModel() {
-        val model = GrainModel(name = "m", grains = listOf(Grain(id = 0, name = "Proie")))
+        val model = EntityModel(name = "m", entities = listOf(Entity(id = 0, name = "Proie")))
         val measure = model.newMeasure()
         assertEquals("Sensor", measure.name, "nom libre proposé")
         assertEquals(0, measure.id)
@@ -186,8 +186,8 @@ class MeasureTest {
             isLenient = true
             coerceInputValues = true
         }
-        val withoutMeasures = GrainModel(name = "vide", grains = listOf(Grain(id = 0, name = "Proie")))
-        val encoded = json.encodeToJsonElement(GrainModel.serializer(), withoutMeasures).jsonObject
+        val withoutMeasures = EntityModel(name = "vide", entities = listOf(Entity(id = 0, name = "Proie")))
+        val encoded = json.encodeToJsonElement(EntityModel.serializer(), withoutMeasures).jsonObject
         assertNull(encoded["measures"], "un modèle sans mesure ne doit pas écrire la clé")
 
         val model = withoutMeasures.copy(measures = listOf(
@@ -196,12 +196,12 @@ class MeasureTest {
                 MeasureShape.Circle(cx = 20, cy = 20, radius = 5),
             ))
         ))
-        val element = json.encodeToJsonElement(GrainModel.serializer(), model)
+        val element = json.encodeToJsonElement(EntityModel.serializer(), model)
         val shapes = element.jsonObject["measures"]!!.jsonArray[0].jsonObject["shapes"]!!.jsonArray
         assertEquals("rect", shapes[0].jsonObject["type"]!!.jsonPrimitive.content)
         assertEquals("circle", shapes[1].jsonObject["type"]!!.jsonPrimitive.content)
 
-        val loaded = json.decodeFromString(GrainModel.serializer(), element.toString())
+        val loaded = json.decodeFromString(EntityModel.serializer(), element.toString())
         assertEquals(model.measures.first().shapes, loaded.measures.first().shapes)
         assertEquals(model.measures.first().properties, loaded.measures.first().properties)
         assertEquals(model.measures.first().cadence, loaded.measures.first().cadence)
@@ -214,7 +214,7 @@ class MeasureTest {
      */
     @Test
     fun theDiagnosticReportsTheMeasuresThatCannotMeasure() {
-        val grain = Grain(
+        val entity = Entity(
             id = 0, name = "Proie",
             properties = listOf(AgentProperty("masse", PropertyType.DOUBLE, "10")),
         )
@@ -229,7 +229,7 @@ class MeasureTest {
             ),
             cadence = 0,
         )
-        val model = GrainModel(name = "d", grains = listOf(grain), measures = listOf(empty, broken))
+        val model = EntityModel(name = "d", entities = listOf(entity), measures = listOf(empty, broken))
         val problems = model.diagnose(English)
 
         val emptyProblems = problems.filter { it.source === empty }
@@ -298,8 +298,8 @@ class MeasureTest {
     @Test
     fun theFillFlagIsWrittenOnlyWhenTheShapeIsHollow() {
         val json = Json { ignoreUnknownKeys = true; isLenient = true; coerceInputValues = true }
-        val model = GrainModel(
-            name = "m", grains = listOf(Grain(id = 0, name = "Proie")),
+        val model = EntityModel(
+            name = "m", entities = listOf(Entity(id = 0, name = "Proie")),
             measures = listOf(zone().copy(shapes = listOf(
                 MeasureShape.Rect(0, 0, 4, 4),
                 MeasureShape.Rect(0, 0, 4, 4, fill = false),
@@ -307,13 +307,13 @@ class MeasureTest {
                 MeasureShape.Circle(cx = 5, cy = 5, radius = 3, fill = false),
             )))
         )
-        val encoded = json.encodeToJsonElement(GrainModel.serializer(), model)
+        val encoded = json.encodeToJsonElement(EntityModel.serializer(), model)
         val shapes = encoded.jsonObject["measures"]!!.jsonArray[0].jsonObject["shapes"]!!.jsonArray
         assertNull(shapes[0].jsonObject["fill"], "plein : le défaut ne s'écrit pas")
         assertEquals("false", shapes[1].jsonObject["fill"]!!.jsonPrimitive.content)
         assertNull(shapes[2].jsonObject["fill"])
         assertEquals("false", shapes[3].jsonObject["fill"]!!.jsonPrimitive.content)
-        val loaded = json.decodeFromString(GrainModel.serializer(), encoded.toString())
+        val loaded = json.decodeFromString(EntityModel.serializer(), encoded.toString())
         assertEquals(model.measures.first().shapes, loaded.measures.first().shapes)
 
         // un fichier écrit avant le drapeau : le rectangle est plein
@@ -322,7 +322,7 @@ class MeasureTest {
     }
 
     private fun simulatorWith(measure: Measure): Simulator = Simulator(
-        GrainModel(name = "masques", grains = listOf(Grain(id = 0, name = "Proie")), measures = listOf(measure)),
+        EntityModel(name = "masques", entities = listOf(Entity(id = 0, name = "Proie")), measures = listOf(measure)),
         createSimulation(size = 10) { -1 }
     )
 
@@ -349,10 +349,10 @@ class MeasureTest {
      */
     @Test
     fun aDisabledSensorStopsSamplingButKeepsItsMaskEditable() {
-        val grain = Grain(id = 0, name = "Proie", movementProbability = 0.0)
+        val entity = Entity(id = 0, name = "Proie", movementProbability = 0.0)
         val modifier = SimulationModifier(id = 0, name = "éteint", formula = "", actions = "Set(S, 0, OFF)")
-        val model = GrainModel(
-            name = "éteinte", grains = listOf(grain), modifiers = listOf(modifier),
+        val model = EntityModel(
+            name = "éteinte", entities = listOf(entity), modifiers = listOf(modifier),
             measures = listOf(zone()),
         )
         val simulation = createSimulation(size = 10) { index -> if (index == 11) 0 else -1 }

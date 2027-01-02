@@ -72,7 +72,7 @@ sealed class PropertyAddress {
 }
 
 /**
- * Famille d'éléments dont on change une paroi : `A` un agent (grain), `B` un comportement,
+ * Famille d'éléments dont on change une paroi : `A` un agent (entity), `B` un comportement,
  * `F` un champ.
  */
 enum class BoundaryKind(val code: String) {
@@ -131,18 +131,18 @@ sealed class Action {
      * comportement comme dans les méta-actions d'un modificateur.
      */
     data class SetVariable(val name: String, val value: Expression) : Action()
-    /** Adds an agent of type `grain` at offset (dx, dy) from the behaviour cell (empty target only). */
-    data class Add(val grain: Expression, val dx: Expression, val dy: Expression) : Action()
+    /** Adds an agent of type `entity` at offset (dx, dy) from the behaviour cell (empty target only). */
+    data class Add(val entity: Expression, val dx: Expression, val dy: Expression) : Action()
 
-    /** `AddProduct(grain, N)` : ajoute jusqu'à N agents dans le voisinage de la case. */
-    data class AddNearby(val grain: Expression, val count: Expression) : Action()
+    /** `AddProduct(entity, N)` : ajoute jusqu'à N agents dans le voisinage de la case. */
+    data class AddNearby(val entity: Expression, val count: Expression) : Action()
 
-    /** Removes the agent of type `grain` at offset (dx, dy) from the behaviour cell. */
-    data class Remove(val grain: Expression, val dx: Expression, val dy: Expression) : Action()
+    /** Removes the agent of type `entity` at offset (dx, dy) from the behaviour cell. */
+    data class Remove(val entity: Expression, val dx: Expression, val dy: Expression) : Action()
 
-    /** Moves the agent of type `grain` from offset (dx1, dy1) to offset (dx2, dy2) of the behaviour cell. */
+    /** Moves the agent of type `entity` from offset (dx1, dy1) to offset (dx2, dy2) of the behaviour cell. */
     data class Move(
-        val grain: Expression,
+        val entity: Expression,
         val dx1: Expression, val dy1: Expression,
         val dx2: Expression, val dy2: Expression
     ) : Action()
@@ -164,7 +164,7 @@ sealed class Action {
      * géométrie selon `shape` : point `(x1, y1)` et `size`, ligne `(x1, y1)-(x2, y2)` et
      * `size`, rectangle `(x1, y1)-(x2, y2)` et `fill`, cercle de centre `(x1, y1)` et de rayon
      * `x2` avec `fill`, monde (grille entière) avec `fill`. `hardness` et `force` sont dans
-     * `[0, 1]`. L'exclusion désigne aucun agent (`excludeAll = false`, `excludeGrain = null`),
+     * `[0, 1]`. L'exclusion désigne aucun agent (`excludeAll = false`, `excludeEntity = null`),
      * tous les agents (`excludeAll = true`) ou un type d'agent.
      */
     data class FieldPaint(
@@ -180,7 +180,7 @@ sealed class Action {
         val size: Expression,
         val fill: Boolean,
         val excludeAll: Boolean,
-        val excludeGrain: Expression?
+        val excludeEntity: Expression?
     ) : Action()
 
     /**
@@ -194,7 +194,7 @@ sealed class Action {
         val force: Expression,
         val add: Boolean,
         val excludeAll: Boolean,
-        val excludeGrain: Expression?
+        val excludeEntity: Expression?
     ) : Action()
 
     // --- meta-actions: they act on the simulation itself, not on the current cell ---
@@ -281,24 +281,24 @@ sealed class Action {
      */
     data class WriteExport(val export: Expression) : Action()
 
-    /** `AddAgent(world, [id,] grain, N[, fill])` : ajoute jusqu'à N agents dans le monde. */
+    /** `AddAgent(world, [id,] entity, N[, fill])` : ajoute jusqu'à N agents dans le monde. */
     data class AddMany(
-        val grain: Expression, val count: Expression,
+        val entity: Expression, val count: Expression,
         val fill: Boolean = true,
         val worldId: Expression? = null
     ) : Action()
 
-    /** `AddAgent(rect, id, grain, N, x1, y1, x2, y2[, fill])`. */
+    /** `AddAgent(rect, id, entity, N, x1, y1, x2, y2[, fill])`. */
     data class AddRect(
-        val grain: Expression, val count: Expression,
+        val entity: Expression, val count: Expression,
         val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
         val fill: Boolean = true,
         val worldId: Expression? = null
     ) : Action()
 
-    /** `AddAgent(circle, id, grain, N, x, y, radius[, fill])`. */
+    /** `AddAgent(circle, id, entity, N, x, y, radius[, fill])`. */
     data class AddCircle(
-        val grain: Expression, val count: Expression,
+        val entity: Expression, val count: Expression,
         val x: Expression, val y: Expression, val radius: Expression,
         val fill: Boolean = true,
         val worldId: Expression? = null
@@ -318,24 +318,24 @@ sealed class Action {
         val worldId: Expression? = null
     ) : Action()
 
-    /** `EraseAgent(rect, id, grain, x1, y1, x2, y2[, fill])` : un seul type. */
+    /** `EraseAgent(rect, id, entity, x1, y1, x2, y2[, fill])` : un seul type. */
     data class EraseRect(
-        val grain: Expression, val x1: Expression, val y1: Expression,
+        val entity: Expression, val x1: Expression, val y1: Expression,
         val x2: Expression, val y2: Expression,
         val fill: Boolean = true,
         val worldId: Expression? = null
     ) : Action()
 
-    /** `EraseAgent(circle, id, grain, x, y, radius[, fill])` : un seul type. */
+    /** `EraseAgent(circle, id, entity, x, y, radius[, fill])` : un seul type. */
     data class EraseCircle(
-        val grain: Expression, val x: Expression, val y: Expression, val radius: Expression,
+        val entity: Expression, val x: Expression, val y: Expression, val radius: Expression,
         val fill: Boolean = true,
         val worldId: Expression? = null
     ) : Action()
 
-    /** `EraseAgent(world, [id,] grain[, fill])` : efface un type dans le monde. */
-    data class EraseGrain(
-        val grain: Expression,
+    /** `EraseAgent(world, [id,] entity[, fill])` : efface un type dans le monde. */
+    data class EraseEntity(
+        val entity: Expression,
         val fill: Boolean = true,
         val worldId: Expression? = null
     ) : Action()
@@ -346,15 +346,15 @@ sealed class Action {
         val on: Boolean
     ) : Action()
 
-    /** `AddAgent(point, id, grain, x, y)` : ajoute un agent sur la case absolue. */
+    /** `AddAgent(point, id, entity, x, y)` : ajoute un agent sur la case absolue. */
     data class AddPoint(
-        val grain: Expression, val x: Expression, val y: Expression,
+        val entity: Expression, val x: Expression, val y: Expression,
         val worldId: Expression? = null
     ) : Action()
 
-    /** `AddAgent(line, id, grain, N, x1, y1, x2, y2)` : N agents tirés sur la ligne. */
+    /** `AddAgent(line, id, entity, N, x1, y1, x2, y2)` : N agents tirés sur la ligne. */
     data class DrawLine(
-        val grain: Expression, val count: Expression,
+        val entity: Expression, val count: Expression,
         val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
         val worldId: Expression? = null
     ) : Action()
@@ -365,9 +365,9 @@ sealed class Action {
         val worldId: Expression? = null
     ) : Action()
 
-    /** `EraseAgent(line, id, grain, x1, y1, x2, y2)` : un seul type. */
+    /** `EraseAgent(line, id, entity, x1, y1, x2, y2)` : un seul type. */
     data class EraseLine(
-        val grain: Expression, val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
+        val entity: Expression, val x1: Expression, val y1: Expression, val x2: Expression, val y2: Expression,
         val worldId: Expression? = null
     ) : Action()
 
@@ -377,17 +377,17 @@ sealed class Action {
         val worldId: Expression? = null
     ) : Action()
 
-    /** `EraseAgent(point, id, grain, x, y)` : un seul type. */
+    /** `EraseAgent(point, id, entity, x, y)` : un seul type. */
     data class ErasePoint(
-        val grain: Expression, val x: Expression, val y: Expression,
+        val entity: Expression, val x: Expression, val y: Expression,
         val worldId: Expression? = null
     ) : Action()
 
     /** A grid command (selection, clipboard, visibility). */
     data class Grid(val call: GridCommandCall) : Action()
 
-    /** Colle le presse-papiers en agents du type donné : `AsAgent(grain, Paste(x, y, overwrite))`. */
-    data class AsAgent(val grain: Expression, val actions: List<Action>) : Action()
+    /** Colle le presse-papiers en agents du type donné : `AsAgent(entity, Paste(x, y, overwrite))`. */
+    data class AsAgent(val entity: Expression, val actions: List<Action>) : Action()
 
     /** `AddSensor(rect, id, sensor, N, x1, y1, x2, y2[, fill])`. */
     data class SensorAddRect(
@@ -474,7 +474,7 @@ fun isMetaAction(action: Action): Boolean = when (action) {
     Action.Capture, is Action.WriteExport,
     is Action.AddMany, is Action.AddRect, is Action.AddCircle,
     is Action.EraseRectAll, is Action.EraseCircleAll, is Action.EraseRect, is Action.EraseCircle,
-    is Action.EraseGrain, is Action.SetActivation, is Action.AddPoint,
+    is Action.EraseEntity, is Action.SetActivation, is Action.AddPoint,
     is Action.DrawLine, is Action.EraseLineAll, is Action.EraseLine,
     is Action.ErasePointAll, is Action.ErasePoint, is Action.Grid, is Action.SetBoundary,
     is Action.AsAgent, is Action.SensorAddRect, is Action.SensorAddCircle,
@@ -1058,7 +1058,7 @@ private fun numberExpression(owner: String, text: String): Expression {
     return expr
 }
 
-/** `AsAgent(grain, Paste(x, y, overwrite))` : le presse-papiers collé en agents du type donné. */
+/** `AsAgent(entity, Paste(x, y, overwrite))` : le presse-papiers collé en agents du type donné. */
 private fun parseAsAgent(argsText: String, allowMeta: Boolean): Action.AsAgent {
     if (!allowMeta) throw IllegalArgumentException(
         "AsAgent is a meta-action: it belongs to a simulation modifier, not to a behaviour"
@@ -1068,14 +1068,14 @@ private fun parseAsAgent(argsText: String, allowMeta: Boolean): Action.AsAgent {
         "AsAgent expects two arguments — an agent type and Paste(x, y, overwrite): " +
             "AsAgent(1, Paste(50, 50, true)) — got ${args.size}"
     )
-    val grain = numberExpression("AsAgent", args[0])
+    val entity = numberExpression("AsAgent", args[0])
     val body = args[1].trim()
     val inner = body.parseActionFormula(allowMeta)
     val call = (inner.singleOrNull() as? Action.Grid)?.call
     if (call == null || call.name !in setOf("Paste", "PasteAndFlush")) {
         throw IllegalArgumentException("AsAgent expects Paste(x, y, overwrite) as its command, got '$body'")
     }
-    return Action.AsAgent(grain, inner)
+    return Action.AsAgent(entity, inner)
 }
 
 private val sensorGridNames = setOf("Select", "Cut", "Copy", "EraseSelection", "FlushSelection", "Unselect")
@@ -1224,8 +1224,8 @@ private fun parseAgentShapeAction(owner: String, argsText: String, allowMeta: Bo
                 "1 or 2 arguments (agent) or (world, agent)[, fill]", true
             )
             val a = shapeNumbers(owner, raw)
-            if (a.size == 1) Action.EraseGrain(a[0], fill, worldId = null)
-            else Action.EraseGrain(a[1], fill, worldId = a[0])
+            if (a.size == 1) Action.EraseEntity(a[0], fill, worldId = null)
+            else Action.EraseEntity(a[1], fill, worldId = a[0])
         }
     }
 }
@@ -1237,7 +1237,7 @@ private class FieldPaintOptions(
     val hardness: Expression,
     val size: Expression,
     val excludeAll: Boolean = false,
-    val excludeGrain: Expression? = null,
+    val excludeEntity: Expression? = null,
     val add: Boolean = false
 )
 
@@ -1270,7 +1270,7 @@ private fun parseFieldOptions(
     var hardness = one
     var size = one
     var excludeAll = false
-    var excludeGrain: Expression? = null
+    var excludeEntity: Expression? = null
     var add = false
     val seen = mutableSetOf<String>()
     val shapeAllowed = when (shape) {
@@ -1333,8 +1333,8 @@ private fun parseFieldOptions(
                 size = expression
             }
             "exclude" -> when (value.lowercase()) {
-                "none" -> { excludeAll = false; excludeGrain = null }
-                "all" -> { excludeAll = true; excludeGrain = null }
+                "none" -> { excludeAll = false; excludeEntity = null }
+                "all" -> { excludeAll = true; excludeEntity = null }
                 else -> {
                     val expression = numberExpression(owner, value)
                     val constant = expression.constantNumberOrNull()
@@ -1344,12 +1344,12 @@ private fun parseFieldOptions(
                         )
                     }
                     excludeAll = false
-                    excludeGrain = expression
+                    excludeEntity = expression
                 }
             }
         }
     }
-    return FieldPaintOptions(fill, force, hardness, size, excludeAll, excludeGrain, add)
+    return FieldPaintOptions(fill, force, hardness, size, excludeAll, excludeEntity, add)
 }
 
 /**
@@ -1409,7 +1409,7 @@ private fun parseFieldPaintAction(owner: String, argsText: String, allowMeta: Bo
         mode = mode, shape = shape, field = field,
         x1 = x1, y1 = y1, x2 = x2, y2 = y2,
         force = options.force, hardness = options.hardness, size = options.size,
-        fill = options.fill, excludeAll = options.excludeAll, excludeGrain = options.excludeGrain
+        fill = options.fill, excludeAll = options.excludeAll, excludeEntity = options.excludeEntity
     )
 }
 
@@ -1428,7 +1428,7 @@ private fun parseFieldFillAction(argsText: String, allowMeta: Boolean): Action.F
     val options = parseFieldOptions("FillField", null, null, args.drop(3))
     return Action.FieldFill(
         field = field, x = x, y = y, force = options.force, add = options.add,
-        excludeAll = options.excludeAll, excludeGrain = options.excludeGrain
+        excludeAll = options.excludeAll, excludeEntity = options.excludeEntity
     )
 }
 

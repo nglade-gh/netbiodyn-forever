@@ -25,18 +25,18 @@ class BoundaryPredicateTest {
         targets = targets,
     )
 
-    private val massGrain = Grain(
+    private val massEntity = Entity(
         id = 0, name = "Proie", movementProbability = 0.0,
         properties = listOf(AgentProperty(name = "mass", type = PropertyType.DOUBLE, default = "5")),
     )
 
     private val openHeavy = BoundaryTarget.Agent(
-        grain = null, open = true, predicate = "get(\"mass\") < 20 && get(\"age\") > 10"
+        entity = null, open = true, predicate = "get(\"mass\") < 20 && get(\"age\") > 10"
     )
 
     @Test
     fun anAgentPredicateDecidesWhoPassesTheWall() {
-        val model = GrainModel(name = "g", grains = listOf(massGrain), geometries = listOf(wall(listOf(openHeavy))))
+        val model = EntityModel(name = "g", entities = listOf(massEntity), geometries = listOf(wall(listOf(openHeavy))))
         val simulator = Simulator(model, createSimulation(size = 5) { if (it == 11) 0 else -1 })
         assertTrue(simulator.hasGeometryPredicates)
         val from = 11 // (1, 2), l'agent devant le mur x = 2
@@ -63,9 +63,9 @@ class BoundaryPredicateTest {
 
     @Test
     fun thePredicateIsReadOnTheAgentAtItsSourceCellDuringASpontaneousMove() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "g",
-            grains = listOf(massGrain.copy(movementProbability = 1.0)),
+            entities = listOf(massEntity.copy(movementProbability = 1.0)),
             geometries = listOf(wall(listOf(openHeavy))),
         )
         val wallCells = listOf(2, 7, 12, 17, 22)
@@ -91,10 +91,10 @@ class BoundaryPredicateTest {
 
     @Test
     fun aClosedLineWithAPredicateIsTheExactMirrorOfAnOpenLineWithTheOppositePredicate() {
-        val closedHeavy = BoundaryTarget.Agent(grain = null, open = false, predicate = "get(\"mass\") >= 16")
-        val openLight = BoundaryTarget.Agent(grain = null, open = true, predicate = "get(\"mass\") < 16")
+        val closedHeavy = BoundaryTarget.Agent(entity = null, open = false, predicate = "get(\"mass\") >= 16")
+        val openLight = BoundaryTarget.Agent(entity = null, open = true, predicate = "get(\"mass\") < 16")
         fun passes(targets: List<BoundaryTarget>, mass: Double): Boolean {
-            val model = GrainModel(name = "g", grains = listOf(massGrain), geometries = listOf(wall(targets)))
+            val model = EntityModel(name = "g", entities = listOf(massEntity), geometries = listOf(wall(targets)))
             val simulator = Simulator(model, createSimulation(size = 5) { if (it == 11) 0 else -1 })
             simulator.setPropertyValue(11, "mass", PropertyValue.Real(mass))
             return !simulator.boundaryBlocked(12, 0, from = 11)
@@ -106,20 +106,20 @@ class BoundaryPredicateTest {
         assertTrue(passes(listOf(openLight), 15.0), "masse 15 : passe")
         assertFalse(passes(listOf(openLight), 25.0), "masse 25 : bloqué")
         // deux lignes : la dernière dont le type correspond décide ; ici Open pour tous l'emporte
-        val openAll = BoundaryTarget.Agent(grain = null, open = true)
+        val openAll = BoundaryTarget.Agent(entity = null, open = true)
         assertTrue(passes(listOf(closedHeavy, openAll), 25.0), "la dernière ligne (Ouvert pour tous) l'emporte")
         assertFalse(passes(listOf(openAll, closedHeavy), 25.0), "dans l'autre ordre, la ligne Fermé l'emporte sur les lourds")
         assertTrue(passes(listOf(openAll, closedHeavy), 15.0), "et laisse passer les légers")
         // un type qu'aucune ligne ne nomme reste fermé
-        val other = BoundaryTarget.Agent(grain = 1, open = true)
+        val other = BoundaryTarget.Agent(entity = 1, open = true)
         assertFalse(passes(listOf(other), 15.0), "grain 0 non nommé : défaut fermé")
     }
 
     @Test
     fun aFieldLineWithAPredicateFlipsBetweenNeumannAndTransparent() {
         fun state(targets: List<BoundaryTarget>, value: Float): BoundaryFieldMode {
-            val model = GrainModel(
-                name = "g", grains = listOf(Grain(id = 0, name = "Proie")), fields = listOf(Field(id = 0, name = "F")),
+            val model = EntityModel(
+                name = "g", entities = listOf(Entity(id = 0, name = "Proie")), fields = listOf(Field(id = 0, name = "F")),
                 geometries = listOf(Geometry(id = 0, name = "G", shapes = listOf(MeasureShape.Point(2, 2)), targets = targets)),
             )
             val simulator = Simulator(model, createSimulation(size = 5) { -1 })
@@ -143,8 +143,8 @@ class BoundaryPredicateTest {
     fun aFieldPredicateIsEvaluatedPerCell() {
         val field = Field(id = 0, name = "F")
         val boundaryCell = 12 // (2, 2) dans une grille 5 × 5
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie")), fields = listOf(field),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie")), fields = listOf(field),
             geometries = listOf(
                 Geometry(
                     id = 0, name = "G", shapes = listOf(MeasureShape.Point(2, 2)),
@@ -171,11 +171,11 @@ class BoundaryPredicateTest {
     }
 
     @Test
-    fun aBirthOnABoundaryCellReadsTheDefaultsOfItsGrain() {
-        fun birthModel(default: String) = GrainModel(
+    fun aBirthOnABoundaryCellReadsTheDefaultsOfItsEntity() {
+        fun birthModel(default: String) = EntityModel(
             name = "g",
-            grains = listOf(
-                Grain(
+            entities = listOf(
+                Entity(
                     id = 0, name = "Proie",
                     properties = listOf(AgentProperty(name = "mass", type = PropertyType.DOUBLE, default = default)),
                 )
@@ -185,8 +185,8 @@ class BoundaryPredicateTest {
                 Geometry(
                     id = 0, name = "G", shapes = listOf(MeasureShape.Point(2, 2)),
                     targets = listOf(
-                        BoundaryTarget.Agent(grain = 0, open = false),
-                        BoundaryTarget.Agent(grain = 0, open = true, predicate = "get(\"mass\") < 20"),
+                        BoundaryTarget.Agent(entity = 0, open = false),
+                        BoundaryTarget.Agent(entity = 0, open = true, predicate = "get(\"mass\") < 20"),
                     ),
                 )
             ),
@@ -217,9 +217,9 @@ class BoundaryPredicateTest {
 
     @Test
     fun theDiagnosticReportsAnInvalidPredicate() {
-        val model = GrainModel(
-            name = "g", grains = listOf(Grain(id = 0, name = "Proie")),
-            geometries = listOf(wall(listOf(BoundaryTarget.Agent(grain = 0, open = true, predicate = "count(0) > 1")))),
+        val model = EntityModel(
+            name = "g", entities = listOf(Entity(id = 0, name = "Proie")),
+            geometries = listOf(wall(listOf(BoundaryTarget.Agent(entity = 0, open = true, predicate = "count(0) > 1")))),
         )
         val problems = model.diagnose(English)
         assertTrue(problems.any { it.message.contains("Invalid predicate") && it.message.contains("count()") },
@@ -229,7 +229,7 @@ class BoundaryPredicateTest {
 
     @Test
     fun aPredicateIsAbsentFromTheFileWhenEmptyAndSurvivesTheRoundTrip() {
-        val empty = BoundaryTarget.Agent(grain = 0, open = true)
+        val empty = BoundaryTarget.Agent(entity = 0, open = true)
         val encoded = json.encodeToString(BoundaryTarget.serializer(), empty)
         val objectValue = json.parseToJsonElement(encoded).jsonObject
         assertNull(objectValue["predicate"], "sans prédicat, pas de clé")
@@ -238,15 +238,15 @@ class BoundaryPredicateTest {
             id = 0, name = "G",
             shapes = listOf(MeasureShape.Point(1, 1)),
             targets = listOf(
-                BoundaryTarget.Agent(grain = 0, open = true, predicate = "get(\"mass\") < 20"),
+                BoundaryTarget.Agent(entity = 0, open = true, predicate = "get(\"mass\") < 20"),
                 BoundaryTarget.Field(field = 0, mode = BoundaryFieldMode.DIRICHLET, value = 0.5,
                     predicate = "field(0) > 0.66"),
             ),
         )
-        val model = GrainModel(name = "g", grains = listOf(Grain(id = 0, name = "Proie")), geometries = listOf(geometry))
-        val text = json.encodeToString(GrainModel.serializer(), model)
+        val model = EntityModel(name = "g", entities = listOf(Entity(id = 0, name = "Proie")), geometries = listOf(geometry))
+        val text = json.encodeToString(EntityModel.serializer(), model)
         assertTrue("predicate" in text)
-        val loaded = json.decodeFromString(GrainModel.serializer(), text).geometries.single()
+        val loaded = json.decodeFromString(EntityModel.serializer(), text).geometries.single()
         assertEquals(geometry.targets, loaded.targets, "aller-retour des cibles et de leurs prédicats")
     }
 

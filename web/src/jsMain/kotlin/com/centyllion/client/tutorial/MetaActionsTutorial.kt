@@ -26,14 +26,14 @@ class MetaActionsTutorial(
         p(i18n("They are no longer written in a behaviour: the behaviour editor refuses them. They belong to a simulation modifier, in the section « Simulation modifiers », which only appears in expert mode. This tutorial puts you in expert mode and builds a small model to work on."))
     )
 
-    /** The example project: two grains, two behaviours, ready for a modifier. */
+    /** The example project: two entities, two behaviours, ready for a modifier. */
     override fun prepare() {
-        val cell = Grain(id = 0, name = "cell", color = "Lime", icon = "square-full", movementProbability = 0.0)
-        val virus = Grain(id = 1, name = "Virus", color = "Crimson", icon = "square-full", movementProbability = 1.0)
-        val model = GrainModel(
+        val cell = Entity(id = 0, name = "cell", color = "Lime", icon = "square-full", movementProbability = 0.0)
+        val virus = Entity(id = 1, name = "Virus", color = "Crimson", icon = "square-full", movementProbability = 1.0)
+        val model = EntityModel(
             name = "Modifiers",
             description = "An agent and a behaviour, ready for a modifier",
-            grains = listOf(cell, virus),
+            entities = listOf(cell, virus),
             behaviours = listOf(
                 Behaviour(name = "stay", mainReactiveId = 0, mainProductId = 0, id = 0),
                 Behaviour(

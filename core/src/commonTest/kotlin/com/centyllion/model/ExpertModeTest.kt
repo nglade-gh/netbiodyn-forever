@@ -7,18 +7,18 @@ import kotlin.test.assertTrue
 /**
  * Expert mode is only required for what normal mode cannot edit: raw predicate
  * formulas and raw action lists. Fields, age predicates, field thresholds,
- * neighbour count predicates (with their grain) and the age inheritance are
+ * neighbour count predicates (with their entity) and the age inheritance are
  * editable in normal mode, so they must not force expert mode.
  */
 class ExpertModeTest {
 
-    private fun modelWith(behaviour: Behaviour, fields: List<Field> = emptyList()) = GrainModel(
-        grains = listOf(Grain(id = 0, name = "A", halfLife = 0)),
+    private fun modelWith(behaviour: Behaviour, fields: List<Field> = emptyList()) = EntityModel(
+        entities = listOf(Entity(id = 0, name = "A", halfLife = 0)),
         behaviours = listOf(behaviour),
         fields = fields
     )
 
-    private fun expert(model: GrainModel) = ModelAndSimulation(model, Simulation.empty).expert
+    private fun expert(model: EntityModel) = ModelAndSimulation(model, Simulation.empty).expert
 
     @Test
     fun testFieldsDoNotRequireExpertMode() {
@@ -40,7 +40,7 @@ class ExpertModeTest {
         val behaviour = Behaviour(
             name = "b",
             fieldPredicates = listOf(0 to Predicate(Operator.GreaterThan, 0.5f)),
-            agentCountPredicates = listOf(AgentCountPredicate(grainId = 0, op = Operator.GreaterThan, count = 2))
+            agentCountPredicates = listOf(AgentCountPredicate(entityId = 0, op = Operator.GreaterThan, count = 2))
         )
         assertFalse(expert(modelWith(behaviour, fields = listOf(Field(id = 0, name = "f")))))
     }

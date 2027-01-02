@@ -67,17 +67,17 @@ fun matchesAgeRule(formula: String, aliveAge: Int, deadAge: Int): Boolean {
             predicateHolds(formula, ages = listOf(deadAge)) == false
 }
 
-/** True when the actions formula adds an agent of [grainId] (offset is not checked). */
-fun actionAddsGrain(formula: String, grainId: Int): Boolean = runCatching {
+/** True when the actions formula adds an agent of [entityId] (offset is not checked). */
+fun actionAddsEntity(formula: String, entityId: Int): Boolean = runCatching {
     formula.parseActionFormula().any { action ->
-        action is Action.Add && action.grain.constantInt() == grainId
+        action is Action.Add && action.entity.constantInt() == entityId
     }
 }.getOrDefault(false)
 
-/** True when the actions formula removes an agent of [grainId]. */
-fun actionRemovesGrain(formula: String, grainId: Int): Boolean = runCatching {
+/** True when the actions formula removes an agent of [entityId]. */
+fun actionRemovesEntity(formula: String, entityId: Int): Boolean = runCatching {
     formula.parseActionFormula().any { action ->
-        action is Action.Remove && action.grain.constantInt() == grainId
+        action is Action.Remove && action.entity.constantInt() == entityId
     }
 }.getOrDefault(false)
 

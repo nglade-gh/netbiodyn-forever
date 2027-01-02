@@ -7,19 +7,19 @@ import bulma.extension.Switch
 import com.centyllion.client.controller.utils.*
 import com.centyllion.client.page.BulmaPage
 import com.centyllion.model.Field
-import com.centyllion.model.Grain
-import com.centyllion.model.GrainModel
+import com.centyllion.model.Entity
+import com.centyllion.model.EntityModel
 import com.centyllion.model.PropertyType
-import com.centyllion.model.grainIcon
+import com.centyllion.model.entityIcon
 import kotlin.properties.Delegates.observable
 import bulma.Field as BField
 
-class GrainEditController(
-    initialData: Grain, model: GrainModel, val page: BulmaPage, initialMode: ExpertiseMode = ExpertiseMode.Beginner,
-    var onUpdate: (old: Grain, new: Grain, controller: GrainEditController) -> Unit = { _, _, _ -> }
-) : Controller<Grain, GrainModel, Div> {
+class EntityEditController(
+    initialData: Entity, model: EntityModel, val page: BulmaPage, initialMode: ExpertiseMode = ExpertiseMode.Beginner,
+    var onUpdate: (old: Entity, new: Entity, controller: EntityEditController) -> Unit = { _, _, _ -> }
+) : Controller<Entity, EntityModel, Div> {
 
-    override var data: Grain by observable(initialData) { _, old, new ->
+    override var data: Entity by observable(initialData) { _, old, new ->
         if (old != new) {
             colorController.data = new.color
             iconController.data = new.icon
@@ -35,12 +35,12 @@ class GrainEditController(
             fieldInfluencesController.data = context.fields.map { it.id to (data.fieldInfluences[it.id] ?: 0f) }
             fieldPermeableController.data = context.fields.map { it.id to (data.fieldPermeable[it.id] ?: 1f) }
             boundaryConditionsController.data = new.boundaryConditions
-            onUpdate(old, new, this@GrainEditController)
+            onUpdate(old, new, this@EntityEditController)
         }
         refresh()
     }
 
-    override var context: GrainModel by observable(model) { _, old, new ->
+    override var context: EntityModel by observable(model) { _, old, new ->
         if (old != new) {
             fieldProductionsController.data = context.fields.map { it.id to (data.fieldProductions[it.id] ?: 0f) }
             fieldInfluencesController.data = context.fields.map { it.id to (data.fieldInfluences[it.id] ?: 0f) }
@@ -216,7 +216,7 @@ class GrainEditController(
         page.modalDialog(page.i18n("Agent"), listOf(help), Button(page.i18n("Close"), color = ElementColor.Primary) {})
     }
 
-    override val container = editorBox(page.i18n("Agent"), grainIcon,
+    override val container = editorBox(page.i18n("Agent"), entityIcon,
         // 1. Informations : tout ce qui décrit le type, jusqu'à la description incluse
         blockTitle(page.i18n("Informations")),
         HorizontalField(

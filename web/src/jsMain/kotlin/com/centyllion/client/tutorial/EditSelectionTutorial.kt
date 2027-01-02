@@ -2,8 +2,8 @@ package com.centyllion.client.tutorial
 
 import bulma.*
 import com.centyllion.client.page.ShowPage
-import com.centyllion.model.Grain
-import com.centyllion.model.GrainModel
+import com.centyllion.model.Entity
+import com.centyllion.model.EntityModel
 import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.createSimulation
 import kotlinx.html.*
@@ -43,18 +43,18 @@ class EditSelectionTutorial(
      * an empty model — or a model with only one agent in a corner — does not block the tour.
      */
     override fun prepare() {
-        val cell = Grain(
+        val cell = Entity(
             id = 0, name = "cell", color = "Lime", icon = "square-full",
             movementProbability = 0.0
         )
         page.model = ModelAndSimulation(
-            model = GrainModel(name = "Selection", grains = listOf(cell)),
+            model = EntityModel(name = "Selection", entities = listOf(cell)),
             simulation = createSimulation("Selection", size = 100) {
                 if (it % 31 == 0) 0 else -1
             }
         )
         page.modelController.editionTabPages.selectedPage = page.modelController.simulationItem
-        view.selectedGrain = page.model.model.grains.firstOrNull()
+        view.selectedEntity = page.model.model.entities.firstOrNull()
         page.simulationController.showEditingMode()
         view.flushClipboard()
         view.clearSelection()

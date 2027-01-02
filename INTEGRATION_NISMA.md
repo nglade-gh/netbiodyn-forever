@@ -41,7 +41,7 @@ serait un chantier distinct.
 
 Ce que la décision ne change pas : le **verrouillage** de la vue NetBioDyn après réception d'un
 modèle NISMA, l'**avertissement** au retour vers NISMA après édition graphique, et la
-persistance de la source (`GrainModel.nismaSource` + `nismaOutdated`). Ces trois points sont
+persistance de la source (`EntityModel.nismaSource` + `nismaOutdated`). Ces trois points sont
 traités au §5.
 
 ### Schémas
@@ -348,7 +348,7 @@ Voir `diagrams/03-etats-netbiodyn.png`.
   après confirmation.
 - **Rechargement de NF** : modèle restauré du `localStorage` (source et drapeau compris) ;
   l'état « aperçu verrouillé » est transitoire ; `nismaOutdated` se conserve.
-- **Fichier `.nbd2`** : `GrainModel.nismaSource` et `nismaOutdated` (`@EncodeDefault(NEVER)`,
+- **Fichier `.nbd2`** : `EntityModel.nismaSource` et `nismaOutdated` (`@EncodeDefault(NEVER)`,
   omis s'ils sont nuls/faux) + `PersistenceTest` ; anciens fichiers inchangés ; lecteurs
   actuels tolérants (`ignoreUnknownKeys`) ; EB perdra ces champs à la réécriture (à porter plus
   tard, `PORTAGE.md`).
@@ -454,7 +454,7 @@ seulement quand la compilation correspond à la source, `postMessage` vers l'ouv
 `/api/handoff` + ouverture de NetBioDyn avec le jeton, brouillon `nisma.ide.session.<nonce>`.
 L'usage autonome et l'usage statique sont inchangés.
 
-**NetBioDyn Forever** — `core` : `GrainModel.nismaSource` / `nismaOutdated` (absents par défaut,
+**NetBioDyn Forever** — `core` : `EntityModel.nismaSource` / `nismaOutdated` (absents par défaut,
 sérialisés seulement s'ils existent ; test `NismaSourceTest`). `web` : `NismaSession.kt` (config
 `nisma.json`, nonce `sessionStorage`, encodage base64url, écoute `message` avec contrôles
 origine/fenêtre/type/version/nonce/tailles, paramètres de jeton) ; `ShowPage.kt` (bouton NISMA

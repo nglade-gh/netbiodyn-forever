@@ -17,8 +17,8 @@ class FieldWallsTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun simulator(walls: FieldWalls?, size: Int = 5, toric: Boolean = true): Simulator {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(
                 Field(id = 0, name = "F", speed = 0.25f, halfLife = 0, toric = toric, walls = walls)
             )

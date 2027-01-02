@@ -13,11 +13,11 @@ import kotlin.test.assertTrue
  */
 class SensorCommandsTest {
 
-    private fun model(modifier: String, measures: List<Measure>) = GrainModel(
+    private fun model(modifier: String, measures: List<Measure>) = EntityModel(
         name = "capteurs",
-        grains = listOf(
-            Grain(id = 0, name = "Proie", movementProbability = 0.0),
-            Grain(id = 1, name = "Marqueur", movementProbability = 0.0),
+        entities = listOf(
+            Entity(id = 0, name = "Proie", movementProbability = 0.0),
+            Entity(id = 1, name = "Marqueur", movementProbability = 0.0),
         ),
         modifiers = listOf(
             SimulationModifier(id = 0, name = "m", formula = "", actions = modifier, probability = 1.0)

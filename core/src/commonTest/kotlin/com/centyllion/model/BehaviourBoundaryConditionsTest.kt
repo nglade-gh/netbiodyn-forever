@@ -22,10 +22,10 @@ import kotlin.test.assertTrue
  */
 class BehaviourBoundaryConditionsTest {
 
-    private fun model(boundary: BoundaryConditions = BoundaryConditions()) = GrainModel(
+    private fun model(boundary: BoundaryConditions = BoundaryConditions()) = EntityModel(
         name = "optimization",
-        grains = listOf(
-            Grain(id = 0, name = "a", color = "Lime", movementProbability = 0.2),
+        entities = listOf(
+            Entity(id = 0, name = "a", color = "Lime", movementProbability = 0.2),
         ),
         behaviours = listOf(
             Behaviour(
@@ -33,7 +33,7 @@ class BehaviourBoundaryConditionsTest {
                 mainReactiveId = -1,
                 mainProductId = 0,
                 agentCountPredicates = listOf(
-                    AgentCountPredicate(grainId = COUNT_ALL_AGENTS, op = Operator.Equals, count = 3)
+                    AgentCountPredicate(entityId = COUNT_ALL_AGENTS, op = Operator.Equals, count = 3)
                 ),
                 boundaryConditions = boundary,
             ),
@@ -93,8 +93,8 @@ class BehaviourBoundaryConditionsTest {
 
     // ---- the walls of a behaviour's visible neighbourhood ----
 
-    private fun generationModel(boundary: BoundaryConditions) = GrainModel(
-        grains = listOf(Grain(id = 0, name = "A", color = "Lime", movementProbability = 0.0)),
+    private fun generationModel(boundary: BoundaryConditions) = EntityModel(
+        entities = listOf(Entity(id = 0, name = "A", color = "Lime", movementProbability = 0.0)),
         behaviours = listOf(
             Behaviour(
                 name = "birth",
@@ -103,14 +103,14 @@ class BehaviourBoundaryConditionsTest {
                 agentCountPredicates = listOf(
                     // exactly one occupied neighbour: the cell (0, 5) only matches when the
                     // agent stored in the last column is reached through the left wall
-                    AgentCountPredicate(grainId = COUNT_ALL_AGENTS, op = Operator.Equals, count = 1)
+                    AgentCountPredicate(entityId = COUNT_ALL_AGENTS, op = Operator.Equals, count = 1)
                 ),
                 boundaryConditions = boundary,
             ),
         ),
     )
 
-    /** A 10x10 grid holding a single agent of grain 0 at (9, 5). */
+    /** A 10x10 grid holding a single agent of entity 0 at (9, 5). */
     private fun singleAgentAtRightEdge() = createSimulation(size = 10) { if (it == 59) 0 else -1 }
 
     private val leftEdgeOfRow5 = 5 * 10 + 0
@@ -138,11 +138,11 @@ class BehaviourBoundaryConditionsTest {
         assertEquals(0, toric.agents[insideNeighbourOfRow5], "and the toric behaviour too")
     }
 
-    private fun reactionModel(boundary: BoundaryConditions) = GrainModel(
-        grains = listOf(
-            Grain(id = 0, name = "A", movementProbability = 0.0),
-            Grain(id = 1, name = "B", movementProbability = 0.0),
-            Grain(id = 2, name = "C", movementProbability = 0.0),
+    private fun reactionModel(boundary: BoundaryConditions) = EntityModel(
+        entities = listOf(
+            Entity(id = 0, name = "A", movementProbability = 0.0),
+            Entity(id = 1, name = "B", movementProbability = 0.0),
+            Entity(id = 2, name = "C", movementProbability = 0.0),
         ),
         behaviours = listOf(
             Behaviour(
@@ -180,7 +180,7 @@ class BehaviourBoundaryConditionsTest {
         assertEquals(1, closed.agents[59], "the closed left wall hides the reactive: its reaction never applies")
     }
 
-    // ---- persistence of the new key: same JSON shape as the grains ----
+    // ---- persistence of the new key: same JSON shape as the entities ----
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -189,9 +189,9 @@ class BehaviourBoundaryConditionsTest {
     }
 
     private fun project(boundary: BoundaryConditions) = ModelAndSimulation(
-        GrainModel(
+        EntityModel(
             name = "walls",
-            grains = listOf(Grain(id = 0, name = "A")),
+            entities = listOf(Entity(id = 0, name = "A")),
             behaviours = listOf(
                 Behaviour(name = "toric", mainReactiveId = 0, mainProductId = 0),
                 Behaviour(name = "closed", mainReactiveId = 0, mainProductId = 0, boundaryConditions = boundary),

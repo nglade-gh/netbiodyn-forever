@@ -1,7 +1,7 @@
 package com.centyllion.model
 
 val fieldIcon = "podcast"
-val grainIcon = "square"
+val entityIcon = "square"
 val behaviourIcon = "exchange-alt"
 
 val solidIconNames = mapOf(
@@ -830,7 +830,7 @@ val solidIconNames = mapOf(
     "thumbtack" to "\uf08d",
     "ticket-alt" to "\uf3ff",
     "times" to "\uf00d",
-    //"times-circle" to "\uf057", /* Removes since it's used for empty grains */
+    //"times-circle" to "\uf057", /* Removes since it's used for empty entities */
     "tint" to "\uf043",
     "tint-slash" to "\uf5c7",
     "tired" to "\uf5c8",

@@ -11,9 +11,9 @@ class EquationSystemsTest {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; explicitNulls = false }
 
-    private fun agentModel(system: EquationSystem, equation: String = "-v"): GrainModel = GrainModel(
-        grains = listOf(
-            Grain(
+    private fun agentModel(system: EquationSystem, equation: String = "-v"): EntityModel = EntityModel(
+        entities = listOf(
+            Entity(
                 id = 0, name = "A",
                 properties = listOf(AgentProperty(name = "v", type = PropertyType.DOUBLE, default = "1"))
             )
@@ -23,7 +23,7 @@ class EquationSystemsTest {
 
     private fun agentSystem(): EquationSystem = EquationSystem(
         name = "Decay", kind = SYSTEM_KIND_ODE, method = SYSTEM_METHOD_EULER, dt = 0.5,
-        target = EquationTarget(kind = SYSTEM_TARGET_AGENT, grain = 0, properties = listOf("v")),
+        target = EquationTarget(kind = SYSTEM_TARGET_AGENT, entity = 0, properties = listOf("v")),
     )
 
     @Test
@@ -41,8 +41,8 @@ class EquationSystemsTest {
 
     @Test
     fun globalOdeUpdatesVariables() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             variables = listOf(
                 GlobalVariable("x", PropertyType.DOUBLE, "1"),
                 GlobalVariable("y", PropertyType.DOUBLE, "0"),
@@ -64,8 +64,8 @@ class EquationSystemsTest {
 
     @Test
     fun fieldDiffusionConservesMassAndSpreads() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
             equationSystems = listOf(
                 EquationSystem(
@@ -90,8 +90,8 @@ class EquationSystemsTest {
 
     @Test
     fun zeroRateFieldKeepsItsValueAcrossSteps() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(
                 Field(id = 0, name = "u", speed = 0f, halfLife = 0),
                 Field(id = 1, name = "static", speed = 0f, halfLife = 0),
@@ -121,8 +121,8 @@ class EquationSystemsTest {
 
     @Test
     fun fieldEquationReadsBareGlobalVariablesAndInitialValue() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
             variables = listOf(
                 GlobalVariable("Du", PropertyType.DOUBLE, "0.5"),
@@ -151,8 +151,8 @@ class EquationSystemsTest {
 
     @Test
     fun formulaEquationReadsBareGlobalVariables() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
             variables = listOf(
                 GlobalVariable("Relax", PropertyType.DOUBLE, "2"),
@@ -175,8 +175,8 @@ class EquationSystemsTest {
 
     @Test
     fun fieldEquationKeepsCoordinateNamesWhenGlobalVariableHasSameName() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
             variables = listOf(GlobalVariable("x", PropertyType.DOUBLE, "99")),
             equationSystems = listOf(
@@ -196,8 +196,8 @@ class EquationSystemsTest {
 
     @Test
     fun kernelInitialConditionReadsBareGlobalVariable() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "State", speed = 0f, halfLife = 0)),
             variables = listOf(GlobalVariable("Seed", PropertyType.DOUBLE, "0.25")),
             equationSystems = listOf(
@@ -217,8 +217,8 @@ class EquationSystemsTest {
 
     @Test
     fun fieldEquationUsesNeighbourCountsAndSetPredicates() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(
                 Field(id = 0, name = "u", speed = 0f, halfLife = 0),
                 Field(id = 1, name = "v", speed = 0f, halfLife = 0),
@@ -250,8 +250,8 @@ class EquationSystemsTest {
 
     @Test
     fun fieldEquationUsesIdListsInCountAndOnAgent() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A"), Entity(id = 1, name = "B")),
             fields = listOf(
                 Field(id = 0, name = "u", speed = 0f, halfLife = 0),
                 Field(id = 1, name = "v", speed = 0f, halfLife = 0),
@@ -287,8 +287,8 @@ class EquationSystemsTest {
 
     @Test
     fun odeOnVariablesCountsWholeGridAndReadsCurrent() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A"), Entity(id = 1, name = "B")),
             variables = listOf(
                 GlobalVariable("n", PropertyType.DOUBLE, "0"),
                 GlobalVariable("total", PropertyType.DOUBLE, "0"),
@@ -327,9 +327,9 @@ class EquationSystemsTest {
 
     @Test
     fun odeAgentReadsCurrent() {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(
+        val model = EntityModel(
+            entities = listOf(
+                Entity(
                     id = 0, name = "A",
                     properties = listOf(AgentProperty(name = "v", type = PropertyType.DOUBLE, default = "1"))
                 )
@@ -337,7 +337,7 @@ class EquationSystemsTest {
             equationSystems = listOf(
                 EquationSystem(
                     name = "Decay", kind = SYSTEM_KIND_ODE, method = SYSTEM_METHOD_EULER, dt = 0.5,
-                    target = EquationTarget(kind = SYSTEM_TARGET_AGENT, grain = 0, properties = listOf("v")),
+                    target = EquationTarget(kind = SYSTEM_TARGET_AGENT, entity = 0, properties = listOf("v")),
                     equations = listOf(SystemEquation("v", "-current")),
                 )
             )
@@ -351,8 +351,8 @@ class EquationSystemsTest {
 
     @Test
     fun systemDiagnosticRejectsFunctionsOutsideTheirContext() {
-        fun fieldModel(rate: String) = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        fun fieldModel(rate: String) = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u")),
             equationSystems = listOf(
                 EquationSystem(
@@ -367,8 +367,8 @@ class EquationSystemsTest {
             assertTrue(problems.isNotEmpty(), "$rate doit etre refuse dans une EDP")
         }
 
-        fun variablesModel(rate: String) = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        fun variablesModel(rate: String) = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             variables = listOf(GlobalVariable("n", PropertyType.DOUBLE, "0")),
             equationSystems = listOf(
                 EquationSystem(
@@ -388,8 +388,8 @@ class EquationSystemsTest {
 
     @Test
     fun kernelSystemsStayBounded() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(
                 Field(id = 0, name = "State", speed = 0f, halfLife = 0),
                 Field(id = 1, name = "Life", speed = 0.8f, halfLife = 10, formula = "current * 0.9"),
@@ -422,15 +422,15 @@ class EquationSystemsTest {
 
     @Test
     fun newEquationSystemTargetsTheFirstAgent() {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 3, name = "A"),
-                Grain(id = 7, name = "B"),
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 3, name = "A"),
+                Entity(id = 7, name = "B"),
             )
         )
         val system = model.newEquationSystem("Système")
         assertEquals(SYSTEM_TARGET_AGENT, system.target.kind)
-        assertEquals(3, system.target.grain)
+        assertEquals(3, system.target.entity)
         assertEquals(0, system.id)
     }
 
@@ -450,8 +450,8 @@ class EquationSystemsTest {
     @Test
     fun equationSystemRoundTripsJsonAndValidatesBadRate() {
         val model = agentModel(agentSystem())
-        val encoded = json.encodeToString(GrainModel.serializer(), model)
-        val decoded = json.decodeFromString(GrainModel.serializer(), encoded)
+        val encoded = json.encodeToString(EntityModel.serializer(), model)
+        val decoded = json.decodeFromString(EntityModel.serializer(), encoded)
         val original = model.equationSystems.single()
         val restored = decoded.equationSystems.single()
         assertEquals(original.name, restored.name)
@@ -469,8 +469,8 @@ class EquationSystemsTest {
 
     @Test
     fun formulaSystemAddsRateToBuiltInFieldDynamics() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0)),
             equationSystems = listOf(
                 EquationSystem(
@@ -489,8 +489,8 @@ class EquationSystemsTest {
 
     @Test
     fun formulaSystemKeepsBuiltInDiffusion() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u", speed = 0.2f, halfLife = 0)),
             equationSystems = listOf(
                 EquationSystem(
@@ -511,8 +511,8 @@ class EquationSystemsTest {
 
     @Test
     fun legacyFieldFormulaMigratesToFormulaSystemAndKeepsBehaviour() {
-        val legacy = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val legacy = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u", speed = 0.2f, halfLife = 10, formula = "1 / (x + 1) + 0.02 * step")),
         )
         val migrated = legacy.migrated()
@@ -544,8 +544,8 @@ class EquationSystemsTest {
 
     @Test
     fun legacyFieldFormulaTargetedByKernelIsClearedWithoutNewSystem() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u", speed = 0f, halfLife = 0, formula = "current * 0.9")),
             equationSystems = listOf(
                 EquationSystem(
@@ -564,8 +564,8 @@ class EquationSystemsTest {
 
     @Test
     fun formulaSystemRejectsLaplacian() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "u")),
             equationSystems = listOf(
                 EquationSystem(
@@ -581,8 +581,8 @@ class EquationSystemsTest {
     @Test
     fun gradientAndChemotaxisOperatorsAreRejectedOutsideEdp() {
         for (rate in listOf("gradx(u)", "grady(u)", "chemotaxis(u, u, 1.0, 1.0)")) {
-            val model = GrainModel(
-                grains = listOf(Grain(id = 0, name = "A")),
+            val model = EntityModel(
+                entities = listOf(Entity(id = 0, name = "A")),
                 fields = listOf(Field(id = 0, name = "u")),
                 equationSystems = listOf(
                     EquationSystem(
@@ -598,8 +598,8 @@ class EquationSystemsTest {
 
     @Test
     fun gradientOperatorsUseCentralDifferencesAndZeroNormalAtClosedWalls() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(
                 Field(id = 0, name = "u", speed = 0f, halfLife = 0, toric = false),
                 Field(id = 1, name = "v", speed = 0f, halfLife = 0, toric = false),
@@ -629,8 +629,8 @@ class EquationSystemsTest {
 
     @Test
     fun chemotaxisMovesDensityUpTheGradientAndConservesMass() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(
                 Field(id = 0, name = "n", speed = 0f, halfLife = 0, toric = false),
                 Field(id = 1, name = "c", speed = 0f, halfLife = 0, toric = false),

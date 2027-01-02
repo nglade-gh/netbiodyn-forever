@@ -71,7 +71,7 @@ const val ALL_PROPERTIES: String = "*"
 val PropertyTransfer.isAllProperties: Boolean get() = property == ALL_PROPERTIES
 
 /** Âge d'un agent de ce type au moment où il apparaît (0 si le type n'existe pas). */
-fun GrainModel.initialAgeOf(grainId: Int): Int = grainForId(grainId)?.initialAge ?: 0
+fun EntityModel.initialAgeOf(entityId: Int): Int = entityForId(entityId)?.initialAge ?: 0
 
 /** Un nom de propriété : une lettre (ou `_`) puis des lettres, des chiffres ou `_`. */
 val propertyNamePattern = Regex("[A-Za-z_][A-Za-z0-9_]*")
@@ -221,7 +221,7 @@ data class PropertyTransfer(
 )
 
 /** Identifiant du type d'agent du réactif [index] (1 = agent principal, 2 à N+1 = voisins). */
-fun Behaviour.reactiveGrainId(index: Int): Int = when {
+fun Behaviour.reactiveEntityId(index: Int): Int = when {
     index == 1 -> mainReactiveId
     index >= 2 -> reaction.getOrNull(index - 2)?.reactiveId ?: -1
     else -> -1
@@ -253,7 +253,7 @@ fun Behaviour.migrateAgeInheritance(): Behaviour = copy(
 )
 
 /** Applique la migration à tout le modèle ; rend le modèle inchangé s'il n'y a rien à migrer. */
-fun GrainModel.migrateAgeInheritance(): GrainModel {
+fun EntityModel.migrateAgeInheritance(): EntityModel {
     val migrated = behaviours.map { it.migrateAgeInheritance() }
     return if (migrated == behaviours) this else copy(behaviours = migrated)
 }
@@ -262,7 +262,7 @@ fun GrainModel.migrateAgeInheritance(): GrainModel {
  * Une propriété déclarée sur un type d'agent : un nom, un type, une valeur par défaut.
  *
  * La propriété `age` n'apparaît pas ici : elle est intégrée à tout type d'agent, de type `uint`,
- * et sa valeur par défaut est [Grain.initialAge].
+ * et sa valeur par défaut est [Entity.initialAge].
  */
 @Serializable
 data class AgentProperty(

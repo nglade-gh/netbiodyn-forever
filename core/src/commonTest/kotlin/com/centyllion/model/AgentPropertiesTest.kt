@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 /**
  * Propriétés d'un type d'agent : nom, type, valeur par défaut, et la propriété intégrée `age`
- * dont la valeur de naissance est [Grain.initialAge].
+ * dont la valeur de naissance est [Entity.initialAge].
  */
 class AgentPropertiesTest {
 
@@ -74,12 +74,12 @@ class AgentPropertiesTest {
 
     // --- diagnostic du modèle ---------------------------------------------------------------
 
-    private fun problems(grain: Grain, model: GrainModel = GrainModel(grains = listOf(grain))): List<String> =
+    private fun problems(entity: Entity, model: EntityModel = EntityModel(entities = listOf(entity))): List<String> =
         model.diagnose(Locales.default).map { it.message }
 
     @Test
     fun testDiagnoseProperties() {
-        val grain = Grain(
+        val entity = Entity(
             id = 0, name = "A", initialAge = -1,
             properties = listOf(
                 AgentProperty("1poids", PropertyType.DOUBLE, "1"),
@@ -89,7 +89,7 @@ class AgentPropertiesTest {
                 AgentProperty("", PropertyType.BOOL, "true"),
             )
         )
-        val messages = problems(grain)
+        val messages = problems(entity)
         assertTrue(messages.any { it.contains("initial age") }, messages.toString())
         assertTrue(messages.any { it.contains("'1poids' is invalid") }, messages.toString())
         assertTrue(messages.any { it.contains("'age' is built in") }, messages.toString())
@@ -99,37 +99,37 @@ class AgentPropertiesTest {
     }
 
     @Test
-    fun testAValidGrainHasNoProblem() {
-        val grain = Grain(
+    fun testAValidEntityHasNoProblem() {
+        val entity = Entity(
             id = 0, name = "A", initialAge = 20,
             properties = listOf(
                 AgentProperty("poids", PropertyType.DOUBLE, "1.5"),
                 AgentProperty("_flag", PropertyType.BOOL, "false"),
             )
         )
-        assertEquals(emptyList(), problems(grain))
-        assertEquals(AGE_PROPERTY, grain.ageProperty.name)
-        assertEquals(20, (grain.ageProperty.defaultValue as PropertyValue.Integer).value)
-        assertEquals(PropertyType.UINT, grain.ageProperty.type)
-        assertEquals("poids", grain.property("poids")?.name)
-        assertNull(grain.property("inconnue"))
+        assertEquals(emptyList(), problems(entity))
+        assertEquals(AGE_PROPERTY, entity.ageProperty.name)
+        assertEquals(20, (entity.ageProperty.defaultValue as PropertyValue.Integer).value)
+        assertEquals(PropertyType.UINT, entity.ageProperty.type)
+        assertEquals("poids", entity.property("poids")?.name)
+        assertNull(entity.property("inconnue"))
         // identifiants : 0 pour age, puis l'ordre de déclaration
-        assertEquals(0, grain.propertyId(AGE_PROPERTY))
-        assertEquals(1, grain.propertyId("poids"))
-        assertEquals(2, grain.propertyId("_flag"))
-        assertEquals(-1, grain.propertyId("inconnue"))
-        assertEquals(listOf(0, 1, 2), grain.indexedProperties.map { it.first })
-        assertEquals(AGE_PROPERTY, grain.propertyById(0)?.name)
-        assertEquals("_flag", grain.propertyById(2)?.name)
-        assertNull(grain.propertyById(3))
+        assertEquals(0, entity.propertyId(AGE_PROPERTY))
+        assertEquals(1, entity.propertyId("poids"))
+        assertEquals(2, entity.propertyId("_flag"))
+        assertEquals(-1, entity.propertyId("inconnue"))
+        assertEquals(listOf(0, 1, 2), entity.indexedProperties.map { it.first })
+        assertEquals(AGE_PROPERTY, entity.propertyById(0)?.name)
+        assertEquals("_flag", entity.propertyById(2)?.name)
+        assertNull(entity.propertyById(3))
     }
 
     // --- la propriété age dans le moteur ---------------------------------------------------
 
     @Test
     fun testTheInitialAgeIsAppliedAtBirth() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", initialAge = 20), Grain(id = 1, name = "B", initialAge = 5)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", initialAge = 20), Entity(id = 1, name = "B", initialAge = 5)),
             behaviours = listOf(
                 Behaviour(name = "seed B", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
                     formula = "step == 1", actions = "AddProduct(1, 1, 0)", probability = 1.0)
@@ -145,7 +145,7 @@ class AgentPropertiesTest {
 
     @Test
     fun testTheInitialAgeComesBackOnReset() {
-        val model = GrainModel(grains = listOf(Grain(id = 0, name = "A", initialAge = 7)))
+        val model = EntityModel(entities = listOf(Entity(id = 0, name = "A", initialAge = 7)))
         val simulator = Simulator(model, createSimulation(size = 10) { if (it == 0) 0 else -1 })
         repeat(3) { simulator.oneStep() }
         assertEquals(10, simulator.ages[0])
@@ -179,78 +179,78 @@ class AgentPropertiesTest {
 
     @Test
     fun testMigrationLeavesAnUnrelatedModelAlone() {
-        val model = GrainModel(grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(entities = listOf(Entity(id = 0, name = "A")),
             behaviours = listOf(Behaviour(name = "b", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0)))
         // sourceReactive = 0 est un vrai héritage : migration
         assertTrue(model.migrateAgeInheritance().behaviours[0].transfers.isNotEmpty())
         // sans héritage, rien ne bouge
-        val plain = GrainModel(grains = listOf(Grain(id = 0, name = "A")),
+        val plain = EntityModel(entities = listOf(Entity(id = 0, name = "A")),
             behaviours = listOf(Behaviour(name = "b", mainReactiveId = 0, mainProductId = 0)))
         assertSame(plain, plain.migrateAgeInheritance())
     }
 
     // --- diagnostic des lignes « Propriétés » ----------------------------------------------
 
-    private fun transferProblems(behaviour: Behaviour, grains: List<Grain>): List<String> =
-        GrainModel(grains = grains, behaviours = listOf(behaviour))
+    private fun transferProblems(behaviour: Behaviour, entities: List<Entity>): List<String> =
+        EntityModel(entities = entities, behaviours = listOf(behaviour))
             .diagnose(Locales.default).map { it.message }
 
     @Test
     fun testAPropertyMustExistOnBothAgents() {
-        val grains = listOf(
-            Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1"))),
-            Grain(id = 1, name = "B")
+        val entities = listOf(
+            Entity(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1"))),
+            Entity(id = 1, name = "B")
         )
         val messages = transferProblems(
             Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
                 transfers = listOf(PropertyTransfer("poids", PropertyOperation.COPY, 1))),
-            grains
+            entities
         )
         assertTrue(messages.any { it.contains("Agent B has no property 'poids'") }, messages.toString())
     }
 
     @Test
     fun testTheTwoTypesMustMatch() {
-        val grains = listOf(
-            Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1"))),
-            Grain(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.INT, "1")))
+        val entities = listOf(
+            Entity(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1"))),
+            Entity(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.INT, "1")))
         )
         val messages = transferProblems(
             Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
                 transfers = listOf(PropertyTransfer("poids", PropertyOperation.COPY, 1))),
-            grains
+            entities
         )
         assertTrue(messages.any { it.contains("needs the same type") }, messages.toString())
     }
 
     @Test
     fun testArithmeticNeedsANumericProperty() {
-        val grains = listOf(
-            Grain(id = 0, name = "A", properties = listOf(AgentProperty("vu", PropertyType.BOOL, "false"))),
-            Grain(id = 1, name = "B", properties = listOf(AgentProperty("vu", PropertyType.BOOL, "false")))
+        val entities = listOf(
+            Entity(id = 0, name = "A", properties = listOf(AgentProperty("vu", PropertyType.BOOL, "false"))),
+            Entity(id = 1, name = "B", properties = listOf(AgentProperty("vu", PropertyType.BOOL, "false")))
         )
         val messages = transferProblems(
             Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
                 transfers = listOf(PropertyTransfer("vu", PropertyOperation.ADD, 1))),
-            grains
+            entities
         )
         assertTrue(messages.any { it.contains("needs a numeric property") }, messages.toString())
     }
 
     @Test
     fun testACopyOfAgeIsValidAndAnUnknownReactiveIsRefused() {
-        val grains = listOf(Grain(id = 0, name = "A", initialAge = 3), Grain(id = 1, name = "B"))
+        val entities = listOf(Entity(id = 0, name = "A", initialAge = 3), Entity(id = 1, name = "B"))
         assertTrue(
             transferProblems(
                 Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
                     transfers = listOf(PropertyTransfer(AGE_PROPERTY, PropertyOperation.COPY, 1))),
-                grains
+                entities
             ).isEmpty()
         )
         val messages = transferProblems(
             Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
                 transfers = listOf(PropertyTransfer(AGE_PROPERTY, PropertyOperation.COPY, 9))),
-            grains
+            entities
         )
         assertTrue(messages.any { it.contains("Reactive 9 doesn't exist") }, messages.toString())
     }
@@ -262,11 +262,11 @@ class AgentPropertiesTest {
      * A devient B et la ligne « Propriétés » du produit copie l'âge du réactif 2 (C).
      * À ce moment A a 12 et C a 5 : le produit doit prendre 5.
      */
-    private fun transferModel(operation: PropertyOperation): GrainModel = GrainModel(
-        grains = listOf(
-            Grain(id = 0, name = "A", initialAge = 10),
-            Grain(id = 1, name = "B", initialAge = 0),
-            Grain(id = 2, name = "C", initialAge = 3)
+    private fun transferModel(operation: PropertyOperation): EntityModel = EntityModel(
+        entities = listOf(
+            Entity(id = 0, name = "A", initialAge = 10),
+            Entity(id = 1, name = "B", initialAge = 0),
+            Entity(id = 2, name = "C", initialAge = 3)
         ),
         behaviours = listOf(
             Behaviour(
@@ -299,8 +299,8 @@ class AgentPropertiesTest {
 
     /** Transfert de l'agent principal vers lui-même : la cellule produit reçoit le résultat. */
     private fun selfTransfer(operation: PropertyOperation): Simulator {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A", initialAge = 10), Grain(id = 1, name = "B", initialAge = 0)),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A", initialAge = 10), Entity(id = 1, name = "B", initialAge = 0)),
             behaviours = listOf(
                 Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1, formula = "step == 2",
                     probability = 1.0,
@@ -330,8 +330,8 @@ class AgentPropertiesTest {
     @Test
     fun testTheMigratedFormBehavesLikeTheOldOne() {
         // ancienne forme : sourceReactive = 0 sur le produit principal (l'agent garde son âge)
-        val old = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B")),
+        val old = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A"), Entity(id = 1, name = "B")),
             behaviours = listOf(Behaviour(name = "A->B", mainReactiveId = 0, mainProductId = 1,
                 sourceReactive = 0, formula = "step == 3", probability = 1.0))
         )
@@ -345,11 +345,11 @@ class AgentPropertiesTest {
 
     // --- stockage des valeurs par case -----------------------------------------------------
 
-    private fun storageModel(): GrainModel = GrainModel(
-        grains = listOf(
-            Grain(id = 0, name = "A", initialAge = 0,
+    private fun storageModel(): EntityModel = EntityModel(
+        entities = listOf(
+            Entity(id = 0, name = "A", initialAge = 0,
                 properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
-            Grain(id = 1, name = "B", initialAge = 0,
+            Entity(id = 1, name = "B", initialAge = 0,
                 properties = listOf(
                     AgentProperty("poids", PropertyType.DOUBLE, "3"),
                     AgentProperty("compte", PropertyType.UINT, "2")
@@ -417,11 +417,11 @@ class AgentPropertiesTest {
      * source est le réactif 2 (C).
      */
     private fun propertyTransfer(operation: PropertyOperation): Simulator {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
-                Grain(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "0"))),
-                Grain(id = 2, name = "C", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "0.5")))
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
+                Entity(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "0"))),
+                Entity(id = 2, name = "C", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "0.5")))
             ),
             behaviours = listOf(
                 Behaviour(
@@ -554,10 +554,10 @@ class AgentPropertiesTest {
 
     /** Un modèle avec A (poids 1.5) en (0,0) et C (poids 5.0) en (1,0). */
     private fun actionModel(actions: String, formula: String = "step == 1"): Simulator {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
-                Grain(id = 2, name = "C", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "5")))
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "1.5"))),
+                Entity(id = 2, name = "C", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE, "5")))
             ),
             behaviours = listOf(
                 Behaviour(name = "b", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
@@ -602,7 +602,7 @@ class AgentPropertiesTest {
 
     @Test
     fun testThePropertiesSurviveSerialization() {
-        val grain = Grain(
+        val entity = Entity(
             id = 0, name = "A", initialAge = 20,
             properties = listOf(
                 AgentProperty("poids", PropertyType.DOUBLE, "1.5"),
@@ -613,23 +613,23 @@ class AgentPropertiesTest {
             )
         )
         val json = Json { encodeDefaults = true }
-        val text = json.encodeToString(Grain.serializer(), grain)
+        val text = json.encodeToString(Entity.serializer(), entity)
         assertTrue(text.contains("\"uint\""), text)
         assertTrue(text.contains("\"vector2\""), text)
-        val back = json.decodeFromString(Grain.serializer(), text)
-        assertEquals(grain.properties, back.properties)
+        val back = json.decodeFromString(Entity.serializer(), text)
+        assertEquals(entity.properties, back.properties)
         assertEquals(20, back.initialAge)
     }
 
     @Test
-    fun testAnOldGrainWithoutPropertiesIsReadable() {
+    fun testAnOldEntityWithoutPropertiesIsReadable() {
         val text = """{"id":0,"name":"A","color":"red","icon":"square-full","invisible":false,""" +
             """"size":1.0,"description":"","halfLife":0,"movementProbability":0.0,"allowedDirection":["Left"],""" +
             """"fieldProductions":{},"fieldInfluences":{},"fieldPermeable":{}}"""
-        val grain = Json { ignoreUnknownKeys = true; coerceInputValues = true }
-            .decodeFromString(Grain.serializer(), text)
-        assertEquals(0, grain.initialAge)
-        assertEquals(emptyList(), grain.properties)
+        val entity = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+            .decodeFromString(Entity.serializer(), text)
+        assertEquals(0, entity.initialAge)
+        assertEquals(emptyList(), entity.properties)
     }
 
     // --- « toutes les propriétés » : héritage de plusieurs propriétés d'un coup ---------------
@@ -645,11 +645,11 @@ class AgentPropertiesTest {
             AgentProperty("poids", PropertyType.DOUBLE),
             AgentProperty("compte", PropertyType.UINT)
         )
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", properties = properties),
-                Grain(id = 1, name = "B", properties = properties),
-                Grain(id = 2, name = "C", properties = properties)
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", properties = properties),
+                Entity(id = 1, name = "B", properties = properties),
+                Entity(id = 2, name = "C", properties = properties)
             ),
             behaviours = listOf(
                 Behaviour(
@@ -674,11 +674,11 @@ class AgentPropertiesTest {
     /** Une propriété que le produit ne déclare pas est ignorée : rien n'est inventé. */
     @Test
     fun testAllPropertiesOnlyTakesTheSharedOnes() {
-        val model = GrainModel(
-            grains = listOf(
-                Grain(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE))),
-                Grain(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE))),
-                Grain(
+        val model = EntityModel(
+            entities = listOf(
+                Entity(id = 0, name = "A", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE))),
+                Entity(id = 1, name = "B", properties = listOf(AgentProperty("poids", PropertyType.DOUBLE))),
+                Entity(
                     id = 2, name = "C",
                     properties = listOf(
                         AgentProperty("poids", PropertyType.DOUBLE),

@@ -2,11 +2,11 @@ package com.centyllion.client.tutorial
 
 import bulma.*
 import com.centyllion.client.controller.model.BehaviourEditController
-import com.centyllion.client.controller.model.GrainEditController
+import com.centyllion.client.controller.model.EntityEditController
 import com.centyllion.client.controller.model.ReactionEditController
 import com.centyllion.client.page.ShowPage
 import com.centyllion.client.takeInstance
-import com.centyllion.model.Grain
+import com.centyllion.model.Entity
 import com.centyllion.model.ModelAndSimulation
 import kotlinx.html.*
 
@@ -18,7 +18,7 @@ class BacteriasTutorial(
     val bacteriaDraw = 15
 
     private var originalName: String? = null
-    private var bacteriaGrain: Grain? = null
+    private var bacteriaEntity: Entity? = null
 
     override val introduction: List<BulmaElement> = listOf(
         p(i18n("With this tutorial you will create a simulation bacterias division with only one agent and one behaviour.")),
@@ -40,34 +40,34 @@ class BacteriasTutorial(
                 Icon("plus", color = TextColor.Primary),
                 span(i18n(" to add an agent to the simulation."))
             ),
-            { page.modelController.addGrainButton.root },
-            { page.model.model.grains.isNotEmpty() },
+            { page.modelController.addEntityButton.root },
+            { page.model.model.entities.isNotEmpty() },
             {
-                bacteriaGrain = page.model.model.grains.first()
-                originalName = bacteriaGrain?.name
+                bacteriaEntity = page.model.model.entities.first()
+                originalName = bacteriaEntity?.name
             }
         ),
         TutorialStep(
             i18n("Change the name"), listOf(span(i18n("You can change the agent name, for instance to 'bact'."))),
             {
                 page.modelController.editorController
-                    .takeInstance<GrainEditController>()
+                    .takeInstance<EntityEditController>()
                     ?.nameController?.root
-                    ?:page.modelController.addGrainButton.root
+                    ?:page.modelController.addEntityButton.root
             },
-            { page.model.model.grains.first().name != originalName },
-            { bacteriaGrain = page.model.model.grains.first() }
+            { page.model.model.entities.first().name != originalName },
+            { bacteriaEntity = page.model.model.entities.first() }
         ),
         TutorialStep(
             i18n("Set the speed"), listOf(span(i18n("Change the speed to 1 to let the bacteria move."))),
             {
                 page.modelController.editorController
-                    .takeInstance<GrainEditController>()
+                    .takeInstance<EntityEditController>()
                     ?.speedController?.root
-                    ?:page.modelController.addGrainButton.root
+                    ?:page.modelController.addEntityButton.root
             },
-            { page.model.model.grains.first().canMove },
-            { bacteriaGrain = page.model.model.grains.first() }
+            { page.model.model.entities.first().canMove },
+            { bacteriaEntity = page.model.model.entities.first() }
         ),
         TutorialStep(
             i18n("Go to simulation"), listOf(span(i18n("Open the simulation page to test the model."))),
@@ -77,7 +77,7 @@ class BacteriasTutorial(
         TutorialStep(
             i18n("Draw some agents"), listOf(span(i18n("Draw %0 bacterias with the random spray.", bacteriaDraw + 5))),
             { page.simulationController.simulationViewController.randomAddButton.root },
-            { (page.simulationController.simulator.grainsCounts()[bacteriaGrain?.id ?: 0] ?: 0) > bacteriaDraw }
+            { (page.simulationController.simulator.entitiesCounts()[bacteriaEntity?.id ?: 0] ?: 0) > bacteriaDraw }
         ),
         TutorialStep(
             i18n("Run the simulation"), listOf(span(i18n("Watch the bacterias move."))),
@@ -111,7 +111,7 @@ class BacteriasTutorial(
                 if (editor is BehaviourEditController) editor.mainProductController.root
                 else page.modelController.addBehaviourButton.root
             },
-            { page.model.model.behaviours.firstOrNull()?.mainProductId == bacteriaGrain?.id }
+            { page.model.model.behaviours.firstOrNull()?.mainProductId == bacteriaEntity?.id }
         ),
         TutorialStep(
             i18n("Adds a second product"),
@@ -139,7 +139,7 @@ class BacteriasTutorial(
             },
             {
                 val reaction = page.model.model.behaviours.firstOrNull()?.reaction?.firstOrNull()
-                reaction != null && reaction.productId == bacteriaGrain?.id
+                reaction != null && reaction.productId == bacteriaEntity?.id
             }
         ),
         TutorialStep(

@@ -22,8 +22,8 @@ class FieldAgentToroidalTest {
      *  (so value of cell (x,y) = y*width + x) and whose agents also hold
      *  their index. All values are distinct, so any aliasing is detected. */
     private class Harness {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             fields = listOf(Field(id = 0, name = "F"))
         )
         val simulator = Simulator(model, createSimulation(size = 10) { it })

@@ -47,11 +47,11 @@ enum class BoundaryFieldMode {
 @Serializable
 @JsonClassDiscriminator("type")
 sealed class BoundaryTarget {
-    /** Un type d'agent (ou tous, `grain` nul) : il passe (`open`) ou il est bloqué. */
+    /** Un type d'agent (ou tous, `entity` nul) : il passe (`open`) ou il est bloqué. */
     @Serializable
     @SerialName("agent")
     data class Agent(
-        val grain: Int? = null,
+        @SerialName("grain") val entity: Int? = null,
         val open: Boolean = false,
         @EncodeDefault(EncodeDefault.Mode.NEVER) val predicate: String = "",
     ) : BoundaryTarget()
@@ -112,14 +112,14 @@ data class Geometry(
     }
 
     /**
-     * Ce que la géométrie fait du type d'agent [grainId] : la dernière cible d'agent qui le
+     * Ce que la géométrie fait du type d'agent [entityId] : la dernière cible d'agent qui le
      * nomme l'emporte ; sans cible correspondante, il est bloqué.
      */
-    fun agentBlocked(grainId: Int): Boolean {
+    fun agentBlocked(entityId: Int): Boolean {
         var blocked = true
         for (target in targets) {
             if (target !is BoundaryTarget.Agent) continue
-            if (target.grain == null || target.grain == grainId) blocked = !target.open
+            if (target.entity == null || target.entity == entityId) blocked = !target.open
         }
         return blocked
     }

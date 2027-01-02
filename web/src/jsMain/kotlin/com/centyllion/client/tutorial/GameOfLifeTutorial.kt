@@ -32,11 +32,11 @@ class GameOfLifeTutorial(
     )
 
     override fun prepare() {
-        val cell = Grain(id = 0, name = "cell", color = "Lime", icon = "square-full", movementProbability = 0.0)
-        val model = GrainModel(
+        val cell = Entity(id = 0, name = "cell", color = "Lime", icon = "square-full", movementProbability = 0.0)
+        val model = EntityModel(
             name = "Game of Life",
             description = "Conway's Game of Life",
-            grains = listOf(cell),
+            entities = listOf(cell),
             behaviours = listOf(
                 Behaviour(
                     "survive", "A cell with 2 or 3 neighbours stays alive",
@@ -74,7 +74,7 @@ class GameOfLifeTutorial(
             ?.formulaController?.root
             ?: page.modelController.addBehaviourButton.root
 
-    private fun cells() = page.simulationController.simulator.grainsCounts()[0] ?: 0
+    private fun cells() = page.simulationController.simulator.entitiesCounts()[0] ?: 0
 
     override val steps: List<TutorialStep> = listOf(
         TutorialStep(

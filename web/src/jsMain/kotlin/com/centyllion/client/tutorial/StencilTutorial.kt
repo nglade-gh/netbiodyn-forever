@@ -5,8 +5,8 @@ import com.centyllion.client.controller.model.StencilDialog
 import com.centyllion.client.page.ShowPage
 import com.centyllion.model.Behaviour
 import com.centyllion.model.BoundaryConditions
-import com.centyllion.model.Grain
-import com.centyllion.model.GrainModel
+import com.centyllion.model.Entity
+import com.centyllion.model.EntityModel
 import com.centyllion.model.ModelAndSimulation
 import com.centyllion.model.createSimulation
 import kotlinx.browser.document
@@ -18,11 +18,11 @@ import org.w3c.dom.HTMLElement
  * Beginner tutorial: load a pattern from a text with the Stencil window, then paste it and
  * watch it live.
  *
- * The tour creates its own model ([prepare]), a single grain of id 0, because that is the model
+ * The tour creates its own model ([prepare]), a single entity of id 0, because that is the model
  * the two binary formats speak of: a `.cells` file and an RLE body made of `b` and `o` only are
- * two-state, so their live cells designate grain 0 (see `parseStencil` in the core). The pattern
+ * two-state, so their live cells designate entity 0 (see `parseStencil` in the core). The pattern
  * of the tour is a real binary RLE, the catereron of the Conway Life wiki, 32 x 45: with the old
- * "o is grain 1" reading not a single cell of it would reach the grid.
+ * "o is entity 1" reading not a single cell of it would reach the grid.
  *
  * The model already carries the rules of the Game of Life, copied from the `GoL_Engine` model of
  * the gallery — `count(0)==3` gives birth, `count(0)<2 || count(0)>3` kills — so the creature
@@ -56,23 +56,23 @@ class StencilTutorial(
     private val deathFormula = "count(0)<2 || count(0)>3"
 
     /**
-     * The tour needs a one-grain model of its own: the binary RLE it pastes designates grain 0,
-     * and a model whose grains start at another id would drop every cell of the pattern.
+     * The tour needs a one-entity model of its own: the binary RLE it pastes designates entity 0,
+     * and a model whose entities start at another id would drop every cell of the pattern.
      *
      * The two behaviours are those of the `GoL_Engine` model of the gallery, so the creature of
      * the tutorial is not a still picture: it follows the Game of Life from the first step. The
      * grid stays empty, the pattern is the only thing to see.
      */
     override fun prepare() {
-        val cell = Grain(
+        val cell = Entity(
             id = 0, name = "Cell", color = "Lime", icon = "square-full", movementProbability = 0.0,
             // the walls of GoL_Engine: the creature does not come back on the other side
             boundaryConditions = BoundaryConditions(left = false, right = false, top = false, bottom = false)
         )
-        val model = GrainModel(
+        val model = EntityModel(
             name = "Stencil",
             description = "One agent and the Game of Life rules, to load a binary RLE pattern",
-            grains = listOf(cell),
+            entities = listOf(cell),
             behaviours = listOf(
                 Behaviour(
                     name = "Birth", description = "An empty cell with exactly 3 neighbours is born",

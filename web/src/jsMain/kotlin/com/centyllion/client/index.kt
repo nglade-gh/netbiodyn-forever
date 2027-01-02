@@ -49,6 +49,6 @@ class BrowserContext(
     override val locale: Locale,
     override val api: Api,
 ) : AppContext {
-    override val hiddenGrainIds = mutableSetOf<Int>()
+    override val hiddenEntityIds = mutableSetOf<Int>()
     override val hiddenFieldIds = mutableSetOf<Int>()
 }

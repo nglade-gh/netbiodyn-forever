@@ -29,15 +29,15 @@ class ColorsTest {
     }
 
     @Test
-    fun testNewGrainAndFieldGetVividDistinctColors() {
-        val model = GrainModel()
-        val grain1 = model.newGrain("Grain")
-        val grain2 = model.copy(grains = listOf(grain1)).newGrain("Grain")
-        val field = model.copy(grains = listOf(grain1, grain2)).newField("Field")
+    fun testNewEntityAndFieldGetVividDistinctColors() {
+        val model = EntityModel()
+        val entity1 = model.newEntity("Grain")
+        val entity2 = model.copy(entities = listOf(entity1)).newEntity("Grain")
+        val field = model.copy(entities = listOf(entity1, entity2)).newField("Field")
 
-        assertTrue(grain1.color in vividColorNames, "grain colour must be vivid: ${grain1.color}")
-        assertTrue(grain2.color in vividColorNames, "grain colour must be vivid: ${grain2.color}")
+        assertTrue(entity1.color in vividColorNames, "grain colour must be vivid: ${entity1.color}")
+        assertTrue(entity2.color in vividColorNames, "grain colour must be vivid: ${entity2.color}")
         assertTrue(field.color in vividColorNames, "field colour must be vivid: ${field.color}")
-        assertEquals(3, setOf(grain1.color, grain2.color, field.color).size, "colours must differ")
+        assertEquals(3, setOf(entity1.color, entity2.color, field.color).size, "colours must differ")
     }
 }

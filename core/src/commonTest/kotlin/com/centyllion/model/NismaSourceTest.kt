@@ -18,33 +18,33 @@ class NismaSourceTest {
 
     @Test
     fun nismaFieldsAreAbsentByDefault() {
-        val encoded = json.encodeToString(GrainModel.serializer(), GrainModel(name = "m"))
+        val encoded = json.encodeToString(EntityModel.serializer(), EntityModel(name = "m"))
         assertFalse(encoded.contains("nismaSource"), encoded)
         assertFalse(encoded.contains("nismaOutdated"), encoded)
-        val decoded = json.decodeFromString(GrainModel.serializer(), encoded)
+        val decoded = json.decodeFromString(EntityModel.serializer(), encoded)
         assertNull(decoded.nismaSource)
         assertFalse(decoded.nismaOutdated)
     }
 
     @Test
     fun nismaSourceSurvivesARoundTrip() {
-        val model = GrainModel(
+        val model = EntityModel(
             name = "m",
-            grains = listOf(Grain(id = 0, name = "C")),
+            entities = listOf(Entity(id = 0, name = "C")),
             nismaSource = "# declare\n- grid 50 50\n",
             nismaOutdated = true,
         )
-        val encoded = json.encodeToString(GrainModel.serializer(), model)
+        val encoded = json.encodeToString(EntityModel.serializer(), model)
         assertTrue(encoded.contains("nismaSource"), encoded)
         assertTrue(encoded.contains("nismaOutdated"), encoded)
-        val decoded = json.decodeFromString(GrainModel.serializer(), encoded)
+        val decoded = json.decodeFromString(EntityModel.serializer(), encoded)
         assertEquals("# declare\n- grid 50 50\n", decoded.nismaSource)
         assertTrue(decoded.nismaOutdated)
     }
 
     @Test
     fun forSerializationKeepsNismaFields() {
-        val model = GrainModel(name = "m", nismaSource = "src", nismaOutdated = false)
+        val model = EntityModel(name = "m", nismaSource = "src", nismaOutdated = false)
         val saved = model.forSerialization()
         assertEquals("src", saved.nismaSource)
     }

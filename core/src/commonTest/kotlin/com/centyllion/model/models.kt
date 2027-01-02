@@ -3,16 +3,16 @@ package com.centyllion.model
 import kotlinx.serialization.json.Json
 import kotlin.random.Random
 
-fun dendriteModel(): GrainModel {
-    val ms = Grain(0, "ms", "blue", description = "Manganèse soluble")
-    val mc = Grain(1, "mc", "red", description = "Manganèse cristallisé", movementProbability = 0.0)
+fun dendriteModel(): EntityModel {
+    val ms = Entity(0, "ms", "blue", description = "Manganèse soluble")
+    val mc = Entity(1, "mc", "red", description = "Manganèse cristallisé", movementProbability = 0.0)
 
     val r1 = Behaviour(
         "cristalisation", "Cristalisation du Manganèse", 1.0,
         mainReactiveId = mc.id, mainProductId = mc.id, reaction = listOf(Reaction(ms.id, mc.id))
     )
 
-    return GrainModel(name = "Dendrite", description = "test model", grains = listOf(ms, mc), behaviours = listOf(r1))
+    return EntityModel(name = "Dendrite", description = "test model", entities = listOf(ms, mc), behaviours = listOf(r1))
 }
 
 fun dendriteSimulation(size: Int = 100) = createSimulation(size = 100) {
@@ -22,7 +22,7 @@ fun dendriteSimulation(size: Int = 100) = createSimulation(size = 100) {
     }
 }
 
-fun antsModel()= Json.decodeFromString(GrainModel.serializer(), """
+fun antsModel()= Json.decodeFromString(EntityModel.serializer(), """
     {
         "name": "Fourmis Chaotiques",
         "description": "Tableau tout le temps changeant, pour les longs voyages, spatiaux ou temporels.",
@@ -227,7 +227,7 @@ fun antsSimulation(size: Int = 100): Simulation {
     }
 }
 
-fun formulaModel(): GrainModel = Json.decodeFromString(GrainModel.serializer(), """
+fun formulaModel(): EntityModel = Json.decodeFromString(EntityModel.serializer(), """
 {
   "fields": [
     {

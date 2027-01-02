@@ -63,7 +63,7 @@ class SpatialAgeTest {
     fun testTheSpatialFormIsRefusedOutsideACondition() {
         // un simulateur existe, mais aucune case n'est en cours d'évaluation (formule de champ,
         // condition d'un modificateur) : la vue voisinage n'a pas de sens
-        val model = GrainModel(grains = listOf(Grain(id = 0, name = "A")), behaviours = emptyList())
+        val model = EntityModel(entities = listOf(Entity(id = 0, name = "A")), behaviours = emptyList())
         val simulator = Simulator(model, createSimulation(size = 10) { -1 })
         val e = NetbioDynEvaluator(simulator)
         assertTrue(assertFailsWith<EvaluationException> {
@@ -114,8 +114,8 @@ class SpatialAgeTest {
 
     @Test
     fun testAgeAtReadsAnAbsoluteCell() {
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A")),
             behaviours = emptyList()
         )
         val simulation = createSimulation(size = 10) { if (it == 3 + 7 * 10) 0 else -1 }
@@ -131,8 +131,8 @@ class SpatialAgeTest {
     @Test
     fun testTheCentreIsTheAgeOfTheMainAgent() {
         // « age(0, 0) == 3 » doit se déclencher au même pas que « age(1) == 3 »
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A"), Entity(id = 1, name = "B")),
             behaviours = listOf(
                 Behaviour(name = "A->B at age 3", mainReactiveId = 0, mainProductId = 1,
                     sourceReactive = 0, formula = "age(0, 0) == 3", probability = 1.0)
@@ -151,8 +151,8 @@ class SpatialAgeTest {
     fun testAnOffsetReadsTheNeighbourOfTheCell() {
         // A en (1, 1) ; au 2e appel A ajoute B en (2, 1) — soit le voisin de droite, (dx, dy) = (1, 0).
         // B a alors un pas de moins que A : « age(1, 0) == 2 » ne doit se déclencher qu'ensuite.
-        val model = GrainModel(
-            grains = listOf(Grain(id = 0, name = "A"), Grain(id = 1, name = "B"), Grain(id = 2, name = "C")),
+        val model = EntityModel(
+            entities = listOf(Entity(id = 0, name = "A"), Entity(id = 1, name = "B"), Entity(id = 2, name = "C")),
             behaviours = listOf(
                 Behaviour(name = "seed B", mainReactiveId = 0, mainProductId = 0, sourceReactive = 0,
                     formula = "step == 1", actions = "AddProduct(1, 1, 0)", probability = 1.0),

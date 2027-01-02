@@ -31,17 +31,17 @@ class ActionsTutorial(
     )
 
     override fun prepare() {
-        val runner = Grain(
+        val runner = Entity(
             id = 0, name = "runner", color = "DodgerBlue", icon = "square-full",
             movementProbability = 1.0
         )
-        val crumb = Grain(
+        val crumb = Entity(
             id = 1, name = "crumb", color = "Orange", icon = "square", movementProbability = 0.0
         )
-        val model = GrainModel(
+        val model = EntityModel(
             name = "Trail",
             description = "An agent that leaves a fading trail",
-            grains = listOf(runner, crumb),
+            entities = listOf(runner, crumb),
             behaviours = listOf(
                 Behaviour(
                     "run", "The runner moves and leaves a crumb behind it",
@@ -105,7 +105,7 @@ class ActionsTutorial(
                 p(i18n("AddProduct(1, 0, 1) creates an agent of type 1 (the crumb) one cell below the runner, if that cell is empty."))
             ),
             { actionsInput() },
-            { actionAddsGrain(behaviour("run")?.actions ?: "", 1) }
+            { actionAddsEntity(behaviour("run")?.actions ?: "", 1) }
         ),
         TutorialStep(
             i18n("Open the 'fade' behaviour"),
@@ -132,7 +132,7 @@ class ActionsTutorial(
             i18n("Draw some runners"),
             listOf(p(i18n("Select the runner agent and spray a few agents (the spray can) on the grid."))),
             { page.simulationController.simulationViewController.randomAddButton.root },
-            { (page.simulationController.simulator.grainsCounts()[0] ?: 0) >= 5 }
+            { (page.simulationController.simulator.entitiesCounts()[0] ?: 0) >= 5 }
         ),
         TutorialStep(
             i18n("Run the simulation"),

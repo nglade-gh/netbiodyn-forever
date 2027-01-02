@@ -23,7 +23,7 @@ class NetbioDynEvaluator(
     var z: Value = 0.v
     var current: Value = 0f.v
 
-    /** Agent counts for the current position (grainId -> count) */
+    /** Agent counts for the current position (entityId -> count) */
     var agentCounts: NeighbourCounts = NeighbourCounts()
 
     /** Number of empty neighbour cells, for `countEmpty()`. */
@@ -92,9 +92,9 @@ class NetbioDynEvaluator(
 
     /**
      * Mask of the agent types present among the eight neighbours of the current cell: bit `id`
-     * is set when at least one neighbour holds the grain `id`.
+     * is set when at least one neighbour holds the entity `id`.
      *
-     * It comes from [agentCounts], the same table as `count(grainId)`: the cell itself is not
+     * It comes from [agentCounts], the same table as `count(entityId)`: the cell itself is not
      * counted, the boundary conditions of the behaviour are already applied, and the edges wrap
      * around the grid. Ids 0 to [NEIGHBOUR_SET_MAX_TYPES] - 1 are represented; the sentinels
      * `-1` (all agents) and `-2` (empty cells) are not types and are skipped.
@@ -240,7 +240,7 @@ class NetbioDynEvaluator(
             if (args.isEmpty()) throw EvaluationException(
                 "count expects an agent id: count(id), count({ids}) or count(id, x, y)"
             )
-            val grainId = args[0].int
+            val entityId = args[0].int
             val sim = simulator?.simulation
             when {
                 // Hors de toute case (export, condition de modificateur, EDO sur variables
@@ -248,21 +248,21 @@ class NetbioDynEvaluator(
                 // -2 = cases vides. Même fonction, même vocabulaire que le voisinage.
                 absoluteCoordinates && args.size < 3 -> {
                     expectArity(name, args, 1)
-                    globalAgentCount(grainId).v
+                    globalAgentCount(entityId).v
                 }
                 args.size >= 3 -> {
                     if (args.size != 3) throw EvaluationException(
                         "count(id, x, y) expects three arguments, got ${args.size}"
                     )
                     if (sim == null || simulator == null) Value.Zero else {
-                        // count(id, x, y): number of neighbours of that grain around the cell (x, y)
+                        // count(id, x, y): number of neighbours of that entity around the cell (x, y)
                         val origin = sim.toIndex(
                             wrapCoordinate(args[1].int, sim.width),
                             wrapCoordinate(args[2].int, sim.height)
                         )
                         var total = 0
                         for (direction in Direction.entries) {
-                            if (simulator.agents[sim.moveIndex(origin, direction)] == grainId) total += 1
+                            if (simulator.agents[sim.moveIndex(origin, direction)] == entityId) total += 1
                         }
                         total.v
                     }
@@ -270,7 +270,7 @@ class NetbioDynEvaluator(
                 args.size != 1 -> throw EvaluationException(
                     "count expects one agent id, or count(id, x, y), got ${args.size} arguments"
                 )
-                else -> agentCounts[grainId].v
+                else -> agentCounts[entityId].v
             }
         }
         "countEmpty" -> if (absoluteCoordinates) globalAgentCount(COUNT_EMPTY_CELLS).v else emptyCount.v
@@ -355,11 +355,11 @@ class NetbioDynEvaluator(
                 expectArity(name, args, 0)
                 (sim != null && sim.overwritingOn).v
             }
-            // nothing is hidden by default: without a simulator every grain is visible
+            // nothing is hidden by default: without a simulator every entity is visible
             "IsVisible" -> {
                 // the argument is checked even without a simulator: a formula is validated first
-                val id = grainIdArgument(name, args)
-                (sim == null || sim.isGrainVisible(id)).v
+                val id = entityIdArgument(name, args)
+                (sim == null || sim.isEntityVisible(id)).v
             }
             "IsActive" -> {
                 expectArity(name, args, 2)
@@ -376,11 +376,11 @@ class NetbioDynEvaluator(
                 }
             }
             "IsBehaviourActive" -> {
-                val id = grainIdArgument(name, args)
+                val id = entityIdArgument(name, args)
                 (sim != null && sim.isRuntimeEnabled(id)).v
             }
             "IsModifierActive" -> {
-                val id = grainIdArgument(name, args)
+                val id = entityIdArgument(name, args)
                 (sim != null && sim.isModifierUsed(id)).v
             }
             else -> throw EvaluationException("unknown state test: $name")
@@ -480,7 +480,7 @@ class NetbioDynEvaluator(
         return value.int
     }
 
-    private fun grainIdArgument(name: String, args: List<Value>): Int {
+    private fun entityIdArgument(name: String, args: List<Value>): Int {
         expectArity(name, args, 1)
         val value = args[0]
         if (value is BooleanValue) throw EvaluationException("$name expects an integer id, not a boolean")
@@ -527,7 +527,7 @@ class NetbioDynEvaluator(
      * limites évalué à la naissance d'un agent (GEOMETRY.md §3) : `get("masse")` rend alors la
      * valeur par défaut de ce type et `get("age")` son âge initial.
      */
-    var emptyCellGrain: Int = -1
+    var emptyCellEntity: Int = -1
 
     private fun randValue(args: List<Value>): Value {
         randomRefusal?.let { throw EvaluationException(it) }
@@ -793,17 +793,17 @@ class NetbioDynEvaluator(
         if (cell < 0) return Value.Zero
         val sim = simulator ?: return Value.Zero
         val empty = sim.agents[cell] < 0
-        val grain = sim.model.grainForId(sim.agents[cell])
-            ?: (if (empty) sim.model.grainForId(emptyCellGrain) else null)
+        val entity = sim.model.entityForId(sim.agents[cell])
+            ?: (if (empty) sim.model.entityForId(emptyCellEntity) else null)
             ?: return Value.Zero
         val declared = when (property) {
-            is StringValue -> grain.property(property.value)
-            is IntegerValue -> grain.propertyById(property.value)
+            is StringValue -> entity.property(property.value)
+            is IntegerValue -> entity.propertyById(property.value)
             else -> null
         } ?: return Value.Zero
         if (declared.name == AGE_PROPERTY) {
             // case vide : l'âge de l'agent qui va naître (valeur par défaut du type)
-            return (if (empty) grain.initialAge else sim.ageAt(cell)).coerceAtLeast(0).v
+            return (if (empty) entity.initialAge else sim.ageAt(cell)).coerceAtLeast(0).v
         }
         return when (val value = if (empty) declared.defaultValue else sim.propertyValue(cell, declared.name)) {
             is PropertyValue.Integer -> value.value.v
@@ -853,7 +853,7 @@ class NetbioDynEvaluator(
 
     /**
      * `onAgent(id)`: true when at least one of the eight neighbours of the current cell holds an
-     * agent of that grain. The cell itself is not counted, exactly like `count(grainId)`: it
+     * agent of that entity. The cell itself is not counted, exactly like `count(entityId)`: it
      * reads the same neighbour counts, which already exclude it and already respect the boundary
      * conditions of the behaviour.
      *
@@ -868,15 +868,15 @@ class NetbioDynEvaluator(
         if (args.size != 1 && args.size != 3) throw EvaluationException(
             "onAgent expects 1 argument (onAgent(id), the eight neighbours) or 3 (onAgent(id, dx, dy), a single cell), got ${args.size}"
         )
-        val grainId = args[0].int
-        if (args.size == 1) return (agentCounts[grainId] > 0).v
+        val entityId = args[0].int
+        if (args.size == 1) return (agentCounts[entityId] > 0).v
         val dx = onAgentOffset("dx", args[1])
         val dy = onAgentOffset("dy", args[2])
         val sim = simulator ?: return false.v
         val simulation = sim.simulation
         val px = wrapCoordinate(x.int + dx, simulation.width)
         val py = wrapCoordinate(y.int + dy, simulation.height)
-        return (sim.agents[simulation.toIndex(px, py)] == grainId).v
+        return (sim.agents[simulation.toIndex(px, py)] == entityId).v
     }
 
     /**
@@ -888,7 +888,7 @@ class NetbioDynEvaluator(
         if (args.size != 1 && args.size != 3) throw EvaluationException(
             "onAgent expects 1 argument (onAgent(id) or onAgent({ids}), the eight neighbours) or 3 (onAgent(id, dx, dy) or onAgent({ids}, dx, dy), a single cell), got ${args.size}"
         )
-        grainListError(call, limitTypes = false)?.let { throw EvaluationException(it) }
+        entityListError(call, limitTypes = false)?.let { throw EvaluationException(it) }
         val ids = (args[0] as ListLiteral).elements.mapNotNull { it.constantNumberOrNull()?.toInt() }.toSet()
         if (args.size == 1) return ids.any { agentCounts[it] > 0 }.v
         val dx = onAgentOffset("dx", evaluate(args[1]))
@@ -916,7 +916,7 @@ class NetbioDynEvaluator(
      */
     private fun neighbourSet(name: String, call: FunctionCall): Value {
         neighbourSetCallError(call)?.let { throw EvaluationException(it) }
-        val requested = (call.arguments[0] as ListLiteral).grainMask()
+        val requested = (call.arguments[0] as ListLiteral).entityMask()
         val present = neighbourTypesMask
         return when (name) {
             "hasAnyOf" -> ((present and requested) != 0).v
@@ -929,7 +929,7 @@ class NetbioDynEvaluator(
     }
 
     /**
-     * `count({0,1,3})`: number of neighbours whose grain is one of the listed types.
+     * `count({0,1,3})`: number of neighbours whose entity is one of the listed types.
      *
      * The four `has…` predicates answer a truth value over the *set* of types present; this one
      * sums the per-type counts, because multiplicity matters — three neighbours of type 0 and
@@ -942,7 +942,7 @@ class NetbioDynEvaluator(
         if (args.size != 1 && args.size != 3) throw EvaluationException(
             "count expects count({ids}) or count({ids}, x, y), got ${args.size} arguments"
         )
-        grainListError(call, limitTypes = false)?.let { throw EvaluationException(it) }
+        entityListError(call, limitTypes = false)?.let { throw EvaluationException(it) }
         val list = args[0] as ListLiteral
         val ids = mutableSetOf<Int>()
         for (element in list.elements) {
@@ -969,12 +969,12 @@ class NetbioDynEvaluator(
     }
 
     /** Nombre d'agents dans toute la grille ; -1 tous les agents, -2 cases vides, id type précis. */
-    private fun globalAgentCount(grainId: Int): Int {
+    private fun globalAgentCount(entityId: Int): Int {
         val agents = simulator?.agents ?: return 0
-        if (grainId == COUNT_ALL_AGENTS) return agents.count { it >= 0 }
-        if (grainId == COUNT_EMPTY_CELLS) return agents.count { it < 0 }
-        if (grainId < 0) return 0
-        return agents.count { it == grainId }
+        if (entityId == COUNT_ALL_AGENTS) return agents.count { it >= 0 }
+        if (entityId == COUNT_EMPTY_CELLS) return agents.count { it < 0 }
+        if (entityId < 0) return 0
+        return agents.count { it == entityId }
     }
 
     /**
@@ -1006,7 +1006,7 @@ class NetbioDynEvaluator(
 
 /**
  * Names of the state tests: boolean functions that read the state of the simulation or of its
- * view (activation of a behaviour or of a modifier, visibility of a grain, paste options).
+ * view (activation of a behaviour or of a modifier, visibility of a entity, paste options).
  *
  * They are accepted **only** in the condition of a simulation modifier: an action formula and
  * the condition of a behaviour refuse them (see [validateActionFormula] and
@@ -1155,8 +1155,8 @@ private fun onAgentCallError(arguments: List<Expression>): String? {
 /**
  * Number of agent types the set predicates can represent: one bit per type in a 32-bit integer,
  * bit 31 being the sign bit. Ids 0 to 29 are therefore usable, and a model that declares more
- * than [NEIGHBOUR_SET_MAX_TYPES] grains cannot be described by `hasAnyOf`, `hasAllOf`, `hasOnly`
- * or `hasExactly` — the model diagnostic says so ([com.centyllion.model.GrainModel.diagnose]),
+ * than [NEIGHBOUR_SET_MAX_TYPES] entities cannot be described by `hasAnyOf`, `hasAllOf`, `hasOnly`
+ * or `hasExactly` — the model diagnostic says so ([com.centyllion.model.EntityModel.diagnose]),
  * because a mask that silently drops a type would answer a wrong result without any sign of it.
  */
 const val NEIGHBOUR_SET_MAX_TYPES: Int = 30
@@ -1183,14 +1183,14 @@ fun String.neighbourSetUsedName(): String? =
 fun Expression.neighbourSetUsed(): Boolean = neighbourSetName() != null
 
 /**
- * Mask of the agent ids of a grain list already accepted by [neighbourSetCallError]: bit `id`
+ * Mask of the agent ids of a entity list already accepted by [neighbourSetCallError]: bit `id`
  * is set for every listed id, and two listings of the same id are one bit.
  *
  * The ids are limited to 0..[NEIGHBOUR_SET_MAX_TYPES] - 1: `1 shl 31` is the sign bit of the
  * 32-bit integer used at run time, so an id past the limit would wrap into a type that is not
  * the one written — a wrong answer with no sign of it. Refused here, and by the validation.
  */
-private fun ListLiteral.grainMask(): Int {
+private fun ListLiteral.entityMask(): Int {
     var mask = 0
     for (element in elements) {
         val value = element.constantNumberOrNull()
@@ -1226,7 +1226,7 @@ fun Expression.neighbourSetError(): String? {
     // comptes, onAgent teste une présence ; aucune limite de 30 types ne s'applique.
     if (this is FunctionCall && name.content in setOf("count", "onAgent") &&
         arguments.firstOrNull() is ListLiteral) {
-        return grainListError(this, limitTypes = false)
+        return entityListError(this, limitTypes = false)
     }
     if (this is ListLiteral) {
         return "A list {…} may only be the argument of count, onAgent, hasAnyOf, hasAllOf, hasOnly or hasExactly"
@@ -1237,13 +1237,13 @@ fun Expression.neighbourSetError(): String? {
     return null
 }
 
-private fun neighbourSetCallError(call: FunctionCall): String? = grainListError(call, limitTypes = true)
+private fun neighbourSetCallError(call: FunctionCall): String? = entityListError(call, limitTypes = true)
 
 /**
- * Validates a grain list argument. [limitTypes] is false for `count({…})`, which sums counts
+ * Validates a entity list argument. [limitTypes] is false for `count({…})`, which sums counts
  * instead of building the 30-bit mask of the `has…` predicates: there is no width limit there.
  */
-private fun grainListError(call: FunctionCall, limitTypes: Boolean): String? {
+private fun entityListError(call: FunctionCall, limitTypes: Boolean): String? {
     val name = call.name.content
     val arities = if (name == "count" || name == "onAgent") setOf(1, 3) else setOf(1)
     if (call.arguments.size !in arities) {
@@ -1266,8 +1266,8 @@ private fun grainListError(call: FunctionCall, limitTypes: Boolean): String? {
     return null
 }
 
-/** Ids named by the grain lists of this expression, in the order they appear. */
-fun Expression.neighbourSetGrainIds(): List<Int> {
+/** Ids named by the entity lists of this expression, in the order they appear. */
+fun Expression.neighbourSetEntityIds(): List<Int> {
     val ids = mutableListOf<Int>()
     fun collect(expression: Expression) {
         if (expression is FunctionCall &&
@@ -1296,14 +1296,14 @@ fun Expression.neighbourSetGrainIds(): List<Int> {
  * modifier: see [validateModifierCondition], [validatePredicateFormula] and
  * [validateActionFormula].
  *
- * [grainIds] lets the caller check the ids of the grain lists (`hasAnyOf({0,1})`) against the
+ * [entityIds] lets the caller check the ids of the entity lists (`hasAnyOf({0,1})`) against the
  * model: without it (a formula edited before the model is known) the syntax is checked but an
- * id that no grain carries is only caught by the model diagnostic, which knows the grains.
+ * id that no entity carries is only caught by the model diagnostic, which knows the entities.
  */
 fun validateFormula(
     formula: String,
     allowStateTests: Boolean = false,
-    grainIds: Set<Int>? = null,
+    entityIds: Set<Int>? = null,
     spatialAgeAllowed: Boolean = false,
     variables: List<GlobalVariable> = emptyList()
 ): String? {
@@ -1321,10 +1321,10 @@ fun validateFormula(
         // age takes one argument (the reactive) or two (an offset within -1..1, behaviour
         // cells only); ageAt takes two absolute coordinates. Same reason as onAgent above.
         parsed.ageError(spatialAgeAllowed)?.let { return it }
-        // a grain list is an argument of the four set predicates and nothing else
+        // a entity list is an argument of the four set predicates and nothing else
         parsed.neighbourSetError()?.let { return it }
-        if (grainIds != null) {
-            parsed.neighbourSetGrainIds().firstOrNull { it !in grainIds }?.let {
+        if (entityIds != null) {
+            parsed.neighbourSetEntityIds().firstOrNull { it !in entityIds }?.let {
                 return "Agent with id $it doesn't exist for this agent list"
             }
         }
@@ -1373,12 +1373,12 @@ fun validateModifierCondition(formula: String, variables: List<GlobalVariable> =
  */
 fun validatePredicateFormula(
     formula: String,
-    grainIds: Set<Int>? = null,
+    entityIds: Set<Int>? = null,
     variables: List<GlobalVariable> = emptyList()
 ): String? {
     // explicit message: a state test here is a mistake, not an unknown function
     formula.stateTestUsedName()?.let { return misplacedStateTest(it, "the condition of a behaviour") }
-    val error = validateFormula(formula, grainIds = grainIds, spatialAgeAllowed = true, variables = variables)
+    val error = validateFormula(formula, entityIds = entityIds, spatialAgeAllowed = true, variables = variables)
     if (error != null) return error
     return try {
         if (formula.parseExpression().inferType(variables.expressionTypes()) != ExprType.Boolean) {
@@ -1403,7 +1403,7 @@ fun validatePredicateFormula(
  */
 fun validateBoundaryPredicate(
     formula: String,
-    grainIds: Set<Int>? = null,
+    entityIds: Set<Int>? = null,
     variables: List<GlobalVariable> = emptyList()
 ): String? {
     formula.stateTestUsedName()?.let {
@@ -1421,7 +1421,7 @@ fun validateBoundaryPredicate(
             }
         }
     }
-    val error = validateFormula(formula, grainIds = grainIds, variables = variables)
+    val error = validateFormula(formula, entityIds = entityIds, variables = variables)
     if (error != null) return error
     return try {
         if (formula.parseExpression().inferType(variables.expressionTypes()) != ExprType.Boolean) {
@@ -1437,7 +1437,7 @@ fun validateBoundaryPredicate(
  * and variables, and evaluate to a number.
  * Returns an error message, or null when valid.
  */
-fun validateNumericFormula(formula: String, grainIds: Set<Int>? = null, variables: List<GlobalVariable> = emptyList()): String? {
+fun validateNumericFormula(formula: String, entityIds: Set<Int>? = null, variables: List<GlobalVariable> = emptyList()): String? {
     // Une formule de champ est facultative : un champ sans formule garde sa valeur (ou est piloté
     // par un système d'équations). Une formule vide est donc valide, et une formule mal formée
     // doit renvoyer un message sans faire échouer l'éditeur.
@@ -1446,7 +1446,7 @@ fun validateNumericFormula(formula: String, grainIds: Set<Int>? = null, variable
     val parsed = runCatching { formula.parseExpression() }.getOrNull()
     if (parsed != null && parsed.containsFunctionCall("rand")) return RANDOM_IN_FIELD
     parsed?.reactiveAccessError("une formule de champ")?.let { return it }
-    val error = validateFormula(formula, grainIds = grainIds, variables = variables)
+    val error = validateFormula(formula, entityIds = entityIds, variables = variables)
     if (error != null) return error
     return try {
         if (formula.parseExpression().inferType(variables.expressionTypes()) != ExprType.Number) {
@@ -1524,7 +1524,7 @@ internal fun Expression.containsCellGet(): Boolean {
 }
 
 /** Valide la formule d'une colonne d'export : syntaxe, contexte et type déclaré. */
-fun validateExportFormula(formula: String, type: ExportColumnType, model: GrainModel? = null): String? {
+fun validateExportFormula(formula: String, type: ExportColumnType, model: EntityModel? = null): String? {
     val expected = when (type) {
         ExportColumnType.NUMBER -> ExprType.Number
         ExportColumnType.BOOLEAN -> ExprType.Boolean
@@ -1534,7 +1534,7 @@ fun validateExportFormula(formula: String, type: ExportColumnType, model: GrainM
 }
 
 /** Valide le prédicat global d'un export : booléen, dans le contexte d'export. */
-fun validateExportPredicate(formula: String, model: GrainModel? = null): String? =
+fun validateExportPredicate(formula: String, model: EntityModel? = null): String? =
     validateExportExpression(formula, ExprType.Boolean, model?.variables ?: emptyList())
 
 object SimpleFieldEvaluator : FieldEvaluator {
