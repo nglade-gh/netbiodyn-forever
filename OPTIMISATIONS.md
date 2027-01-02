@@ -148,8 +148,8 @@ val evaluated = context.evaluators[field.id]?.evaluateField(diffused) ?: diffuse
 ### Solution
 
 ```kotlin
-// production d'un entity pour un champ : table dense, 0 par défaut, remplie à l'init
-private val grainFieldProduction = FloatArray(model.fields.size * entityStride)
+// production d'une entité pour un champ : table dense, 0 par défaut, remplie à l'init
+private val entityFieldProduction = FloatArray(model.fields.size * entityStride)
 
 // évaluateur de champ par slot — DANS ThreadContext, pas au niveau du simulateur
 private inner class ThreadContext(…) {
@@ -286,7 +286,7 @@ Les quatre patchs y sont déjà (commits `5b6efe64`, `8f43d58f`, `ab14500b`). Si
 être refait ailleurs, vérifier :
 
 - `core/.../model/simulator.kt` : `directionSlot`, `hasNonToricField`, `permeability`,
-  `grainFieldProduction`, `permeabilityAt`, `fieldEvaluators` **dans `ThreadContext`**, masque de
+  `entityFieldProduction`, `permeabilityAt`, `fieldEvaluators` **dans `ThreadContext`**, masque de
   bord, deux boucles de champ, écriture des comptes, coordonnées sur place, `applyActions` ;
 - `core/.../model/model.kt` : `NeighbourCounts` + `countsOf`, types de `counts` et
   `visibleCounts`, corps de `hideNeighboursBehind`, `CellContext.position` nullable +

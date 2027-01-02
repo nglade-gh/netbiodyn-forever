@@ -372,7 +372,7 @@ d'un champ optionnel `updatePlan` (après `description`, avant `agents`) :
 ```
 
 - Valeurs : `"Parallel"` (défaut) ou `"Sequential"`.
-- Le champ n'est écrits que lorsque le plan est `"Sequential"`.
+- Le champ n'est écrit que lorsque le plan est `"Sequential"`.
 - Au chargement, `ModelAndSimulation.applyUpdatePlan()` applique le plan à la simulation.
 
 > **Nomenclature** : le code utilise `Entity` / `EntityModel` (et `entities`, `entity`,

@@ -32,7 +32,7 @@ Voir le [README.md](README.md) pour l'installation et l'exécution.
 ┌──────────────────────┼──────────────────────┐
 │  Composants de vue  │  Cœur métier          │
 │  (ModelTab, etc.)   │  (centyllion/model)   │
-│                     │  - Entity, Field,      │
+│                     │  - Entity, Field,     │
 │                     │    Behaviour, etc.    │
 └──────────────────────┼──────────────────────┘
                        │

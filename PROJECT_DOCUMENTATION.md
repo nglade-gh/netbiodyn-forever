@@ -324,7 +324,7 @@ Abstraction multiplateforme (`expect/actual`) :
 
 **Champ `updatePlan`** : le plan est stocké sur le modèle (`EntityModel.updatePlan`),
 pas sur la simulation. Sérialisé dans `model`, après `description` et avant `agents`,
-uniquement lorsque sa valeur est `"Sequential"` (le défaut `"Parallel"` n'est pas écrits).
+uniquement lorsque sa valeur est `"Sequential"` (le défaut `"Parallel"` n'est pas écrit).
 `Simulation.parallelUpdate` est `@Transient` et dérivé du plan (`Simulator` lit
 `model.isSequentialUpdate`). Au chargement, `ModelAndSimulation.applyUpdatePlan()` synchronise.
 
