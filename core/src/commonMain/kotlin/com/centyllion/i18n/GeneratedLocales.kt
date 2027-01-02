@@ -7,12 +7,18 @@ class MapLocale(
     override val flag: String,
     private val rtl: Boolean,
     private val values: Map<String, String>,
+    override val terminology: Map<String, String>,
+    override val commands: Map<String, String>,
 ) : Locale {
     override val isRtl: Boolean get() = rtl
-    override fun value(key: String): String? = values[key]
+    override fun value(key: String): String? {
+        if (Locales.terminology) terminology[key]?.let { return it }
+        if (Locales.interfacePedagogy) return values[key]
+        return null
+    }
 }
 
-private fun map_English_0(): Map<String, String> = mapOf(
+private fun fvalues_English_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to " to add a behaviour to the simulation.",
     " to add a field to the simulation." to " to add a field to the simulation.",
     " to add a second line in the behaviour" to " to add a second line in the behaviour",
@@ -165,7 +171,7 @@ private fun map_English_0(): Map<String, String> = mapOf(
     "Alpha N" to "Alpha N"
 )
 
-private fun map_English_1(): Map<String, String> = mapOf(
+private fun fvalues_English_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "An ODE system does not take field initial conditions",
     "An ODE system needs at least one agent property" to "An ODE system needs at least one agent property",
     "An ODE system needs at least one global variable" to "An ODE system needs at least one global variable",
@@ -318,7 +324,7 @@ private fun map_English_1(): Map<String, String> = mapOf(
     "Comparison operators" to "Comparison operators"
 )
 
-private fun map_English_2(): Map<String, String> = mapOf(
+private fun fvalues_English_2(): Map<String, String> = mapOf(
     "Condition" to "Condition",
     "Condition of a modifier" to "Condition of a modifier",
     "Contact" to "Contact",
@@ -471,7 +477,7 @@ private fun map_English_2(): Map<String, String> = mapOf(
     "Expert mode" to "Expert mode"
 )
 
-private fun map_English_3(): Map<String, String> = mapOf(
+private fun fvalues_English_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "Exponentiation: a^b means a raised to the power of b",
     "Export" to "Save",
     "Export downloaded: %0 (no working folder)." to "Export downloaded: %0 (no working folder).",
@@ -624,7 +630,7 @@ private fun map_English_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "Influenced by 'sugar'"
 )
 
-private fun map_English_4(): Map<String, String> = mapOf(
+private fun fvalues_English_4(): Map<String, String> = mapOf(
     "Influences" to "Influences",
     "Info" to "Info",
     "Informations" to "Informations",
@@ -777,7 +783,7 @@ private fun map_English_4(): Map<String, String> = mapOf(
     "No agent type" to "No agent type"
 )
 
-private fun map_English_5(): Map<String, String> = mapOf(
+private fun fvalues_English_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "No agent type declares the property '%0', read by column '%1'",
     "No agent type declares the property '%0', read by the measure property '%1'" to "No agent type declares the property '%0', read by the measure property '%1'",
     "No column yet" to "No column yet",
@@ -930,7 +936,7 @@ private fun map_English_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "Preview on the %0 × %1 grid"
 )
 
-private fun map_English_6(): Map<String, String> = mapOf(
+private fun fvalues_English_6(): Map<String, String> = mapOf(
     "Previous" to "Previous",
     "Probability" to "Probability",
     "Probability must be between 0 and 1" to "Probability must be between 0 and 1",
@@ -1083,7 +1089,7 @@ private fun map_English_6(): Map<String, String> = mapOf(
     "Simulation Name" to "Simulation Name"
 )
 
-private fun map_English_7(): Map<String, String> = mapOf(
+private fun fvalues_English_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "Simulation Settings",
     "Simulation age" to "Simulation age",
     "Simulation bar mode" to "Simulation bar mode",
@@ -1236,7 +1242,7 @@ private fun map_English_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode."
 )
 
-private fun map_English_8(): Map<String, String> = mapOf(
+private fun fvalues_English_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1.",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away.",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "The model already contains an agent and a field: you only have to write the formula and run the simulation.",
@@ -1389,7 +1395,7 @@ private fun map_English_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "Unknown equation system kind '%0'"
 )
 
-private fun map_English_9(): Map<String, String> = mapOf(
+private fun fvalues_English_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "Unknown field %0",
     "Unknown global variable '%0'" to "Unknown global variable '%0'",
     "Unknown growth function '%0'" to "Unknown growth function '%0'",
@@ -1542,7 +1548,7 @@ private fun map_English_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "reaction, B allowed only to the left at (-1,0)"
 )
 
-private fun map_English_10(): Map<String, String> = mapOf(
+private fun fvalues_English_10(): Map<String, String> = mapOf(
     "reactive %0" to "reactive %0",
     "reactive → product" to "Product ←",
     "rectangular" to "rectangular",
@@ -1561,6 +1567,14 @@ private fun map_English_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell.",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste.",
     "Download language template" to "Download language template",
+    "Language settings" to "Language settings",
+    "Interface and pedagogy (levels 1–2)" to "Interface and pedagogy (levels 1–2)",
+    "Scientific terminology (level 3)" to "Scientific terminology (level 3)",
+    "NetBioDyn commands and NISMA language (level 4)" to "NetBioDyn commands and NISMA language (level 4)",
+    "Latin alphabet (default)" to "Latin alphabet (default)",
+    "Locale alphabet" to "Locale alphabet",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "Choose which optional translation levels are active. Levels 1 and 2 are grouped.",
+    "Alphabet for names and editor" to "Alphabet for names and editor",
     " and " to " and ",
     " in the list to open it." to " in the list to open it.",
     ", starting at 20: every agent of that type carries it. Now click on " to ", starting at 20: every agent of that type carries it. Now click on ",
@@ -1631,9 +1645,111 @@ private fun map_English_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val English: Locale by lazy { MapLocale("en-US", "English", "🇬🇧", false, map_English_0() + map_English_1() + map_English_2() + map_English_3() + map_English_4() + map_English_5() + map_English_6() + map_English_7() + map_English_8() + map_English_9() + map_English_10()) }
+private fun fterms_English_0(): Map<String, String> = mapOf(
+    "species" to "species",
+    "population" to "population",
+    "individual" to "individual",
+    "agent" to "agent",
+    "behaviour" to "behaviour",
+    "field" to "field",
+    "environment" to "environment",
+    "interaction" to "interaction",
+    "predation" to "predation",
+    "competition" to "competition",
+    "symbiosis" to "symbiosis",
+    "mutualism" to "mutualism",
+    "parasitism" to "parasitism",
+    "predator" to "predator",
+    "prey" to "prey",
+    "resource" to "resource",
+    "trophic level" to "trophic level",
+    "ecosystem" to "ecosystem",
+    "community" to "community",
+    "niche" to "niche",
+    "parameter" to "parameter",
+    "equation" to "equation",
+    "variable" to "variable",
+    "differential equation" to "differential equation",
+    "partial differential equation" to "partial differential equation",
+    "diffusion" to "diffusion",
+    "growth" to "growth",
+    "mortality" to "mortality",
+    "reproduction" to "reproduction",
+    "mutation" to "mutation",
+    "selection" to "selection",
+    "sensitivity" to "sensitivity",
+    "equilibrium" to "equilibrium",
+    "oscillation" to "oscillation",
+    "pattern" to "pattern",
+    "gradient" to "gradient",
+    "probability" to "probability",
+    "rate" to "rate",
+    "initial condition" to "initial condition",
+    "boundary condition" to "boundary condition",
+    "measure" to "measure",
+    "geometry" to "geometry",
+    "export" to "export",
+    "modifier" to "modifier",
+    "process" to "process",
+    "state" to "state",
+    "transition" to "transition",
+    "rule" to "rule",
+    "attribute" to "attribute",
+    "property" to "property",
+    "type" to "type",
+    "tag" to "tag",
+    "simulation" to "simulation",
+    "model" to "model",
+    "grid" to "grid"
+)
 
-private fun map_French_0(): Map<String, String> = mapOf(
+private fun fcmds_English_0(): Map<String, String> = mapOf(
+    "AddAgent" to "AddAgent",
+    "EraseAgent" to "EraseAgent",
+    "Move" to "Move",
+    "Add" to "Add",
+    "Erase" to "Erase",
+    "SetField" to "SetField",
+    "Capture" to "Capture",
+    "Pause" to "Pause",
+    "RunOneStep" to "RunOneStep",
+    "RunNStep" to "RunNStep",
+    "Rewind" to "Rewind",
+    "Restart" to "Restart",
+    "Set" to "Set",
+    "kill" to "kill",
+    "count" to "count",
+    "field" to "field",
+    "agent" to "agent",
+    "ageAt" to "ageAt",
+    "abs" to "abs",
+    "min" to "min",
+    "max" to "max",
+    "sqrt" to "sqrt",
+    "sin" to "sin",
+    "cos" to "cos",
+    "random" to "random",
+    "None" to "None",
+    "declare" to "declare",
+    "variables" to "variables",
+    "measures" to "measures",
+    "geometries" to "geometries",
+    "exports" to "exports",
+    "modifiers" to "modifiers",
+    "model" to "model",
+    "process" to "process",
+    "systems" to "systems",
+    "start" to "start",
+    "behaviour" to "behaviour",
+    "property" to "property",
+    "rule" to "rule",
+    "state" to "state",
+    "transition" to "transition"
+)
+
+val English: Locale by lazy { MapLocale("en-US", "English", "🇬🇧", false, fvalues_English_0() + fvalues_English_1() + fvalues_English_2() + fvalues_English_3() + fvalues_English_4() + fvalues_English_5() + fvalues_English_6() + fvalues_English_7() + fvalues_English_8() + fvalues_English_9() + fvalues_English_10(), fterms_English_0(), fcmds_English_0()) }
+
+private fun fvalues_French_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to " pour ajouter un comportement à la simulation.",
     " to add a field to the simulation." to " pour ajouter un champ à la simulation.",
     " to add a second line in the behaviour" to " pour ajouter une seconde ligne dans le comportement",
@@ -1786,7 +1902,7 @@ private fun map_French_0(): Map<String, String> = mapOf(
     "Alpha N" to "Alpha N"
 )
 
-private fun map_French_1(): Map<String, String> = mapOf(
+private fun fvalues_French_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "Un système d'EDO ne prend pas de conditions initiales de champ",
     "An ODE system needs at least one agent property" to "Un système d'EDO a besoin d'au moins une propriété d'agent",
     "An ODE system needs at least one global variable" to "Un système d'EDO a besoin d'au moins une variable globale",
@@ -1939,7 +2055,7 @@ private fun map_French_1(): Map<String, String> = mapOf(
     "Comparison operators" to "Opérateurs de comparaisons"
 )
 
-private fun map_French_2(): Map<String, String> = mapOf(
+private fun fvalues_French_2(): Map<String, String> = mapOf(
     "Condition" to "Condition",
     "Condition of a modifier" to "Condition d'un modificateur",
     "Contact" to "Contact",
@@ -2092,7 +2208,7 @@ private fun map_French_2(): Map<String, String> = mapOf(
     "Expert mode" to "Mode expert"
 )
 
-private fun map_French_3(): Map<String, String> = mapOf(
+private fun fvalues_French_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "Exponentielle: a^b est a puissance b",
     "Export" to "Sauver",
     "Export downloaded: %0 (no working folder)." to "Export téléchargé : %0 (aucun dossier de travail).",
@@ -2245,7 +2361,7 @@ private fun map_French_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "Influencés par 'sucre'"
 )
 
-private fun map_French_4(): Map<String, String> = mapOf(
+private fun fvalues_French_4(): Map<String, String> = mapOf(
     "Influences" to "Influences",
     "Info" to "Info",
     "Informations" to "Informations",
@@ -2398,7 +2514,7 @@ private fun map_French_4(): Map<String, String> = mapOf(
     "No agent type" to "Aucun type d'agent"
 )
 
-private fun map_French_5(): Map<String, String> = mapOf(
+private fun fvalues_French_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "Aucun type d'agent ne déclare la propriété '%0', lue par la colonne '%1'",
     "No agent type declares the property '%0', read by the measure property '%1'" to "Aucun type d'agent ne déclare la propriété '%0', lue par la propriété de mesure '%1'",
     "No column yet" to "Aucune colonne",
@@ -2551,7 +2667,7 @@ private fun map_French_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "Aperçu sur la grille %0 × %1"
 )
 
-private fun map_French_6(): Map<String, String> = mapOf(
+private fun fvalues_French_6(): Map<String, String> = mapOf(
     "Previous" to "Précédent",
     "Probability" to "Probabilité",
     "Probability must be between 0 and 1" to "La vitesse doit être entre 0 et 1",
@@ -2704,7 +2820,7 @@ private fun map_French_6(): Map<String, String> = mapOf(
     "Simulation Name" to "Nom de la Simulation"
 )
 
-private fun map_French_7(): Map<String, String> = mapOf(
+private fun fvalues_French_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "Paramètres de simulation",
     "Simulation age" to "Âge de la simulation",
     "Simulation bar mode" to "Mode de la barre de simulation",
@@ -2857,7 +2973,7 @@ private fun map_French_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "La colonne de gauche répertorie ce que contient le modèle : Agents, Champs et Comportements, ainsi que les modificateurs Simulation en mode expert."
 )
 
-private fun map_French_8(): Map<String, String> = mapOf(
+private fun fvalues_French_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "Les lignes sont longues et le message étroit : l'encadré défile tout seul. Ce même motif est écrit en entier dans l'aide, §7.5 « Charger un stencil » ; c'est le catereron du wiki Conway Life, 50P92.1.",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "Le masque est le repli ordonné de ses formes : Ajouter pose des cases, Retirer les enlève. L'ordre décide de ce qu'un retrait enlève.",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "Le modèle contient déjà un agent et un champ : il ne vous reste qu'à écrire la formule et à lancer la simulation.",
@@ -3010,7 +3126,7 @@ private fun map_French_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "Type de système d'équations inconnu '%0'"
 )
 
-private fun map_French_9(): Map<String, String> = mapOf(
+private fun fvalues_French_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "Champ inconnu %0",
     "Unknown global variable '%0'" to "Variable globale inconnue '%0'",
     "Unknown growth function '%0'" to "Fonction de croissance inconnue '%0'",
@@ -3163,7 +3279,7 @@ private fun map_French_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "réaction, B autorisé uniquement à gauche en (-1,0)"
 )
 
-private fun map_French_10(): Map<String, String> = mapOf(
+private fun fvalues_French_10(): Map<String, String> = mapOf(
     "reactive %0" to "réactif %0",
     "reactive → product" to "Product ←",
     "rectangular" to "rectangulaire",
@@ -3182,6 +3298,14 @@ private fun map_French_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "Écraser ? décide de ce qui arrive aux agents déjà présents : désactivé, le collage ne remplit que les cases vides de sa cible ; activé, les agents du motif remplacent ceux en place, case par case.",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "Écraser ? décide de ce qui arrive aux agents déjà présents : éteint, le collage ne remplit que les cellules vides de sa cible ; allumé, les agents du motif remplacent ceux en place, cellule par cellule. Torique ? décide aux bords : éteint, les cellules qui débordent de la grille sont perdues ; allumé, elles se replient du côté opposé. Un stencil suit les deux, exactement comme un collage manuel.",
     "Download language template" to "Télécharger le modèle de langue",
+    "Language settings" to "Paramètres de langue",
+    "Interface and pedagogy (levels 1–2)" to "Interface et pédagogie (niveaux 1–2)",
+    "Scientific terminology (level 3)" to "Terminologie scientifique (niveau 3)",
+    "NetBioDyn commands and NISMA language (level 4)" to "Commandes NetBioDyn et langage NISMA (niveau 4)",
+    "Latin alphabet (default)" to "Alphabet latin (par défaut)",
+    "Locale alphabet" to "Alphabet régional",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "Choisissez quels niveaux de traduction optionnels sont actifs. Les niveaux 1 et 2 sont regroupés.",
+    "Alphabet for names and editor" to "Alphabet pour les noms et l'éditeur",
     " and " to "et ",
     " in the list to open it." to "dans la liste pour l'ouvrir.",
     ", starting at 20: every agent of that type carries it. Now click on " to ", à partir de 20 : chaque agent de ce type le porte. Maintenant cliquez sur ",
@@ -3252,9 +3376,111 @@ private fun map_French_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val French: Locale by lazy { MapLocale("fr-FR", "Français", "🇫🇷", false, map_French_0() + map_French_1() + map_French_2() + map_French_3() + map_French_4() + map_French_5() + map_French_6() + map_French_7() + map_French_8() + map_French_9() + map_French_10()) }
+private fun fterms_French_0(): Map<String, String> = mapOf(
+    "species" to "espèces",
+    "population" to "population",
+    "individual" to "individu",
+    "agent" to "agent",
+    "behaviour" to "comportement",
+    "field" to "champ",
+    "environment" to "environnement",
+    "interaction" to "interaction",
+    "predation" to "prédation",
+    "competition" to "compétition",
+    "symbiosis" to "symbiose",
+    "mutualism" to "mutualisme",
+    "parasitism" to "parasitisme",
+    "predator" to "prédateur",
+    "prey" to "proie",
+    "resource" to "ressource",
+    "trophic level" to "niveau trophique",
+    "ecosystem" to "écosystème",
+    "community" to "communauté",
+    "niche" to "niche",
+    "parameter" to "paramètre",
+    "equation" to "équation",
+    "variable" to "variable",
+    "differential equation" to "équation différentielle",
+    "partial differential equation" to "équation aux dérivées partielles",
+    "diffusion" to "diffusion",
+    "growth" to "croissance",
+    "mortality" to "mortalité",
+    "reproduction" to "reproduction",
+    "mutation" to "mutation",
+    "selection" to "sélection",
+    "sensitivity" to "sensibilité",
+    "equilibrium" to "équilibre",
+    "oscillation" to "oscillation",
+    "pattern" to "motif",
+    "gradient" to "gradient",
+    "probability" to "probabilité",
+    "rate" to "taux",
+    "initial condition" to "condition initiale",
+    "boundary condition" to "condition aux limites",
+    "measure" to "mesure",
+    "geometry" to "géométrie",
+    "export" to "exporter",
+    "modifier" to "modificateur",
+    "process" to "processus",
+    "state" to "état",
+    "transition" to "transition",
+    "rule" to "règle",
+    "attribute" to "attribut",
+    "property" to "propriété",
+    "type" to "type",
+    "tag" to "étiquette",
+    "simulation" to "simulation",
+    "model" to "modèle",
+    "grid" to "grille"
+)
 
-private fun map_Italian_0(): Map<String, String> = mapOf(
+private fun fcmds_French_0(): Map<String, String> = mapOf(
+    "AddAgent" to "AjouterAgent",
+    "EraseAgent" to "EffacerAgent",
+    "Move" to "Déplacer",
+    "Add" to "Ajouter",
+    "Erase" to "Effacer",
+    "SetField" to "DéfinirChamp",
+    "Capture" to "Capture",
+    "Pause" to "Pause",
+    "RunOneStep" to "UnPas",
+    "RunNStep" to "Npas",
+    "Rewind" to "Rembobiner",
+    "Restart" to "Redémarrer",
+    "Set" to "Définir",
+    "kill" to "tuer",
+    "count" to "compter",
+    "field" to "champ",
+    "agent" to "agent",
+    "ageAt" to "ageAt",
+    "abs" to "abs",
+    "min" to "min",
+    "max" to "max",
+    "sqrt" to "sqrt",
+    "sin" to "sin",
+    "cos" to "cos",
+    "random" to "alea",
+    "None" to "Aucun",
+    "declare" to "déclarer",
+    "variables" to "variables",
+    "measures" to "mesures",
+    "geometries" to "géométries",
+    "exports" to "exports",
+    "modifiers" to "modificateurs",
+    "model" to "modèle",
+    "process" to "processus",
+    "systems" to "systèmes",
+    "start" to "démarrer",
+    "behaviour" to "comportement",
+    "property" to "propriété",
+    "rule" to "règle",
+    "state" to "état",
+    "transition" to "transition"
+)
+
+val French: Locale by lazy { MapLocale("fr-FR", "Français", "🇫🇷", false, fvalues_French_0() + fvalues_French_1() + fvalues_French_2() + fvalues_French_3() + fvalues_French_4() + fvalues_French_5() + fvalues_French_6() + fvalues_French_7() + fvalues_French_8() + fvalues_French_9() + fvalues_French_10(), fterms_French_0(), fcmds_French_0()) }
+
+private fun fvalues_Italian_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to "per aggiungere un comportamento alla simulazione.",
     " to add a field to the simulation." to "per aggiungere un campo alla simulazione.",
     " to add a second line in the behaviour" to "per aggiungere una seconda riga nel comportamento",
@@ -3407,7 +3633,7 @@ private fun map_Italian_0(): Map<String, String> = mapOf(
     "Alpha N" to "Alpha N"
 )
 
-private fun map_Italian_1(): Map<String, String> = mapOf(
+private fun fvalues_Italian_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "Un sistema di EDO non prende condizioni iniziali di campo",
     "An ODE system needs at least one agent property" to "Un sistema di EDO ha bisogno di almeno una proprietà dell'agente",
     "An ODE system needs at least one global variable" to "Un sistema di EDO ha bisogno di almeno una variabile globale",
@@ -3560,7 +3786,7 @@ private fun map_Italian_1(): Map<String, String> = mapOf(
     "Comparison operators" to "Operatori di confronto"
 )
 
-private fun map_Italian_2(): Map<String, String> = mapOf(
+private fun fvalues_Italian_2(): Map<String, String> = mapOf(
     "Condition" to "Condizione",
     "Condition of a modifier" to "Condizione di un modificatore",
     "Contact" to "Contatto",
@@ -3713,7 +3939,7 @@ private fun map_Italian_2(): Map<String, String> = mapOf(
     "Expert mode" to "Modalità esperto"
 )
 
-private fun map_Italian_3(): Map<String, String> = mapOf(
+private fun fvalues_Italian_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "Esponenziale: a^b è a elevato alla b",
     "Export" to "Salvare",
     "Export downloaded: %0 (no working folder)." to "Esportazione scaricata: %0 (nessuna cartella di lavoro).",
@@ -3866,7 +4092,7 @@ private fun map_Italian_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "Influenzato da 'zucchero'"
 )
 
-private fun map_Italian_4(): Map<String, String> = mapOf(
+private fun fvalues_Italian_4(): Map<String, String> = mapOf(
     "Influences" to "Influenze",
     "Info" to "Info",
     "Informations" to "Informazioni",
@@ -4019,7 +4245,7 @@ private fun map_Italian_4(): Map<String, String> = mapOf(
     "No agent type" to "Nessun tipo di agente"
 )
 
-private fun map_Italian_5(): Map<String, String> = mapOf(
+private fun fvalues_Italian_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "Nessun tipo di agente dichiara la proprietà '%0', letta dalla colonna '%1'",
     "No agent type declares the property '%0', read by the measure property '%1'" to "Nessun tipo di agente dichiara la proprietà '%0', letta dalla proprietà di misura '%1'",
     "No column yet" to "Nessuna colonna",
@@ -4172,7 +4398,7 @@ private fun map_Italian_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "Anteprima sulla griglia %0 × %1"
 )
 
-private fun map_Italian_6(): Map<String, String> = mapOf(
+private fun fvalues_Italian_6(): Map<String, String> = mapOf(
     "Previous" to "Precedente",
     "Probability" to "Probabilità",
     "Probability must be between 0 and 1" to "La velocità deve essere tra 0 e 1",
@@ -4325,7 +4551,7 @@ private fun map_Italian_6(): Map<String, String> = mapOf(
     "Simulation Name" to "Nome della Simulazione"
 )
 
-private fun map_Italian_7(): Map<String, String> = mapOf(
+private fun fvalues_Italian_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "Parametri della simulazione",
     "Simulation age" to "Età della simulazione",
     "Simulation bar mode" to "Modalità della barra della simulazione",
@@ -4478,7 +4704,7 @@ private fun map_Italian_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "La colonna di sinistra elenca cosa contiene il modello: Agenti, Campi e Comportamenti, così come i modificatori Simulazione in modalità esperto."
 )
 
-private fun map_Italian_8(): Map<String, String> = mapOf(
+private fun fvalues_Italian_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "Le righe sono lunghe e il messaggio stretto: la casella scorre da sola. Questo stesso motivo è scritto per intero nell'aiuto, §7.5 «Caricare uno stencil»; è il catereron del wiki Conway Life, 50P92.1.",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "La maschera è il ripiegamento ordinato delle sue forme: Aggiungere pone delle caselle, Rimuovere le toglie. L'ordine decide cosa rimuove una rimozione.",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "Il modello contiene già un agente e un campo: non vi resta che scrivere la formula e avviare la simulazione.",
@@ -4631,7 +4857,7 @@ private fun map_Italian_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "Tipo di sistema di equazioni sconosciuto '%0'"
 )
 
-private fun map_Italian_9(): Map<String, String> = mapOf(
+private fun fvalues_Italian_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "Campo sconosciuto %0",
     "Unknown global variable '%0'" to "Variabile globale sconosciuta '%0'",
     "Unknown growth function '%0'" to "Funzione di crescita sconosciuta '%0'",
@@ -4784,7 +5010,7 @@ private fun map_Italian_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "reazione, B autorizzato solo a sinistra in (-1,0)"
 )
 
-private fun map_Italian_10(): Map<String, String> = mapOf(
+private fun fvalues_Italian_10(): Map<String, String> = mapOf(
     "reactive %0" to "reagente %0",
     "reactive → product" to "Prodotto ←",
     "rectangular" to "rettangolare",
@@ -4803,6 +5029,14 @@ private fun map_Italian_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "Sovrascrivere? decide cosa succede agli agenti già presenti: disattivato, l'incollaggio riempie solo le celle vuote della sua destinazione; attivato, gli agenti del pattern sostituiscono quelli presenti, cella per cella.",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "Schiacciare? Decide cosa succede agli agenti già presenti: spento, l'incollaggio riempie solo le celle vuote della sua destinazione; acceso, gli agenti del motivo sostituiscono quelli presenti, cella per cella. Torico? Decide ai bordi: spento, le celle che traboccano dalla griglia vengono perse; acceso, si ripiegano sul lato opposto. Uno stencil segue entrambi, esattamente come un collage manuale.",
     "Download language template" to "Scarica il modello di lingua",
+    "Language settings" to "Impostazioni della lingua",
+    "Interface and pedagogy (levels 1–2)" to "Interfaccia e pedagogia (livelli 1–2)",
+    "Scientific terminology (level 3)" to "Terminologia scientifica (livello 3)",
+    "NetBioDyn commands and NISMA language (level 4)" to "Comandi NetBioDyn e linguaggio NISMA (livello 4)",
+    "Latin alphabet (default)" to "Alfabeto latino (predefinito)",
+    "Locale alphabet" to "Alfabeto locale",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "Scegli quali livelli di traduzione opzionali sono attivi. I livelli 1 e 2 sono raggruppati.",
+    "Alphabet for names and editor" to "Alfabeto per nomi e editor",
     " and " to "e ",
     " in the list to open it." to "nella lista per aprirlo.",
     ", starting at 20: every agent of that type carries it. Now click on " to ", a partire da 20: ogni agente di quel tipo lo porta. Ora clicca su ",
@@ -4873,9 +5107,111 @@ private fun map_Italian_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val Italian: Locale by lazy { MapLocale("it-IT", "Italiano", "🇮🇹", false, map_Italian_0() + map_Italian_1() + map_Italian_2() + map_Italian_3() + map_Italian_4() + map_Italian_5() + map_Italian_6() + map_Italian_7() + map_Italian_8() + map_Italian_9() + map_Italian_10()) }
+private fun fterms_Italian_0(): Map<String, String> = mapOf(
+    "species" to "specie",
+    "population" to "popolazione",
+    "individual" to "individuo",
+    "agent" to "agente",
+    "behaviour" to "comportamento",
+    "field" to "campo",
+    "environment" to "ambiente",
+    "interaction" to "interazione",
+    "predation" to "predazione",
+    "competition" to "concorrenza",
+    "symbiosis" to "simbiosi",
+    "mutualism" to "mutualismo",
+    "parasitism" to "parassitismo",
+    "predator" to "predatore",
+    "prey" to "preda",
+    "resource" to "risorsa",
+    "trophic level" to "livello trofico",
+    "ecosystem" to "ecosistema",
+    "community" to "comunità",
+    "niche" to "nicchia",
+    "parameter" to "parametro",
+    "equation" to "equazione",
+    "variable" to "variabile",
+    "differential equation" to "equazione differenziale",
+    "partial differential equation" to "equazione differenziale parziale",
+    "diffusion" to "diffusione",
+    "growth" to "crescita",
+    "mortality" to "mortalità",
+    "reproduction" to "riproduzione",
+    "mutation" to "mutazione",
+    "selection" to "selezione",
+    "sensitivity" to "sensibilità",
+    "equilibrium" to "equilibrio",
+    "oscillation" to "oscillazione",
+    "pattern" to "modello",
+    "gradient" to "gradiente",
+    "probability" to "probabilità",
+    "rate" to "tasso",
+    "initial condition" to "condizione iniziale",
+    "boundary condition" to "condizione al contorno",
+    "measure" to "misura",
+    "geometry" to "geometria",
+    "export" to "esporta",
+    "modifier" to "modificatore",
+    "process" to "processo",
+    "state" to "stato",
+    "transition" to "transizione",
+    "rule" to "regola",
+    "attribute" to "attributo",
+    "property" to "proprietà",
+    "type" to "tipo",
+    "tag" to "etichetta",
+    "simulation" to "simulazione",
+    "model" to "modello",
+    "grid" to "griglia"
+)
 
-private fun map_German_0(): Map<String, String> = mapOf(
+private fun fcmds_Italian_0(): Map<String, String> = mapOf(
+    "AddAgent" to "AggiungiAgente",
+    "EraseAgent" to "CancellaAgente",
+    "Move" to "Sposta",
+    "Add" to "Aggiungi",
+    "Erase" to "Cancella",
+    "SetField" to "ImpostaCampo",
+    "Capture" to "Cattura",
+    "Pause" to "Pausa",
+    "RunOneStep" to "EseguiUnPasso",
+    "RunNStep" to "EseguiNPassi",
+    "Rewind" to "Riavvolgi",
+    "Restart" to "Riavvia",
+    "Set" to "Imposta",
+    "kill" to "uccidi",
+    "count" to "conta",
+    "field" to "campo",
+    "agent" to "agente",
+    "ageAt" to "etàAAl",
+    "abs" to "ABS",
+    "min" to "min",
+    "max" to "max",
+    "sqrt" to "sqrt",
+    "sin" to "peccato",
+    "cos" to "COS",
+    "random" to "casuale",
+    "None" to "Nessuno",
+    "declare" to "dichiarare",
+    "variables" to "variabili",
+    "measures" to "Misure",
+    "geometries" to "Geometrie",
+    "exports" to "Esportazioni",
+    "modifiers" to "modificatori",
+    "model" to "modello",
+    "process" to "Processo",
+    "systems" to "Sistemi",
+    "start" to "Inizio",
+    "behaviour" to "comportamento",
+    "property" to "proprietà",
+    "rule" to "regola",
+    "state" to "stato",
+    "transition" to "transizione"
+)
+
+val Italian: Locale by lazy { MapLocale("it-IT", "Italiano", "🇮🇹", false, fvalues_Italian_0() + fvalues_Italian_1() + fvalues_Italian_2() + fvalues_Italian_3() + fvalues_Italian_4() + fvalues_Italian_5() + fvalues_Italian_6() + fvalues_Italian_7() + fvalues_Italian_8() + fvalues_Italian_9() + fvalues_Italian_10(), fterms_Italian_0(), fcmds_Italian_0()) }
+
+private fun fvalues_German_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to "um ein Verhalten zur Simulation hinzuzufügen.",
     " to add a field to the simulation." to "um ein Feld zur Simulation hinzuzufügen.",
     " to add a second line in the behaviour" to "um eine zweite Zeile im Verhalten hinzuzufügen",
@@ -5028,7 +5364,7 @@ private fun map_German_0(): Map<String, String> = mapOf(
     "Alpha N" to "Alpha N"
 )
 
-private fun map_German_1(): Map<String, String> = mapOf(
+private fun fvalues_German_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "Ein EDO-System benötigt keine anfänglichen Feldbedingungen",
     "An ODE system needs at least one agent property" to "Ein EDO-System benötigt mindestens eine Agenteneigenschaft",
     "An ODE system needs at least one global variable" to "Ein EDO-System benötigt mindestens eine globale Variable",
@@ -5181,7 +5517,7 @@ private fun map_German_1(): Map<String, String> = mapOf(
     "Comparison operators" to "Vergleichsoperatoren"
 )
 
-private fun map_German_2(): Map<String, String> = mapOf(
+private fun fvalues_German_2(): Map<String, String> = mapOf(
     "Condition" to "Bedingung",
     "Condition of a modifier" to "Bedingung eines Modifikators",
     "Contact" to "Kontakt",
@@ -5334,7 +5670,7 @@ private fun map_German_2(): Map<String, String> = mapOf(
     "Expert mode" to "Expertenmodus"
 )
 
-private fun map_German_3(): Map<String, String> = mapOf(
+private fun fvalues_German_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "Exponentiell: a^b ist a hoch b",
     "Export" to "Speichern",
     "Export downloaded: %0 (no working folder)." to "Heruntergeladenes Export: %0 (kein Arbeitsordner).",
@@ -5487,7 +5823,7 @@ private fun map_German_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "Beeinflusst von 'Zucker'"
 )
 
-private fun map_German_4(): Map<String, String> = mapOf(
+private fun fvalues_German_4(): Map<String, String> = mapOf(
     "Influences" to "Einflüsse",
     "Info" to "Info",
     "Informations" to "Informationen",
@@ -5640,7 +5976,7 @@ private fun map_German_4(): Map<String, String> = mapOf(
     "No agent type" to "Kein Agententyp"
 )
 
-private fun map_German_5(): Map<String, String> = mapOf(
+private fun fvalues_German_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "Kein Agententyp deklariert die Eigenschaft '%0', die von der Spalte '%1' gelesen wird",
     "No agent type declares the property '%0', read by the measure property '%1'" to "Kein Agententyp deklariert die Eigenschaft '%0', die von der Messungseigenschaft '%1' gelesen wird",
     "No column yet" to "Keine Spalte",
@@ -5793,7 +6129,7 @@ private fun map_German_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "Vorschau auf dem Raster %0 × %1"
 )
 
-private fun map_German_6(): Map<String, String> = mapOf(
+private fun fvalues_German_6(): Map<String, String> = mapOf(
     "Previous" to "Zurück",
     "Probability" to "Wahrscheinlichkeit",
     "Probability must be between 0 and 1" to "Die Geschwindigkeit muss zwischen 0 und 1 liegen",
@@ -5946,7 +6282,7 @@ private fun map_German_6(): Map<String, String> = mapOf(
     "Simulation Name" to "Name der Simulation"
 )
 
-private fun map_German_7(): Map<String, String> = mapOf(
+private fun fvalues_German_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "Simulationsparameter",
     "Simulation age" to "Alter der Simulation",
     "Simulation bar mode" to "Modus der Simulationsleiste",
@@ -6099,7 +6435,7 @@ private fun map_German_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "Die linke Spalte verzeichnet, was das Modell enthält: Agenten, Felder und Verhaltensweisen sowie die Simulationsmodifikatoren im Expertenmodus."
 )
 
-private fun map_German_8(): Map<String, String> = mapOf(
+private fun fvalues_German_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "Die Zeilen sind lang und die Nachricht schmal: das Kästchen scrollt von selbst. Dasselbe Muster ist vollständig in der Hilfe geschrieben, §7.5 „Ein Stencil laden“; es ist das Catereron des Conway-Life-Wikis, 50P92.1.",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "Die Maske ist die geordnete Zusammenlegung ihrer Formen: Hinzufügen setzt Felder, Entfernen entfernt sie. Die Reihenfolge entscheidet, was eine Entfernung entfernt.",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "Das Modell enthält bereits einen Agenten und ein Feld: Sie müssen nur noch die Formel schreiben und die Simulation starten.",
@@ -6252,7 +6588,7 @@ private fun map_German_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "Unbekannter Gleichungssystemtyp '%0'"
 )
 
-private fun map_German_9(): Map<String, String> = mapOf(
+private fun fvalues_German_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "Unbekanntes Feld %0",
     "Unknown global variable '%0'" to "Unbekannte globale Variable '%0'",
     "Unknown growth function '%0'" to "Unbekannte Wachstumsfunktion '%0'",
@@ -6405,7 +6741,7 @@ private fun map_German_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "Reaktion, B nur linke Seite in (-1,0) erlaubt"
 )
 
-private fun map_German_10(): Map<String, String> = mapOf(
+private fun fvalues_German_10(): Map<String, String> = mapOf(
     "reactive %0" to "Reaktant %0",
     "reactive → product" to "Produkt ←",
     "rectangular" to "rechteckig",
@@ -6424,6 +6760,14 @@ private fun map_German_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "Überschreiben? entscheidet, was mit bereits vorhandenen Agenten geschieht: deaktiviert füllt das Einfügen nur leere Felder seines Ziels; aktiviert ersetzen die Agenten des Musters die vorhandenen, Feld für Feld.",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "Überschreiben? Entscheidet, was mit den bereits vorhandenen Zellen passiert: Ausgeschaltet füllt das Aufkleben nur die leeren Zellen seines Ziels; eingeschaltet ersetzen die Zellen des Musters die vorhandenen, Zelle für Zelle. Toroid? Entscheidet an den Rändern: Ausgeschaltet gehen die Zellen, die über das Raster hinausragen, verloren; eingeschaltet falten sie sich zur gegenüberliegenden Seite. Eine Schablone folgt beiden, genau wie ein manuelles Aufkleben.",
     "Download language template" to "Sprachvorlage herunterladen",
+    "Language settings" to "Spracheinstellungen",
+    "Interface and pedagogy (levels 1–2)" to "Schnittstelle und Pädagogik (Stufen 1–2)",
+    "Scientific terminology (level 3)" to "Wissenschaftliche Terminologie (Stufe 3)",
+    "NetBioDyn commands and NISMA language (level 4)" to "NetBioDyn-Befehle und NISMA-Sprache (Stufe 4)",
+    "Latin alphabet (default)" to "Lateinisches Alphabet (Standard)",
+    "Locale alphabet" to "Lokalisiertes Alphabet",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "Wählen Sie aus, welche optionalen Übersetzungsstufen aktiv sind. Die Stufen 1 und 2 sind zusammengefasst.",
+    "Alphabet for names and editor" to "Alphabet für Namen und Editor",
     " and " to "und ",
     " in the list to open it." to " in der Liste, um es zu öffnen.",
     ", starting at 20: every agent of that type carries it. Now click on " to ", beginnend bei 20: jeder Agent dieses Typs trägt es. Klicken Sie jetzt auf ",
@@ -6494,9 +6838,111 @@ private fun map_German_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val German: Locale by lazy { MapLocale("de-DE", "Deutsch", "🇩🇪", false, map_German_0() + map_German_1() + map_German_2() + map_German_3() + map_German_4() + map_German_5() + map_German_6() + map_German_7() + map_German_8() + map_German_9() + map_German_10()) }
+private fun fterms_German_0(): Map<String, String> = mapOf(
+    "species" to "Spezies",
+    "population" to "Population",
+    "individual" to "Individuum",
+    "agent" to "Agent",
+    "behaviour" to "Verhalten",
+    "field" to "Feld",
+    "environment" to "Umwelt",
+    "interaction" to "Interaktion",
+    "predation" to "Prädation",
+    "competition" to "Konkurrenz",
+    "symbiosis" to "Symbiose",
+    "mutualism" to "Mutualismus",
+    "parasitism" to "Parasitismus",
+    "predator" to "Räuber",
+    "prey" to "Beute",
+    "resource" to "Ressource",
+    "trophic level" to "Trophieebene",
+    "ecosystem" to "Ökosystem",
+    "community" to "Gemeinschaft",
+    "niche" to "Nische",
+    "parameter" to "Parameter",
+    "equation" to "Gleichung",
+    "variable" to "Variable",
+    "differential equation" to "Differentialgleichung",
+    "partial differential equation" to "partielle Differentialgleichung",
+    "diffusion" to "Diffusion",
+    "growth" to "Wachstum",
+    "mortality" to "Sterblichkeit",
+    "reproduction" to "Fortpflanzung",
+    "mutation" to "Mutation",
+    "selection" to "Selektion",
+    "sensitivity" to "Sensitivität",
+    "equilibrium" to "Gleichgewicht",
+    "oscillation" to "Oszillation",
+    "pattern" to "Muster",
+    "gradient" to "Gradient",
+    "probability" to "Wahrscheinlichkeit",
+    "rate" to "Rate",
+    "initial condition" to "Anfangsbedingung",
+    "boundary condition" to "Randbedingung",
+    "measure" to "Maß",
+    "geometry" to "Geometrie",
+    "export" to "exportieren",
+    "modifier" to "Modifikator",
+    "process" to "Prozess",
+    "state" to "Zustand",
+    "transition" to "Übergang",
+    "rule" to "Regel",
+    "attribute" to "Attribut",
+    "property" to "Eigenschaft",
+    "type" to "Typ",
+    "tag" to "Tag",
+    "simulation" to "Simulation",
+    "model" to "Modell",
+    "grid" to "Gitter"
+)
 
-private fun map_Spanish_0(): Map<String, String> = mapOf(
+private fun fcmds_German_0(): Map<String, String> = mapOf(
+    "AddAgent" to "AgentHinzufügen",
+    "EraseAgent" to "AgentLöschen",
+    "Move" to "Bewegen",
+    "Add" to "Hinzufügen",
+    "Erase" to "Löschen",
+    "SetField" to "FeldSetzen",
+    "Capture" to "Einfangen",
+    "Pause" to "Pause",
+    "RunOneStep" to "EinenSchrittAusführen",
+    "RunNStep" to "NSchritteAusführen",
+    "Rewind" to "Zurückspulen",
+    "Restart" to "Neustarten",
+    "Set" to "Setzen",
+    "kill" to "töten",
+    "count" to "zählen",
+    "field" to "feld",
+    "agent" to "Agent",
+    "ageAt" to "AlterBeim",
+    "abs" to "abs",
+    "min" to "min",
+    "max" to "max",
+    "sqrt" to "sqrt",
+    "sin" to "sin",
+    "cos" to "cos",
+    "random" to "zufällig",
+    "None" to "Keine",
+    "declare" to "erklären",
+    "variables" to "Variablen",
+    "measures" to "Maßnahmen",
+    "geometries" to "Geometrien",
+    "exports" to "Exporte",
+    "modifiers" to "Modifikatoren",
+    "model" to "Modell",
+    "process" to "Prozess",
+    "systems" to "Systeme",
+    "start" to "starten",
+    "behaviour" to "Verhalten",
+    "property" to "Eigentum",
+    "rule" to "Regel",
+    "state" to "Zustand",
+    "transition" to "Übergang"
+)
+
+val German: Locale by lazy { MapLocale("de-DE", "Deutsch", "🇩🇪", false, fvalues_German_0() + fvalues_German_1() + fvalues_German_2() + fvalues_German_3() + fvalues_German_4() + fvalues_German_5() + fvalues_German_6() + fvalues_German_7() + fvalues_German_8() + fvalues_German_9() + fvalues_German_10(), fterms_German_0(), fcmds_German_0()) }
+
+private fun fvalues_Spanish_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to " para agregar un comportamiento a la simulación.",
     " to add a field to the simulation." to " para agregar un campo a la simulación.",
     " to add a second line in the behaviour" to " para agregar una segunda línea en el comportamiento",
@@ -6649,7 +7095,7 @@ private fun map_Spanish_0(): Map<String, String> = mapOf(
     "Alpha N" to "Alpha N"
 )
 
-private fun map_Spanish_1(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "Un sistema de EDO no toma condiciones iniciales de campo",
     "An ODE system needs at least one agent property" to "Un sistema de EDO necesita al menos una propiedad de agente",
     "An ODE system needs at least one global variable" to "Un sistema de EDO necesita al menos una variable global",
@@ -6802,7 +7248,7 @@ private fun map_Spanish_1(): Map<String, String> = mapOf(
     "Comparison operators" to "Operadores de comparación"
 )
 
-private fun map_Spanish_2(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_2(): Map<String, String> = mapOf(
     "Condition" to "Condición",
     "Condition of a modifier" to "Condición de un modificador",
     "Contact" to "Contacto",
@@ -6955,7 +7401,7 @@ private fun map_Spanish_2(): Map<String, String> = mapOf(
     "Expert mode" to "Modo experto"
 )
 
-private fun map_Spanish_3(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "Exponencial: a^b es a elevado a b",
     "Export" to "Guardar",
     "Export downloaded: %0 (no working folder)." to "Exportación descargada: %0 (ninguna carpeta de trabajo).",
@@ -7108,7 +7554,7 @@ private fun map_Spanish_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "Influenciados por 'azúcar'"
 )
 
-private fun map_Spanish_4(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_4(): Map<String, String> = mapOf(
     "Influences" to "Influencias",
     "Info" to "Info",
     "Informations" to "Información",
@@ -7261,7 +7707,7 @@ private fun map_Spanish_4(): Map<String, String> = mapOf(
     "No agent type" to "Ningún tipo de agente"
 )
 
-private fun map_Spanish_5(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "Ningún tipo de agente declara la propiedad '%0', leída por la columna '%1'",
     "No agent type declares the property '%0', read by the measure property '%1'" to "Ningún tipo de agente declara la propiedad '%0', leída por la propiedad de medida '%1'",
     "No column yet" to "Ninguna columna",
@@ -7414,7 +7860,7 @@ private fun map_Spanish_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "Vista previa en la cuadrícula %0 × %1"
 )
 
-private fun map_Spanish_6(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_6(): Map<String, String> = mapOf(
     "Previous" to "Anterior",
     "Probability" to "Probabilidad",
     "Probability must be between 0 and 1" to "La velocidad debe estar entre 0 y 1",
@@ -7567,7 +8013,7 @@ private fun map_Spanish_6(): Map<String, String> = mapOf(
     "Simulation Name" to "Nombre de la Simulación"
 )
 
-private fun map_Spanish_7(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "Parámetros de simulación",
     "Simulation age" to "Edad de la simulación",
     "Simulation bar mode" to "Modo de la barra de simulación",
@@ -7720,7 +8166,7 @@ private fun map_Spanish_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "La columna de la izquierda recopila lo que contiene el modelo: Agentes, Campos y Comportamientos, así como los modificadores de Simulación en modo experto."
 )
 
-private fun map_Spanish_8(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "Las filas son largas y el mensaje estrecho: el recuadro se desplaza solo. Este mismo patrón está escrito completo en la ayuda, §7.5 «Cargar un stencil»; es el catereron del wiki Conway Life, 50P92.1.",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "La máscara es el pliegue ordenado de sus formas: Añadir coloca casillas, Quitar las elimina. El orden decide lo que una eliminación quita.",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "El modelo ya contiene un agente y un campo: solo le queda escribir la fórmula y lanzar la simulación.",
@@ -7873,7 +8319,7 @@ private fun map_Spanish_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "Tipo de sistema de ecuaciones desconocido '%0'"
 )
 
-private fun map_Spanish_9(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "Campo desconocido %0",
     "Unknown global variable '%0'" to "Variable global desconocida '%0'",
     "Unknown growth function '%0'" to "Función de crecimiento desconocida '%0'",
@@ -8026,7 +8472,7 @@ private fun map_Spanish_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "reacción, B autorizado solo a la izquierda en (-1,0)"
 )
 
-private fun map_Spanish_10(): Map<String, String> = mapOf(
+private fun fvalues_Spanish_10(): Map<String, String> = mapOf(
     "reactive %0" to "reactivo %0",
     "reactive → product" to "Producto ←",
     "rectangular" to "rectangular",
@@ -8045,6 +8491,14 @@ private fun map_Spanish_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "¿Saturar? decide lo que sucede con los agentes ya presentes: desactivado, el pegado solo llena las casillas vacías de su objetivo; activado, los agentes del patrón reemplazan a los que están en su lugar, casilla por casilla.",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "¿Aplastar? decide qué sucede con los agentes ya presentes: apagado, el pegado solo llena las celdas vacías de su objetivo; encendido, los agentes del patrón reemplazan a los que están en su lugar, celda por celda. ¿Tórico? decide en los bordes: apagado, las celdas que sobresalen de la cuadrícula se pierden; encendido, se pliegan hacia el lado opuesto. Un stencil sigue ambos, exactamente como un pegado manual.",
     "Download language template" to "Descargar plantilla de idioma",
+    "Language settings" to "Configuración de idioma",
+    "Interface and pedagogy (levels 1–2)" to "Interfaz y pedagogía (niveles 1–2)",
+    "Scientific terminology (level 3)" to "Terminología científica (nivel 3)",
+    "NetBioDyn commands and NISMA language (level 4)" to "Comandos de NetBioDyn y lenguaje NISMA (nivel 4)",
+    "Latin alphabet (default)" to "Alfabeto latino (predeterminado)",
+    "Locale alphabet" to "Alfabeto local",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "Elija qué niveles de traducción opcionales están activos. Los niveles 1 y 2 están agrupados.",
+    "Alphabet for names and editor" to "Alfabeto para nombres y editor",
     " and " to "y ",
     " in the list to open it." to "en la lista para abrirlo.",
     ", starting at 20: every agent of that type carries it. Now click on " to ", empezando en 20: cada agente de ese tipo lo lleva. Ahora haz clic en ",
@@ -8115,9 +8569,111 @@ private fun map_Spanish_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val Spanish: Locale by lazy { MapLocale("es-ES", "Español", "🇪🇸", false, map_Spanish_0() + map_Spanish_1() + map_Spanish_2() + map_Spanish_3() + map_Spanish_4() + map_Spanish_5() + map_Spanish_6() + map_Spanish_7() + map_Spanish_8() + map_Spanish_9() + map_Spanish_10()) }
+private fun fterms_Spanish_0(): Map<String, String> = mapOf(
+    "species" to "especies",
+    "population" to "población",
+    "individual" to "individuo",
+    "agent" to "agente",
+    "behaviour" to "comportamiento",
+    "field" to "campo",
+    "environment" to "entorno",
+    "interaction" to "interacción",
+    "predation" to "depredación",
+    "competition" to "competencia",
+    "symbiosis" to "simbiosis",
+    "mutualism" to "mutualismo",
+    "parasitism" to "parasitismo",
+    "predator" to "depredador",
+    "prey" to "presa",
+    "resource" to "recurso",
+    "trophic level" to "nivel trófico",
+    "ecosystem" to "ecosistema",
+    "community" to "comunidad",
+    "niche" to "nicho",
+    "parameter" to "parámetro",
+    "equation" to "ecuación",
+    "variable" to "variable",
+    "differential equation" to "ecuación diferencial",
+    "partial differential equation" to "ecuación diferencial parcial",
+    "diffusion" to "difusión",
+    "growth" to "crecimiento",
+    "mortality" to "mortalidad",
+    "reproduction" to "reproducción",
+    "mutation" to "mutación",
+    "selection" to "selección",
+    "sensitivity" to "sensibilidad",
+    "equilibrium" to "equilibrio",
+    "oscillation" to "oscilación",
+    "pattern" to "patrón",
+    "gradient" to "gradiénte",
+    "probability" to "probabilidad",
+    "rate" to "tasa",
+    "initial condition" to "condición inicial",
+    "boundary condition" to "condición de frontera",
+    "measure" to "medida",
+    "geometry" to "geometría",
+    "export" to "exportar",
+    "modifier" to "modificador",
+    "process" to "proceso",
+    "state" to "estado",
+    "transition" to "transición",
+    "rule" to "regla",
+    "attribute" to "atributo",
+    "property" to "propiedad",
+    "type" to "tipo",
+    "tag" to "etiqueta",
+    "simulation" to "simulación",
+    "model" to "modelo",
+    "grid" to "rejilla"
+)
 
-private fun map_Portuguese_0(): Map<String, String> = mapOf(
+private fun fcmds_Spanish_0(): Map<String, String> = mapOf(
+    "AddAgent" to "AgregarAgente",
+    "EraseAgent" to "BorrarAgente",
+    "Move" to "Mover",
+    "Add" to "Agregar",
+    "Erase" to "Borrar",
+    "SetField" to "EstablecerCampo",
+    "Capture" to "Capturar",
+    "Pause" to "Pausar",
+    "RunOneStep" to "EjecutarUnPaso",
+    "RunNStep" to "EjecutarNPasos",
+    "Rewind" to "Rebobinar",
+    "Restart" to "Reiniciar",
+    "Set" to "Establecer",
+    "kill" to "matar",
+    "count" to "contar",
+    "field" to "campo",
+    "agent" to "agente",
+    "ageAt" to "edadEn",
+    "abs" to "abs",
+    "min" to "mín",
+    "max" to "máx",
+    "sqrt" to "raíz cuadrada",
+    "sin" to "sen",
+    "cos" to "cos",
+    "random" to "aleatorio",
+    "None" to "Ninguno",
+    "declare" to "declarar",
+    "variables" to "variables",
+    "measures" to "medidas",
+    "geometries" to "geometrías",
+    "exports" to "exportaciones",
+    "modifiers" to "modificadores",
+    "model" to "modelo",
+    "process" to "proceso",
+    "systems" to "sistemas",
+    "start" to "inicio",
+    "behaviour" to "comportamiento",
+    "property" to "propiedad",
+    "rule" to "regla",
+    "state" to "estado",
+    "transition" to "transición"
+)
+
+val Spanish: Locale by lazy { MapLocale("es-ES", "Español", "🇪🇸", false, fvalues_Spanish_0() + fvalues_Spanish_1() + fvalues_Spanish_2() + fvalues_Spanish_3() + fvalues_Spanish_4() + fvalues_Spanish_5() + fvalues_Spanish_6() + fvalues_Spanish_7() + fvalues_Spanish_8() + fvalues_Spanish_9() + fvalues_Spanish_10(), fterms_Spanish_0(), fcmds_Spanish_0()) }
+
+private fun fvalues_Portuguese_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to "para adicionar um comportamento à simulação.",
     " to add a field to the simulation." to "para adicionar um campo à simulação.",
     " to add a second line in the behaviour" to "para adicionar uma segunda linha no comportamento",
@@ -8270,7 +8826,7 @@ private fun map_Portuguese_0(): Map<String, String> = mapOf(
     "Alpha N" to "Alfa N"
 )
 
-private fun map_Portuguese_1(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "Um sistema de EDO não assume condições iniciais de campo",
     "An ODE system needs at least one agent property" to "Um sistema de EDO precisa de pelo menos uma propriedade de agente",
     "An ODE system needs at least one global variable" to "Um sistema de EDO precisa de pelo menos uma variável global",
@@ -8423,7 +8979,7 @@ private fun map_Portuguese_1(): Map<String, String> = mapOf(
     "Comparison operators" to "Operadores de comparação"
 )
 
-private fun map_Portuguese_2(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_2(): Map<String, String> = mapOf(
     "Condition" to "Condição",
     "Condition of a modifier" to "Condição de um modificador",
     "Contact" to "Contato",
@@ -8576,7 +9132,7 @@ private fun map_Portuguese_2(): Map<String, String> = mapOf(
     "Expert mode" to "Modo especialista"
 )
 
-private fun map_Portuguese_3(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "Exponencial: a^b é a elevado a b",
     "Export" to "Salvar",
     "Export downloaded: %0 (no working folder)." to "Exportação baixada: %0 (nenhuma pasta de trabalho).",
@@ -8729,7 +9285,7 @@ private fun map_Portuguese_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "Influenciados por 'açúcar'"
 )
 
-private fun map_Portuguese_4(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_4(): Map<String, String> = mapOf(
     "Influences" to "Influências",
     "Info" to "Info",
     "Informations" to "Informações",
@@ -8882,7 +9438,7 @@ private fun map_Portuguese_4(): Map<String, String> = mapOf(
     "No agent type" to "Nenhum tipo de agente"
 )
 
-private fun map_Portuguese_5(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "Nenhum tipo de agente declara a propriedade '%0', lida pela coluna '%1'",
     "No agent type declares the property '%0', read by the measure property '%1'" to "Nenhum tipo de agente declara a propriedade '%0', lida pela propriedade de medida '%1'",
     "No column yet" to "Nenhuma coluna",
@@ -9035,7 +9591,7 @@ private fun map_Portuguese_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "Pré-visualização na grade %0 × %1"
 )
 
-private fun map_Portuguese_6(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_6(): Map<String, String> = mapOf(
     "Previous" to "Anterior",
     "Probability" to "Probabilidade",
     "Probability must be between 0 and 1" to "A velocidade deve estar entre 0 e 1",
@@ -9188,7 +9744,7 @@ private fun map_Portuguese_6(): Map<String, String> = mapOf(
     "Simulation Name" to "Nome da Simulação"
 )
 
-private fun map_Portuguese_7(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "Parâmetros da simulação",
     "Simulation age" to "Idade da simulação",
     "Simulation bar mode" to "Modo da barra de simulação",
@@ -9341,7 +9897,7 @@ private fun map_Portuguese_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "A coluna da esquerda lista o que o modelo contém: Agentes, Campos e Comportamentos, assim como os modificadores de Simulação no modo especialista."
 )
 
-private fun map_Portuguese_8(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "As linhas são longas e a mensagem estreita: a caixa rola sozinha. Este mesmo padrão está escrito integralmente na ajuda, §7.5 « Carregar um stencil »; é o catereron do wiki Conway Life, 50P92.1.",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "A máscara é o rebatimento ordenado de suas formas: Adicionar coloca células, Remover as retira. A ordem decide o que uma remoção elimina.",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "O modelo já contém um agente e um campo: só falta você escrever a fórmula e iniciar a simulação.",
@@ -9494,7 +10050,7 @@ private fun map_Portuguese_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "Tipo de sistema de equações desconhecido '%0'"
 )
 
-private fun map_Portuguese_9(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "Campo desconhecido %0",
     "Unknown global variable '%0'" to "Variável global desconhecida '%0'",
     "Unknown growth function '%0'" to "Função de crescimento desconhecida '%0'",
@@ -9647,7 +10203,7 @@ private fun map_Portuguese_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "reação, B autorizado apenas à esquerda em (-1,0)"
 )
 
-private fun map_Portuguese_10(): Map<String, String> = mapOf(
+private fun fvalues_Portuguese_10(): Map<String, String> = mapOf(
     "reactive %0" to "reagente %0",
     "reactive → product" to "Produto ←",
     "rectangular" to "retangular",
@@ -9666,6 +10222,14 @@ private fun map_Portuguese_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "Esmagar? determina o que acontece com os agentes já presentes: desativado, a colagem preenche apenas as células vazias do alvo; ativado, os agentes do padrão substituem os que estão no local, célula por célula.",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "Esmagar? decide o que acontece com os agentes já presentes: desligado, a colagem preenche apenas as células vazias do alvo; ligado, os agentes do padrão substituem os que estão no lugar, célula por célula. Toróide? decide nas bordas: desligado, as células que ultrapassam a grade são perdidas; ligado, elas se dobram para o lado oposto. Um stencil segue ambos, exatamente como uma colagem manual.",
     "Download language template" to "Baixar modelo de idioma",
+    "Language settings" to "Configurações de idioma",
+    "Interface and pedagogy (levels 1–2)" to "Interface e pedagogia (níveis 1–2)",
+    "Scientific terminology (level 3)" to "Terminologia científica (nível 3)",
+    "NetBioDyn commands and NISMA language (level 4)" to "Comandos NetBioDyn e linguagem NISMA (nível 4)",
+    "Latin alphabet (default)" to "Alfabeto latino (padrão)",
+    "Locale alphabet" to "Alfabeto local",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "Escolha quais níveis de tradução opcionais estão ativos. Os níveis 1 e 2 estão agrupados.",
+    "Alphabet for names and editor" to "Alfabeto para nomes e editor",
     " and " to "e ",
     " in the list to open it." to " na lista para abri-lo.",
     ", starting at 20: every agent of that type carries it. Now click on " to ", começando em 20: todo agente desse tipo o carrega. Agora clique em ",
@@ -9736,9 +10300,111 @@ private fun map_Portuguese_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val Portuguese: Locale by lazy { MapLocale("pt-PT", "Português", "🇵🇹", false, map_Portuguese_0() + map_Portuguese_1() + map_Portuguese_2() + map_Portuguese_3() + map_Portuguese_4() + map_Portuguese_5() + map_Portuguese_6() + map_Portuguese_7() + map_Portuguese_8() + map_Portuguese_9() + map_Portuguese_10()) }
+private fun fterms_Portuguese_0(): Map<String, String> = mapOf(
+    "species" to "espécies",
+    "population" to "população",
+    "individual" to "indivíduo",
+    "agent" to "agente",
+    "behaviour" to "comportamento",
+    "field" to "campo",
+    "environment" to "ambiente",
+    "interaction" to "interação",
+    "predation" to "predação",
+    "competition" to "competição",
+    "symbiosis" to "simbiose",
+    "mutualism" to "mutualismo",
+    "parasitism" to "parasitismo",
+    "predator" to "predador",
+    "prey" to "presa",
+    "resource" to "recurso",
+    "trophic level" to "nível trófico",
+    "ecosystem" to "ecossistema",
+    "community" to "comunidade",
+    "niche" to "nicho",
+    "parameter" to "parâmetro",
+    "equation" to "equação",
+    "variable" to "variável",
+    "differential equation" to "equação diferencial",
+    "partial differential equation" to "equação diferencial parcial",
+    "diffusion" to "difusão",
+    "growth" to "crescimento",
+    "mortality" to "mortalidade",
+    "reproduction" to "reprodução",
+    "mutation" to "mutação",
+    "selection" to "seleção",
+    "sensitivity" to "sensibilidade",
+    "equilibrium" to "equilíbrio",
+    "oscillation" to "oscilação",
+    "pattern" to "padrão",
+    "gradient" to "gradiente",
+    "probability" to "probabilidade",
+    "rate" to "taxa",
+    "initial condition" to "condição inicial",
+    "boundary condition" to "condição de contorno",
+    "measure" to "medida",
+    "geometry" to "geometria",
+    "export" to "exportar",
+    "modifier" to "modificador",
+    "process" to "processo",
+    "state" to "estado",
+    "transition" to "transição",
+    "rule" to "regra",
+    "attribute" to "atributo",
+    "property" to "propriedade",
+    "type" to "tipo",
+    "tag" to "tag",
+    "simulation" to "simulação",
+    "model" to "modelo",
+    "grid" to "grade"
+)
 
-private fun map_Arabic_0(): Map<String, String> = mapOf(
+private fun fcmds_Portuguese_0(): Map<String, String> = mapOf(
+    "AddAgent" to "AdicionarAgente",
+    "EraseAgent" to "ApagarAgente",
+    "Move" to "Mover",
+    "Add" to "Adicionar",
+    "Erase" to "Apagar",
+    "SetField" to "DefinirCampo",
+    "Capture" to "Capturar",
+    "Pause" to "Pausar",
+    "RunOneStep" to "ExecutarUmPasso",
+    "RunNStep" to "ExecutarNPasso",
+    "Rewind" to "Rebobinar",
+    "Restart" to "Reiniciar",
+    "Set" to "Definir",
+    "kill" to "matar",
+    "count" to "contar",
+    "field" to "campo",
+    "agent" to "agente",
+    "ageAt" to "idadeEm",
+    "abs" to "abs",
+    "min" to "mín",
+    "max" to "máx",
+    "sqrt" to "sqrt",
+    "sin" to "sin",
+    "cos" to "cos",
+    "random" to "aleatório",
+    "None" to "Nenhum",
+    "declare" to "declarar",
+    "variables" to "variáveis",
+    "measures" to "medidas",
+    "geometries" to "geometrias",
+    "exports" to "exportações",
+    "modifiers" to "modificadores",
+    "model" to "modelo",
+    "process" to "processo",
+    "systems" to "sistemas",
+    "start" to "iniciar",
+    "behaviour" to "comportamento",
+    "property" to "propriedade",
+    "rule" to "regra",
+    "state" to "estado",
+    "transition" to "transição"
+)
+
+val Portuguese: Locale by lazy { MapLocale("pt-PT", "Português", "🇵🇹", false, fvalues_Portuguese_0() + fvalues_Portuguese_1() + fvalues_Portuguese_2() + fvalues_Portuguese_3() + fvalues_Portuguese_4() + fvalues_Portuguese_5() + fvalues_Portuguese_6() + fvalues_Portuguese_7() + fvalues_Portuguese_8() + fvalues_Portuguese_9() + fvalues_Portuguese_10(), fterms_Portuguese_0(), fcmds_Portuguese_0()) }
+
+private fun fvalues_Arabic_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to " لإضافة سلوك إلى المحاكاة.",
     " to add a field to the simulation." to " لإضافة حقل إلى المحاكاة.",
     " to add a second line in the behaviour" to " لإضافة سطر ثانٍ في السلوك",
@@ -9891,7 +10557,7 @@ private fun map_Arabic_0(): Map<String, String> = mapOf(
     "Alpha N" to "ألفا ن"
 )
 
-private fun map_Arabic_1(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "نظام EDO لا يأخذ شروط مبدئية للحقول",
     "An ODE system needs at least one agent property" to "نظام EDO يحتاج إلى خاصية واحدة على الأقل للوكيل",
     "An ODE system needs at least one global variable" to "نظام EDO يحتاج إلى متغير عالمي واحد على الأقل",
@@ -10044,7 +10710,7 @@ private fun map_Arabic_1(): Map<String, String> = mapOf(
     "Comparison operators" to "مشغلو المقارنات"
 )
 
-private fun map_Arabic_2(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_2(): Map<String, String> = mapOf(
     "Condition" to "شرط",
     "Condition of a modifier" to "شرط معدل",
     "Contact" to "اتصال",
@@ -10197,7 +10863,7 @@ private fun map_Arabic_2(): Map<String, String> = mapOf(
     "Expert mode" to "وضع الخبير"
 )
 
-private fun map_Arabic_3(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "أُسِّي: a^b يعني a مرفوع للقوة b",
     "Export" to "حفظ",
     "Export downloaded: %0 (no working folder)." to "تم تنزيل التصدير: %0 (لا يوجد مجلد عمل).",
@@ -10350,7 +11016,7 @@ private fun map_Arabic_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "متأثر بـ 'السكر'"
 )
 
-private fun map_Arabic_4(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_4(): Map<String, String> = mapOf(
     "Influences" to "تأثيرات",
     "Info" to "معلومات",
     "Informations" to "معلومات",
@@ -10503,7 +11169,7 @@ private fun map_Arabic_4(): Map<String, String> = mapOf(
     "No agent type" to "لا يوجد نوع وكيل"
 )
 
-private fun map_Arabic_5(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "لا يعلن أي نوع وكيل عن الخاصية '%0'، المقروءة بواسطة العمود '%1'",
     "No agent type declares the property '%0', read by the measure property '%1'" to "لا يعلن أي نوع وكيل عن الخاصية '%0'، المقروءة بواسطة خاصية القياس '%1'",
     "No column yet" to "لا توجد أعمدة",
@@ -10656,7 +11322,7 @@ private fun map_Arabic_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "معاينة على الشبكة %0 × %1"
 )
 
-private fun map_Arabic_6(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_6(): Map<String, String> = mapOf(
     "Previous" to "سابق",
     "Probability" to "احتمالية",
     "Probability must be between 0 and 1" to "يجب أن تكون السرعة بين 0 و 1",
@@ -10809,7 +11475,7 @@ private fun map_Arabic_6(): Map<String, String> = mapOf(
     "Simulation Name" to "اسم المحاكاة"
 )
 
-private fun map_Arabic_7(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "إعدادات المحاكاة",
     "Simulation age" to "عمر المحاكاة",
     "Simulation bar mode" to "وضع شريط المحاكاة",
@@ -10962,7 +11628,7 @@ private fun map_Arabic_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "القائمة اليمنى تسرد ما يحتويه النموذج: الوكلاء، الحقول والسلوكيات، وكذلك معدلات المحاكاة في الوضع الخبير."
 )
 
-private fun map_Arabic_8(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "الصفوف طويلة والرسالة ضيقة: الإطار ينزلق من تلقاء نفسه. نفس النمط مكتوب بالكامل في المساعدة، §7.5 «تحميل قالب»؛ هذا هو catereron من ويكي Conway Life، 50P92.1.",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "القناع هو الطي المنظم لأشكاله: الإضافة تضع مربعات، الإزالة تزيلها. الترتيب يحدد ما تزيله الإزالة.",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "النموذج يحتوي بالفعل على وكيل ومجال: كل ما عليك فعله هو كتابة الصيغة وتشغيل المحاكاة.",
@@ -11115,7 +11781,7 @@ private fun map_Arabic_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "نوع نظام المعادلات غير معروف '%0'"
 )
 
-private fun map_Arabic_9(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "حقل غير معروف %0",
     "Unknown global variable '%0'" to "المتغير العالمي غير معروف '%0'",
     "Unknown growth function '%0'" to "دالة النمو غير معروفة '%0'",
@@ -11268,7 +11934,7 @@ private fun map_Arabic_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "تفاعل، B مسموح فقط على اليسار في (-1,0)"
 )
 
-private fun map_Arabic_10(): Map<String, String> = mapOf(
+private fun fvalues_Arabic_10(): Map<String, String> = mapOf(
     "reactive %0" to "المادة المتفاعلة %0",
     "reactive → product" to "المنتج ←",
     "rectangular" to "مستطيل",
@@ -11287,6 +11953,14 @@ private fun map_Arabic_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "التحطيم؟ يحدد ما سيحدث للوكلاء الموجودين بالفعل: إذا كان معطلاً، فإن اللصق يملأ فقط الخانات الفارغة في الهدف؛ إذا كان مفعلاً، يحل وكلاء النمط محل الموجودين، خانة بخانة.",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "الضغط؟ يقرر ما يحدث للوكلاء الموجودين بالفعل: عند إيقافه، يقوم اللصق بملء الخلايا الفارغة فقط في هدفه؛ عند تشغيله، يستبدل وكلاء النمط الموجودين بالخلايا الموجودة، خلية تلو الأخرى. حلقي؟ يقرر عند الحواف: عند إيقافه، تُفقد الخلايا التي تتجاوز الشبكة؛ عند تشغيله، تنطوي على الجانب المقابل. يتبع الاستنسل كلاهما، تماماً مثل اللصق اليدوي.",
     "Download language template" to "تحميل قالب اللغة",
+    "Language settings" to "إعدادات اللغة",
+    "Interface and pedagogy (levels 1–2)" to "الواجهة والطرق التعليمية (المستوى 1–2)",
+    "Scientific terminology (level 3)" to "المصطلحات العلمية (المستوى 3)",
+    "NetBioDyn commands and NISMA language (level 4)" to "أوامر NetBioDyn ولغة NISMA (المستوى 4)",
+    "Latin alphabet (default)" to "الأبجدية اللاتينية (افتراضية)",
+    "Locale alphabet" to "أبجدية الموقع",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "اختر مستويات الترجمة الاختيارية النشطة. يتم تجميع المستويين 1 و 2.",
+    "Alphabet for names and editor" to "أبجدية الأسماء والمحرر",
     " and " to " و",
     " in the list to open it." to " في القائمة لفتحه.",
     ", starting at 20: every agent of that type carries it. Now click on " to "، بدءًا من 20: كل وكيل من هذا النوع يحمله. الآن انقر على",
@@ -11357,9 +12031,111 @@ private fun map_Arabic_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val Arabic: Locale by lazy { MapLocale("ar-SA", "العربية", "🇸🇦", true, map_Arabic_0() + map_Arabic_1() + map_Arabic_2() + map_Arabic_3() + map_Arabic_4() + map_Arabic_5() + map_Arabic_6() + map_Arabic_7() + map_Arabic_8() + map_Arabic_9() + map_Arabic_10()) }
+private fun fterms_Arabic_0(): Map<String, String> = mapOf(
+    "species" to "الأنواع",
+    "population" to "السكان",
+    "individual" to "الفرد",
+    "agent" to "الوكيل",
+    "behaviour" to "السلوك",
+    "field" to "الحقل",
+    "environment" to "البيئة",
+    "interaction" to "التفاعل",
+    "predation" to "الافتراس",
+    "competition" to "المنافسة",
+    "symbiosis" to "التعايش",
+    "mutualism" to "التعاون المتبادل",
+    "parasitism" to "الطفيلية",
+    "predator" to "المفترس",
+    "prey" to "الفريسة",
+    "resource" to "المورد",
+    "trophic level" to "المستوى الغذائي",
+    "ecosystem" to "النظام البيئي",
+    "community" to "المجتمع",
+    "niche" to "مكانة",
+    "parameter" to "معامل",
+    "equation" to "معادلة",
+    "variable" to "متغير",
+    "differential equation" to "معادلة تفاضلية",
+    "partial differential equation" to "معادلة تفاضلية جزئية",
+    "diffusion" to "انتشار",
+    "growth" to "نمو",
+    "mortality" to "معدل الوفيات",
+    "reproduction" to "تكاثر",
+    "mutation" to "طفرة",
+    "selection" to "انتقاء",
+    "sensitivity" to "حساسية",
+    "equilibrium" to "توازن",
+    "oscillation" to "تذبذب",
+    "pattern" to "نمط",
+    "gradient" to "تدرج",
+    "probability" to "احتمالية",
+    "rate" to "معدل",
+    "initial condition" to "شرط أولي",
+    "boundary condition" to "شرط حد",
+    "measure" to "قياس",
+    "geometry" to "هندسة",
+    "export" to "تصدير",
+    "modifier" to "معدل",
+    "process" to "عملية",
+    "state" to "حالة",
+    "transition" to "انتقال",
+    "rule" to "قاعدة",
+    "attribute" to "سمة",
+    "property" to "خاصية",
+    "type" to "نوع",
+    "tag" to "وسم",
+    "simulation" to "محاكاة",
+    "model" to "نموذج",
+    "grid" to "شبكة"
+)
 
-private fun map_Chinese_0(): Map<String, String> = mapOf(
+private fun fcmds_Arabic_0(): Map<String, String> = mapOf(
+    "AddAgent" to "إضافة وكيل",
+    "EraseAgent" to "مسح وكيل",
+    "Move" to "تحريك",
+    "Add" to "إضافة",
+    "Erase" to "مسح",
+    "SetField" to "تعيين الحقل",
+    "Capture" to "التقاط",
+    "Pause" to "إيقاف مؤقت",
+    "RunOneStep" to "تشغيل خطوة واحدة",
+    "RunNStep" to "تشغيل عدة خطوات",
+    "Rewind" to "إرجاع",
+    "Restart" to "إعادة تشغيل",
+    "Set" to "تعيين",
+    "kill" to "قتل",
+    "count" to "عدد",
+    "field" to "حقل",
+    "agent" to "وكيل",
+    "ageAt" to "العمر عند",
+    "abs" to "المطلق",
+    "min" to "الحد الأدنى",
+    "max" to "الحد الأقصى",
+    "sqrt" to "الجذر التربيعي",
+    "sin" to "جيب",
+    "cos" to "جيب تمام",
+    "random" to "عشوائي",
+    "None" to "لا شيء",
+    "declare" to "إعلان",
+    "variables" to "المتغيرات",
+    "measures" to "القياسات",
+    "geometries" to "الهندسيات",
+    "exports" to "الصادرات",
+    "modifiers" to "المعدلات",
+    "model" to "النموذج",
+    "process" to "العملية",
+    "systems" to "الأنظمة",
+    "start" to "ابدأ",
+    "behaviour" to "السلوك",
+    "property" to "الملكية",
+    "rule" to "القاعدة",
+    "state" to "الحالة",
+    "transition" to "الانتقال"
+)
+
+val Arabic: Locale by lazy { MapLocale("ar-SA", "العربية", "🇸🇦", true, fvalues_Arabic_0() + fvalues_Arabic_1() + fvalues_Arabic_2() + fvalues_Arabic_3() + fvalues_Arabic_4() + fvalues_Arabic_5() + fvalues_Arabic_6() + fvalues_Arabic_7() + fvalues_Arabic_8() + fvalues_Arabic_9() + fvalues_Arabic_10(), fterms_Arabic_0(), fcmds_Arabic_0()) }
+
+private fun fvalues_Chinese_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to " 用于向模拟中添加行为。",
     " to add a field to the simulation." to " 用于向模拟中添加字段。",
     " to add a second line in the behaviour" to " 用于在行为中添加第二行",
@@ -11512,7 +12288,7 @@ private fun map_Chinese_0(): Map<String, String> = mapOf(
     "Alpha N" to "Alpha N"
 )
 
-private fun map_Chinese_1(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "一个 EDO 系统不接受字段初始条件。",
     "An ODE system needs at least one agent property" to "一个 EDO 系统至少需要一个代理属性。",
     "An ODE system needs at least one global variable" to "一个 EDO 系统至少需要一个全局变量。",
@@ -11665,7 +12441,7 @@ private fun map_Chinese_1(): Map<String, String> = mapOf(
     "Comparison operators" to "比较运算符"
 )
 
-private fun map_Chinese_2(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_2(): Map<String, String> = mapOf(
     "Condition" to "条件",
     "Condition of a modifier" to "修改器的条件",
     "Contact" to "联系人",
@@ -11818,7 +12594,7 @@ private fun map_Chinese_2(): Map<String, String> = mapOf(
     "Expert mode" to "专家模式"
 )
 
-private fun map_Chinese_3(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "指数：a^b 是 a 的 b 次方",
     "Export" to "保存",
     "Export downloaded: %0 (no working folder)." to "导出已下载：%0（没有工作文件夹）。",
@@ -11971,7 +12747,7 @@ private fun map_Chinese_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "受“糖”影响"
 )
 
-private fun map_Chinese_4(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_4(): Map<String, String> = mapOf(
     "Influences" to "影响",
     "Info" to "信息",
     "Informations" to "资讯",
@@ -12124,7 +12900,7 @@ private fun map_Chinese_4(): Map<String, String> = mapOf(
     "No agent type" to "没有代理类型"
 )
 
-private fun map_Chinese_5(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "没有代理类型声明属性 '%0'，由列 '%1' 读取",
     "No agent type declares the property '%0', read by the measure property '%1'" to "没有代理类型声明属性 '%0'，由测量属性 '%1' 读取",
     "No column yet" to "没有列",
@@ -12277,7 +13053,7 @@ private fun map_Chinese_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "在网格 %0 × %1 上预览"
 )
 
-private fun map_Chinese_6(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_6(): Map<String, String> = mapOf(
     "Previous" to "上一步",
     "Probability" to "概率",
     "Probability must be between 0 and 1" to "速度必须在 0 到 1 之间",
@@ -12430,7 +13206,7 @@ private fun map_Chinese_6(): Map<String, String> = mapOf(
     "Simulation Name" to "模拟名称"
 )
 
-private fun map_Chinese_7(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "模拟参数",
     "Simulation age" to "模拟年龄",
     "Simulation bar mode" to "模拟条模式",
@@ -12583,7 +13359,7 @@ private fun map_Chinese_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "左栏列出了模型所包含的内容：代理、字段和行为，以及专家模式下的模拟修饰符。"
 )
 
-private fun map_Chinese_8(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "行很长且消息很窄：框会自动滚动。相同的模式在帮助文档 §7.5“加载模板” 中完整写出；这是康威生命维基的 catereron，50P92.1。",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "掩码是其形状的有序折叠：添加会放置方格，移除会移除方格。顺序决定移除会移除什么。",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "模型已经包含一个代理和一个字段：您只需编写公式并启动模拟。",
@@ -12736,7 +13512,7 @@ private fun map_Chinese_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "未知的方程系统类型 '%0'"
 )
 
-private fun map_Chinese_9(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "未知字段 %0",
     "Unknown global variable '%0'" to "未知全局变量 '%0'",
     "Unknown growth function '%0'" to "未知增长函数 '%0'",
@@ -12889,7 +13665,7 @@ private fun map_Chinese_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "反应，B 仅允许在 (-1,0) 左侧"
 )
 
-private fun map_Chinese_10(): Map<String, String> = mapOf(
+private fun fvalues_Chinese_10(): Map<String, String> = mapOf(
     "reactive %0" to "试剂 %0",
     "reactive → product" to "生成物 ←",
     "rectangular" to "矩形",
@@ -12908,6 +13684,14 @@ private fun map_Chinese_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "覆盖？决定已经存在的代理会发生什么：关闭时，粘贴只填充目标的空格；开启时，图案中的代理逐个替换原有代理。",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "覆盖？决定已经存在的单元格的处理方式：关闭时，粘贴只填充目标中的空单元格；开启时，图案的单元格会逐个替换原有单元格。环状？决定边缘处理：关闭时，超出网格的单元格会丢失；开启时，它们会折叠到对面。模板兼顾两者，完全像手工粘贴一样。",
     "Download language template" to "下载语言模板",
+    "Language settings" to "语言设置",
+    "Interface and pedagogy (levels 1–2)" to "界面和教学法（1–2级）",
+    "Scientific terminology (level 3)" to "科学术语（3级）",
+    "NetBioDyn commands and NISMA language (level 4)" to "NetBioDyn 命令和 NISMA 语言（4级）",
+    "Latin alphabet (default)" to "拉丁字母（默认）",
+    "Locale alphabet" to "本地字母",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "选择哪些可选翻译级别处于激活状态。第1级和第2级归为一组。",
+    "Alphabet for names and editor" to "名称和编辑器的字母",
     " and " to "并在列表中点击",
     " in the list to open it." to "以打开它。",
     ", starting at 20: every agent of that type carries it. Now click on " to "，从20开始：每个该类型的代理都携带它。现在点击",
@@ -12978,9 +13762,111 @@ private fun map_Chinese_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val Chinese: Locale by lazy { MapLocale("zh-CN", "简体中文", "🇨🇳", false, map_Chinese_0() + map_Chinese_1() + map_Chinese_2() + map_Chinese_3() + map_Chinese_4() + map_Chinese_5() + map_Chinese_6() + map_Chinese_7() + map_Chinese_8() + map_Chinese_9() + map_Chinese_10()) }
+private fun fterms_Chinese_0(): Map<String, String> = mapOf(
+    "species" to "物种",
+    "population" to "种群",
+    "individual" to "个体",
+    "agent" to "个体",
+    "behaviour" to "行为",
+    "field" to "领域",
+    "environment" to "环境",
+    "interaction" to "互动",
+    "predation" to "捕食",
+    "competition" to "竞争",
+    "symbiosis" to "共生",
+    "mutualism" to "互利共生",
+    "parasitism" to "寄生",
+    "predator" to "捕食者",
+    "prey" to "猎物",
+    "resource" to "资源",
+    "trophic level" to "营养级",
+    "ecosystem" to "生态系统",
+    "community" to "社区",
+    "niche" to "生态位",
+    "parameter" to "参数",
+    "equation" to "方程",
+    "variable" to "变量",
+    "differential equation" to "微分方程",
+    "partial differential equation" to "偏微分方程",
+    "diffusion" to "扩散",
+    "growth" to "生长",
+    "mortality" to "死亡率",
+    "reproduction" to "繁殖",
+    "mutation" to "突变",
+    "selection" to "选择",
+    "sensitivity" to "敏感性",
+    "equilibrium" to "平衡",
+    "oscillation" to "振荡",
+    "pattern" to "模式",
+    "gradient" to "梯度",
+    "probability" to "概率",
+    "rate" to "速率",
+    "initial condition" to "初始条件",
+    "boundary condition" to "边界条件",
+    "measure" to "测度",
+    "geometry" to "几何",
+    "export" to "导出",
+    "modifier" to "修饰符",
+    "process" to "过程",
+    "state" to "状态",
+    "transition" to "转换",
+    "rule" to "规则",
+    "attribute" to "属性",
+    "property" to "特性",
+    "type" to "类型",
+    "tag" to "标签",
+    "simulation" to "仿真",
+    "model" to "模型",
+    "grid" to "网格"
+)
 
-private fun map_Japanese_0(): Map<String, String> = mapOf(
+private fun fcmds_Chinese_0(): Map<String, String> = mapOf(
+    "AddAgent" to "添加代理",
+    "EraseAgent" to "擦除代理",
+    "Move" to "移动",
+    "Add" to "添加",
+    "Erase" to "擦除",
+    "SetField" to "设置字段",
+    "Capture" to "捕获",
+    "Pause" to "暂停",
+    "RunOneStep" to "运行一步",
+    "RunNStep" to "运行N步",
+    "Rewind" to "倒带",
+    "Restart" to "重新启动",
+    "Set" to "设置",
+    "kill" to "终止",
+    "count" to "计数",
+    "field" to "字段",
+    "agent" to "代理",
+    "ageAt" to "年龄于",
+    "abs" to "绝对值",
+    "min" to "最小值",
+    "max" to "最大值",
+    "sqrt" to "平方根",
+    "sin" to "正弦",
+    "cos" to "余弦",
+    "random" to "随机",
+    "None" to "无",
+    "declare" to "声明",
+    "variables" to "变量",
+    "measures" to "测量",
+    "geometries" to "几何体",
+    "exports" to "导出",
+    "modifiers" to "修改器",
+    "model" to "模型",
+    "process" to "进程",
+    "systems" to "系统",
+    "start" to "开始",
+    "behaviour" to "行为",
+    "property" to "属性",
+    "rule" to "规则",
+    "state" to "状态",
+    "transition" to "转换"
+)
+
+val Chinese: Locale by lazy { MapLocale("zh-CN", "简体中文", "🇨🇳", false, fvalues_Chinese_0() + fvalues_Chinese_1() + fvalues_Chinese_2() + fvalues_Chinese_3() + fvalues_Chinese_4() + fvalues_Chinese_5() + fvalues_Chinese_6() + fvalues_Chinese_7() + fvalues_Chinese_8() + fvalues_Chinese_9() + fvalues_Chinese_10(), fterms_Chinese_0(), fcmds_Chinese_0()) }
+
+private fun fvalues_Japanese_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to "シミュレーションに振る舞いを追加するために。",
     " to add a field to the simulation." to "シミュレーションにフィールドを追加するために。",
     " to add a second line in the behaviour" to "振る舞いに2行目を追加するために。",
@@ -13133,7 +14019,7 @@ private fun map_Japanese_0(): Map<String, String> = mapOf(
     "Alpha N" to "アルファ N"
 )
 
-private fun map_Japanese_1(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "EDO のシステムはフィールドの初期条件を取りません",
     "An ODE system needs at least one agent property" to "EDO のシステムは少なくとも1つのエージェントプロパティを必要とします",
     "An ODE system needs at least one global variable" to "EDO のシステムは少なくとも1つのグローバル変数を必要とします",
@@ -13286,7 +14172,7 @@ private fun map_Japanese_1(): Map<String, String> = mapOf(
     "Comparison operators" to "比較演算子"
 )
 
-private fun map_Japanese_2(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_2(): Map<String, String> = mapOf(
     "Condition" to "条件",
     "Condition of a modifier" to "修飾子の条件",
     "Contact" to "連絡先",
@@ -13439,7 +14325,7 @@ private fun map_Japanese_2(): Map<String, String> = mapOf(
     "Expert mode" to "エキスパートモード"
 )
 
-private fun map_Japanese_3(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "指数関数：a^b は a の b 乗です",
     "Export" to "保存",
     "Export downloaded: %0 (no working folder)." to "エクスポートがダウンロードされました：%0（作業フォルダはありません）。",
@@ -13592,7 +14478,7 @@ private fun map_Japanese_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "「砂糖」に影響されます"
 )
 
-private fun map_Japanese_4(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_4(): Map<String, String> = mapOf(
     "Influences" to "影響",
     "Info" to "情報",
     "Informations" to "情報",
@@ -13745,7 +14631,7 @@ private fun map_Japanese_4(): Map<String, String> = mapOf(
     "No agent type" to "エージェントタイプがありません"
 )
 
-private fun map_Japanese_5(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "列 '%1' で読み取られたプロパティ '%0' を宣言するエージェントタイプがありません",
     "No agent type declares the property '%0', read by the measure property '%1'" to "測定プロパティ '%1' で読み取られたプロパティ '%0' を宣言するエージェントタイプがありません",
     "No column yet" to "列がありません",
@@ -13898,7 +14784,7 @@ private fun map_Japanese_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "グリッド上でのプレビュー %0 × %1"
 )
 
-private fun map_Japanese_6(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_6(): Map<String, String> = mapOf(
     "Previous" to "前へ",
     "Probability" to "確率",
     "Probability must be between 0 and 1" to "速度は0から1の間でなければなりません",
@@ -14051,7 +14937,7 @@ private fun map_Japanese_6(): Map<String, String> = mapOf(
     "Simulation Name" to "シミュレーション名"
 )
 
-private fun map_Japanese_7(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "シミュレーションの設定",
     "Simulation age" to "シミュレーションの年齢",
     "Simulation bar mode" to "シミュレーションバーのモード",
@@ -14204,7 +15090,7 @@ private fun map_Japanese_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "左の列にはモデルに含まれるものが一覧表示されます：エージェント、フィールド、動作、およびエキスパートモードでのシミュレーション修飾子。"
 )
 
-private fun map_Japanese_8(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "行は長く、メッセージは狭い：枠は自動でスクロールします。同じパターンはヘルプの§7.5「ステンシルを読み込む」に全文書かれています；これはConway LifeのWiki、50P92.1のカテレロンです。",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "マスクはその形状の秩序ある折りたたみです：追加はセルを置き、削除はセルを取り除きます。順序は削除が何を取り除くかを決定します。",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "モデルにはすでにエージェントとフィールドが含まれています：あとは数式を書いてシミュレーションを開始するだけです。",
@@ -14357,7 +15243,7 @@ private fun map_Japanese_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "不明な方程式システムタイプ '%0'"
 )
 
-private fun map_Japanese_9(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "不明なフィールド %0",
     "Unknown global variable '%0'" to "不明なグローバル変数 '%0'",
     "Unknown growth function '%0'" to "不明な成長関数 '%0'",
@@ -14510,7 +15396,7 @@ private fun map_Japanese_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "反応、Bは(-1,0)の左側のみ許可"
 )
 
-private fun map_Japanese_10(): Map<String, String> = mapOf(
+private fun fvalues_Japanese_10(): Map<String, String> = mapOf(
     "reactive %0" to "反応物 %0",
     "reactive → product" to "生成物 ←",
     "rectangular" to "長方形",
@@ -14529,6 +15415,14 @@ private fun map_Japanese_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "上書き？ はすでに存在するエージェントに何が起こるかを決定します：無効の場合、貼り付けはターゲットの空きセルのみを埋めます；有効の場合、パターンのエージェントが配置されているものをセルごとに置き換えます。",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "潰す？ 既に存在するエージェントに何が起こるかを決めます：オフの場合、貼り付けはターゲットの空いているセルだけに適用されます；オンの場合、パターンのエージェントが設置済みのエージェントをセルごとに置き換えます。トーリック？ 境界での挙動を決めます：オフの場合、グリッドからはみ出したセルは失われます；オンの場合、それらは反対側に折り返されます。ステンシルはどちらもフォローし、手動での貼り付けとまったく同じです。",
     "Download language template" to "言語テンプレートをダウンロード",
+    "Language settings" to "言語設定",
+    "Interface and pedagogy (levels 1–2)" to "インターフェースと教育法（レベル1–2）",
+    "Scientific terminology (level 3)" to "科学用語（レベル3）",
+    "NetBioDyn commands and NISMA language (level 4)" to "NetBioDynコマンドとNISMA言語（レベル4）",
+    "Latin alphabet (default)" to "ラテンアルファベット（デフォルト）",
+    "Locale alphabet" to "ロケールアルファベット",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "どのオプション翻訳レベルを有効にするかを選択します。レベル1と2はグループ化されています。",
+    "Alphabet for names and editor" to "名前とエディタ用のアルファベット",
     " and " to "そして",
     " in the list to open it." to "リストでそれを開くために選んでください。",
     ", starting at 20: every agent of that type carries it. Now click on " to "、20から始めて：そのタイプのすべてのエージェントがそれを運びます。次にクリックしてください ",
@@ -14599,9 +15493,111 @@ private fun map_Japanese_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val Japanese: Locale by lazy { MapLocale("ja-JP", "日本語", "🇯🇵", false, map_Japanese_0() + map_Japanese_1() + map_Japanese_2() + map_Japanese_3() + map_Japanese_4() + map_Japanese_5() + map_Japanese_6() + map_Japanese_7() + map_Japanese_8() + map_Japanese_9() + map_Japanese_10()) }
+private fun fterms_Japanese_0(): Map<String, String> = mapOf(
+    "species" to "種族",
+    "population" to "個体群",
+    "individual" to "個体",
+    "agent" to "主体",
+    "behaviour" to "行動",
+    "field" to "分野",
+    "environment" to "環境",
+    "interaction" to "相互作用",
+    "predation" to "捕食",
+    "competition" to "競争",
+    "symbiosis" to "共生",
+    "mutualism" to "相利共生",
+    "parasitism" to "寄生",
+    "predator" to "捕食者",
+    "prey" to "獲物",
+    "resource" to "資源",
+    "trophic level" to "栄養段階",
+    "ecosystem" to "生態系",
+    "community" to "コミュニティ",
+    "niche" to "ニッチ",
+    "parameter" to "パラメーター",
+    "equation" to "方程式",
+    "variable" to "変数",
+    "differential equation" to "微分方程式",
+    "partial differential equation" to "偏微分方程式",
+    "diffusion" to "拡散",
+    "growth" to "成長",
+    "mortality" to "死亡率",
+    "reproduction" to "繁殖",
+    "mutation" to "突然変異",
+    "selection" to "選択",
+    "sensitivity" to "感度",
+    "equilibrium" to "平衡",
+    "oscillation" to "振動",
+    "pattern" to "パターン",
+    "gradient" to "勾配",
+    "probability" to "確率",
+    "rate" to "率",
+    "initial condition" to "初期条件",
+    "boundary condition" to "境界条件",
+    "measure" to "測度",
+    "geometry" to "幾何学",
+    "export" to "エクスポート",
+    "modifier" to "修飾子",
+    "process" to "プロセス",
+    "state" to "状態",
+    "transition" to "遷移",
+    "rule" to "ルール",
+    "attribute" to "属性",
+    "property" to "特性",
+    "type" to "型",
+    "tag" to "タグ",
+    "simulation" to "シミュレーション",
+    "model" to "モデル",
+    "grid" to "グリッド"
+)
 
-private fun map_Korean_0(): Map<String, String> = mapOf(
+private fun fcmds_Japanese_0(): Map<String, String> = mapOf(
+    "AddAgent" to "エージェントを追加",
+    "EraseAgent" to "エージェントを消去",
+    "Move" to "移動",
+    "Add" to "追加",
+    "Erase" to "消去",
+    "SetField" to "フィールドを設定",
+    "Capture" to "キャプチャ",
+    "Pause" to "一時停止",
+    "RunOneStep" to "1ステップ実行",
+    "RunNStep" to "Nステップ実行",
+    "Rewind" to "巻き戻し",
+    "Restart" to "再起動",
+    "Set" to "設定",
+    "kill" to "終了",
+    "count" to "カウント",
+    "field" to "フィールド",
+    "agent" to "エージェント",
+    "ageAt" to "年齢",
+    "abs" to "abs",
+    "min" to "最小",
+    "max" to "最大",
+    "sqrt" to "平方根",
+    "sin" to "正弦",
+    "cos" to "余弦",
+    "random" to "ランダム",
+    "None" to "なし",
+    "declare" to "宣言する",
+    "variables" to "変数",
+    "measures" to "測定",
+    "geometries" to "ジオメトリ",
+    "exports" to "エクスポート",
+    "modifiers" to "修正",
+    "model" to "モデル",
+    "process" to "プロセス",
+    "systems" to "システム",
+    "start" to "開始",
+    "behaviour" to "行動",
+    "property" to "財産",
+    "rule" to "規則",
+    "state" to "状態",
+    "transition" to "遷移"
+)
+
+val Japanese: Locale by lazy { MapLocale("ja-JP", "日本語", "🇯🇵", false, fvalues_Japanese_0() + fvalues_Japanese_1() + fvalues_Japanese_2() + fvalues_Japanese_3() + fvalues_Japanese_4() + fvalues_Japanese_5() + fvalues_Japanese_6() + fvalues_Japanese_7() + fvalues_Japanese_8() + fvalues_Japanese_9() + fvalues_Japanese_10(), fterms_Japanese_0(), fcmds_Japanese_0()) }
+
+private fun fvalues_Korean_0(): Map<String, String> = mapOf(
     " to add a behaviour to the simulation." to "시뮬레이션에 동작을 추가하려면.",
     " to add a field to the simulation." to "시뮬레이션에 필드를 추가하려면.",
     " to add a second line in the behaviour" to "동작에 두 번째 줄을 추가하려면.",
@@ -14754,7 +15750,7 @@ private fun map_Korean_0(): Map<String, String> = mapOf(
     "Alpha N" to "알파 N"
 )
 
-private fun map_Korean_1(): Map<String, String> = mapOf(
+private fun fvalues_Korean_1(): Map<String, String> = mapOf(
     "An ODE system does not take field initial conditions" to "일반화된 EDO 시스템은 초기 필드 조건을 갖지 않습니다.",
     "An ODE system needs at least one agent property" to "일반화된 EDO 시스템은 최소한 하나의 에이전트 속성이 필요합니다.",
     "An ODE system needs at least one global variable" to "일반화된 EDO 시스템은 최소한 하나의 전역 변수가 필요합니다.",
@@ -14907,7 +15903,7 @@ private fun map_Korean_1(): Map<String, String> = mapOf(
     "Comparison operators" to "비교 연산자"
 )
 
-private fun map_Korean_2(): Map<String, String> = mapOf(
+private fun fvalues_Korean_2(): Map<String, String> = mapOf(
     "Condition" to "조건",
     "Condition of a modifier" to "수정자의 조건",
     "Contact" to "연락처",
@@ -15060,7 +16056,7 @@ private fun map_Korean_2(): Map<String, String> = mapOf(
     "Expert mode" to "전문가 모드"
 )
 
-private fun map_Korean_3(): Map<String, String> = mapOf(
+private fun fvalues_Korean_3(): Map<String, String> = mapOf(
     "Exponentiation: a^b means a raised to the power of b" to "지수: a^b는 a의 b제곱입니다",
     "Export" to "저장",
     "Export downloaded: %0 (no working folder)." to "내보내기 다운로드됨 : %0 (작업 폴더가 없습니다).",
@@ -15213,7 +16209,7 @@ private fun map_Korean_3(): Map<String, String> = mapOf(
     "Influenced by 'sugar'" to "'sucre'에 의해 영향을 받음"
 )
 
-private fun map_Korean_4(): Map<String, String> = mapOf(
+private fun fvalues_Korean_4(): Map<String, String> = mapOf(
     "Influences" to "영향",
     "Info" to "정보",
     "Informations" to "정보들",
@@ -15366,7 +16362,7 @@ private fun map_Korean_4(): Map<String, String> = mapOf(
     "No agent type" to "에이전트 유형 없음"
 )
 
-private fun map_Korean_5(): Map<String, String> = mapOf(
+private fun fvalues_Korean_5(): Map<String, String> = mapOf(
     "No agent type declares the property '%0', read by column '%1'" to "'%1' 열에서 읽은 '%0' 속성을 선언하는 에이전트 유형이 없습니다",
     "No agent type declares the property '%0', read by the measure property '%1'" to "측정 속성 '%1'에서 읽은 '%0' 속성을 선언하는 에이전트 유형이 없습니다",
     "No column yet" to "열 없음",
@@ -15519,7 +16515,7 @@ private fun map_Korean_5(): Map<String, String> = mapOf(
     "Preview on the %0 × %1 grid" to "그리드 %0 × %1 미리보기"
 )
 
-private fun map_Korean_6(): Map<String, String> = mapOf(
+private fun fvalues_Korean_6(): Map<String, String> = mapOf(
     "Previous" to "이전",
     "Probability" to "확률",
     "Probability must be between 0 and 1" to "속도는 0과 1 사이여야 합니다",
@@ -15672,7 +16668,7 @@ private fun map_Korean_6(): Map<String, String> = mapOf(
     "Simulation Name" to "시뮬레이션 이름"
 )
 
-private fun map_Korean_7(): Map<String, String> = mapOf(
+private fun fvalues_Korean_7(): Map<String, String> = mapOf(
     "Simulation Settings" to "시뮬레이션 설정",
     "Simulation age" to "시뮬레이션 연령",
     "Simulation bar mode" to "시뮬레이션 바 모드",
@@ -15825,7 +16821,7 @@ private fun map_Korean_7(): Map<String, String> = mapOf(
     "The left column lists what the model contains: Agents, Fields and Behaviours, plus the Simulation modifiers in expert mode." to "왼쪽 열에는 모델에 포함된 항목이 나열되어 있습니다: 에이전트, 필드 및 동작, 그리고 전문가 모드의 시뮬레이션 수정자."
 )
 
-private fun map_Korean_8(): Map<String, String> = mapOf(
+private fun fvalues_Korean_8(): Map<String, String> = mapOf(
     "The lines are long and the message is narrow: the box scrolls on its own. The very same pattern is written in full in the help, §7.5 « Load a stencil », and it is the catereron of the Conway Life wiki, 50P92.1." to "줄이 길고 메시지가 좁습니다: 상자가 혼자 스크롤됩니다. 이 동일한 패턴이 도움말 §7.5 '스텐실 불러오기'에 전체적으로 기록되어 있습니다; 이는 Conway Life 위키의 catereron, 50P92.1입니다.",
     "The mask is the ordered fold of its shapes: Add adds cells, Sub removes them. The order decides what a removal takes away." to "마스크는 그 형태의 정돈된 접기입니다: 추가는 칸을 추가하고 삭제는 제거합니다. 순서는 제거할 항목을 결정합니다.",
     "The model already contains an agent and a field: you only have to write the formula and run the simulation." to "모델에는 이미 에이전트와 필드가 포함되어 있습니다: 이제 수식을 작성하고 시뮬레이션을 실행하기만 하면 됩니다.",
@@ -15978,7 +16974,7 @@ private fun map_Korean_8(): Map<String, String> = mapOf(
     "Unknown equation system kind '%0'" to "알 수 없는 방정식 시스템 유형 '%0'"
 )
 
-private fun map_Korean_9(): Map<String, String> = mapOf(
+private fun fvalues_Korean_9(): Map<String, String> = mapOf(
     "Unknown field %0" to "알 수 없는 필드 %0",
     "Unknown global variable '%0'" to "알 수 없는 전역 변수 '%0'",
     "Unknown growth function '%0'" to "알 수 없는 성장 함수 '%0'",
@@ -16131,7 +17127,7 @@ private fun map_Korean_9(): Map<String, String> = mapOf(
     "reaction, B allowed only to the left at (-1,0)" to "반응, B는 (-1,0)에서 왼쪽에만 허용됨"
 )
 
-private fun map_Korean_10(): Map<String, String> = mapOf(
+private fun fvalues_Korean_10(): Map<String, String> = mapOf(
     "reactive %0" to "반응물 %0",
     "reactive → product" to "생성물 ←",
     "rectangular" to "직사각형",
@@ -16150,6 +17146,14 @@ private fun map_Korean_10(): Map<String, String> = mapOf(
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell." to "덮어쓰기? 이미 존재하는 에이전트에게 어떤 일이 일어날지 결정: 비활성화 시, 붙이기는 대상의 빈 칸만 채웁니다; 활성화 시, 패턴의 에이전트가 차례로 기존 에이전트를 교체합니다.",
     "Écraser ? decides what happens over the agents already there: off, the paste only fills the empty cells of its target; on, the agents of the pattern replace the ones in place, cell by cell. Torique ? decides at the borders: off, the cells that overflow the grid are lost; on, they fold on the opposite side. A stencil follows both, exactly like a manual paste." to "눌러서 붙이기? 이미 존재하는 요소에 대한 동작을 결정합니다: 꺼짐이면 붙이기는 대상의 빈 셀만 채웁니다; 켜짐이면 패턴의 요소가 있는 곳마다 기존 요소를 하나씩 대체합니다. 토릭? 가장자리에서의 동작을 결정합니다: 꺼짐이면 그리드를 벗어난 셀은 손실됩니다; 켜짐이면 반대쪽으로 접힙니다. 스텐실은 두 가지 모두를 따르며, 수동으로 붙이는 것과 정확히 같습니다.",
     "Download language template" to "언어 템플릿 다운로드",
+    "Language settings" to "언어 설정",
+    "Interface and pedagogy (levels 1–2)" to "인터페이스 및 교수법 (레벨 1–2)",
+    "Scientific terminology (level 3)" to "과학 용어 (레벨 3)",
+    "NetBioDyn commands and NISMA language (level 4)" to "NetBioDyn 명령어 및 NISMA 언어 (레벨 4)",
+    "Latin alphabet (default)" to "라틴 알파벳 (기본)",
+    "Locale alphabet" to "지역 알파벳",
+    "Choose which optional translation levels are active. Levels 1 and 2 are grouped." to "활성화할 선택적 번역 레벨을 선택하세요. 레벨 1과 2는 그룹화됩니다.",
+    "Alphabet for names and editor" to "이름과 편집기용 알파벳",
     " and " to "목록에서 ",
     " in the list to open it." to "을 열기 위해 선택하세요.",
     ", starting at 20: every agent of that type carries it. Now click on " to ", 20에서 시작하여 그 타입의 모든 에이전트가 그것을 가지고 있습니다. 이제 ",
@@ -16220,7 +17224,109 @@ private fun map_Korean_10(): Map<String, String> = mapOf(
     "masse" to "masse"
 )
 
-val Korean: Locale by lazy { MapLocale("ko-KR", "한국어", "🇰🇷", false, map_Korean_0() + map_Korean_1() + map_Korean_2() + map_Korean_3() + map_Korean_4() + map_Korean_5() + map_Korean_6() + map_Korean_7() + map_Korean_8() + map_Korean_9() + map_Korean_10()) }
+private fun fterms_Korean_0(): Map<String, String> = mapOf(
+    "species" to "종",
+    "population" to "개체군",
+    "individual" to "개체",
+    "agent" to "요인",
+    "behaviour" to "행동",
+    "field" to "분야",
+    "environment" to "환경",
+    "interaction" to "상호작용",
+    "predation" to "포식",
+    "competition" to "경쟁",
+    "symbiosis" to "공생",
+    "mutualism" to "상리공생",
+    "parasitism" to "기생",
+    "predator" to "포식자",
+    "prey" to "먹이",
+    "resource" to "자원",
+    "trophic level" to "영양 수준",
+    "ecosystem" to "생태계",
+    "community" to "커뮤니티",
+    "niche" to "틈새",
+    "parameter" to "매개변수",
+    "equation" to "방정식",
+    "variable" to "변수",
+    "differential equation" to "미분 방정식",
+    "partial differential equation" to "부분 미분 방정식",
+    "diffusion" to "확산",
+    "growth" to "성장",
+    "mortality" to "사망률",
+    "reproduction" to "번식",
+    "mutation" to "돌연변이",
+    "selection" to "선택",
+    "sensitivity" to "민감도",
+    "equilibrium" to "평형",
+    "oscillation" to "진동",
+    "pattern" to "패턴",
+    "gradient" to "기울기",
+    "probability" to "확률",
+    "rate" to "비율",
+    "initial condition" to "초기 조건",
+    "boundary condition" to "경계 조건",
+    "measure" to "측정",
+    "geometry" to "기하학",
+    "export" to "내보내기",
+    "modifier" to "수정자",
+    "process" to "과정",
+    "state" to "상태",
+    "transition" to "전이",
+    "rule" to "규칙",
+    "attribute" to "속성",
+    "property" to "특성",
+    "type" to "유형",
+    "tag" to "태그",
+    "simulation" to "시뮬레이션",
+    "model" to "모델",
+    "grid" to "그리드"
+)
+
+private fun fcmds_Korean_0(): Map<String, String> = mapOf(
+    "AddAgent" to "에이전트추가",
+    "EraseAgent" to "에이전트삭제",
+    "Move" to "이동",
+    "Add" to "추가",
+    "Erase" to "삭제",
+    "SetField" to "필드설정",
+    "Capture" to "캡처",
+    "Pause" to "일시정지",
+    "RunOneStep" to "한단계실행",
+    "RunNStep" to "N단계실행",
+    "Rewind" to "되감기",
+    "Restart" to "재시작",
+    "Set" to "설정",
+    "kill" to "죽이기",
+    "count" to "카운트",
+    "field" to "필드",
+    "agent" to "에이전트",
+    "ageAt" to "연령",
+    "abs" to "절대값",
+    "min" to "최소",
+    "max" to "최대",
+    "sqrt" to "제곱근",
+    "sin" to "사인",
+    "cos" to "코사인",
+    "random" to "무작위",
+    "None" to "없음",
+    "declare" to "선언",
+    "variables" to "변수",
+    "measures" to "측정",
+    "geometries" to "기하학",
+    "exports" to "내보내기",
+    "modifiers" to "수정자",
+    "model" to "모델",
+    "process" to "프로세스",
+    "systems" to "시스템",
+    "start" to "시작",
+    "behaviour" to "행동",
+    "property" to "속성",
+    "rule" to "규칙",
+    "state" to "상태",
+    "transition" to "전이"
+)
+
+val Korean: Locale by lazy { MapLocale("ko-KR", "한국어", "🇰🇷", false, fvalues_Korean_0() + fvalues_Korean_1() + fvalues_Korean_2() + fvalues_Korean_3() + fvalues_Korean_4() + fvalues_Korean_5() + fvalues_Korean_6() + fvalues_Korean_7() + fvalues_Korean_8() + fvalues_Korean_9() + fvalues_Korean_10(), fterms_Korean_0(), fcmds_Korean_0()) }
 
 object GeneratedLocales {
     val locales: List<Locale> = listOf(English, French, Italian, German, Spanish, Portuguese, Arabic, Chinese, Japanese, Korean)

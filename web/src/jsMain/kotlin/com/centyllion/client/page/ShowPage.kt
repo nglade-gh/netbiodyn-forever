@@ -1,6 +1,7 @@
 package com.centyllion.client.page
 
 import bulma.*
+import bulma.Field
 import kotlinx.browser.document
 import bulma.extension.Switch
 import com.centyllion.client.*
@@ -298,6 +299,49 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         i18n("Admin"), Icon("lock"), color = ElementColor.Primary
     ) { showBugReportAdmin() })
 
+    /** Réglages d'inclusion linguistique (niveaux de traduction et alphabet). */
+    private fun showLanguageSettings() {
+        val current = loadLanguageSettings()
+        var alphabet = current.alphabet
+        val coreBox = Checkbox(i18n("Interface and pedagogy (levels 1–2)"), current.interfacePedagogy) { _, _ -> }
+        val terminologyBox = Checkbox(i18n("Scientific terminology (level 3)"), current.terminology) { _, _ -> }
+        val commandsBox = Checkbox(i18n("NetBioDyn commands and NISMA language (level 4)"), current.commands) { _, _ -> }
+        val alphabetSelect = Select(
+            options = listOf(
+                Option(i18n("Latin alphabet (default)"), "latin"),
+                Option(i18n("Locale alphabet"), "locale"),
+            ),
+            rounded = true,
+            selectedIndex = if (current.alphabet == "locale") 1 else 0,
+        ) { _, value: List<Option> ->
+            alphabet = value.firstOrNull()?.value ?: "latin"
+        }
+        var settingsDialog: ModalCard? = null
+        settingsDialog = modalDialog(
+            i18n("Language settings"),
+            listOf(
+                p(i18n("Choose which optional translation levels are active. Levels 1 and 2 are grouped.")),
+                Field(Control(coreBox)),
+                Field(Control(terminologyBox)),
+                Field(Control(commandsBox)),
+                Field(Label(i18n("Alphabet for names and editor")), Control(alphabetSelect)),
+            ),
+            Button(i18n("Save"), color = ElementColor.Primary) {
+                saveLanguageSettings(
+                    LanguageInclusionSettings(
+                        interfacePedagogy = coreBox.checked,
+                        terminology = terminologyBox.checked,
+                        commands = commandsBox.checked,
+                        alphabet = alphabet,
+                    )
+                )
+                settingsDialog?.active = false
+                window.location.reload()
+            },
+            Button(i18n("Cancel"), color = ElementColor.Light) { settingsDialog?.active = false },
+        )
+    }
+
     /** Drapeau de langue : une liste de drapeaux recharge l'interface. */
     private fun languageFlag(locale: com.centyllion.i18n.Locale): String = locale.flag
 
@@ -333,6 +377,10 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     }
 
     val languageControl = Control(languageDropdown).apply { root.title = i18n("Language") }
+
+    val languageSettingsControl = Control(Button(
+        i18n("Settings"), Icon("cog"), color = ElementColor.Primary
+    ) { showLanguageSettings() })
 
     /** Expertise level list (Beginner, Advanced, Expert), default Beginner. */
     val modeSelect = Select(
@@ -391,6 +439,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
 
     val tools = BField(
         languageControl,
+        languageSettingsControl,
         galleryControl,
         newControl,
         loadControl,
@@ -400,8 +449,7 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         tutorialControl,
         helpControl,
         aboutControl,
-        bugReportControl,
-        adminControl,
+        // Signalement des bugs et console d'administration désactivés (La Forge Edu les accueillera).
         // Annuler, rétablir et le mode expert ont quitté cette barre : ils vivent au-dessus de la
         // zone des courbes, au niveau des onglets (voir ModelController.chartsToolsRow).
         grouped = true, groupedMultiline = true

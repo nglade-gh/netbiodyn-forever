@@ -3,6 +3,7 @@ package com.centyllion.client
 import com.centyllion.client.page.ShowPage
 import com.centyllion.i18n.Locale
 import com.centyllion.i18n.Locales
+import com.centyllion.expression.IdentifierRules
 import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
@@ -20,6 +21,11 @@ fun index() {
     // creates keycloak instance
     val api = Api(dbUrl = "https://api.centyllion.com")
 
+    val inclusion = loadLanguageSettings()
+    Locales.interfacePedagogy = inclusion.interfacePedagogy
+    Locales.terminology = inclusion.terminology
+    Locales.commands = inclusion.commands
+    IdentifierRules.allowUnicode = inclusion.alphabet == "locale"
     val savedLanguage = window.localStorage.getItem(LANGUAGE_KEY)
     val locale = Locales.resolve(savedLanguage ?: window.navigator.language)
     document.documentElement?.setAttribute("lang", locale.name)

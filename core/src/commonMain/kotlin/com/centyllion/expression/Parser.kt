@@ -1,5 +1,13 @@
 package com.centyllion.expression
 
+/**
+ * Alphabet accepted in identifiers and formulas. Latin (ASCII) by default; when the
+ * "locale alphabet" setting is active, letters of any script are accepted (Unicode letters).
+ */
+object IdentifierRules {
+    var allowUnicode: Boolean = false
+}
+
 class Parser(
     val lexer: Lexer
 ) {
@@ -19,8 +27,12 @@ class Parser(
     // La seule exception est `as.numeric`, lue comme un seul nom (voir readIdentifier).
     val identifierCharacters: Array<Char> = Lexer.lowercaseLetters + Lexer.uppercaseLetters + Lexer.digits + '_'
 
-    private fun identifierPredicate(i: Int, c: Char) =
-        (if (i <= 0) identifierFirstCharacters else identifierCharacters).any { it == c }
+    private fun identifierPredicate(i: Int, c: Char): Boolean {
+        if (IdentifierRules.allowUnicode) {
+            return if (i <= 0) c.isLetter() || c == '_' else c.isLetterOrDigit() || c == '_'
+        }
+        return (if (i <= 0) identifierFirstCharacters else identifierCharacters).any { it == c }
+    }
 
     fun peekIdentifier(): Boolean =
         lexer.peekTokenWith(::identifierPredicate) != null

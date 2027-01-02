@@ -50,9 +50,29 @@ Un module contient :
   le code Kotlin ; seuls les textes sont modulaires. Les noms d'agents et de propriétés créés par
   les tutoriels (`Proie`, `Prédateur`, `masse`, etc.) restent identiques dans toutes les langues
   pour correspondre au modèle construit.
+- `terminology` : glossaire scientifique optionnel (niveau 3, désactivé par défaut) : espèces,
+  populations, interactions, prédation, compétition, paramètres, équations, etc. Quand il est
+  activé dans **Settings**, il complète (et priorise) les termes scientifiques de l'interface.
+- `commands` : table préparée pour le niveau 4 (commandes NetBioDyn et mots-clés du langage
+  NISMA), désactivée par défaut. Les entrées sont chargées et exposées (`Locale.commandValue`,
+  `window.PAUL_I18N.commandValue` côté PAUL) ; l'application aux analyseurs viendra ensuite.
+
+## Réglages d'inclusion (Settings)
+
+Le bouton **Settings** de NetBioDyn ouvre les réglages mémorisés dans `localStorage` :
+
+- **Interface et pédagogie (niveaux 1–2)** : activé par défaut ; désactivé, l'interface, l'aide et
+  les tutoriels reviennent à la langue source (anglais).
+- **Terminologie scientifique (niveau 3)** : désactivé par défaut.
+- **Commandes NetBioDyn et langage NISMA (niveau 4)** : désactivé par défaut.
+- **Alphabet pour les noms et l'éditeur** : *Alphabet latin (par défaut)* ou *Alphabet de la
+  locale*. En mode locale, les identifiants Unicode (arabe, chinois, etc.) sont acceptés dans les
+  formules ; le mode latin conserve les identifiants ASCII. L'italien, l'arabe, le chinois, le
+  japonais et le coréen restent saisissables dans les noms libres.
 - Le bouton 📄 du sélecteur de langue et de la page d'aide télécharge `langues/_template.json`.
 - **Les commandes NetBioDyn** (prédicats, actions, formules), **le langage NISMA** et les clés
-  JSON `.nbd2` restent en anglais ; seuls l'interface, l'aide et les tutoriels sont traduits.
+  JSON `.nbd2` restent en anglais tant que le niveau 4 n'est pas activé (table préparée) ;
+  l'interface, l'aide, les tutoriels et (optionnellement) la terminologie sont traduits.
 
 ### Régénérer le code Kotlin
 

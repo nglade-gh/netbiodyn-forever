@@ -255,6 +255,11 @@ Un contributeur peut créer un module et le proposer aux mainteneurs via le foru
 Détail de la structure et procédure : `LANGUES.md`. Le code Kotlin des locales est généré par
 `tools/generate_langues.py` depuis ces modules.
 
+Le bouton **Settings** règle les niveaux optionnels (interface+pédagogie 1–2 actif par défaut,
+terminologie scientifique 3 et commandes/langage 4 désactivés par défaut) et l'alphabet des noms
+et de l'éditeur (latin par défaut ou alphabet de la locale). Les boutons de signalement de bug et
+de console d'administration sont retirés pour l'instant ; le forum La Forge Edu les accueillera.
+
 ### 4.1 Génération spontanée (None → Agent)
 
 Un comportement peut maintenant créer un agent sur une case vide :
@@ -1445,6 +1450,9 @@ Aide : bouton Aide de l'éditeur d'agent ; `help.html` §16.
   diffusion/demi-vie intégrées historiques. Aucune migration silencieuse des anciens modèles.
 
 ### 4.17 Signaler un bug
+
+> Les boutons **Signaler un bug** et **Admin** sont désactivés et retirés de la barre supérieure
+> pour l'instant ; le signalement sera centralisé sur le forum La Forge Edu.
 
 Le bouton **Signaler un bug** de la barre supérieure ouvre une fenêtre de signalement : description
 obligatoire, étapes de reproduction et contact facultatif, plus les informations techniques

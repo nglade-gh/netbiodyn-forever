@@ -13,8 +13,12 @@
   load('langues/index.json').then(function (index) {
     var langs = index.languages || [];
     var saved = null;
-    try { saved = localStorage.getItem('netbiodynLanguage'); } catch (e) {}
-    var entry = pick(langs, saved || navigator.language);
+    var core = true;
+    try {
+      saved = localStorage.getItem('netbiodynLanguage');
+      core = localStorage.getItem('netbiodynLanguageCore') !== 'false';
+    } catch (e) {}
+    var entry = pick(langs, core ? (saved || navigator.language) : 'en-US');
     var sel = document.getElementById('help-language');
     if (sel) {
       sel.innerHTML = '';
