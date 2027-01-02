@@ -10,6 +10,7 @@ import org.w3c.dom.get
 
 const val contentSelector = ".cent-main"
 const val LANGUAGE_KEY = "netbiodynLanguage"
+const val LANGUAGE_MODE_KEY = "netbiodynLanguageMode"
 
 fun main() = index()
 
@@ -21,6 +22,8 @@ fun index() {
 
     val savedLanguage = window.localStorage.getItem(LANGUAGE_KEY)
     val locale = Locales.resolve(savedLanguage ?: window.navigator.language)
+    document.documentElement?.setAttribute("lang", locale.name)
+    document.documentElement?.setAttribute("dir", if (locale.isRtl) "rtl" else "ltr")
     val context = BrowserContext(locale, api)
     val page = ShowPage(context)
     showVersion(context.api)

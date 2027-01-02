@@ -97,7 +97,8 @@ centyllion-app/
 │       │   ├─ model/          # model.kt, simulator.kt, evaluator.kt, technic.kt,
 │       │   │                # actions.kt, shapes.kt, tools.kt, utils.kt, validation.kt,
 │       │   │                # gridcommands.kt, colors.kt, icons.kt
-│       │   ├─ i18n/           # english.kt, french.kt, locales.kt
+│       │   ├─ i18n/           # locales.kt, GeneratedLocales.kt (généré depuis les modules JSON
+│       │   │                  # de web/webroot/langues/ par tools/generate_langues.py)
 │       │   └─ expression/     # Lexer.kt, Parser.kt, Builder.kt, Check.kt,
 │       │                       # Evaluation.kt, Ast.kt, Input.kt, Stdlib.kt
 │       └── commonTest/...     # tests (CombinationTest, FormulaTest, ...)
@@ -887,6 +888,14 @@ et la barre d'édition.
   `warningCount`, et `revision`, incrémenté à chaque `add`/`clear`, pour que la vue ne repeigne
   que sur changement.
 - `Simulator` porte `journal` et un `locale` (anglais par défaut, la langue de la page côté vue).
+  Les dix langues de l'interface sont résolues par `Locales` (`en-US`, `fr-FR`, `it-IT`, `de-DE`,
+  `es-ES`, `pt-PT`, `ar-SA`, `zh-CN`, `ja-JP`, `ko-KR`) ; leurs dictionnaires sont des modules
+  JSON externes dans `web/webroot/langues/<code>.json`, compilés dans `GeneratedLocales.kt` par
+  `tools/generate_langues.py`. Chaque module contient aussi l'aide traduite (`help`), chargée par
+  `web/webroot/help.js` ; le modèle `_template.json` est téléchargeable et les propositions
+  passent par le forum La Forge Edu (voir `LANGUES.md`). Le sélecteur de drapeau conserve le
+  niveau d'expertise courant lors du rechargement. Les commandes NetBioDyn, le langage NISMA et
+  les clés `.nbd2` ne sont pas traduits.
   `executeMetaActions()` ajoute une ligne `META` **après l'exécution réussie** de chaque
   méta-action, avec le numéro de pas **affiché** (`step + 1`, car les modificateurs tournent avant
   l'incrément du compteur, même règle que le nom d'une capture) et le libellé évalué

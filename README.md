@@ -240,9 +240,19 @@ d'exécution explicites) ; **Avancé** s'il contient des champs, des géométrie
 Le niveau ne modifie jamais le modèle : une section masquée conserve son contenu ; un élément
 sélectionné dans une section devenue inaccessible est désélectionné. Un modèle contenant une
 formule ou des actions brutes est verrouillé en **Expert** (`ModelAndSimulation.expert`). L'onglet
-**Variables** est masqué en mode Débutant. Le sélecteur de langue 🇫🇷/🇬🇧 de la barre supérieure
-enregistre le choix dans `localStorage` et recharge l'interface en conservant le modèle courant
-(sauvegardé dans le stockage local).
+**Variables** est masqué en mode Débutant. Le sélecteur de langue de la barre supérieure
+affiche un drapeau et propose dix langues : anglais 🇬🇧, français 🇫🇷, italien 🇮🇹,
+allemand 🇩🇪, espagnol 🇪🇸, portugais 🇵🇹, arabe 🇸🇦 (écriture de droite à gauche),
+chinois simplifié 🇨🇳, japonais 🇯🇵 et coréen 🇰🇷. Le choix est enregistré dans `localStorage`
+et recharge l'interface en conservant le modèle courant (stockage local) **et le niveau
+d'expertise en cours** (Débutant, Avancé ou Expert). Les commandes NetBioDyn (prédicats, actions,
+formules), le langage NISMA et les clés JSON `.nbd2` restent en anglais.
+
+Les traductions (interface **et aide**) vivent dans des modules JSON externes sous
+`web/webroot/langues/` ; le bouton 📄 du sélecteur télécharge le modèle `_template.json`.
+Un contributeur peut créer un module et le proposer aux mainteneurs via le forum **La Forge Edu**.
+Détail de la structure et procédure : `LANGUES.md`. Le code Kotlin des locales est généré par
+`tools/generate_langues.py` depuis ces modules.
 
 ### 4.1 Génération spontanée (None → Agent)
 

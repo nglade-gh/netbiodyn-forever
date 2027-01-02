@@ -1,0 +1,66 @@
+{
+ "schema": 1,
+ "kind": "netbiodyn-language-index",
+ "languages": [
+  {
+   "code": "en-US",
+   "label": "English",
+   "flag": "🇬🇧",
+   "direction": "ltr"
+  },
+  {
+   "code": "fr-FR",
+   "label": "Français",
+   "flag": "🇫🇷",
+   "direction": "ltr"
+  },
+  {
+   "code": "it-IT",
+   "label": "Italiano",
+   "flag": "🇮🇹",
+   "direction": "ltr"
+  },
+  {
+   "code": "de-DE",
+   "label": "Deutsch",
+   "flag": "🇩🇪",
+   "direction": "ltr"
+  },
+  {
+   "code": "es-ES",
+   "label": "Español",
+   "flag": "🇪🇸",
+   "direction": "ltr"
+  },
+  {
+   "code": "pt-PT",
+   "label": "Português",
+   "flag": "🇵🇹",
+   "direction": "ltr"
+  },
+  {
+   "code": "ar-SA",
+   "label": "العربية",
+   "flag": "🇸🇦",
+   "direction": "rtl"
+  },
+  {
+   "code": "zh-CN",
+   "label": "简体中文",
+   "flag": "🇨🇳",
+   "direction": "ltr"
+  },
+  {
+   "code": "ja-JP",
+   "label": "日本語",
+   "flag": "🇯🇵",
+   "direction": "ltr"
+  },
+  {
+   "code": "ko-KR",
+   "label": "한국어",
+   "flag": "🇰🇷",
+   "direction": "ltr"
+  }
+ ]
+}

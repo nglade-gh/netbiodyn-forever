@@ -36,6 +36,7 @@ import com.centyllion.nisma.NismaProtocol
 import com.centyllion.model.ModelAndSimulation
 import kotlinx.browser.window
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.HTMLAnchorElement
 import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.events.Event
 import org.w3c.dom.url.URLSearchParams
@@ -297,14 +298,24 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
         i18n("Admin"), Icon("lock"), color = ElementColor.Primary
     ) { showBugReportAdmin() })
 
-    /** Drapeau de langue : une liste de drapeaux (français, anglais) recharge l'interface. */
-    private fun languageFlag(locale: com.centyllion.i18n.Locale): String =
-        if (locale.name.lowercase().startsWith("fr")) "🇫🇷" else "🇬🇧"
+    /** Drapeau de langue : une liste de drapeaux recharge l'interface. */
+    private fun languageFlag(locale: com.centyllion.i18n.Locale): String = locale.flag
+
+    private fun downloadLanguageTemplate() {
+        languageDropdown.toggleDropdown()
+        val link = document.createElement("a") as HTMLAnchorElement
+        link.href = "langues/_template.json"
+        link.download = "netbiodyn-language-template.json"
+        link.click()
+    }
 
     private fun switchLanguage(locale: com.centyllion.i18n.Locale) {
         languageDropdown.toggleDropdown()
         if (locale.name != appContext.locale.name) {
             window.localStorage.setItem(LANGUAGE_KEY, locale.name)
+            // Le rechargement repart du modèle stocké et recalculerait le niveau d'expertise :
+            // mémoriser le niveau courant pour le conserver après le changement de langue.
+            runCatching { window.sessionStorage.setItem(LANGUAGE_MODE_KEY, mode.name) }
             window.location.reload()
         }
     }
@@ -316,7 +327,9 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
     ).apply {
         items = com.centyllion.i18n.Locales.locales.map { locale ->
             DropdownSimpleItem("${languageFlag(locale)} ${locale.label}") { switchLanguage(locale) }
-        }
+        } + listOf(
+            DropdownSimpleItem("📄 " + i18n("Download language template")) { downloadLanguageTemplate() }
+        )
     }
 
     val languageControl = Control(languageDropdown).apply { root.title = i18n("Language") }
@@ -1058,6 +1071,14 @@ class ShowPage(override val appContext: AppContext) : BulmaPage {
                 mode = requiredMode(this.model)
                 modeSelect.disabled = this.model.expert || nismaLocked
             }
+        }
+
+        // Après un changement de langue, le rechargement repart du modèle stocké : restaurer
+        // le niveau choisi (sans jamais rétrograder un modèle qui exige un niveau supérieur).
+        runCatching { window.sessionStorage.getItem(LANGUAGE_MODE_KEY) }.getOrNull()?.let { saved ->
+            runCatching { window.sessionStorage.removeItem(LANGUAGE_MODE_KEY) }
+            val restored = ExpertiseMode.entries.find { it.name == saved }
+            if (restored != null && restored.ordinal > mode.ordinal) mode = restored
         }
 
         // Bulma's Select applies its initial index in a timed task scheduled at construction:

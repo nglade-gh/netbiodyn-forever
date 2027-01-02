@@ -3,7 +3,7 @@ package com.centyllion.i18n
 object Locales {
 
     val default: Locale = English
-    val locales: List<Locale> = listOf(English, French)
+    val locales: List<Locale> = GeneratedLocales.locales
 
     fun resolve(locale: String): Locale {
         val normalized = locale.lowercase()
@@ -19,6 +19,23 @@ private val parameterRegex = Regex("%([0-9]+)")
 interface Locale {
     val name: String
     val label: String
+
+    /** Flag shown in the language selector. */
+    val flag: String get() = when {
+        name.lowercase().startsWith("fr") -> "🇫🇷"
+        name.lowercase().startsWith("it") -> "🇮🇹"
+        name.lowercase().startsWith("de") -> "🇩🇪"
+        name.lowercase().startsWith("es") -> "🇪🇸"
+        name.lowercase().startsWith("pt") -> "🇵🇹"
+        name.lowercase().startsWith("ar") -> "🇸🇦"
+        name.lowercase().startsWith("zh") -> "🇨🇳"
+        name.lowercase().startsWith("ja") -> "🇯🇵"
+        name.lowercase().startsWith("ko") -> "🇰🇷"
+        else -> "🇬🇧"
+    }
+
+    /** True for right-to-left scripts (Arabic). */
+    val isRtl: Boolean get() = name.lowercase().startsWith("ar")
 
     fun value(key: String): String?
 
