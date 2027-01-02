@@ -2,7 +2,8 @@
 
 L'interface propose dix langues : anglais 🇬🇧, français 🇫🇷, italien 🇮🇹, allemand 🇩🇪,
 espagnol 🇪🇸, portugais 🇵🇹, arabe 🇸🇦 (texte droite à gauche, interface LTR), chinois simplifié 🇨🇳,
-japonais 🇯🇵 et coréen 🇰🇷. Le choix est mémorisé dans `localStorage` (`netbiodynLanguage`)
+japonais 🇯🇵 et coréen 🇰🇷. Langues supplémentaires : vietnamien 🇻🇳, indonésien 🇮🇩, swahili 🇰🇪, hindi 🇮🇳, bengali 🇧🇩, thaï 🇹🇭, ourdou 🇵🇰 (RTL), haoussa 🇳🇬, amharique 🇪🇹, turc 🇹🇷, persan 🇮🇷 (RTL), polonais 🇵🇱, ukrainien 🇺🇦, roumain 🇷🇴, wolof 🇸🇳, kinyarwanda 🇷🇼, quechua 🇵🇪, guarani 🇵🇾.
+Le choix est mémorisé dans `localStorage` (`netbiodynLanguage`)
 et recharge l'interface en conservant le modèle et le niveau d'expertise en cours.
 
 ## Modules de langue JSON

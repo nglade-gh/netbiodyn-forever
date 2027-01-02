@@ -61,6 +61,114 @@
    "label": "한국어",
    "flag": "🇰🇷",
    "direction": "ltr"
+  },
+  {
+   "code": "vi-VN",
+   "label": "Tiếng Việt",
+   "flag": "🇻🇳",
+   "direction": "ltr"
+  },
+  {
+   "code": "id-ID",
+   "label": "Bahasa Indonesia",
+   "flag": "🇮🇩",
+   "direction": "ltr"
+  },
+  {
+   "code": "sw-KE",
+   "label": "Kiswahili",
+   "flag": "🇰🇪",
+   "direction": "ltr"
+  },
+  {
+   "code": "hi-IN",
+   "label": "हिन्दी",
+   "flag": "🇮🇳",
+   "direction": "ltr"
+  },
+  {
+   "code": "bn-BD",
+   "label": "বাংলা",
+   "flag": "🇧🇩",
+   "direction": "ltr"
+  },
+  {
+   "code": "th-TH",
+   "label": "ไทย",
+   "flag": "🇹🇭",
+   "direction": "ltr"
+  },
+  {
+   "code": "ur-PK",
+   "label": "اردو",
+   "flag": "🇵🇰",
+   "direction": "rtl"
+  },
+  {
+   "code": "ha-NG",
+   "label": "Hausa",
+   "flag": "🇳🇬",
+   "direction": "ltr"
+  },
+  {
+   "code": "am-ET",
+   "label": "አማርኛ",
+   "flag": "🇪🇹",
+   "direction": "ltr"
+  },
+  {
+   "code": "tr-TR",
+   "label": "Türkçe",
+   "flag": "🇹🇷",
+   "direction": "ltr"
+  },
+  {
+   "code": "fa-IR",
+   "label": "فارسی",
+   "flag": "🇮🇷",
+   "direction": "rtl"
+  },
+  {
+   "code": "pl-PL",
+   "label": "Polski",
+   "flag": "🇵🇱",
+   "direction": "ltr"
+  },
+  {
+   "code": "uk-UA",
+   "label": "Українська",
+   "flag": "🇺🇦",
+   "direction": "ltr"
+  },
+  {
+   "code": "ro-RO",
+   "label": "Română",
+   "flag": "🇷🇴",
+   "direction": "ltr"
+  },
+  {
+   "code": "wo-SN",
+   "label": "Wolof",
+   "flag": "🇸🇳",
+   "direction": "ltr"
+  },
+  {
+   "code": "rw-RW",
+   "label": "Kinyarwanda",
+   "flag": "🇷🇼",
+   "direction": "ltr"
+  },
+  {
+   "code": "qu-PE",
+   "label": "Runasimi",
+   "flag": "🇵🇪",
+   "direction": "ltr"
+  },
+  {
+   "code": "gn-PY",
+   "label": "Avañe'ẽ",
+   "flag": "🇵🇾",
+   "direction": "ltr"
   }
  ]
 }

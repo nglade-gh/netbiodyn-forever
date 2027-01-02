@@ -12160,3 +12160,10 @@ hr.centy-block-separator {
 html[lang^="ar"] body * { unicode-bidi: plaintext; }
 html[lang^="ar"] code, html[lang^="ar"] pre, html[lang^="ar"] kbd,
 html[lang^="ar"] .cm-editor, html[lang^="ar"] .cm-content { unicode-bidi: embed; direction: ltr; }
+
+/* Persan et ourdou : direction du texte seulement, interface LTR. */
+html[lang^="fa"] body *, html[lang^="ur"] body * { unicode-bidi: plaintext; }
+html[lang^="fa"] code, html[lang^="fa"] pre, html[lang^="fa"] kbd,
+html[lang^="ur"] code, html[lang^="ur"] pre, html[lang^="ur"] kbd,
+html[lang^="fa"] .cm-editor, html[lang^="fa"] .cm-content,
+html[lang^="ur"] .cm-editor, html[lang^="ur"] .cm-content { unicode-bidi: embed; direction: ltr; }

@@ -244,7 +244,7 @@ formule ou des actions brutes est verrouillé en **Expert** (`ModelAndSimulation
 affiche le drapeau et le nom de la langue dans sa langue (par exemple « 🇬🇧 English »)
 et propose dix langues : anglais 🇬🇧, français 🇫🇷, italien 🇮🇹,
 allemand 🇩🇪, espagnol 🇪🇸, portugais 🇵🇹, arabe 🇸🇦 (texte de droite à gauche, interface non renversée),
-chinois simplifié 🇨🇳, japonais 🇯🇵 et coréen 🇰🇷. Le choix est enregistré dans `localStorage`
+chinois simplifié 🇨🇳, japonais 🇯🇵 et coréen 🇰🇷, plus le vietnamien, l'indonésien, le swahili, le hindi, le bengali, le thaï, l'ourdou, le haoussa, l'amharique, le turc, le persan, le polonais, l'ukrainien, le roumain, le wolof, le kinyarwanda, le quechua et le guarani. Le choix est enregistré dans `localStorage`
 et recharge l'interface en conservant le modèle courant (stockage local) **et le niveau
 d'expertise en cours** (Débutant, Avancé ou Expert). Les commandes NetBioDyn (prédicats, actions,
 formules), le langage NISMA et les clés JSON `.nbd2` restent en anglais.

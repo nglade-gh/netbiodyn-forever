@@ -9,7 +9,7 @@ class LocalesTest {
 
     @Test
     fun allSupportedLocalesAreListedAndResolved() {
-        assertEquals(10, Locales.locales.size)
+        assertEquals(28, Locales.locales.size)
         assertEquals(Locales.locales.size, Locales.locales.map { it.name }.distinct().size)
         assertEquals(English, Locales.resolve("en-US"))
         assertEquals(French, Locales.resolve("fr-FR"))
@@ -21,6 +21,24 @@ class LocalesTest {
         assertEquals(Chinese, Locales.resolve("zh-CN"))
         assertEquals(Japanese, Locales.resolve("ja-JP"))
         assertEquals(Korean, Locales.resolve("ko-KR"))
+        assertEquals(Vietnamese, Locales.resolve("vi-VN"))
+        assertEquals(Indonesian, Locales.resolve("id-ID"))
+        assertEquals(Swahili, Locales.resolve("sw-KE"))
+        assertEquals(Hindi, Locales.resolve("hi-IN"))
+        assertEquals(Bengali, Locales.resolve("bn-BD"))
+        assertEquals(Thai, Locales.resolve("th-TH"))
+        assertEquals(Urdu, Locales.resolve("ur-PK"))
+        assertEquals(Hausa, Locales.resolve("ha-NG"))
+        assertEquals(Amharic, Locales.resolve("am-ET"))
+        assertEquals(Turkish, Locales.resolve("tr-TR"))
+        assertEquals(Persian, Locales.resolve("fa-IR"))
+        assertEquals(Polish, Locales.resolve("pl-PL"))
+        assertEquals(Ukrainian, Locales.resolve("uk-UA"))
+        assertEquals(Romanian, Locales.resolve("ro-RO"))
+        assertEquals(Wolof, Locales.resolve("wo-SN"))
+        assertEquals(Kinyarwanda, Locales.resolve("rw-RW"))
+        assertEquals(Quechua, Locales.resolve("qu-PE"))
+        assertEquals(Guarani, Locales.resolve("gn-PY"))
         assertEquals(Portuguese, Locales.resolve("pt-BR"))
         assertEquals(English, Locales.resolve("xx-YY"))
     }
@@ -38,8 +56,14 @@ class LocalesTest {
         assertEquals("🇯🇵", Japanese.flag)
         assertEquals("🇰🇷", Korean.flag)
         assertTrue(Arabic.isRtl)
+        assertTrue(Urdu.isRtl)
+        assertTrue(Persian.isRtl)
+        assertEquals("🇻🇳", Vietnamese.flag)
+        assertEquals("🇮🇷", Persian.flag)
+        assertEquals("🇵🇪", Quechua.flag)
         assertTrue(!French.isRtl)
         assertTrue(!Chinese.isRtl)
+        assertTrue(!Quechua.isRtl)
     }
 
     @Test
