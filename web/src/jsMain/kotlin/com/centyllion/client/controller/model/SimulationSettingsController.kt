@@ -3,6 +3,9 @@ package com.centyllion.client.controller.model
 import bulma.*
 import bulma.extension.Slider
 import bulma.extension.Switch
+import com.centyllion.client.LanguageInclusionSettings
+import com.centyllion.client.loadLanguageSettings
+import com.centyllion.client.saveLanguageSettings
 import com.centyllion.client.controller.utils.EditableStringController
 import com.centyllion.client.controller.utils.editableDoubleController
 import com.centyllion.client.controller.utils.editorBox
@@ -29,6 +32,7 @@ import com.centyllion.model.SimulationSettings
 import com.centyllion.model.availableSimulationSizes
 import com.centyllion.model.clampSimulationSize
 import kotlinx.browser.document
+import kotlinx.browser.window
 import org.w3c.dom.HTMLAnchorElement
 import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.HTMLLabelElement
@@ -543,6 +547,54 @@ class SimulationSettingsController (
         ).spaced()
     )
 
+    private val currentLanguageSettings = loadLanguageSettings()
+    private var selectedAlphabet = currentLanguageSettings.alphabet
+    private val languageCoreBox = Checkbox(
+        page.i18n("Interface and pedagogy (levels 1–2)"), currentLanguageSettings.interfacePedagogy
+    ) { _, _ -> }
+    private val languageTerminologyBox = Checkbox(
+        page.i18n("Scientific terminology (level 3)"), currentLanguageSettings.terminology
+    ) { _, _ -> }
+    private val languageCommandsBox = Checkbox(
+        page.i18n("NetBioDyn commands and NISMA language (level 4)"), currentLanguageSettings.commands
+    ) { _, _ -> }
+    private val languageAlphabetSelect = Select(
+        options = listOf(
+            Option(page.i18n("Latin alphabet (default)"), "latin"),
+            Option(page.i18n("Locale alphabet"), "locale"),
+        ),
+        rounded = true,
+        selectedIndex = if (currentLanguageSettings.alphabet == "locale") 1 else 0,
+    ) { _, value: List<Option> ->
+        selectedAlphabet = value.firstOrNull()?.value ?: "latin"
+    }
+
+    private val miscPage = TabPage(
+        TabItem(page.i18n("Misc"), "cog"),
+        Box(
+            SubTitle(page.i18n("Language settings")),
+            p(page.i18n("Choose which optional translation levels are active. Levels 1 and 2 are grouped.")),
+            Field(Control(languageCoreBox)),
+            Field(Control(languageTerminologyBox)),
+            Field(Control(languageCommandsBox)),
+            Field(
+                Label(page.i18n("Alphabet for names and editor")),
+                Control(languageAlphabetSelect),
+            ),
+            Field(Control(Button(page.i18n("Save"), color = ElementColor.Primary) {
+                saveLanguageSettings(
+                    LanguageInclusionSettings(
+                        interfacePedagogy = languageCoreBox.checked,
+                        terminology = languageTerminologyBox.checked,
+                        commands = languageCommandsBox.checked,
+                        alphabet = selectedAlphabet,
+                    )
+                )
+                window.location.reload()
+            })),
+        ).spaced()
+    )
+
     init {
         qualityInput.addEventListener("input", {
             // the slider only gives values between its bounds, but a stored or scripted one does not
@@ -571,7 +623,7 @@ class SimulationSettingsController (
 
     override val container = Div(
         tabs,
-        TabPages(environmentPage, simulationPage, curvesPage, modelPage, recordsPage, tabs = tabs),
+        TabPages(environmentPage, simulationPage, curvesPage, modelPage, recordsPage, miscPage, tabs = tabs),
         classes = "editor"
     ).apply { root.style.display = "contents" }
 

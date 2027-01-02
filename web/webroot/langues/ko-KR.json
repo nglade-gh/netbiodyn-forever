@@ -700,7 +700,7 @@
   "Mirror it (Ctrl+F, Ctrl+Shift+F)": "반환하기(Ctrl+F, Ctrl+Shift+F)",
   "Mirrors the clipboard left/right, for instance %0.": "클립보드 좌/우 대칭, 예: %0.",
   "Mirrors the clipboard top/bottom, for instance %0.": "클립보드 상/하 대칭, 예: %0.",
-  "Misc": "정보",
+  "Misc": "기타",
   "Model": "모델",
   "Model %0 and simulation %1 saved.": "모델 %0 및 시뮬레이션 %1 저장됨.",
   "Model %0 deleted.": "모델 %0 삭제됨.",

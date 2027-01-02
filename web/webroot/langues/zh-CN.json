@@ -700,7 +700,7 @@
   "Mirror it (Ctrl+F, Ctrl+Shift+F)": "返回它（Ctrl+F, Ctrl+Shift+F）",
   "Mirrors the clipboard left/right, for instance %0.": "剪贴板左右镜像，例如 %0。",
   "Mirrors the clipboard top/bottom, for instance %0.": "剪贴板上下镜像，例如 %0。",
-  "Misc": "信息",
+  "Misc": "杂项",
   "Model": "模型",
   "Model %0 and simulation %1 saved.": "模型 %0 和仿真 %1 已保存。",
   "Model %0 deleted.": "模型 %0 已删除。",

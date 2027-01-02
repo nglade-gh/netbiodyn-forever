@@ -59,7 +59,7 @@ Un module contient :
 
 ## Réglages d'inclusion (Settings)
 
-Le bouton **Settings** de NetBioDyn ouvre les réglages mémorisés dans `localStorage` :
+L'onglet **Settings** de NetBioDyn, sous-onglet **Misc**, contient les réglages mémorisés dans `localStorage` :
 
 - **Interface et pédagogie (niveaux 1–2)** : activé par défaut ; désactivé, l'interface, l'aide et
   les tutoriels reviennent à la langue source (anglais).

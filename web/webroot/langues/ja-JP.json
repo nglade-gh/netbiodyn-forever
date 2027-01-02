@@ -700,7 +700,7 @@
   "Mirror it (Ctrl+F, Ctrl+Shift+F)": "それを返す（Ctrl+F, Ctrl+Shift+F）",
   "Mirrors the clipboard left/right, for instance %0.": "クリップボードの左/右反転、例：%0。",
   "Mirrors the clipboard top/bottom, for instance %0.": "クリップボードの上下反転、例：%0。",
-  "Misc": "情報",
+  "Misc": "その他",
   "Model": "モデル",
   "Model %0 and simulation %1 saved.": "モデル%0およびシミュレーション%1が保存されました。",
   "Model %0 deleted.": "モデル%0が削除されました。",

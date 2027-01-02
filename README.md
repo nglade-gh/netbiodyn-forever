@@ -255,7 +255,7 @@ Un contributeur peut créer un module et le proposer aux mainteneurs via le foru
 Détail de la structure et procédure : `LANGUES.md`. Le code Kotlin des locales est généré par
 `tools/generate_langues.py` depuis ces modules.
 
-Le bouton **Settings** règle les niveaux optionnels (interface+pédagogie 1–2 actif par défaut,
+L'onglet **Settings → Misc** règle les niveaux optionnels (interface+pédagogie 1–2 actif par défaut,
 terminologie scientifique 3 et commandes/langage 4 désactivés par défaut) et l'alphabet des noms
 et de l'éditeur (latin par défaut ou alphabet de la locale). Les boutons de signalement de bug et
 de console d'administration sont retirés pour l'instant ; le forum La Forge Edu les accueillera.
