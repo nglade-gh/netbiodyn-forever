@@ -33,7 +33,8 @@ Un module contient :
     "subtitle": "…",
     "nav": "<a href=\"#intro\">…</a>",
     "main": "<section>…</section>"
-  }
+  },
+  "tutorials": { "Create a simple bacterias simulation": "Crea una semplice simulazione di batteri" }
 }
 ```
 
@@ -43,9 +44,15 @@ Un module contient :
 - `help` : aide complète traduite (titre, en-tête, sommaire et corps HTML). `web/webroot/help.js`
   charge le module de la langue active et remplace le contenu de `help.html` ; le sélecteur de
   la page d'aide utilise le même `netbiodynLanguage`.
+- `tutorials` : textes des tutoriels interactifs (titres, étapes, introductions, conclusions)
+  indexés par la clé i18n utilisée dans le code des tutoriels ; ils sont fusionnés avec
+  `interface` par `tools/generate_langues.py`. Le parcours (sélecteurs et validations) reste dans
+  le code Kotlin ; seuls les textes sont modulaires. Les noms d'agents et de propriétés créés par
+  les tutoriels (`Proie`, `Prédateur`, `masse`, etc.) restent identiques dans toutes les langues
+  pour correspondre au modèle construit.
 - Le bouton 📄 du sélecteur de langue et de la page d'aide télécharge `langues/_template.json`.
 - **Les commandes NetBioDyn** (prédicats, actions, formules), **le langage NISMA** et les clés
-  JSON `.nbd2` restent en anglais ; seuls l'interface et l'aide sont traduites.
+  JSON `.nbd2` restent en anglais ; seuls l'interface, l'aide et les tutoriels sont traduits.
 
 ### Régénérer le code Kotlin
 

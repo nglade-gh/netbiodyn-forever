@@ -31,7 +31,9 @@ def main() -> None:
              "    override fun value(key: String): String? = values[key]", "}", ""]
     for obj, code in ORDER:
         mod = json.loads((LANGDIR / f"{code}.json").read_text(encoding="utf-8"))
-        iface = list(mod["interface"].items())
+        values = dict(mod.get("interface", {}))
+        values.update(mod.get("tutorials", {}))
+        iface = list(values.items())
         chunks = [iface[i:i + 150] for i in range(0, len(iface), 150)]
         names = []
         for ci, chunk in enumerate(chunks):

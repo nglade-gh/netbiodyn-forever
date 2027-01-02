@@ -249,7 +249,7 @@ et recharge l'interface en conservant le modèle courant (stockage local) **et l
 d'expertise en cours** (Débutant, Avancé ou Expert). Les commandes NetBioDyn (prédicats, actions,
 formules), le langage NISMA et les clés JSON `.nbd2` restent en anglais.
 
-Les traductions (interface **et aide**) vivent dans des modules JSON externes sous
+Les traductions (interface, **aide** et **tutoriels**) vivent dans des modules JSON externes sous
 `web/webroot/langues/` ; le bouton 📄 du sélecteur télécharge le modèle `_template.json`.
 Un contributeur peut créer un module et le proposer aux mainteneurs via le forum **La Forge Edu**.
 Détail de la structure et procédure : `LANGUES.md`. Le code Kotlin des locales est généré par

@@ -61,4 +61,24 @@ class LocalesTest {
             }
         }
     }
+
+    @Test
+    fun everyLocaleTranslatesTutorialTextsAndButton() {
+        val keys = listOf(
+            "Tutorial",
+            "Create a simple bacterias simulation",
+            "A small model is created for you: one agent, one field and one behaviour.",
+            "The tour starts from a fresh model and replaces the one you have open; the Undo button brings it back.",
+        )
+        for (locale in Locales.locales) {
+            for (key in keys) {
+                val translated = locale.value(key)
+                assertNotNull(translated, "${locale.name} misses tutorial key '$key'")
+                assertTrue(translated.isNotBlank(), "${locale.name} returns an empty tutorial value for '$key'")
+                if (locale !== English && key != "Tutorial") {
+                    assertTrue(translated != key, "${locale.name} did not translate tutorial key '$key'")
+                }
+            }
+        }
+    }
 }
